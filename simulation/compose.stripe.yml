@@ -1,0 +1,100 @@
+# The reliability simulation with real Stripe test-mode payments, as containers (docs/simulation.md, "With Stripe in
+# containers"). Start it with scripts/simulation-stripe.sh, which makes the secrets that each run needs. It runs the
+# same way in the nightly workflow and on any machine with Docker: nothing is mounted from the host.
+#
+# Services: a fresh Postgres, the backend from this checkout in staging mode (the only mode that gives simulated
+# businesses Stripe test accounts), the Stripe CLI forwarding the sandbox's webhooks to it, and the runner.
+name: bookanything-sim-stripe
+
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: sim
+      POSTGRES_USER: sim
+      POSTGRES_PASSWORD: sim
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sim -d sim"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  backend:
+    build:
+      context: ..
+      dockerfile: backend/Dockerfile
+    depends_on:
+      postgres:
+        condition: service_healthy
+    # Staging doesn't migrate on start, so migrate first.
+    entrypoint: ["sh", "-c", "/app/bin/backend migrate && exec /app/bin/backend serve"]
+    environment:
+      APP_ENV: staging
+      DATABASE_URL: jdbc:postgresql://postgres:5432/sim
+      DATABASE_USERNAME: sim
+      DATABASE_PASSWORD: sim
+      # Stripe Checkout sends payers back to the app. No website runs here, so the return links point at the backend,
+      # which answers them with a 404 page. That is enough, because the runner only waits for the address.
+      APP_BASE_URL: http://backend:8080
+      # Staging requires a sign-in provider. The bots sign in with simulation tokens, so this issuer is never called.
+      AUTH_MODE: clerk
+      CLERK_ISSUER: https://example.clerk.accounts.dev
+      CLERK_AUTHORIZED_PARTIES: http://backend:8080
+      TOKEN_SECRET: ${SIM_TOKEN_SECRET:?made by scripts/simulation-stripe.sh}
+      SIMULATION_AUTH_SECRET: ${SIMULATION_AUTH_SECRET:?made by scripts/simulation-stripe.sh}
+      SIMULATION_RATE_LIMIT_MULTIPLIER: "50"
+      STRIPE_SECRET_KEY: ${STRIPE_TEST_SECRET_KEY:?a Stripe test key (sk_test_...)}
+      STRIPE_WEBHOOK_SECRET: ${SIM_WEBHOOK_SECRET:?made by scripts/simulation-stripe.sh}
+      STRIPE_CONNECT_WEBHOOK_SECRET: ${SIM_WEBHOOK_SECRET}
+      STRIPE_PRICE_PRO: ${STRIPE_TEST_PRICE_PRO:-}
+      STRIPE_PRICE_BUSINESS: ${STRIPE_TEST_PRICE_BUSINESS:-}
+
+  stripe:
+    image: stripe/stripe-cli:v1.56.3
+    depends_on:
+      backend:
+        condition: service_healthy
+    environment:
+      STRIPE_API_KEY: ${STRIPE_TEST_SECRET_KEY}
+    # The events of both webhook endpoints in backend/README.md ("Stripe", step 3).
+    command:
+      - listen
+      - --events
+      - checkout.session.completed,checkout.session.async_payment_succeeded,checkout.session.async_payment_failed,checkout.session.expired,customer.subscription.created,customer.subscription.updated,customer.subscription.deleted,invoice.payment_failed,charge.refunded,account.updated,account.application.deauthorized,refund.updated,refund.failed,charge.refund.updated
+      - --forward-to
+      - http://backend:8080/v1/webhooks/stripe
+      - --forward-connect-to
+      - http://backend:8080/v1/webhooks/stripe
+
+  sim:
+    build:
+      context: ..
+      dockerfile: simulation/Dockerfile
+    depends_on:
+      backend:
+        condition: service_healthy
+      stripe:
+        condition: service_started
+    # Chromium needs more shared memory than Docker's default.
+    shm_size: 1gb
+    environment:
+      SIMULATION_AUTH_SECRET: ${SIMULATION_AUTH_SECRET}
+      SIM_AUTH: simulation-token
+      SIM_BASE_URL: http://backend:8080
+      SIM_APP_URL: http://backend:8080
+      SIM_DATABASE_URL: postgres://sim:sim@postgres:5432/sim
+      SIM_PAYMENTS: stripe-checkout
+      SIM_STRIPE_SHARE: ${SIM_STRIPE_SHARE:-0.3}
+      # Two in three businesses upgrade, so a 30-minute run with three businesses almost always has a paid one.
+      SIM_PAID_SHARE: ${SIM_PAID_SHARE:-0.67}
+      SIM_DURATION: ${SIM_DURATION:-30m}
+      SIM_RATE: ${SIM_RATE:-30}
+      SIM_SEED: ${SIM_SEED:-}
+      SIM_STRIPE_SECRET_KEY: ${STRIPE_TEST_SECRET_KEY}
+      STRIPE_PRICE_PRO: ${STRIPE_TEST_PRICE_PRO:-}
+      STRIPE_PRICE_BUSINESS: ${STRIPE_TEST_PRICE_BUSINESS:-}
+    volumes:
+      - out:/out
+
+volumes:
+  out:

@@ -9,7 +9,7 @@ import type { BusinessSetup, Policies } from "@shared/api/types";
 import { DEV_NAMESPACE, type IdentityNamespace, type SimIdentity } from "./auth";
 import type { RuleLike } from "./oracle";
 import type { Rng } from "./rng";
-import type { SimBusiness, SimResource } from "./shadow";
+import { freePlan, type SimBusiness, type SimResource } from "./shadow";
 import { localParts } from "./time";
 
 /** Zones a business may be in, spread round the clock so some are always in working hours. */
@@ -312,6 +312,7 @@ export async function createBusiness(
     cappedAt: null,
     dormant: false,
     onlinePayments: true,
+    plan: freePlan(),
   };
   for (const r of resources) {
     const availability = await resourcesApi.availability(business.id, r.id);

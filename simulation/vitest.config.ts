@@ -30,6 +30,7 @@ export default defineConfig({
         "src/shadow.ts",
         "src/consistency.ts",
         "src/stripe.ts",
+        "src/billing.ts",
       ],
       thresholds: { lines: 85, statements: 85, functions: 85, branches: 75 },
     },

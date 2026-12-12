@@ -1,0 +1,8 @@
+# Build context for simulation/Dockerfile (the repository root). The root .dockerignore only lets the backend through,
+# so this image has its own allow-list: the simulation and the website code that it imports, without installed packages.
+*
+!simulation/
+!frontend/src/
+simulation/node_modules/
+simulation/out/
+simulation/coverage/

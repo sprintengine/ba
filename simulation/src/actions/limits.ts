@@ -59,7 +59,8 @@ export async function checkPlanLimitRefusal(sim: Sim, a: ActionScope, b: SimBusi
 }
 
 function checkUsage(sim: Sim, b: SimBusiness, u: { used: number; limit: number | null }) {
-  if (u.limit !== null && u.used > u.limit) {
+  // Back on Free after a paid plan, a business may keep more bookings than Free allows.
+  if (!b.plan.wasPaid && u.limit !== null && u.used > u.limit) {
     sim.violate(
       "plan-limit",
       `${u.used} bookings this month on a ${u.limit}-booking plan`,

@@ -12,6 +12,7 @@ import { parseOptions, replayOptions, USAGE, type Options } from "./options";
 import { payerFor } from "./payer";
 import { run } from "./run";
 import { Sim } from "./runtime";
+import { freePlan, type SimPlan } from "./shadow";
 import { parseLog } from "./trail";
 
 function recordedRun(path: string) {
@@ -23,6 +24,10 @@ function recordedRun(path: string) {
 
 /** Rebuilds the businesses a log names (as their owners see them now), for `check`. */
 async function loadBusinesses(sim: Sim, entries: ReturnType<typeof parseLog>) {
+  // Each business's last plan change, for `plan-sync` and the Free plan's limits.
+  const plans = new Map(
+    entries.filter((x) => x.type === "note" && x.note === "plan").map((x) => [String(x.id), x] as const),
+  );
   for (const e of entries.filter((x) => x.type === "note" && x.note === "business")) {
     const ownerId = e.owner as SimIdentity;
     const id = String(e.id);
@@ -60,6 +65,14 @@ async function loadBusinesses(sim: Sim, entries: ReturnType<typeof parseLog>) {
         dormant: false,
         // The checker books nothing: whether it took online payments doesn't matter here.
         onlinePayments: true,
+        plan: plans.has(id)
+          ? {
+              ...freePlan(),
+              current: plans.get(id)!.plan as SimPlan["current"],
+              subscriptionId: (plans.get(id)!.subscriptionId as string | null) ?? null,
+              wasPaid: true,
+            }
+          : freePlan(),
       });
     });
   }

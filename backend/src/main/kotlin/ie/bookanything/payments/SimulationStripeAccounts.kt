@@ -136,6 +136,8 @@ class SimulationStripeAccounts(private val gateway: StripeGateway) {
                     .setFirstName("Simulation").setLastName("Owner").setEmail(EMAIL).setPhone(test.phone)
                     .apply { test.idNumber?.let { setIdNumber(it) } }
                     .apply { test.ssnLast4?.let { setSsnLast4(it) } }
+                    // This SDK version has no setter for nationality, which Stripe now asks for in some countries.
+                    .apply { test.nationality?.let { putExtraParam("nationality", it) } }
                     .setDob(AccountCreateParams.Individual.Dob.builder().setDay(1L).setMonth(1L).setYear(VERIFIED_YEAR).build())
                     .setAddress(
                         AccountCreateParams.Individual.Address.builder().setLine1(VERIFIED_ADDRESS).setCity(test.city)
@@ -181,6 +183,7 @@ class SimulationStripeAccounts(private val gateway: StripeGateway) {
         val state: String? = null,
         val idNumber: String? = null,
         val ssnLast4: String? = null,
+        val nationality: String? = null,
     )
 
     companion object {
@@ -224,6 +227,8 @@ class SimulationStripeAccounts(private val gateway: StripeGateway) {
         private val TEST_DATA = mapOf(
             "IE" to TestData(
                 currency = "eur", phone = TEST_PHONE, city = "Dublin", postalCode = "D02 X285",
+                // Stripe asks Irish individuals for their county (its ISO 3166-2 code, "D" for Dublin) and nationality.
+                state = "D", nationality = "IE",
                 bank = TestBank.Iban("IE29AIBK93115212345678"),
             ),
             "US" to TestData(

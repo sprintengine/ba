@@ -3,7 +3,7 @@
  * The simulation is the only writer to the businesses it creates, so every change on the server should have a cause
  * here; the checker compares the two (`state-consistency`, `refund-policy`).
  */
-import type { Booking, BookingStatus, Policies, Service } from "@shared/api/types";
+import type { Booking, BookingStatus, Plan, Policies, Service } from "@shared/api/types";
 import type { SimIdentity } from "./auth";
 import { focus } from "./http";
 import type { OverrideLike, ResourceCalendar, RuleLike } from "./oracle";
@@ -26,6 +26,25 @@ export type SimMember = {
   status: "invited" | "active";
   resourceId: string | null;
 };
+
+/** A business's plan as the bots left it (paid plans: `billing.ts`). */
+export type SimPlan = {
+  /** The plan that the bots last moved it to at Stripe. */
+  current: Plan;
+  /** Its Stripe subscription once one was paid for, kept after a cancellation (which must leave it on Free). */
+  subscriptionId: string | null;
+  /** When the bots last changed it (ms), whether the backend was then seen to follow, and changes in flight. */
+  changedAt: number;
+  synced: boolean;
+  busy: number;
+  /** Whether it was on a paid plan in this run: back on Free, it may still have more bookings and members than Free allows. */
+  wasPaid: boolean;
+};
+
+/** The plan every business starts on. */
+export function freePlan(): SimPlan {
+  return { current: "free", subscriptionId: null, changedAt: 0, synced: true, busy: 0, wasPaid: false };
+}
 
 export type SimBusiness = {
   /** `b1`, `b2`... in creation order (stable across replays, unlike ids). */
@@ -59,6 +78,7 @@ export type SimBusiness = {
    * charges (`stripe.ts`). Without, bots book only what isn't paid online there.
    */
   onlinePayments: boolean;
+  plan: SimPlan;
 };
 
 export type ExpectedRefund = { amounts: number[]; at: number; by: "customer" | "business"; override: string };

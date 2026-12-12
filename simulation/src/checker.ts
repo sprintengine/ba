@@ -9,6 +9,7 @@ import { bookingsApi } from "@shared/api/bookings";
 import { teamApi } from "@shared/api/team";
 import type { Booking, BookingStatus } from "@shared/api/types";
 import pg from "pg";
+import { checkPlanSync } from "./billing";
 import { attempt, runAs } from "./http";
 import type { Sim } from "./runtime";
 import { compareWithServer } from "./consistency";
@@ -246,10 +247,12 @@ export class Checker {
       }
       if (FINAL.has(server.status) && refundsSettled) known.verifiedAt = known.changedAt;
     }
-    // The Free plan's limits.
+    // The plans: the Free plan's limits, and that the plan follows Stripe. A business that was on a paid plan in this
+    // run may keep more bookings and members than Free allows once it is back on Free.
     const billing = await attempt(billingApi.get(b.id));
     if (
       billing.ok &&
+      !b.plan.wasPaid &&
       billing.value.usage.limit !== null &&
       billing.value.usage.bookingsThisMonth > billing.value.usage.limit
     ) {
@@ -260,8 +263,9 @@ export class Checker {
         `${b.id}|usage|${billing.value.usage.bookingsThisMonth}`,
       );
     }
+    if (billing.ok) await checkPlanSync(sim, b, billing.value);
     const team = await attempt(teamApi.list(b.id));
-    if (team.ok && team.value.length > 3) {
+    if (team.ok && !b.plan.wasPaid && team.value.length > 3) {
       sim.violate(
         "member-cap",
         `a Free business has ${team.value.length} members and invitations`,
@@ -281,6 +285,8 @@ export class Checker {
     const sim = this.sim;
     const ids = sim.world.businesses.map((b) => b.id);
     if (ids.length === 0) return;
+    // The Free plan's limits hold for businesses that were never on a paid plan in this run.
+    const alwaysFree = sim.world.businesses.filter((b) => !b.plan.wasPaid).map((b) => b.id);
     try {
       const overlaps = await this.query<{
         a: string;
@@ -398,7 +404,7 @@ export class Checker {
           WHERE bz.plan = 'free' AND bz.id = ANY($1) AND b.status <> 'expired'
             AND b.created_at >= date_trunc('month', now() AT TIME ZONE bz.timezone) AT TIME ZONE bz.timezone
           GROUP BY bz.id HAVING count(b.id) > 100`,
-        [ids],
+        [alwaysFree],
       );
       for (const p of plans) {
         sim.violate(
@@ -412,7 +418,7 @@ export class Checker {
         `SELECT m.business_id, count(*) AS n FROM business_members m JOIN businesses bz ON bz.id = m.business_id
           WHERE bz.plan = 'free' AND m.status IN ('active', 'invited') AND m.business_id = ANY($1)
           GROUP BY m.business_id HAVING count(*) > 3`,
-        [ids],
+        [alwaysFree],
       );
       for (const m of members) {
         sim.violate(

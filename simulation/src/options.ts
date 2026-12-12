@@ -1,6 +1,7 @@
 /** Command-line options (docs/simulation.md, "Options"); environment variables give defaults for CI and staging. */
 import { parseArgs } from "node:util";
 import type { AuthMode } from "./auth";
+import { isStripeTestKey } from "./billing";
 import { parseDuration } from "./time";
 
 export type PaymentsMode = "dev" | "stripe-checkout";
@@ -35,6 +36,14 @@ export type Options = {
   auth: AuthMode;
   /** With `stripe-checkout`: the share of paid bookings paid through Checkout; the rest are abandoned or cancelled. */
   stripeShare: number;
+  /** With `stripe-checkout`: the share of businesses that upgrade to a paid plan when they open (`billing.ts`). */
+  paidShare: number;
+  /**
+   * A Stripe test key (SIM_STRIPE_SECRET_KEY, never a flag, so it stays out of shell history) for plan changes, and the
+   * plans' prices (the backend's STRIPE_PRICE_PRO and STRIPE_PRICE_BUSINESS).
+   */
+  stripeKey: string | null;
+  stripePrices: { pro: string; business: string } | null;
   /** Drive one Free business to its monthly limit (and race past it) at the start. */
   planLimit: boolean;
   strict: boolean;
@@ -78,6 +87,9 @@ export const USAGE = `Usage: npm run sim -- [options]            (run)
   --auth dev|simulation-token      how bots sign in (SIM_AUTH, default dev; simulation-token for staging, with
                         SIMULATION_AUTH_SECRET in the environment)
   --stripe-share F      share of paid bookings paid through Stripe Checkout (SIM_STRIPE_SHARE, default 0.1)
+  --paid-share F        share of businesses that upgrade to a paid plan (SIM_PAID_SHARE, default 0.34; with
+                        stripe-checkout, a Stripe test key in SIM_STRIPE_SECRET_KEY, and STRIPE_PRICE_PRO and
+                        STRIPE_PRICE_BUSINESS)
   --no-plan-limit       skip the Free plan limit scenario
   --strict              known failures fail the run too
   --fail-fast           stop at the first failing violation
@@ -135,6 +147,7 @@ export function parseOptions(argv: string[]): Options {
       payments: { type: "string" },
       auth: { type: "string" },
       "stripe-share": { type: "string" },
+      "paid-share": { type: "string" },
       "no-plan-limit": { type: "boolean" },
       strict: { type: "boolean" },
       "fail-fast": { type: "boolean" },
@@ -150,6 +163,12 @@ export function parseOptions(argv: string[]): Options {
   const baseUrl = (values["base-url"] ?? env("SIM_BASE_URL") ?? DEFAULTS.baseUrl).replace(/\/+$/, "");
   const share = Number(values["stripe-share"] ?? env("SIM_STRIPE_SHARE") ?? "0.1");
   if (!(share >= 0 && share <= 1)) throw new Error("--stripe-share must be between 0 and 1");
+  const paidShare = Number(values["paid-share"] ?? env("SIM_PAID_SHARE") ?? "0.34");
+  if (!(paidShare >= 0 && paidShare <= 1)) throw new Error("--paid-share must be between 0 and 1");
+  const stripeKey = env("SIM_STRIPE_SECRET_KEY") ?? null;
+  if (stripeKey !== null && !isStripeTestKey(stripeKey))
+    throw new Error("SIM_STRIPE_SECRET_KEY must be a Stripe test key (sk_test_ or rk_test_)");
+  const [pricePro, priceBusiness] = [env("STRIPE_PRICE_PRO"), env("STRIPE_PRICE_BUSINESS")];
   // `check` writes nothing unless asked, and a replay writes beside the run it repeats rather than over its log.
   const outputs = {
     run: [DEFAULTS.log, DEFAULTS.report],
@@ -185,6 +204,9 @@ export function parseOptions(argv: string[]): Options {
     ] as const),
     auth: oneOf(values.auth ?? env("SIM_AUTH") ?? "dev", "auth", ["dev", "simulation-token"] as const),
     stripeShare: share,
+    paidShare,
+    stripeKey,
+    stripePrices: pricePro && priceBusiness ? { pro: pricePro, business: priceBusiness } : null,
     planLimit: !values["no-plan-limit"],
     strict: values.strict ?? false,
     failFast: values["fail-fast"] ?? false,
@@ -203,6 +225,7 @@ export const REPLAYED_OPTIONS = [
   "planLimit",
   "payments",
   "stripeShare",
+  "paidShare",
 ] as const satisfies readonly (keyof Options)[];
 
 /**
@@ -229,6 +252,7 @@ const SOURCES: Partial<Record<keyof Options, [flag: string, variable?: string]>>
   planLimit: ["no-plan-limit"],
   payments: ["payments", "SIM_PAYMENTS"],
   stripeShare: ["stripe-share", "SIM_STRIPE_SHARE"],
+  paidShare: ["paid-share", "SIM_PAID_SHARE"],
 };
 
 function givenKeys(values: Record<string, unknown>): (keyof Options)[] {

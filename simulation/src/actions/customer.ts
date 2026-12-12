@@ -174,7 +174,8 @@ async function pay(
   ]);
   if (!paid.ok || paid.value === "unsupported") return "pay_failed";
   if (!booking.manageToken) return paid.value;
-  const view = await settledView(sim, a, booking.manageToken);
+  // Only a payment is waited for: a cancelled checkout has nothing to arrive.
+  const view = await settledView(sim, a, booking.manageToken, paid.value === "paid");
   if (!view) return paid.value;
   if (paid.value === "paid") {
     const due = view.depositCents ?? view.priceCents;
@@ -211,10 +212,12 @@ async function pay(
     }
     if (view.status === "cancelled")
       booking.refunds.push({ amounts: [due], at: Date.now(), by: "business", override: "late-payment" });
-  } else if (view.status !== "expired") {
+  } else if (!(sim.payer.confirmsAtOnce ? ["expired"] : ["held", "expired"]).includes(view.status)) {
+    // The dev provider's cancel expires the booking at once. Backing out of Stripe's Checkout only brings the customer
+    // back to their booking, which stays held (they may still pay) until its hold lapses.
     sim.violate(
       "state-consistency",
-      `booking ${booking.id} whose checkout was cancelled is ${view.status}, expected expired`,
+      `booking ${booking.id} whose checkout was cancelled is ${view.status}, expected ${sim.payer.confirmsAtOnce ? "expired" : "held or expired"}`,
       {
         bookingId: booking.id,
         businessId: booking.businessId,
@@ -229,8 +232,13 @@ async function pay(
  * The booking after its checkout: at once with the dev provider; with Stripe, once its webhook has confirmed the
  * payment (the redirect back comes first), so it is read until it stops being held, for up to a minute and a half.
  */
-async function settledView(sim: Sim, a: ActionScope, token: string): Promise<ManagedBooking | null> {
-  const deadline = Date.now() + (sim.payer.confirmsAtOnce ? 0 : 90_000);
+async function settledView(
+  sim: Sim,
+  a: ActionScope,
+  token: string,
+  wait: boolean,
+): Promise<ManagedBooking | null> {
+  const deadline = Date.now() + (sim.payer.confirmsAtOnce || !wait ? 0 : 90_000);
   for (;;) {
     const view = await a.must("manage view after payment", publicApi.manage(token));
     if (!view || view.status !== "held" || Date.now() >= deadline) return view;
@@ -613,7 +621,10 @@ export async function view(sim: Sim, a: ActionScope): Promise<string> {
 export async function probeInvalid(sim: Sim, a: ActionScope): Promise<string> {
   const b = pickBusiness(sim, a);
   if (!b) return "skipped";
-  const service = a.rng.maybePick(activeServices(b, true));
+  // Without online payments, only what isn't paid online, as ordinary bookings do there.
+  const service = a.rng.maybePick(
+    activeServices(b, true).filter((s) => b.onlinePayments || !needsOnlinePayment(s)),
+  );
   if (!service) return "skipped";
   const today = todayIn(b);
   const kind = a.rng.pick(["off_grid", "night", "past", "too_far"] as const);
