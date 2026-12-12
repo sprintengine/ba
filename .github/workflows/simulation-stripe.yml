@@ -1,0 +1,73 @@
+name: Simulation with Stripe (nightly)
+
+# The reliability simulation for 30 minutes with real Stripe test-mode payments and plan upgrades, in containers
+# (scripts/simulation-stripe.sh; docs/simulation.md, "With Stripe in containers"). It needs the STRIPE_TEST_SECRET_KEY
+# secret (a sandbox's sk_test_ key, the same one that the Stripe contract tests use) and, for plan upgrades, the
+# STRIPE_TEST_PRICE_PRO and STRIPE_TEST_PRICE_BUSINESS variables. Without the secret the job is skipped, not failed.
+
+on:
+  schedule:
+    - cron: "43 2 * * *"
+  workflow_dispatch:
+    inputs:
+      duration:
+        description: How long the bots run (90s, 30m, 2h)
+        default: 30m
+      seed:
+        description: Seed (empty for a new one)
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: simulation-stripe
+  cancel-in-progress: false
+
+jobs:
+  gate:
+    name: Secret present?
+    runs-on: ubuntu-latest
+    outputs:
+      enabled: ${{ steps.check.outputs.enabled }}
+    steps:
+      - id: check
+        env:
+          KEY: ${{ secrets.STRIPE_TEST_SECRET_KEY }}
+        run: |
+          if [ -n "$KEY" ]; then echo "enabled=true" >> "$GITHUB_OUTPUT"; else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::STRIPE_TEST_SECRET_KEY is not set: the simulation with Stripe is skipped."
+          fi
+
+  simulation:
+    name: Simulation with Stripe
+    needs: gate
+    if: needs.gate.outputs.enabled == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      STRIPE_TEST_SECRET_KEY: ${{ secrets.STRIPE_TEST_SECRET_KEY }}
+      STRIPE_TEST_PRICE_PRO: ${{ vars.STRIPE_TEST_PRICE_PRO }}
+      STRIPE_TEST_PRICE_BUSINESS: ${{ vars.STRIPE_TEST_PRICE_BUSINESS }}
+      SIM_DURATION: ${{ inputs.duration || '30m' }}
+      SIM_SEED: ${{ inputs.seed || format('nightly-stripe-{0}-{1}', github.run_id, github.run_attempt) }}
+      SIM_OUT_DIR: ${{ github.workspace }}/out
+    steps:
+      - uses: actions/checkout@v7
+
+      # Fails on any invariant violation. A failure is replayed from the uploaded log (docs/simulation.md).
+      - name: Run the simulation
+        run: scripts/simulation-stripe.sh
+
+      - name: Report
+        if: ${{ !cancelled() }}
+        run: if [ -f out/report.md ]; then cat out/report.md >> "$GITHUB_STEP_SUMMARY"; fi
+
+      - name: Upload the action log, report and service logs
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: simulation-stripe
+          path: out/
+          if-no-files-found: ignore
