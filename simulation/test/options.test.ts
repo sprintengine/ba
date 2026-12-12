@@ -4,6 +4,9 @@ import { parseOptions, randomSeed, replayOptions } from "../src/options";
 afterEach(() => {
   delete process.env.SIM_RATE;
   delete process.env.SIM_AUTH;
+  delete process.env.SIM_STRIPE_SECRET_KEY;
+  delete process.env.STRIPE_PRICE_PRO;
+  delete process.env.STRIPE_PRICE_BUSINESS;
 });
 
 describe("parseOptions", () => {
@@ -60,10 +63,26 @@ describe("parseOptions", () => {
     expect(check.reportPath).toBeNull();
   });
 
+  it("reads the Stripe test key and the plans' prices from the environment only", () => {
+    expect(parseOptions([])).toMatchObject({ paidShare: 0.34, stripeKey: null, stripePrices: null });
+    process.env.SIM_STRIPE_SECRET_KEY = "sk_live_nope";
+    expect(() => parseOptions([])).toThrow(/test key/);
+    process.env.SIM_STRIPE_SECRET_KEY = "rk_test_ok";
+    process.env.STRIPE_PRICE_PRO = "price_pro";
+    expect(parseOptions(["--paid-share", "0.5"])).toMatchObject({
+      paidShare: 0.5,
+      stripeKey: "rk_test_ok",
+      stripePrices: null,
+    });
+    process.env.STRIPE_PRICE_BUSINESS = "price_business";
+    expect(parseOptions([]).stripePrices).toEqual({ pro: "price_pro", business: "price_business" });
+  });
+
   it("refuses bad values", () => {
     expect(() => parseOptions(["--rate", "0"])).toThrow(/positive/);
     expect(() => parseOptions(["--payments", "magic"])).toThrow(/one of/);
     expect(() => parseOptions(["--stripe-share", "2"])).toThrow(/between/);
+    expect(() => parseOptions(["--paid-share", "1.5"])).toThrow(/between/);
     expect(() => parseOptions(["--bogus"])).toThrow();
   });
 

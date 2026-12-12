@@ -3,6 +3,7 @@
  * `act`, which runs one bot action in its own call context and records how it went.
  */
 import type { AuthProvider, SimIdentity } from "./auth";
+import { billingSetup, PlanCoverage, type BillingSetup } from "./billing";
 import {
   attempt,
   currentCall,
@@ -32,6 +33,9 @@ export class Sim {
   readonly violations = new Violations();
   /** Which businesses took online payments (Stripe Checkout runs only). */
   readonly coverage = new PaymentsCoverage();
+  /** Whether paid plans are simulated (Stripe Checkout runs with a Stripe test key), and what happened to them. */
+  readonly billing: BillingSetup;
+  readonly plans: PlanCoverage;
   readonly log: ActionLog;
   /** A short tag for names, slugs and emails: from the seed, so a replay names things the same way. */
   readonly tag: string;
@@ -50,6 +54,8 @@ export class Sim {
     readonly payer: Payer,
   ) {
     this.rng = new Rng(options.seed);
+    this.billing = billingSetup(options);
+    this.plans = new PlanCoverage(this.billing.on ? null : this.billing.reason);
     this.tag = this.rng.child("tag").token(5);
     this.log = new ActionLog(options.logPath);
     installClient(

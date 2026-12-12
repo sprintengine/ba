@@ -14,6 +14,8 @@ export type RunSummary = {
   harnessErrors: number;
   /** Whether paid online bookings were covered (Stripe Checkout runs; null with dev payments). */
   coverage?: string | null;
+  /** Whether paid plans were simulated, and what happened to them. */
+  plans?: string | null;
   violations: Violation[];
   passed: boolean;
 };
@@ -34,8 +36,9 @@ export function renderReport(summary: RunSummary, stats: Stats): string {
       `${summary.checks} invariant checks, ${summary.harnessErrors} harness errors.`,
   );
   out.push("");
-  if (summary.coverage) {
-    out.push(summary.coverage);
+  for (const line of [summary.coverage, summary.plans]) {
+    if (!line) continue;
+    out.push(line);
     out.push("");
   }
   out.push(

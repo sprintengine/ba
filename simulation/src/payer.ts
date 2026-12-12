@@ -5,8 +5,9 @@
  *   `POST /v1/public/dev-payments/{paymentId}/complete` with `succeeded` or `cancelled`, as its page does.
  * - `stripe-checkout` (staging): real Stripe Checkout in test mode, driven by Playwright with the 4242 test card, for a
  *   share of paid bookings (`--stripe-share`); the others are abandoned (their hold lapses) or cancelled. Stripe then
- *   confirms through its webhook, so the booking is confirmed a little after the redirect. Not verified until staging
- *   exists: it needs Playwright's Chromium (`npx playwright install chromium`) and Stripe test keys on the staging backend.
+ *   confirms through its webhook, so the booking is confirmed a little after the redirect. It needs Playwright's
+ *   Chromium (`npx playwright install chromium`) and Stripe test keys on a staging-mode backend, which
+ *   `scripts/simulation-stripe.sh` sets up in containers.
  */
 import { publicApi } from "@shared/api/public";
 import type { Rng } from "./rng";
@@ -23,6 +24,8 @@ export interface Payer {
   willPay(rng: Rng): boolean;
   /** Pays (or, with `cancel`, backs out of) the checkout at [checkoutUrl]. */
   complete(checkoutUrl: string, outcome: "succeeded" | "cancelled"): Promise<PayResult>;
+  /** Pays the subscription checkout at [checkoutUrl] (a paid plan; Stripe only). */
+  subscribe(checkoutUrl: string): Promise<PayResult>;
   close(): Promise<void>;
 }
 
@@ -45,6 +48,9 @@ export class DevPayer implements Payer {
     await publicApi.completeDevPayment(paymentId, outcome);
     return outcome === "succeeded" ? "paid" : "cancelled";
   }
+  subscribe(): Promise<PayResult> {
+    return Promise.resolve("unsupported");
+  }
   async close() {}
 }
 
@@ -56,16 +62,56 @@ type PlaywrightLocator = {
   fill(v: string): Promise<void>;
   click(): Promise<void>;
   first(): PlaywrightLocator;
+  count(): Promise<number>;
+  isEditable(): Promise<boolean>;
+  isVisible(): Promise<boolean>;
+};
+type PlaywrightFrame = {
+  locator(selector: string): PlaywrightLocator;
+  getByText(text: string, opts?: { exact?: boolean }): PlaywrightLocator;
 };
 type PlaywrightPage = {
   goto(url: string, opts?: { waitUntil?: string; timeout?: number }): Promise<unknown>;
-  locator(selector: string): PlaywrightLocator;
-  waitForURL(test: (url: URL) => boolean, opts?: { timeout?: number }): Promise<void>;
+  frames(): PlaywrightFrame[];
+  waitForURL(test: (url: URL) => boolean, opts?: { timeout?: number; waitUntil?: string }): Promise<void>;
   close(): Promise<void>;
 };
 
 /** Stripe's test card that always succeeds. */
 const TEST_CARD = { number: "4242 4242 4242 4242", expiry: "12 / 34", cvc: "424", name: "Sim Customer" };
+
+/**
+ * The fields of Stripe's hosted Checkout page. Older pages have the form in the page itself; newer ones have it in an
+ * Elements frame, with the card's fields behind a "Card" choice. Each selector names both.
+ */
+const FIELDS = {
+  email: "#email, #linkAuthentication-emailInput",
+  number: "#cardNumber, #payment-numberInput",
+  expiry: "#cardExpiry, #payment-expiryInput",
+  cvc: "#cardCvc, #payment-cvcInput",
+  name: "#billingName, #payment-nameInput",
+  submit: '[data-testid="hosted-payment-submit-button"], [data-testid="payment-form-submit-button"]',
+};
+
+const pause = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+/** The frame (the page's own or an Elements frame) that holds the payment form, once it has loaded. */
+async function formFrame(page: PlaywrightPage, timeoutMs = 60_000): Promise<PlaywrightFrame> {
+  const deadline = Date.now() + timeoutMs;
+  for (;;) {
+    for (const frame of page.frames()) {
+      if (
+        (await frame
+          .locator(FIELDS.submit)
+          .count()
+          .catch(() => 0)) > 0
+      )
+        return frame;
+    }
+    if (Date.now() > deadline) throw new Error("Stripe's Checkout page showed no payment form within 60 s");
+    await pause(500);
+  }
+}
 
 export class StripeCheckoutPayer implements Payer {
   readonly name = "stripe-checkout";
@@ -98,21 +144,34 @@ export class StripeCheckoutPayer implements Payer {
 
   async complete(checkoutUrl: string, outcome: "succeeded" | "cancelled"): Promise<PayResult> {
     if (outcome === "cancelled") return "cancelled"; // Abandoning a Stripe checkout is not paying it: the hold lapses.
+    // Back on our manage page (`?payment=succeeded`) once Stripe has taken the payment.
+    return this.pay(checkoutUrl, (url) => url.searchParams.get("payment") === "succeeded");
+  }
+
+  async subscribe(checkoutUrl: string): Promise<PayResult> {
+    // Back on the billing settings (`?billing=success`) once Stripe has started the subscription.
+    return this.pay(checkoutUrl, (url) => url.searchParams.get("billing") === "success");
+  }
+
+  /** Fills Stripe's hosted page with the test card and waits to be sent back to where [done] says. */
+  private async pay(checkoutUrl: string, done: (url: URL) => boolean): Promise<PayResult> {
     const browser = await this.launch();
     const page = await browser.newPage();
     try {
       await page.goto(checkoutUrl, { waitUntil: "domcontentloaded", timeout: 60_000 });
-      await page.locator("#email").first().fill(`sim+${Date.now()}@example.test`);
-      await page.locator("#cardNumber").first().fill(TEST_CARD.number);
-      await page.locator("#cardExpiry").first().fill(TEST_CARD.expiry);
-      await page.locator("#cardCvc").first().fill(TEST_CARD.cvc);
-      await page.locator("#billingName").first().fill(TEST_CARD.name);
-      await page
-        .locator('[data-testid="hosted-payment-submit-button"], button[type="submit"]')
-        .first()
-        .click();
-      // Back on our manage page (`?payment=succeeded`) once Stripe has taken the payment.
-      await page.waitForURL((url) => url.searchParams.get("payment") === "succeeded", { timeout: 90_000 });
+      const form = await formFrame(page);
+      // A page for a known customer may show their email as text rather than as a field.
+      const email = form.locator(FIELDS.email).first();
+      if ((await email.count()) > 0 && (await email.isEditable()))
+        await email.fill(`sim+${Date.now()}@example.test`);
+      const number = form.locator(FIELDS.number).first();
+      if (!(await number.isVisible())) await form.getByText("Card", { exact: true }).first().click();
+      await number.fill(TEST_CARD.number);
+      await form.locator(FIELDS.expiry).first().fill(TEST_CARD.expiry);
+      await form.locator(FIELDS.cvc).first().fill(TEST_CARD.cvc);
+      await form.locator(FIELDS.name).first().fill(TEST_CARD.name);
+      await form.locator(FIELDS.submit).first().click();
+      await page.waitForURL(done, { timeout: 90_000, waitUntil: "commit" });
       return "paid";
     } finally {
       await page.close();

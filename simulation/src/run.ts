@@ -6,6 +6,7 @@ import { writeFileSync, appendFileSync, mkdirSync } from "node:fs";
 import { dirname } from "node:path";
 import { publicApi } from "@shared/api/public";
 import * as customer from "./actions/customer";
+import { changePlan, upgrade } from "./billing";
 import { memberCapScenario, planLimitScenario } from "./actions/limits";
 import * as owner from "./actions/owner";
 import * as staff from "./actions/staff";
@@ -20,7 +21,13 @@ import type { SimBusiness } from "./shadow";
 import { enableOnlinePayments, requestSimulationAccount } from "./stripe";
 import { formatDuration } from "./time";
 
-type Kind = { name: string; weight: number; run: (sim: Sim, rng: Rng) => Promise<string> | null };
+type Kind = {
+  name: string;
+  weight: number;
+  run: (sim: Sim, rng: Rng) => Promise<string> | null;
+  /** Only in runs that simulate paid plans. */
+  billing?: boolean;
+};
 
 const pause = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
@@ -97,6 +104,19 @@ export const KINDS: Kind[] = [
   ownerAction("policies_change", 1, owner.policiesChange),
   ownerAction("team_invite", 0.7, owner.teamInvite),
   ownerAction("team_remove", 0.4, owner.teamRemove),
+  {
+    name: "owner.plan_change",
+    weight: 1.5,
+    billing: true,
+    // Only a business on a paid plan, with no other plan change in flight.
+    run: (sim, rng) => {
+      const b = rng.maybePick(
+        sim.world.businesses.filter((x) => !x.dormant && x.plan.current !== "free" && x.plan.busy === 0),
+      );
+      if (!b) return null;
+      return sim.act("owner.plan_change", owner.ownerOf(b), b.id, (a) => changePlan(sim, a, b));
+    },
+  },
   staffAction("list", 2, staff.staffList),
   staffAction("book_own", 2, staff.staffBookOwn),
   staffAction("book_other", 0.7, staff.staffBookOther),
@@ -182,6 +202,12 @@ async function openRegularBusiness(sim: Sim, n: number): Promise<SimBusiness | n
     stream: `setup.staff:${b.key}`,
   });
   if (sim.options.payments === "stripe-checkout") await setUpPayments(sim, b);
+  if (sim.billing.on) {
+    await sim.act("setup.plan", owner.ownerOf(b), b.id, (a) => upgrade(sim, a, b), {
+      setup: true,
+      stream: `setup.plan:${b.key}`,
+    });
+  }
   sim.world.addBusiness(b);
   return b;
 }
@@ -243,7 +269,11 @@ export async function run(sim: Sim): Promise<boolean> {
   sim.log.write({
     type: "run",
     seed: options.seed,
-    options: { ...options, databaseUrl: options.databaseUrl ? "(set)" : null },
+    options: {
+      ...options,
+      databaseUrl: options.databaseUrl ? "(set)" : null,
+      stripeKey: options.stripeKey ? "(set)" : null,
+    },
     tag: sim.tag,
   });
   say(
@@ -285,7 +315,7 @@ export async function run(sim: Sim): Promise<boolean> {
     let opening: Promise<unknown> | null = null;
     let nextProgress = Date.now() + 30_000;
     let nextStart = Date.now();
-    const weights = KINDS.map((k) => [k, k.weight] as const);
+    const weights = KINDS.filter((k) => !k.billing || sim.billing.on).map((k) => [k, k.weight] as const);
     let picks = 0;
     while (Date.now() < end && !sim.stopping) {
       if (Date.now() >= nextCheck) {
@@ -365,6 +395,7 @@ export async function run(sim: Sim): Promise<boolean> {
     checks: checker.runs,
     harnessErrors: sim.harnessErrors,
     coverage: sim.coverage.summary(),
+    plans: sim.plans.summary(),
     violations: sim.violations.list,
     passed: failing.length === 0 && sim.harnessErrors === 0,
   };
