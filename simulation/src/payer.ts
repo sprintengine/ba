@@ -65,6 +65,9 @@ type PlaywrightLocator = {
   count(): Promise<number>;
   isEditable(): Promise<boolean>;
   isVisible(): Promise<boolean>;
+  isChecked(): Promise<boolean>;
+  uncheck(): Promise<void>;
+  selectOption(value: string): Promise<unknown>;
 };
 type PlaywrightFrame = {
   locator(selector: string): PlaywrightLocator;
@@ -74,8 +77,20 @@ type PlaywrightPage = {
   goto(url: string, opts?: { waitUntil?: string; timeout?: number }): Promise<unknown>;
   frames(): PlaywrightFrame[];
   waitForURL(test: (url: URL) => boolean, opts?: { timeout?: number; waitUntil?: string }): Promise<void>;
+  screenshot(opts: { path: string; fullPage?: boolean }): Promise<unknown>;
   close(): Promise<void>;
 };
+
+/** Where a failed checkout's screenshot goes (`SIM_SCREENSHOT_DIR`), so a failure in CI can be seen. Unset: none. */
+let failedShots = 0;
+async function screenshotFailure(page: PlaywrightPage) {
+  const dir = process.env.SIM_SCREENSHOT_DIR;
+  if (!dir || failedShots >= 5) return;
+  failedShots++;
+  await page
+    .screenshot({ path: `${dir}/checkout-failure-${failedShots}.png`, fullPage: true })
+    .catch(() => {});
+}
 
 /** Stripe's test card that always succeeds. */
 const TEST_CARD = { number: "4242 4242 4242 4242", expiry: "12 / 34", cvc: "424", name: "Sim Customer" };
@@ -90,6 +105,9 @@ const FIELDS = {
   expiry: "#cardExpiry, #payment-expiryInput",
   cvc: "#cardCvc, #payment-cvcInput",
   name: "#billingName, #payment-nameInput",
+  country: "#billingCountry, #payment-countryInput",
+  postalCode: "#billingPostalCode, #payment-postalCodeInput",
+  saveForLater: "#enableStripePass, #payment-linkOptInInput",
   submit: '[data-testid="hosted-payment-submit-button"], [data-testid="payment-form-submit-button"]',
 };
 
@@ -170,9 +188,21 @@ export class StripeCheckoutPayer implements Payer {
       await form.locator(FIELDS.expiry).first().fill(TEST_CARD.expiry);
       await form.locator(FIELDS.cvc).first().fill(TEST_CARD.cvc);
       await form.locator(FIELDS.name).first().fill(TEST_CARD.name);
+      // Stripe picks the billing country from where the browser is. From some places (GitHub's runners are in the US)
+      // it then asks for a postcode and ticks "save my information", which wants a phone number. The payer always
+      // bills Ireland, fills the postcode if one is still asked for, and doesn't save anything.
+      const country = form.locator(FIELDS.country).first();
+      if ((await country.count()) > 0) await country.selectOption("IE");
+      const postalCode = form.locator(FIELDS.postalCode).first();
+      if ((await postalCode.count()) > 0 && (await postalCode.isVisible())) await postalCode.fill("D02 X285");
+      const save = form.locator(FIELDS.saveForLater).first();
+      if ((await save.count()) > 0 && (await save.isChecked())) await save.uncheck();
       await form.locator(FIELDS.submit).first().click();
       await page.waitForURL(done, { timeout: 90_000, waitUntil: "commit" });
       return "paid";
+    } catch (error) {
+      await screenshotFailure(page);
+      throw error;
     } finally {
       await page.close();
     }
