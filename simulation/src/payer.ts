@@ -74,8 +74,20 @@ type PlaywrightPage = {
   goto(url: string, opts?: { waitUntil?: string; timeout?: number }): Promise<unknown>;
   frames(): PlaywrightFrame[];
   waitForURL(test: (url: URL) => boolean, opts?: { timeout?: number; waitUntil?: string }): Promise<void>;
+  screenshot(opts: { path: string; fullPage?: boolean }): Promise<unknown>;
   close(): Promise<void>;
 };
+
+/** Where a failed checkout's screenshot goes (`SIM_SCREENSHOT_DIR`), so a failure in CI can be seen. Unset: none. */
+let failedShots = 0;
+async function screenshotFailure(page: PlaywrightPage) {
+  const dir = process.env.SIM_SCREENSHOT_DIR;
+  if (!dir || failedShots >= 5) return;
+  failedShots++;
+  await page
+    .screenshot({ path: `${dir}/checkout-failure-${failedShots}.png`, fullPage: true })
+    .catch(() => {});
+}
 
 /** Stripe's test card that always succeeds. */
 const TEST_CARD = { number: "4242 4242 4242 4242", expiry: "12 / 34", cvc: "424", name: "Sim Customer" };
@@ -173,6 +185,9 @@ export class StripeCheckoutPayer implements Payer {
       await form.locator(FIELDS.submit).first().click();
       await page.waitForURL(done, { timeout: 90_000, waitUntil: "commit" });
       return "paid";
+    } catch (error) {
+      await screenshotFailure(page);
+      throw error;
     } finally {
       await page.close();
     }
