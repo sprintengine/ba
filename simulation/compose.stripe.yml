@@ -85,6 +85,8 @@ services:
       SIM_DATABASE_URL: postgres://sim:sim@postgres:5432/sim
       SIM_PAYMENTS: stripe-checkout
       SIM_STRIPE_SHARE: ${SIM_STRIPE_SHARE:-0.3}
+      # Two in three businesses upgrade, so a 30-minute run with three businesses almost always has a paid one.
+      SIM_PAID_SHARE: ${SIM_PAID_SHARE:-0.67}
       SIM_DURATION: ${SIM_DURATION:-30m}
       SIM_RATE: ${SIM_RATE:-30}
       SIM_SEED: ${SIM_SEED:-}
