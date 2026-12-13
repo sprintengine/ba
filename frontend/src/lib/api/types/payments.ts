@@ -68,10 +68,20 @@ export type BillingInfo = {
   status: string;
   usage: {
     bookingsThisMonth: number;
-    /** null = unlimited. */
-    limit: number | null;
+    /**
+     * Bookings a month that the plan includes. For the rest of a month in which the business moved to a lower plan,
+     * the higher plan's (docs/specs/pricing.md P13).
+     */
+    limit: number;
+    /** Bookings this month past a paid plan's limit (0 on Free, which refuses them), and what they cost (P8, P9). */
+    extraBookings: number;
+    extraCents: number;
+    /** The next plan up when it would cost no more than this plan and its extra bookings (P11). */
+    betterPlan: Plan | null;
   };
   prices: BillingPrice[];
+  /** The beta offer is on: a paid plan started now is 50% off for its first 12 months (P17). */
+  betaOffer: boolean;
 };
 
 /** `POST /billing/checkout` */

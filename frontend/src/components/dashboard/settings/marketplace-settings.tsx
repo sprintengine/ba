@@ -24,7 +24,7 @@ import {
   settingsStack,
 } from "./settings-common";
 
-/** Settings → Marketplace: list the business on bookanything.ie/explore (Pro and Business plans). */
+/** Settings → Marketplace: list the business on bookanything.ie/explore (Growing and Busy plans). */
 export function MarketplaceSettings() {
   const { business } = useBusinessContext();
   const settings = useMarketplaceSettings(business.id);
@@ -142,7 +142,7 @@ function UpgradeNote({ message }: { message: string | null }) {
     <div role={message ? "alert" : undefined}>
       <SettingRow
         action
-        label="Included in the Pro and Business plans"
+        label="Included in the Growing and Busy plans"
         help={message ?? "We don't take a cut of the bookings it brings in."}
       >
         <Button asChild variant="secondary" size="sm">

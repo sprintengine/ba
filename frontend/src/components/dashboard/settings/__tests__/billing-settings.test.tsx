@@ -28,15 +28,25 @@ beforeEach(() => {
 });
 afterEach(() => vi.unstubAllGlobals());
 
+const usage = (bookingsThisMonth: number, limit: number, extra: Partial<BillingInfo["usage"]> = {}) => ({
+  bookingsThisMonth,
+  limit,
+  extraBookings: 0,
+  extraCents: 0,
+  betterPlan: null,
+  ...extra,
+});
+
 const billing = (patch: Partial<BillingInfo> = {}): BillingInfo => ({
   plan: "free",
   status: "active",
-  usage: { bookingsThisMonth: 40, limit: 100 },
+  usage: usage(40, 100),
+  betaOffer: false,
   prices: [
     {
       plan: "business",
-      name: "Business",
-      amountCents: 3900,
+      name: "Busy",
+      amountCents: 9900,
       currency: "EUR",
       interval: "month",
       features: ["Priority support"],
@@ -49,7 +59,7 @@ const billing = (patch: Partial<BillingInfo> = {}): BillingInfo => ({
       interval: "month",
       features: ["100 bookings"],
     },
-    { plan: "pro", name: "Pro", amountCents: 1200, currency: "EUR", interval: "month", features: [] },
+    { plan: "pro", name: "Growing", amountCents: 1900, currency: "EUR", interval: "month", features: [] },
   ],
   ...patch,
 });
@@ -76,7 +86,7 @@ function api(routes: Routes = {}) {
 
 const planNames = () =>
   screen
-    .getAllByText(/^(Free|Pro|Business)$/)
+    .getAllByText(/^(Free|Growing|Busy)$/)
     .map((el) => el.textContent)
     .filter((t, i, all) => all.indexOf(t) === i);
 
@@ -113,9 +123,9 @@ describe("BillingSettings", () => {
     expect(screen.queryByText(/getting close/)).not.toBeInTheDocument();
     expect(screen.getByText("Free until you're busy.")).toBeInTheDocument();
     // The plan you're on is the card above; the list is what you can move to.
-    expect(planNames()).toEqual(["Pro", "Business"]);
-    expect(screen.getByRole("button", { name: "Upgrade to Pro" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Upgrade to Business" })).toBeInTheDocument();
+    expect(planNames()).toEqual(["Growing", "Busy"]);
+    expect(screen.getByRole("button", { name: "Upgrade to Growing" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Upgrade to Busy" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Manage subscription/ })).not.toBeInTheDocument();
     // The AI card fails on its own without taking the page down.
     expect(await screen.findByText("AI usage is unavailable.")).toBeInTheDocument();
@@ -123,12 +133,12 @@ describe("BillingSettings", () => {
   });
 
   it("warns as the free limit gets close, and when it's reached", async () => {
-    api({ info: () => billing({ usage: { bookingsThisMonth: 75, limit: 100 } }) });
+    api({ info: () => billing({ usage: usage(75, 100) }) });
     const { unmount } = renderDashboard(<BillingSettings />);
     expect(await screen.findByText("You're getting close to the free limit.")).toBeInTheDocument();
     unmount();
 
-    api({ info: () => billing({ usage: { bookingsThisMonth: 120, limit: 100 } }) });
+    api({ info: () => billing({ usage: usage(120, 100) }) });
     renderDashboard(<BillingSettings />);
     expect(await screen.findByText(/Limit reached/)).toBeInTheDocument();
   });
@@ -137,7 +147,7 @@ describe("BillingSettings", () => {
     const { posts } = api();
     const user = userEvent.setup();
     renderDashboard(<BillingSettings />);
-    await user.click(await screen.findByRole("button", { name: "Upgrade to Pro" }));
+    await user.click(await screen.findByRole("button", { name: "Upgrade to Growing" }));
     await waitFor(() => expect(assign).toHaveBeenCalledWith("https://checkout.stripe.test/c1"));
     expect(posts).toEqual([
       {
@@ -151,7 +161,7 @@ describe("BillingSettings", () => {
     api({ checkout: () => apiError(503, "PAYMENTS_NOT_CONFIGURED", "Stripe isn't configured.") });
     const user = userEvent.setup();
     renderDashboard(<BillingSettings />);
-    await user.click(await screen.findByRole("button", { name: "Upgrade to Business" }));
+    await user.click(await screen.findByRole("button", { name: "Upgrade to Busy" }));
     const alert = await screen.findByRole("alert");
     expect(alert).toHaveTextContent("Plan changes aren't available on this server yet.");
     expect(alert).toHaveTextContent("Stripe isn't configured.");
@@ -162,33 +172,76 @@ describe("BillingSettings", () => {
     api({ checkout: () => apiError(409, "CONFLICT", "A checkout is already open.") });
     const user = userEvent.setup();
     renderDashboard(<BillingSettings />);
-    await user.click(await screen.findByRole("button", { name: "Upgrade to Pro" }));
+    await user.click(await screen.findByRole("button", { name: "Upgrade to Growing" }));
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith("A checkout is already open."));
   });
 
-  it("on a paid plan: status, unlimited usage, the portal and switching plans", async () => {
+  it("on a paid plan: its name, status, usage against its limit, the portal and switching plans", async () => {
     const { posts } = api({
-      info: () => billing({ plan: "pro", status: "past_due", usage: { bookingsThisMonth: 1, limit: null } }),
+      info: () => billing({ plan: "pro", status: "past_due", usage: usage(1, 1000) }),
     });
     const user = userEvent.setup();
     renderDashboard(<BillingSettings />);
-    expect(await screen.findByText("past due")).toBeInTheDocument();
+    expect(await screen.findByText("Current plan: Growing")).toBeInTheDocument();
+    expect(screen.getByText("past due")).toBeInTheDocument();
     expect(screen.getByText("Thanks for supporting bookanything.")).toBeInTheDocument();
-    expect(screen.getByText(/1 appointment this month · unlimited/)).toBeInTheDocument();
-    expect(screen.queryByRole("meter", { name: /this month/ })).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Switch to Business" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /to Pro/ })).not.toBeInTheDocument();
+    expect(screen.getByRole("meter", { name: "Appointments this month" })).toHaveAttribute(
+      "aria-valuemax",
+      "1000",
+    );
+    expect(screen.getByText("1 / 1,000")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Switch to Busy" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /to Growing/ })).not.toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Manage subscription and invoices" }));
     await waitFor(() => expect(assign).toHaveBeenCalledWith("https://billing.stripe.test/p1"));
     expect(posts[0]?.path).toBe("/v1/businesses/b1/billing/portal");
   });
 
+  it("P8 past a paid plan's limit: how many bookings are extra and what they add to the invoice", async () => {
+    api({
+      info: () => billing({ plan: "pro", usage: usage(1150, 1000, { extraBookings: 150, extraCents: 400 }) }),
+    });
+    renderDashboard(<BillingSettings />);
+    expect(
+      await screen.findByText(
+        "150 appointments over your plan this month, which adds €4 to your next invoice.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Limit reached/)).not.toBeInTheDocument();
+  });
+
+  it("P11 says when the next plan up would cost no more than the extra bookings", async () => {
+    api({
+      info: () =>
+        billing({
+          plan: "pro",
+          usage: usage(5000, 1000, { extraBookings: 4000, extraCents: 8000, betterPlan: "business" }),
+        }),
+    });
+    renderDashboard(<BillingSettings />);
+    expect(
+      await screen.findByText(/adds €80 to your next invoice. Busy would cost no more./),
+    ).toBeInTheDocument();
+  });
+
+  it("P17 on Free during the beta, the plans say they are 50% off for the first 12 months", async () => {
+    api({ info: () => billing({ betaOffer: true }) });
+    const { unmount } = renderDashboard(<BillingSettings />);
+    expect(await screen.findByText(/50% off for the first 12 months/)).toBeInTheDocument();
+    unmount();
+
+    api();
+    renderDashboard(<BillingSettings />);
+    await screen.findByText(/Current plan:/);
+    expect(screen.queryByText(/50% off/)).not.toBeInTheDocument();
+  });
+
   it("on a paid plan, switching plans goes through the portal (a second checkout is refused)", async () => {
     const { posts } = api({ info: () => billing({ plan: "pro", status: "active" }) });
     const user = userEvent.setup();
     renderDashboard(<BillingSettings />);
-    await user.click(await screen.findByRole("button", { name: "Switch to Business" }));
+    await user.click(await screen.findByRole("button", { name: "Switch to Busy" }));
     await waitFor(() => expect(assign).toHaveBeenCalledWith("https://billing.stripe.test/p1"));
     expect(posts.map((p) => p.path)).toEqual(["/v1/businesses/b1/billing/portal"]);
   });
@@ -197,7 +250,7 @@ describe("BillingSettings", () => {
     const { posts } = api({ info: () => billing({ plan: "pro", status: "canceled" }) });
     const user = userEvent.setup();
     renderDashboard(<BillingSettings />);
-    await user.click(await screen.findByRole("button", { name: "Switch to Business" }));
+    await user.click(await screen.findByRole("button", { name: "Switch to Busy" }));
     await waitFor(() => expect(assign).toHaveBeenCalledWith("https://checkout.stripe.test/c1"));
     expect(posts.map((p) => p.path)).toEqual(["/v1/businesses/b1/billing/checkout"]);
   });
@@ -206,6 +259,6 @@ describe("BillingSettings", () => {
     api({ info: () => billing({ prices: [] }) });
     renderDashboard(<BillingSettings />);
     expect(await screen.findByText(/1,000 bookings a month/)).toBeInTheDocument();
-    expect(planNames()).toEqual(["Pro", "Business"]);
+    expect(planNames()).toEqual(["Growing", "Busy"]);
   });
 });

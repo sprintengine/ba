@@ -73,7 +73,7 @@ export type LocationStatus = "located" | "pending" | "not_found" | "missing_addr
 export type MarketplaceSettings = {
   listed: boolean;
   category: string;
-  /** Pro and Business plans. */
+  /** Growing and Busy plans. */
   eligible: boolean;
   location: {
     latitude: number;
