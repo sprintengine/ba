@@ -405,6 +405,12 @@ class TextRemindersTest {
             )
             w.worker.drain()
             assertFalse(api.get("${clinic.base}/sms", clinic.owner.token).obj().b("paymentFailed"))
+
+            // A failure for that invoice that arrives late, after it was paid, doesn't stop texts again.
+            val failed = mapOf("id" to invoice, "object" to "invoice", "status" to "open", "metadata" to mapOf("kind" to "sms"))
+            webhook(api, w, StripeTest.event("invoice.payment_failed", failed))
+            w.worker.drain()
+            assertFalse(api.get("${clinic.base}/sms", clinic.owner.token).obj().b("paymentFailed"))
         }
     }
 

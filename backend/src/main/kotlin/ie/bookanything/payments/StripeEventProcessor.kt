@@ -490,7 +490,12 @@ class StripeEventProcessor(
     }
 
     private fun invoicePaymentFailed(conn: Connection, invoice: JsonObject) {
-        smsInvoiceBusiness(conn, invoice)?.let { SmsPayments.failed(conn, it, clock.instant()); return }
+        smsInvoiceBusiness(conn, invoice)?.let { businessId ->
+            // A late event for an invoice that has been paid since would stop texts with nothing to start them again.
+            val id = invoice.string("id")!!
+            if (invoice.string("status") != "paid" && !SmsCharges.isPaid(conn, id)) SmsPayments.failed(conn, businessId, clock.instant())
+            return
+        }
         val business = businessForBilling(conn, null, invoice.string("customer")) ?: return
         if (!business.plan.isPaid) return
         // Only the plan's own subscription: a duplicate's (or any other) invoice failing doesn't make the plan past due.

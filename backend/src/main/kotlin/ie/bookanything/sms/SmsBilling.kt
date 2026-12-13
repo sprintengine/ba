@@ -211,6 +211,10 @@ object SmsCharges {
         businessId,
     ) { it.str("stripe_invoice_id") }
 
+    fun isPaid(conn: Connection, invoiceId: String): Boolean = conn.queryOne(
+        "SELECT paid FROM sms_charges WHERE stripe_invoice_id = ?", invoiceId,
+    ) { it.getBoolean("paid") } ?: false
+
     fun markPaid(conn: Connection, businessId: UUID, invoiceId: String): Int = conn.update(
         "UPDATE sms_charges SET paid = true WHERE business_id = ? AND stripe_invoice_id = ?",
         businessId, invoiceId,
