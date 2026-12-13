@@ -14,7 +14,6 @@ import ie.bookanything.notifications.push.PushHandler
 import ie.bookanything.observability.Telemetry
 import ie.bookanything.payments.CheckoutExpiry
 import ie.bookanything.payments.DuplicateSubscriptions
-import ie.bookanything.payments.ExtraBookings
 import ie.bookanything.payments.PaymentService
 import ie.bookanything.payments.PlatformSubscriptions
 import ie.bookanything.payments.StripeEventProcessor
@@ -70,7 +69,6 @@ class JobWorker(
                 )::handle,
             ),
         AiOverage.JOB_KIND to JobHandler { ctx.ai.overageJob.handle(it) },
-        ExtraBookings.JOB_KIND to JobHandler { ctx.extraBookingJob.handle(it) },
         GeocodeJobs.KIND to GeocodeJobs.handler(ctx.db, ctx.geocoder, ctx.clock),
         PaymentService.REFUND_RETRY_JOB to JobHandler(ctx.booking.refunds::handle),
         CheckoutExpiry.JOB_KIND to JobHandler(CheckoutExpiry(ctx.db, ctx.payments)::handle),
@@ -102,6 +100,7 @@ class JobWorker(
             Duration.ofMinutes(5),
         ) { c -> c.db.txBlocking { JobQueue.recoverStuck(it) + JobQueue.purgeFinished(it) } },
         PeriodicTask("purge-expired", Duration.ofDays(1)) { c -> Retention.purge(c.db, c.now()) },
+        PeriodicTask("bill-extra-bookings", Duration.ofHours(1)) { c -> c.extraBookingBilling.run() },
     )
 
     private var loops: List<CoroutineJob> = emptyList()

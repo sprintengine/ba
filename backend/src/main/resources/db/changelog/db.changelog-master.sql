@@ -1192,16 +1192,17 @@ UPDATE bookings SET payment_status = 'not_required' WHERE status = 'expired' AND
 -- of that calendar month (P13): plan_downgraded_from is the plan that the business last moved down from, and
 -- plan_downgraded_at is when.
 ALTER TABLE businesses ADD COLUMN plan_downgraded_from business_plan, ADD COLUMN plan_downgraded_at TIMESTAMPTZ;
--- A booking past a paid plan's monthly limit (P9): one row for each, written with the booking. The
--- extra_booking_report job reports it to the Stripe billing meter once, and records when (P10).
-CREATE TABLE extra_bookings (
-    booking_id UUID PRIMARY KEY REFERENCES bookings(id) ON DELETE CASCADE,
+-- One row for each paid business and calendar month once that month's extra bookings were billed (P10): how many there
+-- were, what they cost and the Stripe invoice item, which is null when there was nothing to charge.
+CREATE TABLE extra_booking_charges (
     business_id UUID NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
-    plan business_plan NOT NULL,
+    month DATE NOT NULL,
+    extra_bookings INT NOT NULL,
+    cents INT NOT NULL,
+    stripe_invoice_item_id TEXT,
     created_at TIMESTAMPTZ NOT NULL,
-    reported_at TIMESTAMPTZ
+    PRIMARY KEY (business_id, month)
 );
-CREATE INDEX extra_bookings_business_idx ON extra_bookings (business_id, created_at);
-ALTER TABLE extra_bookings ENABLE ROW LEVEL SECURITY;
-ALTER TABLE extra_bookings FORCE ROW LEVEL SECURITY;
-CREATE POLICY tenant_isolation ON extra_bookings USING (coalesce(current_setting('app.business_id', true), '') = '' OR business_id = nullif(current_setting('app.business_id', true), '')::uuid);
+ALTER TABLE extra_booking_charges ENABLE ROW LEVEL SECURITY;
+ALTER TABLE extra_booking_charges FORCE ROW LEVEL SECURITY;
+CREATE POLICY tenant_isolation ON extra_booking_charges USING (coalesce(current_setting('app.business_id', true), '') = '' OR business_id = nullif(current_setting('app.business_id', true), '')::uuid);

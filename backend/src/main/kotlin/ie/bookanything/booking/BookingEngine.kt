@@ -29,7 +29,6 @@ import ie.bookanything.payments.ChargeRequest
 import ie.bookanything.payments.CheckoutExpiry
 import ie.bookanything.payments.CheckoutRequest
 import ie.bookanything.payments.CheckoutSession
-import ie.bookanything.payments.ExtraBookings
 import ie.bookanything.payments.Money
 import ie.bookanything.payments.PaymentRepository
 import ie.bookanything.payments.PaymentService
@@ -240,7 +239,7 @@ class BookingEngine(
         )
         BookingRepository.insert(conn, booking)
         insertAllocations(conn, business.id, bookingId, service, slot)
-        followLimit(conn, business, limit, bookingId, holdExpires, now)
+        tellLimitReached(conn, business, limit, now)
         conn.afterCommit { Telemetry.metrics.bookingCreated(status.wire) }
 
         val checkout = onlineAmount?.let { prepareCheckout(conn, business, service.name, cmd, booking, it) }
@@ -270,15 +269,9 @@ class BookingEngine(
         return replay(conn, business, cmd)
     }
 
-    /** Tells the owner when this booking reaches the plan's limit, and records it when it is past a paid plan's limit. */
-    private fun followLimit(
-        conn: Connection, business: BusinessRow, limit: BookingSupport.LimitCheck, bookingId: UUID, holdExpires: Instant?, now: Instant,
-    ) {
-        when (limit.outcome) {
-            BookingSupport.LimitOutcome.WITHIN -> Unit
-            BookingSupport.LimitOutcome.REACHES -> inbox.planLimitReached(conn, business, limit.plan, now)
-            BookingSupport.LimitOutcome.EXTRA -> ExtraBookings.record(conn, business.id, bookingId, limit.plan, now, holdExpires)
-        }
+    /** Tells the owners when this booking reaches the plan's monthly limit (P6, P8). */
+    private fun tellLimitReached(conn: Connection, business: BusinessRow, limit: BookingSupport.LimitCheck, now: Instant) {
+        if (limit.outcome == BookingSupport.LimitOutcome.REACHES) inbox.planLimitReached(conn, business, limit.plan, now)
     }
 
     /** Active (and public, for the customer's own booking), and paid at the venue only if the service lets the customer choose it. */

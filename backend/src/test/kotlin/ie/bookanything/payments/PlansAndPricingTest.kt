@@ -73,8 +73,8 @@ class PlansAndPricingTest {
     }
 
     @Test
-    fun `P10 P17 a plan checkout puts the extra-bookings price on the subscription, and the beta coupon instead of promotion codes`() {
-        val s = StripeWorld(config = StripeTest.config.copy(priceExtraBookings = "price_extra_test", betaCoupon = "beta_half_test"))
+    fun `P10 P17 a plan checkout is the plan alone, with the beta coupon instead of promotion codes`() {
+        val s = StripeWorld(config = StripeTest.config.copy(betaCoupon = "beta_half_test"))
         withApp(s.env) { api ->
             val clinic = Fixtures.clinic(api)
             val checkout = api.post(
@@ -82,14 +82,14 @@ class PlansAndPricingTest {
             )
             assertStatus(HttpStatusCode.OK, checkout)
             val params = s.gateway.sessions.last().params
-            assertEquals(listOf("price_pro_test 1", "price_extra_test null"), params.lineItems.map { "${it.price} ${it.quantity}" })
+            assertEquals(listOf("price_pro_test 1"), params.lineItems.map { "${it.price} ${it.quantity}" })
             assertEquals(listOf("beta_half_test"), params.discounts.map { it.coupon })
             assertNull(params.allowPromotionCodes)
         }
     }
 
     @Test
-    fun `P17 without the beta and the extra-bookings price a plan checkout is the plan alone, with promotion codes`() {
+    fun `P17 without the beta a plan checkout takes promotion codes`() {
         val s = StripeWorld()
         withApp(s.env) { api ->
             val clinic = Fixtures.clinic(api)

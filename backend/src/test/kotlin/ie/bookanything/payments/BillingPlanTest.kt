@@ -175,7 +175,6 @@ class BillingPlanTest {
             )
             val usage = api.get("${clinic.base}/billing", clinic.owner.token).obj()["usage"]!!
             assertEquals(listOf(203, 1000, 0), listOf("bookingsThisMonth", "limit", "extraBookings").map(usage::i))
-            assertEquals(emptyList(), Fixtures.sqlAll("SELECT booking_id::text FROM extra_bookings WHERE business_id = ?", clinic.id))
             // No plan limits people: a new invitation is sent, and the one sent on Growing is taken up.
             assertStatus(
                 HttpStatusCode.Created,

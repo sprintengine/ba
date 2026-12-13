@@ -56,7 +56,7 @@ A violation fails the run. Each is defined in `simulation/src/invariants.ts`.
 | `jobs-healthy` | No job created during the run failed for good, is stuck running for 10 minutes, or waited more than 5 minutes past its time. SQL only. |
 | `refund-policy` | Every cancellation refunded what the policy says (worked out independently in `simulation/src/refunds.ts`): business cancellations and declines in full, customers in full before the notice and the late percentage after it, staff overrides as chosen; never more than was paid. |
 | `idempotency` | The same request with the same Idempotency-Key returns the same booking (200); a different request with it is refused with 409. |
-| `plan-limit` | A Free business never has more than 100 bookings in a calendar month (its timezone; staff bookings count, lapsed holds don't), and a `PLAN_LIMIT_REACHED` refusal only comes on Free at its limit. Paid plans never refuse: bookings past their limit are recorded as extra bookings, never on Free. With `STRIPE_PRICE_EXTRA_BOOKINGS` set, each extra booking whose hold has settled is reported to the Stripe meter within six minutes. A business that moved down from a paid plan keeps the higher limit until the month ends, so its count isn't checked against Free's. |
+| `plan-limit` | A Free business never has more than 100 bookings in a calendar month (its timezone; staff bookings count, lapsed holds don't), and a `PLAN_LIMIT_REACHED` refusal only comes on Free at its limit. Paid plans never refuse: their bookings past the limit are billed once the month ends, which a run doesn't reach. A business that moved down from a paid plan keeps the higher limit until the month ends, so its count isn't checked against Free's. |
 | `plan-sync` | Three minutes after the bots changed a plan at Stripe (and at every check after that), the business's plan and status (`GET /billing`) match its Stripe subscription: an active Growing price is `pro`, a Busy price is `business`, and a cancelled subscription or none is `free`. The booking limit that it reports lies between the plan's own limit (100, 1,000 or 10,000) and the limit of the highest plan that it held this run, because a move down keeps the higher limit until the month ends. Runs with paid plans only. |
 | `state-consistency` | The server matches the shadow model: every booking the bots made has the status, time and amount paid they left it with, or what it may have become on its own (a lapsed hold, an ended booking completed). In SQL also: bookings that hold their time have active allocations and others don't. |
 | `staff-scope` | Staff only see bookings on their own calendar and only book onto it. |
@@ -224,8 +224,6 @@ Free limit. This needs, in the runner's environment:
   (`sk_test_…` or `rk_test_…`) are accepted, and a live key stops the run at once. It is read from the environment
   only, never from a flag, so it stays out of shell history, and the log records only that it was set;
 - `STRIPE_PRICE_PRO` and `STRIPE_PRICE_BUSINESS`: the plans' prices, the same values that the backend has.
-  `STRIPE_PRICE_EXTRA_BOOKINGS` is optional. When it is set, the checker also expects each extra booking to reach
-  the meter.
 
 Without any of them, or with the development payment provider, paid plans are off and the report's summary says why.
 

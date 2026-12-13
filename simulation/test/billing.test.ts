@@ -5,7 +5,6 @@ import {
   isStripeTestKey,
   PlanCoverage,
   planOf,
-  planItem,
   planSyncProblem,
   readSubscription,
   StripeTestApi,
@@ -18,7 +17,7 @@ const prices = { pro: "price_pro", business: "price_business" };
 const sub = (status: string, price = "price_pro"): StripeSubscription => ({
   id: "sub_1",
   status,
-  items: [{ id: "si_1", priceId: price }],
+  itemId: "si_1",
   priceIds: [price],
 });
 
@@ -47,34 +46,20 @@ describe("Stripe's answers", () => {
     expect(checkoutSessionId("http://localhost:3000/dev/checkout/123")).toBeNull();
   });
 
-  it("reads a subscription's status, items and prices, and finds the plan's item beside the metered one", () => {
-    const withMeter = readSubscription({
-      id: "sub_1",
-      status: "active",
-      items: {
-        data: [
-          { id: "si_meter", price: { id: "price_extra" } },
-          { id: "si_plan", price: { id: "price_pro" } },
-        ],
-      },
-    });
-    expect(withMeter).toEqual({
-      id: "sub_1",
-      status: "active",
-      items: [
-        { id: "si_meter", priceId: "price_extra" },
-        { id: "si_plan", priceId: "price_pro" },
-      ],
-      priceIds: ["price_extra", "price_pro"],
-    });
-    expect(planItem(withMeter, prices)).toBe("si_plan");
+  it("reads a subscription's status, item and prices", () => {
+    expect(
+      readSubscription({
+        id: "sub_1",
+        status: "active",
+        items: { data: [{ id: "si_1", price: { id: "price_pro" } }] },
+      }),
+    ).toEqual({ id: "sub_1", status: "active", itemId: "si_1", priceIds: ["price_pro"] });
     expect(readSubscription({ id: "sub_2", status: "canceled" })).toEqual({
       id: "sub_2",
       status: "canceled",
-      items: [],
+      itemId: null,
       priceIds: [],
     });
-    expect(planItem(readSubscription({ id: "sub_2", status: "canceled" }), prices)).toBeNull();
   });
 });
 

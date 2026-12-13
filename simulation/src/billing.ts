@@ -35,16 +35,8 @@ export function checkoutSessionId(url: string): string | null {
   return /\/(cs_(?:test|live)_[A-Za-z0-9]+)/.exec(url)?.[1] ?? null;
 }
 
-/**
- * A subscription as the simulation reads it from Stripe. A plan subscription has the plan's price and, when the server
- * bills extra bookings, the metered extra-bookings price as a second item.
- */
-export type StripeSubscription = {
-  id: string;
-  status: string;
-  items: { id: string; priceId: string | null }[];
-  priceIds: string[];
-};
+/** A subscription as the simulation reads it from Stripe. */
+export type StripeSubscription = { id: string; status: string; itemId: string | null; priceIds: string[] };
 
 /** Reads Stripe's subscription object. */
 export function readSubscription(json: unknown): StripeSubscription {
@@ -57,20 +49,12 @@ export function readSubscription(json: unknown): StripeSubscription {
   return {
     id: o.id,
     status: o.status,
-    items: items.map((i) => ({ id: i.id, priceId: i.price?.id ?? null })),
+    itemId: items[0]?.id ?? null,
     priceIds: items.flatMap((i) => (i.price ? [i.price.id] : [])),
   };
 }
 
-/** The item of [sub] that holds the plan's price (not the metered extra bookings), or null. */
-export function planItem(sub: StripeSubscription, prices: PlanPrices): string | null {
-  return sub.items.find((i) => i.priceId === prices.pro || i.priceId === prices.business)?.id ?? null;
-}
-
-export type PlanPrices = Record<PaidPlan, string> & {
-  /** The metered price for extra bookings (`STRIPE_PRICE_EXTRA_BOOKINGS`), when the server bills them. */
-  extraBookings?: string;
-};
+export type PlanPrices = Record<PaidPlan, string>;
 
 /**
  * The plan that Stripe's subscription gives a business, as the backend maps it (`PlanMapping`): Free without one or
@@ -267,8 +251,7 @@ export async function changePlan(sim: Sim, a: ActionScope, b: SimBusiness): Prom
   b.plan.busy++;
   try {
     const sub = await billing.stripe.subscription(id);
-    const item = planItem(sub, billing.prices);
-    if (sub.status !== "active" || !item) return `subscription_${sub.status}`;
+    if (sub.status !== "active" || !sub.itemId) return `subscription_${sub.status}`;
     let target: Plan;
     if (a.rng.chance(0.3)) {
       await billing.stripe.request("DELETE", `/v1/subscriptions/${encodeURIComponent(id)}`);
@@ -277,7 +260,7 @@ export async function changePlan(sim: Sim, a: ActionScope, b: SimBusiness): Prom
     } else {
       target = b.plan.current === "pro" ? "business" : "pro";
       await billing.stripe.request("POST", `/v1/subscriptions/${encodeURIComponent(id)}`, {
-        "items[0][id]": item,
+        "items[0][id]": sub.itemId,
         "items[0][price]": billing.prices[target],
         proration_behavior: "none",
       });

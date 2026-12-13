@@ -106,12 +106,6 @@ data class StripeConfig(
     /** Where Stripe sends the owner back after OAuth; default `${PUBLIC_API_URL}/v1/payments/stripe/callback`. */
     val connectRedirectUri: String? = null,
     /**
-     * The metered price for bookings past a paid plan's limit (docs/specs/pricing.md P9, P10): EUR 2 for each 100 units
-     * of the `extra_bookings` meter, rounded up. With it, plan checkouts add it to the subscription and extra bookings
-     * are reported to the meter. Without it, extra bookings are recorded but not billed.
-     */
-    val priceExtraBookings: String? = null,
-    /**
      * The beta offer's coupon (P17, P18): 50% off for 12 months, applied to every plan checkout while it is set. This one
      * setting is the beta: the offer and the beta pill come and go with it.
      */
@@ -126,7 +120,6 @@ data class StripeConfig(
             priceBusiness = env.str("STRIPE_PRICE_BUSINESS"),
             connectClientId = env.str("STRIPE_CONNECT_CLIENT_ID"),
             connectRedirectUri = env.str("STRIPE_CONNECT_REDIRECT_URI"),
-            priceExtraBookings = env.str("STRIPE_PRICE_EXTRA_BOOKINGS"),
             betaCoupon = env.str("STRIPE_BETA_COUPON"),
         )
     }

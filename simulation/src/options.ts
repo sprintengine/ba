@@ -40,11 +40,10 @@ export type Options = {
   paidShare: number;
   /**
    * A Stripe test key (SIM_STRIPE_SECRET_KEY, never a flag, so it stays out of shell history) for plan changes, and the
-   * plans' prices (the backend's STRIPE_PRICE_PRO and STRIPE_PRICE_BUSINESS). With STRIPE_PRICE_EXTRA_BOOKINGS too,
-   * the server bills extra bookings, and the checker expects each one past a paid plan's limit to reach the meter.
+   * plans' prices (the backend's STRIPE_PRICE_PRO and STRIPE_PRICE_BUSINESS).
    */
   stripeKey: string | null;
-  stripePrices: { pro: string; business: string; extraBookings?: string } | null;
+  stripePrices: { pro: string; business: string } | null;
   /** Drive one Free business to its monthly limit (and race past it) at the start. */
   planLimit: boolean;
   strict: boolean;
@@ -170,7 +169,6 @@ export function parseOptions(argv: string[]): Options {
   if (stripeKey !== null && !isStripeTestKey(stripeKey))
     throw new Error("SIM_STRIPE_SECRET_KEY must be a Stripe test key (sk_test_ or rk_test_)");
   const [pricePro, priceBusiness] = [env("STRIPE_PRICE_PRO"), env("STRIPE_PRICE_BUSINESS")];
-  const priceExtra = env("STRIPE_PRICE_EXTRA_BOOKINGS");
   // `check` writes nothing unless asked, and a replay writes beside the run it repeats rather than over its log.
   const outputs = {
     run: [DEFAULTS.log, DEFAULTS.report],
@@ -208,10 +206,7 @@ export function parseOptions(argv: string[]): Options {
     stripeShare: share,
     paidShare,
     stripeKey,
-    stripePrices:
-      pricePro && priceBusiness
-        ? { pro: pricePro, business: priceBusiness, ...(priceExtra ? { extraBookings: priceExtra } : {}) }
-        : null,
+    stripePrices: pricePro && priceBusiness ? { pro: pricePro, business: priceBusiness } : null,
     planLimit: !values["no-plan-limit"],
     strict: values.strict ?? false,
     failFast: values["fail-fast"] ?? false,

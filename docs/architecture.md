@@ -371,8 +371,9 @@ The plans are shown as Free, Growing and Busy, and stored as `free`, `pro` and
 in the business's time zone, with no limit on team members. Free shows the
 "Powered by bookanything" badge. When Free reaches its limit, new bookings get a
 409 `PLAN_LIMIT_REACHED` with a friendly message. Paid plans keep taking bookings:
-each one past the limit is an extra booking, billed at EUR 2 for each 100 through
-a Stripe billing meter (`payments/ExtraBookings.kt`). The owners get one notice
+each one past the limit is an extra booking. Once the month ends, they are billed
+at EUR 2 for each 100 started, as one Stripe invoice item on the next invoice
+(`payments/ExtraBookings.kt`). The owners get one notice
 and email in the month when the limit is reached. After a move down, the higher
 plan's limit holds until the month ends (docs/specs/pricing.md).
 

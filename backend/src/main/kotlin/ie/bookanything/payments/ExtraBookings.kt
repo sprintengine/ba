@@ -1,33 +1,29 @@
 package ie.bookanything.payments
 
-import com.stripe.param.billing.MeterEventCreateParams
-import ie.bookanything.booking.BookingRepository
-import ie.bookanything.booking.BookingStatus
+import com.stripe.net.RequestOptions
+import com.stripe.param.InvoiceItemCreateParams
 import ie.bookanything.business.BusinessRepository
 import ie.bookanything.business.Plan
+import ie.bookanything.business.limitPlan
 import ie.bookanything.db.Db
-import ie.bookanything.db.instant
-import ie.bookanything.db.instantOrNull
+import ie.bookanything.db.count
+import ie.bookanything.db.query
 import ie.bookanything.db.queryOne
 import ie.bookanything.db.update
 import ie.bookanything.db.uuid
-import ie.bookanything.jobs.Job
-import ie.bookanything.jobs.JobQueue
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.jsonPrimitive
-import org.slf4j.LoggerFactory
 import java.sql.Connection
 import java.time.Clock
 import java.time.Duration
 import java.time.Instant
+import java.time.YearMonth
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 import java.util.UUID
 
 /**
  * Bookings past a paid plan's monthly limit (docs/specs/pricing.md P7 to P11). A paid plan never refuses a booking for
- * its limit. Each booking past it is recorded in `extra_bookings` with the booking, and reported to a Stripe billing
- * meter, one unit for each booking, the same way as the AI overage is ([ExtraBookingJob]). The meter's price bills
- * EUR 2 for each 100 units, rounded up to the next 100 (Stripe's `transform_quantity`), with the next invoice.
+ * its limit. Once the month has ended, the bookings past it are billed at EUR 2 for each 100 started, as one invoice
+ * item on the next subscription invoice ([ExtraBookingBilling]).
  */
 object ExtraBookings {
     /** Extra bookings are sold in blocks of this many (P9). */
@@ -35,11 +31,6 @@ object ExtraBookings {
 
     /** The price of each block, in euro cents (P9). */
     const val BLOCK_CENTS = 200
-
-    /** The event name of the Stripe billing meter that counts extra bookings. */
-    const val METER_EVENT = "extra_bookings"
-
-    const val JOB_KIND = "extra_booking_report"
 
     /** How many of [used] bookings this month are past [limit]. */
     fun count(used: Long, limit: Int): Long = (used - limit).coerceAtLeast(0)
@@ -59,102 +50,96 @@ object ExtraBookings {
         return next.takeIf { total >= it.monthlyPriceCents }
     }
 
-    /** How long after a hold lapses its report waits, so that the expiry job (every minute) has run. */
-    val SETTLE: Duration = Duration.ofMinutes(2)
-
-    /**
-     * Records booking [bookingId] as extra on [plan], in the booking's transaction, and queues its report to the meter.
-     * A booking held for online payment is reported only once its hold is settled ([holdExpiresAt]): a hold that lapses
-     * unpaid is not a booking taken, so it is not billed (P5).
-     */
-    fun record(conn: Connection, businessId: UUID, bookingId: UUID, plan: Plan, now: Instant, holdExpiresAt: Instant?) {
-        ExtraBookingRepository.insert(conn, businessId, bookingId, plan, now)
-        enqueue(conn, businessId, bookingId, holdExpiresAt?.plus(SETTLE))
-    }
-
-    fun enqueue(conn: Connection, businessId: UUID, bookingId: UUID, runAt: Instant?) {
-        JobQueue.enqueue(
-            conn, JOB_KIND,
-            JsonObject(mapOf("bookingId" to JsonPrimitive(bookingId.toString()), "businessId" to JsonPrimitive(businessId.toString()))),
-            runAt = runAt,
-        )
-    }
+    /** How long after a month ends its extra bookings are billed, so that the holds made at its end have settled. */
+    val SETTLE: Duration = Duration.ofHours(2)
 }
 
-/** Where usage is reported: a Stripe billing meter. */
-fun interface MeterReporter {
-    /** Reports [units] for the Stripe customer; [identifier] makes retries idempotent. */
-    fun report(customerId: String, units: Long, identifier: String, at: Instant)
+/** Where a month's extra bookings are charged: a pending invoice item on the business's Stripe customer. */
+fun interface ExtraBookingCharger {
+    /** Charges [cents] for [extra] bookings in [month]. [idempotencyKey] makes a retry safe. Returns the item's id. */
+    fun charge(customerId: String, month: YearMonth, extra: Long, cents: Long, idempotencyKey: String): String
 }
 
-class StripeMeterReporter(private val gateway: StripeGateway, private val eventName: String) : MeterReporter {
-    override fun report(customerId: String, units: Long, identifier: String, at: Instant) {
-        gateway.createMeterEvent(
-            MeterEventCreateParams.builder()
-                .setEventName(eventName)
-                .putPayload("stripe_customer_id", customerId)
-                .putPayload("value", units.toString())
-                .setIdentifier(identifier)
-                .setTimestamp(at.epochSecond)
+class StripeExtraBookingCharger(private val gateway: StripeGateway) : ExtraBookingCharger {
+    override fun charge(customerId: String, month: YearMonth, extra: Long, cents: Long, idempotencyKey: String): String =
+        gateway.createInvoiceItem(
+            InvoiceItemCreateParams.builder()
+                .setCustomer(customerId)
+                .setCurrency("eur")
+                .setAmount(cents)
+                .setDescription(
+                    "Extra bookings in ${month.format(MONTH)}: ${"%,d".format(Locale.ROOT, extra)}, at EUR 2 for each " +
+                        "${ExtraBookings.BLOCK} or part of ${ExtraBookings.BLOCK}",
+                )
+                .putMetadata("kind", "extra_bookings")
+                .putMetadata("month", month.toString())
                 .build(),
+            RequestOptions.builder().setIdempotencyKey(idempotencyKey).build(),
         )
-    }
-}
 
-data class ExtraBookingRow(val bookingId: UUID, val businessId: UUID, val createdAt: Instant, val reportedAt: Instant?)
-
-object ExtraBookingRepository {
-    fun insert(conn: Connection, businessId: UUID, bookingId: UUID, plan: Plan, at: Instant) {
-        conn.update(
-            "INSERT INTO extra_bookings (booking_id, business_id, plan, created_at) VALUES (?, ?, ?::business_plan, ?)",
-            bookingId, businessId, plan.wire, at,
-        )
-    }
-
-    fun get(conn: Connection, bookingId: UUID): ExtraBookingRow? = conn.queryOne(
-        "SELECT booking_id, business_id, created_at, reported_at FROM extra_bookings WHERE booking_id = ?", bookingId,
-    ) { ExtraBookingRow(it.uuid("booking_id"), it.uuid("business_id"), it.instant("created_at"), it.instantOrNull("reported_at")) }
-
-    fun markReported(conn: Connection, bookingId: UUID, at: Instant) {
-        conn.update("UPDATE extra_bookings SET reported_at = ? WHERE booking_id = ?", at, bookingId)
-    }
-
-    fun delete(conn: Connection, bookingId: UUID) {
-        conn.update("DELETE FROM extra_bookings WHERE booking_id = ?", bookingId)
+    private companion object {
+        val MONTH: DateTimeFormatter = DateTimeFormatter.ofPattern("MMMM yyyy", Locale.ENGLISH)
     }
 }
 
 /**
- * The `extra_booking_report` job: reports one extra booking to the meter, once. A booking that is still held waits for
- * its hold to settle, and one whose hold lapsed unpaid is dropped instead: it no longer counts towards the month, so
- * the next booking takes its place as the extra one. Off (with a warning) when the server has no extra-bookings price
- * (`STRIPE_PRICE_EXTRA_BOOKINGS`) or the business has no Stripe customer; the row then stays unreported.
+ * Bills each paid business's extra bookings once its calendar month has ended in its time zone (P10). It counts the
+ * month's bookings, which leaves out holds that lapsed, takes away the limit of the plan that applied that month
+ * ([limitPlan]), and charges EUR 2 for each 100 started as one invoice item, which Stripe puts on the next subscription
+ * invoice. Each month is billed once: `extra_booking_charges` records it, even when there was nothing to charge.
  */
-class ExtraBookingJob(private val db: Db, private val clock: Clock, private val reporter: MeterReporter?) {
-    private val log = LoggerFactory.getLogger(ExtraBookingJob::class.java)
-
-    fun handle(job: Job) {
-        val bookingId = UUID.fromString(job.payload["bookingId"]!!.jsonPrimitive.content)
-        val businessId = UUID.fromString(job.payload["businessId"]!!.jsonPrimitive.content)
-        db.txBlocking(businessId) { conn ->
-            val row = ExtraBookingRepository.get(conn, bookingId) ?: return@txBlocking
-            if (row.reportedAt != null) return@txBlocking
-            val booking = BookingRepository.get(conn, businessId, bookingId) ?: return@txBlocking
-            when (booking.status) {
-                BookingStatus.EXPIRED -> return@txBlocking ExtraBookingRepository.delete(conn, bookingId)
-                BookingStatus.HELD -> {
-                    val settled = maxOf(booking.holdExpiresAt ?: clock.instant(), clock.instant()).plus(ExtraBookings.SETTLE)
-                    return@txBlocking ExtraBookings.enqueue(conn, businessId, bookingId, settled)
-                }
-                else -> Unit
+class ExtraBookingBilling(private val db: Db, private val clock: Clock, private val charger: ExtraBookingCharger?) {
+    /** A periodic task. Returns how many businesses were charged. */
+    fun run(): Int {
+        if (charger == null) return 0
+        val now = clock.instant()
+        val ids = db.txBlocking { conn ->
+            conn.query("SELECT id FROM businesses WHERE stripe_subscription_id IS NOT NULL AND stripe_customer_id IS NOT NULL") {
+                it.uuid("id")
             }
-            val customer = BusinessRepository.findById(conn, businessId)?.stripeCustomerId
-            if (reporter == null || customer == null) {
-                log.warn("extra booking {} not reported (no extra-bookings price, or the business has no Stripe customer)", bookingId)
-                return@txBlocking
-            }
-            reporter.report(customer, 1, "extra-booking-$bookingId", row.createdAt)
-            ExtraBookingRepository.markReported(conn, bookingId, clock.instant())
         }
+        return ids.count { bill(it, now, charger) }
+    }
+
+    private fun bill(businessId: UUID, now: Instant, charger: ExtraBookingCharger): Boolean = db.txBlocking(businessId) { conn ->
+        val business = BusinessRepository.findById(conn, businessId) ?: return@txBlocking false
+        val thisMonth = YearMonth.from(now.atZone(business.zone))
+        val month = thisMonth.minusMonths(1)
+        val end = thisMonth.atDay(1).atStartOfDay(business.zone).toInstant()
+        if (now < end.plus(ExtraBookings.SETTLE) || ExtraBookingCharges.exists(conn, businessId, month)) return@txBlocking false
+        val start = month.atDay(1).atStartOfDay(business.zone).toInstant()
+        val plan = business.limitPlan(end.minusSeconds(1))
+        val used = ExtraBookingCharges.bookingsBetween(conn, businessId, start, end)
+        val extra = if (plan.isPaid) ExtraBookings.count(used, plan.monthlyBookingLimit) else 0
+        val cents = ExtraBookings.cents(extra)
+        val customer = business.stripeCustomerId
+        val itemId = if (extra > 0 && customer != null) {
+            charger.charge(customer, month, extra, cents, "bookanything-extra-bookings-$businessId-$month")
+        } else {
+            null
+        }
+        ExtraBookingCharges.insert(conn, businessId, month, extra, cents, itemId, now)
+        itemId != null
+    }
+}
+
+object ExtraBookingCharges {
+    /** Bookings created in [[from], [to]), leaving out holds that expired unpaid, as the monthly count does. */
+    fun bookingsBetween(conn: Connection, businessId: UUID, from: Instant, to: Instant): Long = conn.count(
+        "SELECT count(*) FROM bookings WHERE business_id = ? AND created_at >= ? AND created_at < ? AND status <> 'expired'",
+        businessId, from, to,
+    )
+
+    fun exists(conn: Connection, businessId: UUID, month: YearMonth): Boolean = conn.queryOne(
+        "SELECT 1 AS one FROM extra_booking_charges WHERE business_id = ? AND month = ?",
+        businessId, month.atDay(1),
+    ) { true } ?: false
+
+    fun insert(conn: Connection, businessId: UUID, month: YearMonth, extra: Long, cents: Long, itemId: String?, at: Instant) {
+        conn.update(
+            "INSERT INTO extra_booking_charges (business_id, month, extra_bookings, cents, stripe_invoice_item_id, created_at) " +
+                "VALUES (?, ?, ?, ?, ?, ?)",
+            businessId, month.atDay(1), extra.toInt(), cents.toInt(), itemId, at,
+        )
     }
 }

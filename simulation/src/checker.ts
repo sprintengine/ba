@@ -20,11 +20,6 @@ import { todayIn } from "./actions/common";
 export const HOLD_GRACE_MS = 3 * 60_000;
 /** How long after it ends a confirmed booking may still be confirmed (auto-complete runs hourly). */
 export const COMPLETE_GRACE_MS = 70 * 60_000;
-/**
- * How long an extra booking may wait for its report to the meter once its hold has settled: the report job waits two
- * minutes after a hold lapses, and the queue may lag a little.
- */
-export const EXTRA_REPORT_GRACE_MS = 6 * 60_000;
 /** How long after a cancellation its refund may take to show (the dev provider refunds at once, after the commit). */
 const REFUND_SETTLE_MS = 15_000;
 /** Statuses a booking ends in (an owner may still turn completed into no-show, which a bot does, so it is re-read). */
@@ -403,35 +398,6 @@ export class Checker {
           { businessId: p.id },
           `${p.id}|sql|${p.n}`,
         );
-      }
-      // A booking past a limit is recorded as extra only on a paid plan, which never refuses one (P7, P9).
-      const freeExtra = await this.query<{ booking_id: string; business_id: string }>(
-        `SELECT booking_id, business_id FROM extra_bookings WHERE plan = 'free' AND business_id = ANY($1)`,
-        [ids],
-      );
-      for (const e of freeExtra) {
-        sim.violate("plan-limit", `booking ${e.booking_id} was recorded as extra on the Free plan`, {
-          businessId: e.business_id,
-          bookingId: e.booking_id,
-        });
-      }
-      // When the server bills extra bookings, each one reaches the meter once its hold (if any) has settled (P10). A
-      // hold that lapsed unpaid is dropped instead, because it no longer counts.
-      if (sim.billing.on && sim.billing.prices.extraBookings) {
-        const unreported = await this.query<{ booking_id: string; business_id: string; status: string }>(
-          `SELECT e.booking_id, e.business_id, b.status::text AS status
-             FROM extra_bookings e JOIN bookings b ON b.id = e.booking_id
-            WHERE e.reported_at IS NULL AND e.business_id = ANY($1) AND b.status <> 'held'
-              AND greatest(e.created_at, coalesce(b.hold_expires_at, e.created_at)) < now() - make_interval(secs => $2)`,
-          [ids, EXTRA_REPORT_GRACE_MS / 1000],
-        );
-        for (const e of unreported) {
-          sim.violate(
-            "plan-limit",
-            `extra booking ${e.booking_id} (${e.status}) was not reported to the meter`,
-            { businessId: e.business_id, bookingId: e.booking_id },
-          );
-        }
       }
       const confirmedLate = await this.query<{ id: string; business_id: string; end_at: Date }>(
         `SELECT id, business_id, end_at FROM bookings

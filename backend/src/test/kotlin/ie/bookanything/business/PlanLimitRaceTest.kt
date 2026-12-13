@@ -1,7 +1,6 @@
 package ie.bookanything.business
 
 import ie.bookanything.jobs.JobWorker
-import ie.bookanything.payments.ExtraBookings
 import ie.bookanything.support.Clinic
 import ie.bookanything.support.Fixtures
 import ie.bookanything.support.Money
@@ -64,9 +63,6 @@ class PlanLimitRaceTest {
         plan, customer, UUID.fromString(shop.id),
     )
 
-    private fun extraBookings(shop: Clinic): List<String> =
-        Fixtures.sqlAll("SELECT booking_id::text FROM extra_bookings WHERE business_id = ? ORDER BY created_at", UUID.fromString(shop.id))
-
     private fun planLimitNotices(shop: Clinic): List<String> = Fixtures.sqlAll(
         "SELECT title || ' | ' || body || ' | ' || link FROM notifications WHERE business_id = ? AND kind = 'plan_limit'",
         UUID.fromString(shop.id),
@@ -89,7 +85,6 @@ class PlanLimitRaceTest {
             HttpStatusCode.Conflict, "PLAN_LIMIT_REACHED",
             api.post("${shop.public}/bookings", Money.bookingBody(shop, "Session", at("15:00"))),
         )
-        assertEquals(emptyList(), extraBookings(shop))
     }
 
     @Test
@@ -152,7 +147,7 @@ class PlanLimitRaceTest {
     }
 
     @Test
-    fun `P7 P8 P9 bookings racing past a Growing business's limit are all taken, and each extra one is recorded once`() =
+    fun `P7 P8 P9 bookings racing past a Growing business's limit are all taken, and counted as extra`() =
         withApp { api ->
             val shop = api.createBusiness(studio)
             setPlan(shop, "pro")
@@ -160,11 +155,6 @@ class PlanLimitRaceTest {
             val times = listOf("10:00", "10:30", "11:00", "11:30", "12:00", "12:30")
             val outcomes = race(times.size) { n -> api.post("${shop.public}/bookings", Money.bookingBody(shop, "Session", at(times[n]))) }
             assertTrue(outcomes.all { it.status == HttpStatusCode.Created }, outcomes.toString())
-            // Bookings 1,001 to 1,003 are extra, whichever request made them.
-            val made = outcomes.map { parse(it.body).o["booking"]!!.s("id") }.toSet()
-            val extra = extraBookings(shop)
-            assertEquals(3, extra.size, extra.toString())
-            assertTrue(made.containsAll(extra), extra.toString())
             val usage = api.get("${shop.base}/billing", shop.owner.token).obj()["usage"]!!
             assertEquals(listOf(1003, 1000, 3, 200), listOf("bookingsThisMonth", "limit", "extraBookings", "extraCents").map(usage::i))
             assertEquals(null, usage.sOrNull("betterPlan"))
@@ -175,61 +165,38 @@ class PlanLimitRaceTest {
         }
 
     @Test
-    fun `P10 each extra booking is reported to the meter once, as one unit for the business's Stripe customer`() {
-        val reported = CopyOnWriteArrayList<String>()
-        val env = TestEnv(extraBookingsReporter = { customer, units, identifier, _ -> reported += "$customer $units $identifier" })
-        withApp(env) { api ->
-            val shop = api.createBusiness(studio)
-            val customer = "cus_${unique("extra")}"
-            setPlan(shop, "pro", customer)
-            copies(Money.book(api, shop, "Session", at("09:00")), 999) // 1,000 taken
-            for (time in listOf("10:00", "10:30")) {
-                assertStatus(HttpStatusCode.Created, api.post("${shop.public}/bookings", Money.bookingBody(shop, "Session", at(time))))
-            }
-            val extra = extraBookings(shop)
-            assertEquals(2, extra.size)
-            repeat(2) { JobWorker(env.ctx).drain() }
-            val mine = reported.filter { it.startsWith(customer) }
-            assertEquals(extra.map { "$customer 1 extra-booking-$it" }.sorted(), mine.sorted())
-            val unreported = Fixtures.sqlAll(
-                "SELECT booking_id::text FROM extra_bookings WHERE business_id = ? AND reported_at IS NULL", UUID.fromString(shop.id),
-            )
-            assertEquals(emptyList(), unreported)
-        }
-    }
-
-    @Test
-    fun `P5 P9 an extra booking whose hold lapses unpaid is not billed, and the next booking is billed in its place`() {
-        val reported = CopyOnWriteArrayList<String>()
-        val env = TestEnv(extraBookingsReporter = { _, _, identifier, _ -> reported += identifier })
+    fun `P5 P10 once the month ends, its extra bookings are charged once as one invoice item, leaving out a lapsed hold`() {
+        val charged = CopyOnWriteArrayList<String>()
+        val env = TestEnv(
+            extraBookingCharger = { customer, month, extra, cents, key ->
+                charged += "$customer $month $extra $cents $key"
+                "ii_test"
+            },
+        )
         withApp(env) { api ->
             val clinic = Fixtures.clinic(api)
-            setPlan(clinic, "pro", "cus_${unique("lapse")}")
-            copies(api.post("${clinic.public}/bookings", Fixtures.bookingBody(clinic, "Consult", at("09:00"))).obj(), 999) // 1,000 taken
+            val customer = "cus_${unique("extra")}"
+            setPlan(clinic, "pro", customer)
+            val subscription = "sub_${unique("extra")}"
+            Fixtures.sql("UPDATE businesses SET stripe_subscription_id = ? WHERE id = ?", subscription, UUID.fromString(clinic.id))
+            val first = api.post("${clinic.public}/bookings", Fixtures.bookingBody(clinic, "Consult", at("09:00"))).obj()
+            copies(first, 999) // 1,000 taken
+            for (time in listOf("14:00", "15:30")) {
+                val made = api.post("${clinic.public}/bookings", Fixtures.bookingBody(clinic, "Consult", at(time)))
+                assertStatus(HttpStatusCode.Created, made)
+            }
             val held = api.post("${clinic.public}/bookings", Fixtures.bookingBody(clinic, "Paid consult", at("12:00"))).obj()
             assertEquals("held", held["booking"]!!.s("status"))
-            val heldId = held["booking"]!!.s("id")
-            assertEquals(listOf(heldId), extraBookings(clinic))
-            // Its report waits until the hold has settled.
-            val runAt = Fixtures.sqlAll(
-                "SELECT extract(epoch FROM run_at)::bigint::text FROM jobs WHERE kind = 'extra_booking_report' AND payload->>'bookingId' = ?::text",
-                heldId,
-            ).single().toLong()
-            val holdExpires = Instant.parse(held["booking"]!!.s("holdExpiresAt"))
-            assertEquals(holdExpires.plus(ExtraBookings.SETTLE).epochSecond, runAt)
+            val mine = { charged.filter { it.startsWith(customer) } }
 
+            env.ctx.extraBookingBilling.run() // October hasn't ended
+            assertEquals(emptyList(), mine())
             env.clock.advanceMinutes(16)
             env.ctx.db.txBlocking { env.ctx.booking.lifecycle.expireHolds(it, env.ctx.now()) }
-            Fixtures.sql("UPDATE jobs SET run_at = now() WHERE kind = 'extra_booking_report' AND payload->>'bookingId' = ?::text", heldId)
-            JobWorker(env.ctx).drain()
-            assertEquals(emptyList(), extraBookings(clinic))
-            assertTrue(reported.none { heldId in it }, reported.toString())
-
-            val next = api.post("${clinic.public}/bookings", Fixtures.bookingBody(clinic, "Consult", at("14:00"))).obj()
-            val nextId = next["booking"]!!.s("id")
-            assertEquals(listOf(nextId), extraBookings(clinic))
-            JobWorker(env.ctx).drain()
-            assertTrue("extra-booking-$nextId" in reported, reported.toString())
+            // 1 November 03:00 in Dublin: October has ended and its holds have settled.
+            env.clock.instant = Instant.parse("2026-11-01T03:00:00Z")
+            repeat(2) { env.ctx.extraBookingBilling.run() }
+            assertEquals(listOf("$customer 2026-10 2 200 bookanything-extra-bookings-${clinic.id}-2026-10"), mine())
         }
     }
 }

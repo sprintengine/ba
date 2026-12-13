@@ -79,7 +79,6 @@ by `market@bookanything.test` (`dev_marketplace`).
 | `STRIPE_WEBHOOK_SECRET` | — | Signing secret of the platform ("Your account") webhook endpoint. |
 | `STRIPE_CONNECT_WEBHOOK_SECRET` | — | Signing secret of the Connect ("Connected accounts") endpoint, if it is a separate endpoint. Both may point at the same URL; each event is checked against both secrets. |
 | `STRIPE_PRICE_PRO` / `STRIPE_PRICE_BUSINESS` | — | Recurring price ids (`price_…`) for the Growing and Busy plans (stored as `pro` and `business`). |
-| `STRIPE_PRICE_EXTRA_BOOKINGS` | — | Metered price id for extra bookings on paid plans (EUR 2 for each 100). Checkout adds it to every new subscription, and each booking past the plan's limit is reported to the `extra_bookings` meter once its hold has settled. Unset: extra bookings are recorded but not billed. |
 | `STRIPE_BETA_COUPON` | — | Coupon id that Checkout applies to new subscriptions during the beta (50% off for 12 months). Unset: Checkout accepts promotion codes instead. |
 | `STRIPE_CONNECT_CLIENT_ID` | — | The platform's Connect OAuth client id (`ca_…`, test or live to match the key). With it, owners can connect a Stripe account they already have; without it, only "create one for me" is offered. |
 | `STRIPE_CONNECT_REDIRECT_URI` | `${PUBLIC_API_URL}/v1/payments/stripe/callback` | Where Stripe's OAuth page sends the owner back. Must be listed exactly in the Connect OAuth settings. |
@@ -227,13 +226,11 @@ platform takes **no application fee**. Plans are billed on the platform account 
      and never read or stored; every call uses the platform key with the `Stripe-Account` header.
 2. **Products** (Dashboard → Product catalogue): create the "Growing" (EUR 19) and "Busy" (EUR 99) monthly
    recurring prices and put their ids in `STRIPE_PRICE_PRO` / `STRIPE_PRICE_BUSINESS`.
-   For extra bookings, create a Billing Meter with the event name `extra_bookings` (sum of values, customer
-   mapping by `stripe_customer_id`, value key `value`), and a monthly metered price on it of EUR 2 with the
-   quantity divided by 100 and rounded up. Put its id in `STRIPE_PRICE_EXTRA_BOOKINGS`. For the beta, create a
-   coupon of 50% off that repeats for 12 months and put its id in `STRIPE_BETA_COUPON`.
-   Configure the **customer portal** (Settings → Billing → Customer portal): allow cancelling and updating
-   payment methods. Stripe's portal cannot switch a subscription that has a metered price, so with
-   `STRIPE_PRICE_EXTRA_BOOKINGS` set it only cancels.
+   Extra bookings need no product: once a month ends, the server adds them to the customer's next invoice as
+   one invoice item. For the beta, create a coupon of 50% off that repeats for 12 months and put its id in
+   `STRIPE_BETA_COUPON`.
+   Configure the **customer portal** (Settings → Billing → Customer portal): allow switching
+   between the two prices, cancelling and updating payment methods.
 3. **Webhooks** (Developers → Webhooks), URL `https://<api-host>/v1/webhooks/stripe`:
    - Endpoint listening to **Your account** events: `checkout.session.completed`,
      `customer.subscription.created`, `customer.subscription.updated`,
@@ -308,8 +305,7 @@ The workflow `.github/workflows/stripe-contract.yml` runs it nightly (and on dem
    test client id into `STRIPE_CONNECT_CLIENT_ID` and add `http://localhost:3000/api/v1/payments/stripe/callback` as a
    redirect URI.
 2. **Product catalogue**: create the "Growing" and "Busy" products with monthly recurring prices; put the price ids
-   in `STRIPE_PRICE_PRO` / `STRIPE_PRICE_BUSINESS`. The extra-bookings meter, its price and the beta coupon are
-   optional (see step 2 above). **Settings → Billing → Customer portal**: save a configuration
+   in `STRIPE_PRICE_PRO` / `STRIPE_PRICE_BUSINESS`. The beta coupon is optional (see step 2 above). **Settings → Billing → Customer portal**: save a configuration
    (the contract test skips its portal check without one).
 3. **Webhooks**: locally, forward both kinds of events with the Stripe CLI and use the `whsec_...` it prints for
    `STRIPE_WEBHOOK_SECRET` (one secret serves both):

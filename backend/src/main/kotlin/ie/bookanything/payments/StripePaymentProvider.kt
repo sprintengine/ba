@@ -292,9 +292,6 @@ class StripePaymentProvider(
             .setExpiresAt(expiresAt.epochSecond)
             .setCustomer(customerId)
             .addLineItem(SessionCreateParams.LineItem.builder().setPrice(price).setQuantity(1L).build())
-            // The metered price for extra bookings goes on the same subscription, so they are billed with its invoices
-            // (P10). A metered price takes no quantity.
-            .apply { config.priceExtraBookings?.let { addLineItem(SessionCreateParams.LineItem.builder().setPrice(it).build()) } }
             .setClientReferenceId(business.id.toString())
             .putMetadata("businessId", business.id.toString())
             .putMetadata("plan", plan.wire)
@@ -337,9 +334,9 @@ class StripePaymentProvider(
         val expiresAt = Instant.ofEpochSecond((window + 2) * BILLING_WINDOW.seconds).plus(BILLING_EXPIRY_MARGIN)
         // The subscription state too: a checkout finished (or a plan ended) within the window starts a new session.
         val state = "${business.stripeSubscriptionId ?: "none"}-${business.planStatus ?: "none"}"
-        // The prices and the coupon too: a server that changes them within the window must not replay other parameters.
-        val extras = "${config.priceExtraBookings ?: "none"}-${config.betaCoupon ?: "none"}"
-        val key = "bookanything-billing-${business.id}-${plan.wire}-$price-$extras-$window-$state-${returnUrl.hashCode().toUInt()}"
+        // The coupon too: a server that changes it within the window must not replay other parameters.
+        val coupon = config.betaCoupon ?: "none"
+        val key = "bookanything-billing-${business.id}-${plan.wire}-$price-$coupon-$window-$state-${returnUrl.hashCode().toUInt()}"
         val session = gateway.createCheckoutSession(
             billingCheckoutParams(business, customerId, plan, price, returnUrl, expiresAt),
             RequestOptions.builder().setIdempotencyKey(key).build(),

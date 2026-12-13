@@ -72,7 +72,7 @@ object BookingSupport {
         /** This booking reaches the limit exactly: the owner is told (P6, P8). */
         REACHES,
 
-        /** Past a paid plan's limit: taken, and billed as an extra booking (P7, P9). */
+        /** Past a paid plan's limit: taken, and billed with the month's other extra bookings once it ends (P7, P9, P10). */
         EXTRA,
     }
 
