@@ -36,6 +36,7 @@ const TOP_LEVEL: Record<string, string> = {
   onboarding: "AppProviders",
   "(marketing)": "none: the nav reads a signed-in hint; Explore mounts PublicQueryProvider",
   ".well-known": "none: route handlers only (the mobile app's link documents)",
+  "SKILL.md": "none: a route handler that serves the setup steps for agents as text",
 };
 
 describe("where the auth and query providers are mounted", () => {
