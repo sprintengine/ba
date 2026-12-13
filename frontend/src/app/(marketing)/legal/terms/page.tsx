@@ -58,6 +58,11 @@ const SECTIONS: LegalSection[] = [
             <strong>Paid plans</strong> are billed monthly, per business, in advance. Prices exclude VAT,
             which is added where applicable.
           </li>
+          <li>
+            <strong>Text reminders</strong> are optional, on any plan. Each text costs 9 cents plus any VAT
+            that applies. They are charged to the card you add, once a month, and never past the monthly cap
+            that you set.
+          </li>
           <li>You can upgrade, downgrade or cancel at any time. Cancelling moves you to the Free plan.</li>
           <li>
             We&apos;ll give you notice before changing prices for your plan. Notice period: <Tbc />.
