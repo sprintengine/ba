@@ -372,8 +372,14 @@ class TextRemindersTest {
             w.remind(clinic, Fixtures.book(api, clinic, "Consult", "2026-11-03T09:00:00Z")["booking"]!!.s("id"))
             assertTrue(w.texts.sent.isEmpty())
 
-            // The owner adds a new card: the unpaid invoice is charged to it at once.
+            // A new card that is declined too leaves texts stopped: the debt is still unpaid.
             val invoice = w.pays(clinic).single().first
+            w.gateway.declineCustomers += customer
+            w.gateway.saveCard("cs_bad_card", customer, mapOf("kind" to "sms_card", "businessId" to clinic.id, "capCents" to "2000"))
+            api.post("${clinic.base}/sms/card/confirm", jsonOf("sessionId" to "cs_bad_card"), clinic.owner.token)
+            assertTrue(api.get("${clinic.base}/sms", clinic.owner.token).obj().b("paymentFailed"))
+
+            // Another new card pays the invoice at once, and texts start again.
             w.gateway.saveCard("cs_new_card", customer, mapOf("kind" to "sms_card", "businessId" to clinic.id, "capCents" to "2000"))
             api.post("${clinic.base}/sms/card/confirm", jsonOf("sessionId" to "cs_new_card"), clinic.owner.token)
             assertEquals(invoice, w.gateway.invoicePays.last().first)

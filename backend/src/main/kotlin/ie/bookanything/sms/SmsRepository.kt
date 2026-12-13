@@ -44,10 +44,11 @@ object SmsRepository {
     /** Saves the card from Checkout and switches texts on with [capCents] (S1 to S3). A new card clears a failure (S12). */
     fun saveCard(conn: Connection, businessId: UUID, paymentMethodId: String, brand: String?, last4: String?, capCents: Int, at: Instant) {
         conn.update(
-            "INSERT INTO sms_settings (business_id, enabled, cap_cents, payment_method_id, card_brand, card_last4, payment_failed_at, " +
-                "updated_at) VALUES (?, true, ?, ?, ?, ?, NULL, ?) ON CONFLICT (business_id) DO UPDATE SET enabled = true, " +
+            // A failed payment stays failed until its invoice is paid (S12): SmsPayments.paid clears it, not a new card.
+            "INSERT INTO sms_settings (business_id, enabled, cap_cents, payment_method_id, card_brand, card_last4, updated_at) " +
+                "VALUES (?, true, ?, ?, ?, ?, ?) ON CONFLICT (business_id) DO UPDATE SET enabled = true, " +
                 "cap_cents = excluded.cap_cents, payment_method_id = excluded.payment_method_id, card_brand = excluded.card_brand, " +
-                "card_last4 = excluded.card_last4, payment_failed_at = NULL, updated_at = excluded.updated_at",
+                "card_last4 = excluded.card_last4, updated_at = excluded.updated_at",
             businessId, capCents, paymentMethodId, brand, last4, at,
         )
     }
