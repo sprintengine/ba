@@ -73,6 +73,29 @@ the beta get 50% off for their first 12 months (pricing.md P17).
 **W15.** The pill and the offer come and go with the one beta setting in
 pricing.md P18.
 
+### Set up by your agent
+
+**W17.** The home page's hero shows a pill just under the sign-up button. The
+pill holds a row of agent logos, a one-line prompt and a "Copy prompt" button.
+The prompt reads "Set up online booking for my business:
+bookanything.ie/SKILL.md". Sign-up stays the main action, because most owners
+don't have an agent set up yet.
+
+**W18.** `bookanything.ie/SKILL.md` is a public file, written for an agent to
+read. It says what bookanything is, how to connect to its MCP server, and how
+to set up a business once connected: details, services, hours, staff and
+payments. It tells the agent to ask the owner before it changes anything.
+
+**W19.** The file covers two kinds of agent. A chat app, such as Claude or
+ChatGPT, can't add a connector by itself, so the file gives it the exact
+clicks to walk the owner through. A coding agent, such as Claude Code, Codex
+or Cursor, can add the server with one command, so the file gives it that
+command.
+
+**W20.** The pill shows a logo only for an agent whose steps in the file have
+been tried and work. Clicking a logo does nothing special. The prompt is the
+same for every agent.
+
 ### Branding on the free plan
 
 **W16.** The pricing page says that the paid plans remove the "Booked with
@@ -98,6 +121,13 @@ Each decision is written with the pushback that came before it.
   whether we can say "fully GDPR compliant". Claude pushed back that
   compliance needs the data processing agreement, which isn't published yet,
   and that claiming it early would be a false claim. The owner agreed to wait.
+- **A copy-prompt pill that points at SKILL.md.** The owner asked for a pill
+  like the one on a well-known developer tool's home page. Claude pushed back
+  that a plain prompt does nothing in a chat app, which can't add a connector
+  by itself, and most of our owners use chat apps. Pointing the prompt at a
+  SKILL.md file answers that: a chat app reads it and walks the owner through
+  the clicks, and a coding agent runs the command. Claude kept the sign-up
+  button as the hero's main action, with the pill under it.
 - **Remove Adyen and Mollie, and tag the rest "Coming soon".** The owner asked
   for this once Claude checked that the app supports only cards, Apple Pay and
   Google Pay today.
