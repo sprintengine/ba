@@ -128,6 +128,7 @@ export const qk = {
       ["public", "manage", token, "availability", "next", range] as const,
     devPayment: (paymentId: string) => ["public", "dev-payment", paymentId] as const,
     offers: (slug: string) => ["public", "business", slug, "offers"] as const,
+    beta: () => ["public", "beta"] as const,
   },
 
   marketplace: {

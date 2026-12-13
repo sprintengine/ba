@@ -84,5 +84,8 @@ export type BillingInfo = {
   betaOffer: boolean;
 };
 
+/** `GET /v1/public/beta`: whether the beta is on (docs/specs/pricing.md P18). */
+export type BetaInfo = { beta: boolean };
+
 /** `POST /billing/checkout` */
 export type BillingCheckoutInput = { plan: PaidPlan; returnUrl: string };

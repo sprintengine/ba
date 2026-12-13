@@ -6,6 +6,8 @@ import { devSignIn, devSignOut } from "./dev-auth";
 import { clerkCookieSaysSignedIn, readSignedInHint } from "./signed-in-hint";
 
 vi.mock("next/navigation", () => ({ usePathname: () => "/" }));
+const usePublicBeta = vi.hoisted(() => vi.fn(() => false));
+vi.mock("@/lib/api/public-beta", () => ({ usePublicBeta }));
 
 afterEach(() => devSignOut());
 
@@ -57,5 +59,14 @@ describe("MarketingNav", () => {
     devSignIn({ sub: "dev_staff", email: "staff@bookanything.test", name: "Demo Staff" });
     render(<MarketingNav />);
     expect(screen.getByRole("link", { name: /dashboard/i })).toBeInTheDocument();
+  });
+
+  it("W13 shows the Beta pill beside the logo only while the beta is on", () => {
+    const { unmount } = render(<MarketingNav />);
+    expect(screen.queryByText("Beta")).not.toBeInTheDocument();
+    unmount();
+    usePublicBeta.mockReturnValue(true);
+    render(<MarketingNav />);
+    expect(screen.getByText("Beta")).toBeInTheDocument();
   });
 });
