@@ -110,12 +110,18 @@ describe("the logo marquee", () => {
     expect(runs).toHaveLength(2);
     expect(runs[0]).not.toHaveAttribute("aria-hidden");
     expect(runs[1]).toHaveAttribute("aria-hidden", "true");
-    expect(screen.getByRole("img", { name: "Stripe" })).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "Visa" })).toBeInTheDocument();
   });
 
-  it("names every provider the FAQ does", () => {
-    const { container } = render(<LogoMarquee />);
-    expect(container.querySelector("ul")).toHaveTextContent("Mollie");
+  it("W7 W8 W9 shows the ways to pay that work today, and tags the rest coming soon", () => {
+    render(<LogoMarquee />);
+    for (const name of ["Visa", "Mastercard", "Apple Pay", "Google Pay"]) {
+      expect(screen.getByRole("img", { name })).toBeInTheDocument();
+    }
+    for (const name of ["Klarna", "Revolut Pay", "PayPal"]) {
+      expect(screen.getByRole("img", { name: `${name}, coming soon` })).toBeInTheDocument();
+    }
+    expect(screen.queryByRole("img", { name: /Adyen|Mollie/ })).not.toBeInTheDocument();
   });
 
   it("is one still row with reduced motion", () => {

@@ -15,7 +15,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000"),
   title: { default: "bookanything — online booking for any business", template: "%s · bookanything" },
   description:
-    "Beautiful online booking for physios, car washes, music teachers, clinics — anything bookable. Free to start, 0% platform fee on payments.",
+    "Beautiful online booking for physios, car washes, music teachers, clinics — anything bookable. Free for 100 bookings a month, and 0% platform fee on payments (Stripe's card fees apply).",
   applicationName: "bookanything",
   openGraph: { siteName: "bookanything", type: "website" },
   // Added to an iPhone or iPad home screen, the dashboard opens full screen under this name (see manifest.ts).

@@ -23,7 +23,7 @@ export const PHYSIO: IndustryContent = {
   meta: {
     title: "Online booking for physiotherapy clinics",
     description:
-      "Book the therapist and the treatment room together, take full prepayment into your own account and keep intake notes private. Free to start, 0% platform fee.",
+      "Book the therapist and the treatment room together, take full prepayment into your own account and keep intake notes private. Free for 100 bookings a month. 0% platform fee, plus Stripe's card fees.",
   },
   hero: {
     eyebrow: "For physiotherapy clinics",

@@ -23,7 +23,7 @@ export const CAR_WASH: IndustryContent = {
   meta: {
     title: "Online booking for car washes and valeting",
     description:
-      "Customers book a bay, choose their car size and add extras. Durations and prices adjust automatically, deposits secure the slot. Free to start, 0% platform fee.",
+      "Customers book a bay, choose their car size and add extras. Durations and prices adjust, and deposits secure the slot. Free for 100 bookings a month. 0% platform fee, plus Stripe's card fees.",
   },
   hero: {
     eyebrow: "For car washes and valeting",

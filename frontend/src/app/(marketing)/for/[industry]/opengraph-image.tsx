@@ -19,7 +19,7 @@ export default async function IndustryOpenGraphImage({ params }: { params: Promi
   return renderOgCard({
     eyebrow: content.hero.eyebrow,
     title: content.hero.title,
-    subtitle: "Free to start. 0% platform fee on payments.",
+    subtitle: "Free for 100 bookings a month. 0% platform fee (Stripe's card fees apply).",
     chips: content.services.slice(0, 3).map((s) => `${s.name} · ${priceLabel(s, "EUR")}`),
     accent: content.color,
   });

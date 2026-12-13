@@ -6,7 +6,7 @@ import { Container } from "./section";
 /** Closing call to action used at the bottom of marketing pages. */
 export function CtaBand({
   title = "Get your booking page set up today.",
-  description = "Free to start, no card required. 0% platform fee on payments, always.",
+  description = "Free for 100 bookings a month, no card required. 0% platform fee on payments (Stripe's card fees apply).",
   primary = { href: "/sign-up", label: "Start for free" },
   secondary = { href: "/pricing", label: "See pricing" },
   variant = "brand",
