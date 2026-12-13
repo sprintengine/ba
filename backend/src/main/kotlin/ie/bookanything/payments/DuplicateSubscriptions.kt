@@ -16,6 +16,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonPrimitive
 import org.slf4j.LoggerFactory
 import java.sql.Connection
+import java.time.Clock
 import java.util.Locale
 import java.util.UUID
 
@@ -33,6 +34,7 @@ class DuplicateSubscriptions(
     private val provider: PlatformSubscriptions?,
     private val inbox: Inbox,
     private val stripe: StripeConfig,
+    private val clock: Clock,
 ) {
     private val log = LoggerFactory.getLogger(DuplicateSubscriptions::class.java)
 
@@ -147,7 +149,7 @@ class DuplicateSubscriptions(
         val change = PlanMapping.fromSubscription(
             "customer.subscription.updated", other.id, other.status, other.priceIds, other.metadata["plan"], stripe, locked.plan, other.id,
         ) ?: return@txBlocking
-        StripeAccountRepository.setPlan(conn, business.id, change, other.customer)
+        StripeAccountRepository.setPlan(conn, business.id, change, other.customer, clock.instant())
         Audit.record(
             conn, business.id, Actor.SYSTEM, "billing.plan_changed", "business", business.id,
             mapOf(

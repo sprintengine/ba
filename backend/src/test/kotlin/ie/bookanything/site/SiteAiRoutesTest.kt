@@ -333,7 +333,7 @@ class SiteAiRoutesTest {
             assertError(HttpStatusCode.Conflict, "AI_LIMIT_REACHED", over)
             assertEquals(
                 "You've used all ${grouped(allowances.free)} AI credits on the Free plan this month. " +
-                    "Upgrade to Pro for ${grouped(allowances.pro)} a month. They reset on 1 November.",
+                    "Upgrade to Growing for ${grouped(allowances.pro)} a month. They reset on 1 November.",
                 errorMessage(over.bodyAsText()),
             )
             assertError(HttpStatusCode.Conflict, "AI_LIMIT_REACHED", edit(api, clinic, "show the team"))
@@ -368,8 +368,8 @@ class SiteAiRoutesTest {
             val pro = generate(api, clinic, jsonOf("prompt" to "calm"))
             assertTrue(
                 errorMessage(pro.bodyAsText()).startsWith(
-                    "You've used all ${grouped(allowances.pro)} AI credits on the Pro plan this month. " +
-                        "Upgrade to Business for ${grouped(allowances.business)} a month.",
+                    "You've used all ${grouped(allowances.pro)} AI credits on the Growing plan this month. " +
+                        "Upgrade to Busy for ${grouped(allowances.business)} a month.",
                 ),
             )
 
@@ -379,7 +379,7 @@ class SiteAiRoutesTest {
             val full = generate(api, clinic, jsonOf("prompt" to "bold"))
             assertError(HttpStatusCode.Conflict, "AI_LIMIT_REACHED", full)
             assertEquals(
-                "You've used all ${grouped(allowances.business)} AI credits on the Business plan this month. They reset on 1 November.",
+                "You've used all ${grouped(allowances.business)} AI credits on the Busy plan this month. They reset on 1 November.",
                 errorMessage(full.bodyAsText()),
             )
             assertEquals(shown(businessLimit), credits(SiteCalls.state(api, clinic)).s("limit"))

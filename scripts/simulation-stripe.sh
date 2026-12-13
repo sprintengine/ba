@@ -10,8 +10,8 @@
 #   scripts/simulation-stripe.sh down     # stop and delete everything now, without collecting
 #
 # Needs STRIPE_TEST_SECRET_KEY (a sandbox's sk_test_ key). STRIPE_TEST_PRICE_PRO and STRIPE_TEST_PRICE_BUSINESS (the
-# sandbox's monthly plan prices) turn on the plan upgrades. The run is set with SIM_DURATION (30m), SIM_RATE (30),
-# SIM_STRIPE_SHARE (0.3) and SIM_SEED. The report and log land in SIM_OUT_DIR (simulation/out-stripe).
+# sandbox's monthly plan prices) turn on the plan upgrades, and STRIPE_TEST_BETA_COUPON (the beta discount) is
+# optional. The run is set with SIM_DURATION (30m), SIM_RATE (30), SIM_STRIPE_SHARE (0.3) and SIM_SEED. The report and log land in SIM_OUT_DIR (simulation/out-stripe).
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"

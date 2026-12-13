@@ -2,9 +2,11 @@ package ie.bookanything.notifications.inbox
 
 import ie.bookanything.booking.BookingRow
 import ie.bookanything.business.BusinessRow
+import ie.bookanything.business.Plan
 import ie.bookanything.jobs.JobQueue
 import ie.bookanything.notifications.push.PushDeviceRepository
 import ie.bookanything.notifications.push.PushHandler
+import ie.bookanything.payments.ExtraBookings
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonObject
@@ -12,6 +14,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import java.sql.Connection
 import java.time.Duration
 import java.time.Instant
+import java.time.YearMonth
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -70,6 +73,14 @@ enum class InboxKind(
         "payments_alert", "Payment problems",
         "For owners: your Stripe account was disconnected, or a refund or payment needs you.",
         emailByDefault = true, forMembers = true, forCustomers = false, pushText = "Online payments need your attention",
+    ),
+
+    /** Owners only: the business reached the bookings that its plan includes this month (docs/specs/pricing.md P6, P8). */
+    @SerialName("plan_limit")
+    PLAN_LIMIT(
+        "plan_limit", "Your plan's monthly bookings",
+        "For owners: your business reached the bookings that its plan includes this month.",
+        emailByDefault = true, forMembers = true, forCustomers = false, pushText = "You reached this month's bookings on your plan",
     ),
     ;
 
@@ -150,6 +161,36 @@ class Inbox(private val push: Boolean) {
         }
     }
 
+    /**
+     * Tells the business's owners, once a month, that it reached the bookings that [plan] includes (P6, P8). On Free, new
+     * bookings are refused from now on, so it says how to get more. On a paid plan, bookings carry on and the extra ones
+     * are billed, so it says what they cost.
+     */
+    fun planLimitReached(conn: Connection, business: BusinessRow, plan: Plan, now: Instant) {
+        val locale = Locale.forLanguageTag(business.locale)
+        val month = YearMonth.from(now.atZone(business.zone))
+        val bookings = business.vocabulary.bookings.lowercase()
+        val title = "You've reached ${count(plan.monthlyBookingLimit)} $bookings this month"
+        val next = plan.next
+        val body = if (plan.refusesPastLimit && next != null) {
+            val resets = month.plusMonths(1).atDay(1).format(DateTimeFormatter.ofPattern("d MMMM", locale))
+            "${business.name} is on the ${plan.displayName} plan, so new online $bookings are paused until $resets. " +
+                "Upgrade to ${next.displayName} for ${count(next.monthlyBookingLimit)} $bookings a month."
+        } else {
+            "${business.name} keeps taking $bookings. Extra $bookings this month cost EUR 2 for each " +
+                "${ExtraBookings.BLOCK}, added to your next invoice."
+        }
+        InboxRepository.ownersOf(conn, business.id).forEach { userId ->
+            notify(
+                conn,
+                NewNotification(
+                    userId, InboxKind.PLAN_LIMIT, title, body, "/dashboard/${business.slug}/settings/billing", business.id, business.id,
+                    "plan_limit:${business.id}:$month",
+                ),
+            )
+        }
+    }
+
     companion object {
         const val EMAIL_JOB = "inbox-email"
 
@@ -160,6 +201,8 @@ class Inbox(private val push: Boolean) {
         fun resolve(conn: Connection, userId: UUID, dedupeKey: String, now: Instant) {
             InboxRepository.markReadByKey(conn, userId, dedupeKey, now)
         }
+
+        private fun count(n: Int): String = "%,d".format(Locale.ROOT, n)
 
         private fun format(business: BusinessRow, at: Instant): String =
             ZonedDateTime.ofInstant(at, business.zone)

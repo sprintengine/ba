@@ -42,22 +42,22 @@ export const PLANS: Plan[] = [
   },
   {
     key: "pro",
-    name: "Pro",
-    price: 10,
+    name: "Growing",
+    price: 19,
     tagline: "For when the diary is filling up.",
     summary: "1,000 bookings a month",
-    cta: { label: "Start with Pro", href: "/sign-up" },
+    cta: { label: "Start with Growing", href: "/sign-up" },
     intro: "Everything in Free, plus",
     features: ["1,000 bookings a month", "No bookanything badge", "SMS reminders, charged at cost"],
   },
   {
     key: "business",
-    name: "Business",
-    price: 49,
+    name: "Busy",
+    price: 99,
     tagline: "For busy practices that want help setting up.",
     summary: "10,000 bookings a month",
-    cta: { label: "Start with Business", href: "/sign-up" },
-    intro: "Everything in Pro, plus",
+    cta: { label: "Start with Busy", href: "/sign-up" },
+    intro: "Everything in Growing, plus",
     features: [
       "10,000 bookings a month",
       "Priority support",
@@ -157,7 +157,7 @@ export const WORKED_EXAMPLE = {
   perSeatEur: 15,
   commissionLowPct: 2,
   commissionHighPct: 5,
-  proPlanEur: 10,
+  proPlanEur: 19,
 };
 
 export function workedExampleCosts(e = WORKED_EXAMPLE) {

@@ -11,6 +11,7 @@ import com.stripe.net.RequestOptions
 import com.stripe.param.AccountCreateParams
 import com.stripe.param.AccountLinkCreateParams
 import com.stripe.param.CustomerCreateParams
+import com.stripe.param.InvoiceItemCreateParams
 import com.stripe.param.InvoicePaymentListParams
 import com.stripe.param.RefundCreateParams
 import com.stripe.param.SubscriptionCancelParams
@@ -152,6 +153,9 @@ class SdkStripeGateway(private val secretKey: String) : StripeGateway {
     override fun createMeterEvent(params: MeterEventCreateParams) {
         call("billing.meter_event.create") { client.v1().billing().meterEvents().create(params) }
     }
+
+    override fun createInvoiceItem(params: InvoiceItemCreateParams, options: RequestOptions): String =
+        call("invoiceitem.create") { client.v1().invoiceItems().create(params, options).id }
 }
 
 private const val CONNECT_TIMEOUT_MS = 5_000

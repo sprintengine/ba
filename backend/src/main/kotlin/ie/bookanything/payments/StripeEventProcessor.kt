@@ -410,7 +410,7 @@ class StripeEventProcessor(
             type, subId, sub.status, sub.priceIds, sub.metadata["plan"], stripe, business.plan, business.stripeSubscriptionId,
         )
             ?: run { log.info("subscription {} {} ignored for business {}", subId, type, business.id); return }
-        StripeAccountRepository.setPlan(conn, business.id, change, sub.customer)
+        StripeAccountRepository.setPlan(conn, business.id, change, sub.customer, clock.instant())
         Audit.record(
             conn, business.id, Actor.SYSTEM, "billing.plan_changed", "business", business.id,
             mapOf(

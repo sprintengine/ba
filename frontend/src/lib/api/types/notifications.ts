@@ -7,7 +7,8 @@ export type NotificationKind =
   | "new_booking"
   | "booking_cancelled"
   | "booking_moved"
-  | "payments_alert";
+  | "payments_alert"
+  | "plan_limit";
 
 /** One of the signed-in person's notifications (the bell). */
 export type AppNotification = {

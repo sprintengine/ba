@@ -60,7 +60,7 @@ type Browser = {
 };
 type PlaywrightLocator = {
   fill(v: string): Promise<void>;
-  click(): Promise<void>;
+  click(options?: { force?: boolean }): Promise<void>;
   first(): PlaywrightLocator;
   count(): Promise<number>;
   isEditable(): Promise<boolean>;
@@ -183,7 +183,11 @@ export class StripeCheckoutPayer implements Payer {
       if ((await email.count()) > 0 && (await email.isEditable()))
         await email.fill(`sim+${Date.now()}@example.test`);
       const number = form.locator(FIELDS.number).first();
-      if (!(await number.isVisible())) await form.getByText("Card", { exact: true }).first().click();
+      // With several payment methods on offer (from Ireland, for one), the card choice is an accordion whose button
+      // covers the "Card" label. Playwright then refuses to click the label, so the click is forced: it lands on the
+      // button, which opens the card's fields.
+      if (!(await number.isVisible()))
+        await form.getByText("Card", { exact: true }).first().click({ force: true });
       await number.fill(TEST_CARD.number);
       await form.locator(FIELDS.expiry).first().fill(TEST_CARD.expiry);
       await form.locator(FIELDS.cvc).first().fill(TEST_CARD.cvc);

@@ -105,6 +105,11 @@ data class StripeConfig(
     val connectClientId: String? = null,
     /** Where Stripe sends the owner back after OAuth; default `${PUBLIC_API_URL}/v1/payments/stripe/callback`. */
     val connectRedirectUri: String? = null,
+    /**
+     * The beta offer's coupon (P17, P18): 50% off for 12 months, applied to every plan checkout while it is set. This one
+     * setting is the beta: the offer and the beta pill come and go with it.
+     */
+    val betaCoupon: String? = null,
 ) {
     companion object {
         fun fromEnvironment(env: EnvReader) = StripeConfig(
@@ -115,6 +120,7 @@ data class StripeConfig(
             priceBusiness = env.str("STRIPE_PRICE_BUSINESS"),
             connectClientId = env.str("STRIPE_CONNECT_CLIENT_ID"),
             connectRedirectUri = env.str("STRIPE_CONNECT_REDIRECT_URI"),
+            betaCoupon = env.str("STRIPE_BETA_COUPON"),
         )
     }
 }

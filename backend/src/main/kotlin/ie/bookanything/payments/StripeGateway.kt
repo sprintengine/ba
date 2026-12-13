@@ -4,6 +4,7 @@ import com.stripe.net.RequestOptions
 import com.stripe.param.AccountCreateParams
 import com.stripe.param.AccountLinkCreateParams
 import com.stripe.param.CustomerCreateParams
+import com.stripe.param.InvoiceItemCreateParams
 import com.stripe.param.RefundCreateParams
 import com.stripe.param.billing.MeterEventCreateParams
 import com.stripe.param.checkout.SessionCreateParams
@@ -121,4 +122,7 @@ interface StripeGateway {
 
     /** Billing Meter event (AI overage, docs/architecture.md section 16). */
     fun createMeterEvent(params: MeterEventCreateParams)
+
+    /** A pending invoice item on a customer, which Stripe adds to its next invoice (extra bookings). Returns its id. */
+    fun createInvoiceItem(params: InvoiceItemCreateParams, options: RequestOptions): String
 }

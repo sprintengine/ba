@@ -74,7 +74,9 @@ class JobWorker(
         CheckoutExpiry.JOB_KIND to JobHandler(CheckoutExpiry(ctx.db, ctx.payments)::handle),
         UnmatchedPayments.JOB_KIND to JobHandler(UnmatchedPayments(ctx.db, ctx.payments, ctx.inbox)::handle),
         DuplicateSubscriptions.JOB_KIND to
-            JobHandler(DuplicateSubscriptions(ctx.db, ctx.payments as? PlatformSubscriptions, ctx.inbox, ctx.config.stripe)::handle),
+            JobHandler(
+                DuplicateSubscriptions(ctx.db, ctx.payments as? PlatformSubscriptions, ctx.inbox, ctx.config.stripe, ctx.clock)::handle,
+            ),
         Inbox.EMAIL_JOB to JobHandler(InboxEmailHandler(ctx.db, ctx.email, ctx.config.urls, ctx.clock)::handle),
         PushHandler.SEND_JOB to JobHandler(push::send),
         PushHandler.RECEIPTS_JOB to JobHandler(push::receipts),
@@ -98,6 +100,7 @@ class JobWorker(
             Duration.ofMinutes(5),
         ) { c -> c.db.txBlocking { JobQueue.recoverStuck(it) + JobQueue.purgeFinished(it) } },
         PeriodicTask("purge-expired", Duration.ofDays(1)) { c -> Retention.purge(c.db, c.now()) },
+        PeriodicTask("bill-extra-bookings", Duration.ofHours(1)) { c -> c.extraBookingBilling.run() },
     )
 
     private var loops: List<CoroutineJob> = emptyList()

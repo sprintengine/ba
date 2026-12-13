@@ -13,13 +13,11 @@ import java.time.Instant
 object MeService {
     /**
      * The user, their memberships and the invitations waiting for them. Invitations for their verified email are
-     * accepted here (signing in with the invited address is enough); those that can't be yet (the business is at its
-     * plan's member limit) are listed to accept later.
+     * accepted here (signing in with the invited address is enough); any still pending afterwards are listed.
      */
     fun me(conn: Connection, user: CurrentUser, tokens: TokenService): MeDto {
         val pending = user.verifiedEmail?.let { email ->
             val invitations = Invitations.pendingFor(conn, email)
-            // In business order: each acceptance takes its business's seat lock, so two sign-ins can't wait on each other.
             invitations.sortedBy { it.businessId }.forEach { Invitations.accept(conn, it, user, strict = false) }
             if (invitations.isEmpty()) emptyList() else Invitations.pendingFor(conn, email)
         }.orEmpty()

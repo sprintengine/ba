@@ -5903,10 +5903,21 @@ components:
         returnUrl: { type: string, maxLength: 500 }
     BillingUsage:
       type: object
-      required: [bookingsThisMonth, limit]
+      required: [bookingsThisMonth, limit, extraBookings, extraCents, betterPlan]
       properties:
         bookingsThisMonth: { type: integer }
-        limit: { type: [integer, 'null'], description: '100 on the Free plan. `null` means unlimited.' }
+        limit:
+          type: integer
+          description: >-
+            Bookings a month that the plan includes: 100 on Free, 1,000 on `pro` (Growing), 10,000 on `business` (Busy). For
+            the rest of a month in which the business moved to a lower plan, the higher plan's (docs/specs/pricing.md P13).
+        extraBookings: { type: integer, description: 'Bookings this month past a paid plan''s limit. Always 0 on Free, which refuses them.' }
+        extraCents: { type: integer, description: 'What the extra bookings cost: EUR 2 for each 100, rounded up (P9).' }
+        betterPlan:
+          oneOf:
+            - { $ref: '#/components/schemas/Plan' }
+            - { type: 'null' }
+          description: 'The next plan up when it would cost no more than this plan and its extra bookings (P11).'
     PlanPrice:
       type: object
       required: [plan, name, amountCents, currency, interval, features]
@@ -5921,7 +5932,7 @@ components:
           items: { type: string }
     Billing:
       type: object
-      required: [plan, status, usage, prices]
+      required: [plan, status, usage, prices, betaOffer]
       properties:
         plan: { $ref: '#/components/schemas/Plan' }
         status: { type: string, description: 'Subscription status. Defaults to `active`.' }
@@ -5929,6 +5940,7 @@ components:
         prices:
           type: array
           items: { $ref: '#/components/schemas/PlanPrice' }
+        betaOffer: { type: boolean, description: 'The beta offer is on: a paid plan started now is 50% off for its first 12 months (P17).' }
     DevPaymentView:
       type: object
       required: [payment, booking, business]
@@ -6800,7 +6812,7 @@ components:
       required: [id, kind, title, body, link, businessName, createdAt, read]
       properties:
         id: { type: string, format: uuid }
-        kind: { type: string, enum: [agent_approval, booking_request, new_booking, booking_cancelled, booking_moved, payments_alert] }
+        kind: { type: string, enum: [agent_approval, booking_request, new_booking, booking_cancelled, booking_moved, payments_alert, plan_limit] }
         title: { type: string }
         body: { type: [string, 'null'] }
         link: { type: string, description: 'App path to open, e.g. /dashboard/lumen-physio/approvals/<id>.' }
@@ -6817,7 +6829,7 @@ components:
             type: object
             required: [kind, label, description, email, forMembers, forCustomers]
             properties:
-              kind: { type: string, enum: [agent_approval, booking_request, new_booking, booking_cancelled, booking_moved, payments_alert] }
+              kind: { type: string, enum: [agent_approval, booking_request, new_booking, booking_cancelled, booking_moved, payments_alert, plan_limit] }
               label: { type: string }
               description: { type: string }
               email: { type: boolean }

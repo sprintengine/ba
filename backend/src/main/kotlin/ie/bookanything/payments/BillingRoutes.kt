@@ -4,7 +4,9 @@ import ie.bookanything.AppContext
 import ie.bookanything.audit.Audit
 import ie.bookanything.auth.Role
 import ie.bookanything.booking.BookingSupport
+import ie.bookanything.business.BusinessRow
 import ie.bookanything.business.Plan
+import ie.bookanything.business.limitPlan
 import ie.bookanything.businessAccess
 import ie.bookanything.http.Errors
 import ie.bookanything.http.receiveBody
@@ -15,13 +17,27 @@ import io.ktor.server.routing.post
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
+import java.time.Instant
 import java.util.Locale
 
 @Serializable
 data class BillingCheckoutInput(val plan: String, val returnUrl: String)
 
+/** This month's bookings against the plan (docs/specs/pricing.md P5 to P11). */
 @Serializable
-data class BillingUsage(val bookingsThisMonth: Int, val limit: Int?)
+data class BillingUsage(
+    val bookingsThisMonth: Int,
+    /**
+     * Bookings a month that the plan includes. For the rest of a month in which the business moved to a lower plan, it is
+     * the higher plan's (P13).
+     */
+    val limit: Int,
+    /** Bookings this month past a paid plan's limit (0 on Free, which refuses them instead), and what they cost (P8, P9). */
+    val extraBookings: Int = 0,
+    val extraCents: Int = 0,
+    /** The next plan up when it would cost no more than this plan and its extra bookings (P11), or null. */
+    val betterPlan: String? = null,
+)
 
 @Serializable
 data class PlanPrice(
@@ -29,25 +45,50 @@ data class PlanPrice(
 )
 
 @Serializable
-data class BillingDto(val plan: String, val status: String, val usage: BillingUsage, val prices: List<PlanPrice>)
+data class BillingDto(
+    val plan: String,
+    val status: String,
+    val usage: BillingUsage,
+    val prices: List<PlanPrice>,
+    /** The beta offer is on: a paid plan started now is 50% off for its first 12 months (P17, P18). */
+    val betaOffer: Boolean = false,
+)
+
+private fun bookingsAMonth(plan: Plan) = "${"%,d".format(Locale.ROOT, plan.monthlyBookingLimit)} bookings a month"
 
 val PLAN_PRICES = listOf(
     PlanPrice(
-        Plan.FREE.wire, Plan.FREE.displayName, 0, "EUR", "month",
+        Plan.FREE.wire, Plan.FREE.displayName, Plan.FREE.monthlyPriceCents, "EUR", "month",
         listOf(
-            "Up to 100 bookings a month", "Up to 3 team members", "Online payments with 0% platform fee",
+            bookingsAMonth(Plan.FREE), "Unlimited staff and team members", "Online payments with 0% platform fee",
             "bookanything badge on your booking page",
         ),
     ),
     PlanPrice(
-        Plan.PRO.wire, Plan.PRO.displayName, 1200, "EUR", "month",
-        listOf("1,000 bookings a month", "Unlimited team members", "SMS reminders at cost", "Remove the bookanything badge"),
+        Plan.PRO.wire, Plan.PRO.displayName, Plan.PRO.monthlyPriceCents, "EUR", "month",
+        listOf(
+            bookingsAMonth(Plan.PRO), "Extra bookings EUR 2 for each ${ExtraBookings.BLOCK}", "SMS reminders at cost",
+            "Remove the bookanything badge",
+        ),
     ),
     PlanPrice(
-        Plan.BUSINESS.wire, Plan.BUSINESS.displayName, 3900, "EUR", "month",
-        listOf("Everything in Pro", "Priority support", "Advanced reports"),
+        Plan.BUSINESS.wire, Plan.BUSINESS.displayName, Plan.BUSINESS.monthlyPriceCents, "EUR", "month",
+        listOf("Everything in ${Plan.PRO.displayName}", bookingsAMonth(Plan.BUSINESS), "Priority support", "Advanced reports"),
     ),
 )
+
+/** This month's usage for [business] with [used] bookings, at [now]. */
+fun billingUsage(business: BusinessRow, used: Long, now: Instant): BillingUsage {
+    val plan = business.limitPlan(now)
+    val extra = if (plan.isPaid) ExtraBookings.count(used, plan.monthlyBookingLimit) else 0
+    return BillingUsage(
+        bookingsThisMonth = used.toInt(),
+        limit = plan.monthlyBookingLimit,
+        extraBookings = extra.toInt(),
+        extraCents = ExtraBookings.cents(extra).toInt(),
+        betterPlan = ExtraBookings.betterPlan(plan, used)?.wire,
+    )
+}
 
 /**
  * What a business's AI credits pay for here: Bo (when offered) and the site builder (`SITES_ENABLED`). Null when neither
@@ -64,12 +105,14 @@ fun aiCreditUses(assistant: Boolean, sites: Boolean): String? = when {
 internal fun Route.billingRoutes(ctx: AppContext) {
     get("/billing") {
         val access = call.businessAccess(ctx, Role.OWNER)
-        val used = ctx.db.read(access.businessId) { BookingSupport.monthlyBookingCount(it, access.business, ctx.now()) }
+        val now = ctx.now()
+        val used = ctx.db.read(access.businessId) { BookingSupport.monthlyBookingCount(it, access.business, now) }
         call.respond(
             BillingDto(
                 plan = access.business.plan.wire,
                 status = access.business.planStatus ?: "active",
-                usage = BillingUsage(used.toInt(), access.business.plan.monthlyBookingLimit),
+                usage = billingUsage(access.business, used, now),
+                betaOffer = ctx.config.stripe.betaCoupon != null,
                 // Each plan's AI credits come from configuration (AI_CREDITS_*), listed for what this deployment offers.
                 prices = PLAN_PRICES.map { p ->
                     val credits = ctx.config.ai.allowances.creditsFor(Plan.parse(p.plan))

@@ -1,12 +1,11 @@
 /**
  * The checker: runs every `--check-every` and at the end. Through the API (as each business's owner) it compares the
- * server's bookings with the shadow model and checks overlaps, group sizes, holds, refunds, outcomes and the Free plan's
+ * server's bookings with the shadow model and checks overlaps, group sizes, holds, refunds, outcomes and the plans'
  * limits; given a read-only DATABASE_URL it also checks the tables directly (allocations with their buffers and
  * exclusivity, jobs, reminders), which the API can't show.
  */
 import { billingApi } from "@shared/api/billing";
 import { bookingsApi } from "@shared/api/bookings";
-import { teamApi } from "@shared/api/team";
 import type { Booking, BookingStatus } from "@shared/api/types";
 import pg from "pg";
 import { checkPlanSync } from "./billing";
@@ -247,15 +246,10 @@ export class Checker {
       }
       if (FINAL.has(server.status) && refundsSettled) known.verifiedAt = known.changedAt;
     }
-    // The plans: the Free plan's limits, and that the plan follows Stripe. A business that was on a paid plan in this
-    // run may keep more bookings and members than Free allows once it is back on Free.
+    // The plans: the Free plan's limit, and that the plan follows Stripe. A business that was on a paid plan in this
+    // run may keep more bookings than Free allows once it is back on Free.
     const billing = await attempt(billingApi.get(b.id));
-    if (
-      billing.ok &&
-      !b.plan.wasPaid &&
-      billing.value.usage.limit !== null &&
-      billing.value.usage.bookingsThisMonth > billing.value.usage.limit
-    ) {
+    if (billing.ok && !b.plan.wasPaid && billing.value.usage.bookingsThisMonth > billing.value.usage.limit) {
       sim.violate(
         "plan-limit",
         `${billing.value.usage.bookingsThisMonth} bookings this month on a ${billing.value.usage.limit}-booking plan`,
@@ -264,15 +258,6 @@ export class Checker {
       );
     }
     if (billing.ok) await checkPlanSync(sim, b, billing.value);
-    const team = await attempt(teamApi.list(b.id));
-    if (team.ok && !b.plan.wasPaid && team.value.length > 3) {
-      sim.violate(
-        "member-cap",
-        `a Free business has ${team.value.length} members and invitations`,
-        { businessId: b.id },
-        `${b.id}|${team.value.length}`,
-      );
-    }
   }
 
   private async query<T extends pg.QueryResultRow>(sql: string, params: unknown[] = []): Promise<T[]> {
@@ -412,20 +397,6 @@ export class Checker {
           `${p.n} bookings this month on the Free plan`,
           { businessId: p.id },
           `${p.id}|sql|${p.n}`,
-        );
-      }
-      const members = await this.query<{ business_id: string; n: string }>(
-        `SELECT m.business_id, count(*) AS n FROM business_members m JOIN businesses bz ON bz.id = m.business_id
-          WHERE bz.plan = 'free' AND m.status IN ('active', 'invited') AND m.business_id = ANY($1)
-          GROUP BY m.business_id HAVING count(*) > 3`,
-        [alwaysFree],
-      );
-      for (const m of members) {
-        sim.violate(
-          "member-cap",
-          `${m.n} members and invitations on the Free plan`,
-          { businessId: m.business_id },
-          `${m.business_id}|sql|${m.n}`,
         );
       }
       const confirmedLate = await this.query<{ id: string; business_id: string; end_at: Date }>(

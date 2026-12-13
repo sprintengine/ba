@@ -366,9 +366,16 @@ Blocking statuses (allocations active): `held` (until expiry),
 
 ### 5.3 Plan limits
 
-`free`: 100 bookings created per calendar month, 3 active team members,
-"Powered by bookanything" badge shown. `pro`/`business`: unlimited. Limit hit →
-402-style 409 `PLAN_LIMIT_REACHED` on public booking with a friendly message.
+The plans are shown as Free, Growing and Busy, and stored as `free`, `pro` and
+`business`. They allow 100, 1,000 and 10,000 bookings created per calendar month
+in the business's time zone, with no limit on team members. Free shows the
+"Powered by bookanything" badge. When Free reaches its limit, new bookings get a
+409 `PLAN_LIMIT_REACHED` with a friendly message. Paid plans keep taking bookings:
+each one past the limit is an extra booking. Once the month ends, they are billed
+at EUR 2 for each 100 started, as one Stripe invoice item on the next invoice
+(`payments/ExtraBookings.kt`). The owners get one notice
+and email in the month when the limit is reached. After a move down, the higher
+plan's limit holds until the month ends (docs/specs/pricing.md).
 
 ## 6. API contract
 
@@ -1162,10 +1169,9 @@ Clarifications made while implementing; the backend follows these.
   bookings with an allocation on their resources, and customers who have such a
   booking or no bookings yet.
 - **Invitations**: pending invitations for the user's verified email are accepted
-  on `/v1/me`; `Me.pendingInvitations` lists only those that could not be accepted
-  (e.g. the Free plan member limit). Invitation emails link to
+  on `/v1/me`; `Me.pendingInvitations` lists only those that could not be accepted. Invitation emails link to
   `${APP_BASE_URL}/invitations/{token}` (frontend calls
-  `POST /v1/invitations/{token}/accept`). Free plan: at most 3 active or invited members.
+  `POST /v1/invitations/{token}/accept`). No plan limits the number of members.
 - **Reports**: revenue = amount paid − refunded, plus the price of completed
   pay-at-venue bookings, by booking start date; `availableMinutes` ignores audiences.
 - **Group deletion**: groups referenced by bookings, rules or services are
@@ -1610,8 +1616,8 @@ bundled: book someone in, what's on this week, use lots of credits). Tests drive
 
 ## 18. Marketplace (`/explore`)
 
-People find and book businesses across bookanything at `/explore`. Businesses opt in; listing is a **Pro and
-Business** feature and, like everything else, **commission-free** (0% platform fee).
+People find and book businesses across bookanything at `/explore`. Businesses opt in; listing is a **Growing and
+Busy** feature and, like everything else, **commission-free** (0% platform fee).
 
 ### 18.1 Data
 

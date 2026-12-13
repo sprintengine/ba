@@ -5,6 +5,7 @@ import ie.bookanything.db.queryOne
 import ie.bookanything.db.update
 import ie.bookanything.db.uuid
 import java.sql.Connection
+import java.time.Instant
 import java.util.UUID
 
 /** The Stripe columns of `businesses`: the Connect account and its status, the billing customer and the plan. */
@@ -92,14 +93,21 @@ object StripeAccountRepository {
     fun businessIdByCustomer(conn: Connection, customerId: String): UUID? =
         conn.queryOne("SELECT id FROM businesses WHERE stripe_customer_id = ?", customerId) { it.uuid("id") }
 
-    /** Applies a subscription change; the billing customer is recorded if missing. */
-    fun setPlan(conn: Connection, businessId: UUID, change: PlanMapping.Change, customerId: String?) {
+    /**
+     * Applies a subscription change; the billing customer is recorded if missing. A move to a lower plan records the
+     * plan that it moved down from and [at], so that the lower booking limit starts with the next month (P13,
+     * `limitPlan`). Postgres orders `business_plan` as declared: free, pro, business.
+     */
+    fun setPlan(conn: Connection, businessId: UUID, change: PlanMapping.Change, customerId: String?, at: Instant) {
         conn.update(
             """
-            UPDATE businesses SET plan = ?::business_plan, plan_status = ?, stripe_subscription_id = ?,
+            UPDATE businesses SET
+                plan_downgraded_from = CASE WHEN ?::business_plan < plan THEN plan ELSE plan_downgraded_from END,
+                plan_downgraded_at = CASE WHEN ?::business_plan < plan THEN ? ELSE plan_downgraded_at END,
+                plan = ?::business_plan, plan_status = ?, stripe_subscription_id = ?,
                 stripe_customer_id = COALESCE(stripe_customer_id, ?), updated_at = now() WHERE id = ?
             """.trimIndent(),
-            change.plan.wire, change.planStatus, change.subscriptionId, customerId, businessId,
+            change.plan.wire, change.plan.wire, at, change.plan.wire, change.planStatus, change.subscriptionId, customerId, businessId,
         )
     }
 

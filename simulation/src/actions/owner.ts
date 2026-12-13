@@ -25,8 +25,7 @@ import {
   type SimMember,
 } from "../shadow";
 import { addDays, formatTime } from "../time";
-import { PLAN_MEMBER_LIMITS, settledPlan } from "../billing";
-import { checkPlanLimitRefusal, FREE_MEMBER_LIMIT } from "./limits";
+import { checkPlanLimitRefusal } from "./limits";
 import {
   activeServices,
   checkNewBooking,
@@ -857,40 +856,19 @@ export async function policiesChange(sim: Sim, a: ActionScope, b: SimBusiness): 
 
 // ---- Team ----
 
-/** Seats taken on the plan: active members and pending invitations (the owner included). */
-export function seats(b: SimBusiness): number {
-  return [...b.members.values()].length + 1;
-}
-
 /**
  * Invites a staff member linked to a person nobody is linked to, and the staff bot accepts (signing in accepts
- * invitations for their email). On the Free plan a fourth seat is refused with PLAN_LIMIT_REACHED; on a paid plan no
- * seat is.
+ * invitations for their email). No plan limits the team (docs/specs/pricing.md P2), so no invitation is refused for one.
  */
 export async function teamInvite(sim: Sim, a: ActionScope, b: SimBusiness): Promise<string> {
   const resource = a.rng.maybePick(persons(b).filter((r) => r.memberId === null));
-  const plan = settledPlan(b);
-  const unlimited = plan !== null && PLAN_MEMBER_LIMITS[plan] === null;
-  const full = !unlimited && seats(b) >= FREE_MEMBER_LIMIT;
   const staff = identity(sim.tag, `staff${b.key}x`, a.seq, sim.auth.namespace);
   const result = await a.expect(
     "invite staff",
     teamApi.invite(b.id, { email: staff.email, role: "staff", resourceId: resource?.id ?? null }),
-    full ? ["PLAN_LIMIT_REACHED"] : ["PLAN_LIMIT_REACHED", "CONFLICT"],
+    ["CONFLICT"],
   );
-  if (!result.ok) {
-    if (result.code === "PLAN_LIMIT_REACHED" && unlimited)
-      sim.violate(
-        "member-cap",
-        `a business on the ${plan} plan refused an invitation with PLAN_LIMIT_REACHED`,
-        {
-          businessId: b.id,
-        },
-      );
-    if (result.code === "PLAN_LIMIT_REACHED" && !full)
-      await checkTeamSize(sim, a, b, "refused an invitation with a seat free");
-    return result.code.toLowerCase();
-  }
+  if (!result.ok) return result.code.toLowerCase();
   const member: SimMember = {
     id: result.value.id,
     identity: staff,
@@ -903,7 +881,6 @@ export async function teamInvite(sim: Sim, a: ActionScope, b: SimBusiness): Prom
   // The staff member signs in: /v1/me accepts the invitation for their email.
   const me = await sim.as(staff, `staff-${b.key}-${a.seq}`, () => a.must("staff signs in", meApi.me()));
   if (me && me.memberships.some((m) => m.businessId === b.id)) member.status = "active";
-  await checkTeamSize(sim, a, b, "after an invitation");
   return member.status;
 }
 
@@ -917,18 +894,4 @@ export async function teamRemove(sim: Sim, a: ActionScope, b: SimBusiness): Prom
     for (const r of b.resources.values()) if (r.memberId === member.id) r.memberId = null;
     return "removed";
   });
-}
-
-/** The team list: at most 3 members and invitations on the Free plan (unless it was on a paid plan in this run). */
-export async function checkTeamSize(sim: Sim, a: ActionScope, b: SimBusiness, when: string) {
-  const team = await a.must("team list", teamApi.list(b.id));
-  if (!team) return;
-  if (!b.plan.wasPaid && team.length > FREE_MEMBER_LIMIT) {
-    sim.violate(
-      "member-cap",
-      `a Free business has ${team.length} members and invitations (${when})`,
-      { businessId: b.id },
-      `${b.id}|${team.length}`,
-    );
-  }
 }

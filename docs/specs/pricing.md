@@ -67,8 +67,13 @@ gets one email when it happens.
 up to the next 100. A Growing business with 1,200 bookings pays EUR 19 plus
 EUR 4. A Growing business with 1,001 bookings pays EUR 19 plus EUR 2.
 
-**P10.** Extra bookings are reported to a Stripe billing meter, the same way
-as the AI overage already is, and billed with the next month's invoice.
+**P10.** Extra bookings are billed once the calendar month has ended in the
+business's time zone, after its last holds have settled. A job counts the
+month's bookings past the limit, rounds them up to blocks of 100, and creates
+one Stripe invoice item on the customer for EUR 2 for each block. Stripe adds
+it to the next subscription invoice. A month with no extra bookings creates no
+invoice item. The subscription keeps a single item, the plan's price, so the
+customer portal can still switch plans.
 
 **P11.** When extra bookings would cost more than moving up a plan, the notice
 in P8 says so. Growing with 5,000 bookings would pay EUR 99 in total, which
@@ -111,10 +116,11 @@ the beta pill on the website and the coupon all end together.
   Free. Today Free allows only 3 people to sign in, which breaks P2.
 - `backend/src/main/kotlin/ie/bookanything/booking/BookingSupport.kt`: refuse
   past the limit only on Free (P6, P7).
-- The AI overage reporter becomes the model for the extra-bookings meter (P10).
+- `backend/src/main/kotlin/ie/bookanything/payments/ExtraBookings.kt`: the
+  monthly job that bills extra bookings as one invoice item (P10).
 - `frontend/src/components/marketing/plans.ts` and the pricing page.
 - The dashboard's billing page, for the notice in P8.
-- New prices and the meter in the Stripe sandbox, and the
+- New prices in the Stripe sandbox, and the
   `STRIPE_TEST_PRICE_*` variables in GitHub, so that the nightly simulation
   uses them.
 
@@ -122,7 +128,7 @@ the beta pill on the website and the coupon all end together.
 
 - Backend tests for P5 to P9 and P13.
 - The simulation's plan-limit check changes: a paid business past its limit
-  must still take bookings, and its extra bookings must be metered.
+  must still take bookings.
 - The simulation's member-cap check is removed, because there is no cap.
 - The nightly Stripe simulation upgrades businesses to Growing and Busy.
 

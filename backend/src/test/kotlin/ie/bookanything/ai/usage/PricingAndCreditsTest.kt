@@ -154,11 +154,11 @@ class PricingAndCreditsTest {
         val allowances = AiAllowances(free = 3, pro = 30, business = 3_000)
         val period = AiPeriod.of(october, ZoneId.of("Europe/Dublin"))
         assertEquals(
-            "You've used all 3 AI credits on the Free plan this month. Upgrade to Pro for 30 a month. They reset on 1 November.",
+            "You've used all 3 AI credits on the Free plan this month. Upgrade to Growing for 30 a month. They reset on 1 November.",
             AiLimitMessages.limitReached(Plan.FREE, allowances, period),
         )
         assertEquals(
-            "You've used all 3,000 AI credits on the Business plan this month. They reset on 1 November.",
+            "You've used all 3,000 AI credits on the Busy plan this month. They reset on 1 November.",
             AiLimitMessages.limitReached(Plan.BUSINESS, allowances, period),
         )
     }

@@ -21,10 +21,12 @@ const sub = (status: string, price = "price_pro"): StripeSubscription => ({
   priceIds: [price],
 });
 
-const billing = (plan: "free" | "pro" | "business", status = "active", limit: number | null = null) => ({
+const LIMITS = { free: 100, pro: 1000, business: 10000 } as const;
+
+const billing = (plan: "free" | "pro" | "business", status = "active", limit: number = LIMITS[plan]) => ({
   plan,
   status,
-  usage: { bookingsThisMonth: 12, limit },
+  usage: { bookingsThisMonth: 12, limit, extraBookings: 0, extraCents: 0, betterPlan: null },
 });
 
 describe("Stripe's answers", () => {
@@ -77,27 +79,33 @@ describe("planOf", () => {
 
 describe("planSyncProblem", () => {
   it("passes a plan that follows the subscription", () => {
-    expect(planSyncProblem(billing("free", "active", 100), null, prices)).toBeNull();
+    expect(planSyncProblem(billing("free"), null, prices)).toBeNull();
     expect(planSyncProblem(billing("pro"), sub("active"), prices)).toBeNull();
     expect(planSyncProblem(billing("business"), sub("active", "price_business"), prices)).toBeNull();
-    expect(planSyncProblem(billing("free", "canceled", 100), sub("canceled"), prices)).toBeNull();
+    expect(planSyncProblem(billing("free", "canceled"), sub("canceled"), prices)).toBeNull();
+  });
+
+  it("P13 after a move down, allows the limit of a higher plan held earlier, and no higher", () => {
+    expect(planSyncProblem(billing("pro", "active", 10000), sub("active"), prices, "business")).toBeNull();
+    expect(planSyncProblem(billing("free", "canceled", 1000), sub("canceled"), prices, "pro")).toBeNull();
+    expect(planSyncProblem(billing("free", "canceled", 10000), sub("canceled"), prices, "pro")).toMatch(
+      /limit of 10000/,
+    );
   });
 
   it("flags a plan, a status or a limit that doesn't", () => {
-    expect(planSyncProblem(billing("free", "active", 100), sub("active"), prices)).toMatch(
-      /plan is free.*should be pro/,
-    );
+    expect(planSyncProblem(billing("free"), sub("active"), prices)).toMatch(/plan is free.*should be pro/);
     expect(planSyncProblem(billing("pro"), sub("active", "price_business"), prices)).toMatch(
       /should be business/,
     );
     expect(planSyncProblem(billing("pro"), sub("canceled"), prices)).toMatch(/should be free/);
     expect(planSyncProblem(billing("pro", "past_due"), sub("active"), prices)).toMatch(/status is past_due/);
-    expect(planSyncProblem(billing("free", "active", null), null, prices)).toMatch(/limit of none/);
-    expect(planSyncProblem(billing("pro", "active", 100), sub("active"), prices)).toMatch(/limit of 100/);
+    expect(planSyncProblem(billing("free", "active", 1000), null, prices)).toMatch(/limit of 1000/);
+    expect(planSyncProblem(billing("pro", "active", 100), sub("active"), prices)).toMatch(/limit of 100 /);
   });
 
   it("checks only the limit when the plan can't be told", () => {
-    expect(planSyncProblem(billing("free", "incomplete", 100), sub("incomplete"), prices)).toBeNull();
+    expect(planSyncProblem(billing("free", "incomplete"), sub("incomplete"), prices)).toBeNull();
   });
 });
 

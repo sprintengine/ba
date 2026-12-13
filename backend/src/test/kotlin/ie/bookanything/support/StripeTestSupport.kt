@@ -4,6 +4,7 @@ import com.stripe.net.RequestOptions
 import com.stripe.param.AccountCreateParams
 import com.stripe.param.AccountLinkCreateParams
 import com.stripe.param.CustomerCreateParams
+import com.stripe.param.InvoiceItemCreateParams
 import com.stripe.param.RefundCreateParams
 import com.stripe.param.billing.MeterEventCreateParams
 import com.stripe.param.checkout.SessionCreateParams
@@ -48,6 +49,7 @@ class FakeStripeGateway : StripeGateway {
     val customers = CopyOnWriteArrayList<Call<CustomerCreateParams>>()
     val portals = CopyOnWriteArrayList<PortalSessionCreateParams>()
     val meterEvents = CopyOnWriteArrayList<MeterEventCreateParams>()
+    val invoiceItems = CopyOnWriteArrayList<Call<InvoiceItemCreateParams>>()
     val expired = CopyOnWriteArrayList<Call<String>>()
 
     /** Checkout Session statuses a test has set ("complete", "expired"); others are "open". */
@@ -265,6 +267,10 @@ class FakeStripeGateway : StripeGateway {
 
     override fun createMeterEvent(params: MeterEventCreateParams) {
         meterEvents.add(params)
+    }
+
+    override fun createInvoiceItem(params: InvoiceItemCreateParams, options: RequestOptions): String {
+        invoiceItems.add(Call(params, options)); return "ii_${next()}"
     }
 }
 

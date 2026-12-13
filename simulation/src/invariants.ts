@@ -21,9 +21,7 @@ export const INVARIANTS = {
   idempotency:
     "A repeated request with the same Idempotency-Key returns the same booking; a different body is refused with 409.",
   "plan-limit":
-    "A Free business takes at most 100 bookings a month (staff ones count), then refuses with PLAN_LIMIT_REACHED; a paid one never does.",
-  "member-cap":
-    "A Free business has at most 3 team members (active and invited); a fourth invitation is refused, and on a paid plan never is.",
+    "A Free business takes at most 100 bookings a month (staff ones count), then refuses with PLAN_LIMIT_REACHED; a paid one never refuses.",
   "plan-sync":
     "A business's plan, its status and its booking limit follow its Stripe subscription within 3 minutes of a change.",
   "state-consistency":
