@@ -26,6 +26,7 @@ import ie.bookanything.config.AppConfig
 import ie.bookanything.config.AppEnv
 import ie.bookanything.config.AuthMode
 import ie.bookanything.config.PushMode
+import ie.bookanything.config.SmsConfig
 import ie.bookanything.db.Db
 import ie.bookanything.geo.Geocoder
 import ie.bookanything.geo.TableGeocoder
@@ -39,6 +40,7 @@ import ie.bookanything.notifications.EmailSender
 import ie.bookanything.notifications.LogEmailSender
 import ie.bookanything.notifications.NoopSmsSender
 import ie.bookanything.notifications.ResendEmailSender
+import ie.bookanything.notifications.SimulatedSmsSender
 import ie.bookanything.notifications.SkipUndeliverable
 import ie.bookanything.notifications.SmsSender
 import ie.bookanything.notifications.TwilioSmsSender
@@ -179,13 +181,7 @@ class AppContext(
                 payments = PaymentProviders.select(config, clock),
                 email = config.email.resendApiKey?.let { SkipUndeliverable(ResendEmailSender(it, config.email.from)) }
                     ?: LogEmailSender(config.email.from),
-                sms = with(config.sms) {
-                    if (twilioAccountSid != null && twilioAuthToken != null && twilioFrom != null) {
-                        TwilioSmsSender(twilioAccountSid, twilioAuthToken, twilioFrom)
-                    } else {
-                        NoopSmsSender()
-                    }
-                },
+                sms = smsSender(config.sms),
                 modelClient = modelClient(config),
                 storage = AssetStorages.fromConfig(config),
                 stockImages = config.unsplashAccessKey?.let { UnsplashStockImages(it) } ?: DisabledStockImages,
@@ -200,6 +196,16 @@ class AppContext(
                     PushMode.OFF -> DisabledPushSender
                 },
             )
+        }
+
+        /** The simulation's sender (never in production; AppConfig refuses it there), else Twilio, else none. */
+        private fun smsSender(sms: SmsConfig): SmsSender = with(sms) {
+            when {
+                simulated -> SimulatedSmsSender()
+                twilioAccountSid != null && twilioAuthToken != null && twilioFrom != null ->
+                    TwilioSmsSender(twilioAccountSid, twilioAuthToken, twilioFrom)
+                else -> NoopSmsSender()
+            }
         }
 
         /** A server with Stripe bills each paid business's extra bookings once a month (docs/specs/pricing.md P10). */

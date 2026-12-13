@@ -43,6 +43,8 @@ services:
       TOKEN_SECRET: ${SIM_TOKEN_SECRET:?made by scripts/simulation-stripe.sh}
       SIMULATION_AUTH_SECRET: ${SIMULATION_AUTH_SECRET:?made by scripts/simulation-stripe.sh}
       SIMULATION_RATE_LIMIT_MULTIPLIER: "50"
+      # Text reminders without Twilio: each text is accepted and recorded but never sent. Production refuses this.
+      SMS_SIMULATED: "true"
       STRIPE_SECRET_KEY: ${STRIPE_TEST_SECRET_KEY:?a Stripe test key (sk_test_...)}
       STRIPE_WEBHOOK_SECRET: ${SIM_WEBHOOK_SECRET:?made by scripts/simulation-stripe.sh}
       STRIPE_CONNECT_WEBHOOK_SECRET: ${SIM_WEBHOOK_SECRET}

@@ -7,6 +7,7 @@ import { dirname } from "node:path";
 import { publicApi } from "@shared/api/public";
 import * as customer from "./actions/customer";
 import { changePlan, upgrade } from "./billing";
+import { switchOnTexts } from "./texts";
 import { planLimitScenario } from "./actions/limits";
 import * as owner from "./actions/owner";
 import * as staff from "./actions/staff";
@@ -208,6 +209,12 @@ async function openRegularBusiness(sim: Sim, n: number): Promise<SimBusiness | n
       stream: `setup.plan:${b.key}`,
     });
   }
+  if (sim.options.payments === "stripe-checkout") {
+    await sim.act("setup.texts", owner.ownerOf(b), b.id, (a) => switchOnTexts(sim, a, b), {
+      setup: true,
+      stream: `setup.texts:${b.key}`,
+    });
+  }
   sim.world.addBusiness(b);
   return b;
 }
@@ -395,6 +402,7 @@ export async function run(sim: Sim): Promise<boolean> {
     harnessErrors: sim.harnessErrors,
     coverage: sim.coverage.summary(),
     plans: sim.plans.summary(),
+    texts: sim.texts.summary(),
     violations: sim.violations.list,
     passed: failing.length === 0 && sim.harnessErrors === 0,
   };

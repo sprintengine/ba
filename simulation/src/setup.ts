@@ -313,6 +313,7 @@ export async function createBusiness(
     dormant: false,
     onlinePayments: true,
     plan: freePlan(),
+    texts: false,
   };
   for (const r of resources) {
     const availability = await resourcesApi.availability(business.id, r.id);

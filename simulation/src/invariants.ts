@@ -30,6 +30,10 @@ export const INVARIANTS = {
   "auto-complete": "Confirmed bookings are marked completed within the hour after they end.",
   reminders:
     "Confirmed bookings starting within 23 hours have had their reminder claimed (5-minute job, an hour's margin).",
+  "texts-only-when-on": "Reminder texts go only to businesses that switched texts on with a card.",
+  "texts-cap": "No business sends more texts in a calendar month than its cap pays for, at 9 cents each.",
+  "texts-count":
+    "The texts that the owner sees this month, and their cost, match the texts that were recorded.",
 } as const;
 
 export type InvariantId = keyof typeof INVARIANTS;

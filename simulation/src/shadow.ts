@@ -92,6 +92,8 @@ export type SimBusiness = {
    */
   onlinePayments: boolean;
   plan: SimPlan;
+  /** Switched text reminders on with a card (`texts.ts`). */
+  texts: boolean;
 };
 
 export type ExpectedRefund = { amounts: number[]; at: number; by: "customer" | "business"; override: string };

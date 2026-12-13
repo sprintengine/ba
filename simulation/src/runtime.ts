@@ -4,6 +4,7 @@
  */
 import type { AuthProvider, SimIdentity } from "./auth";
 import { billingSetup, PlanCoverage, type BillingSetup } from "./billing";
+import { TextCoverage } from "./texts";
 import {
   attempt,
   currentCall,
@@ -36,6 +37,8 @@ export class Sim {
   /** Whether paid plans are simulated (Stripe Checkout runs with a Stripe test key), and what happened to them. */
   readonly billing: BillingSetup;
   readonly plans: PlanCoverage;
+  /** Which businesses switched text reminders on. */
+  readonly texts = new TextCoverage();
   readonly log: ActionLog;
   /** A short tag for names, slugs and emails: from the seed, so a replay names things the same way. */
   readonly tag: string;

@@ -230,6 +230,8 @@ jobs:
       AI_FAKE_SCRIPT: demo
       # A few hundred bookings come from one address in ten minutes; development only.
       RATE_LIMIT_MULTIPLIER: "50"
+      # Texts are accepted without being sent, so that a text to a business without texts on would be recorded and caught.
+      SMS_SIMULATED: "true"
       DATABASE_URL: jdbc:postgresql://localhost:5432/bookanything_sim
       DATABASE_USERNAME: bookanything
       DATABASE_PASSWORD: bookanything

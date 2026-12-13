@@ -28,6 +28,9 @@ async function loadBusinesses(sim: Sim, entries: ReturnType<typeof parseLog>) {
   const plans = new Map(
     entries.filter((x) => x.type === "note" && x.note === "plan").map((x) => [String(x.id), x] as const),
   );
+  const texts = new Set(
+    entries.filter((x) => x.type === "note" && x.note === "texts").map((x) => String(x.id)),
+  );
   for (const e of entries.filter((x) => x.type === "note" && x.note === "business")) {
     const ownerId = e.owner as SimIdentity;
     const id = String(e.id);
@@ -75,6 +78,7 @@ async function loadBusinesses(sim: Sim, entries: ReturnType<typeof parseLog>) {
               highest: "business",
             }
           : freePlan(),
+        texts: texts.has(id),
       });
     });
   }

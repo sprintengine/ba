@@ -77,6 +77,7 @@ class ProductionConfigTest {
             refused(production + spelling - "TOKEN_SECRET", "TOKEN_SECRET")
             refused(production + spelling + ("TOKEN_SECRET" to "short"), "TOKEN_SECRET")
             refused(production + spelling + ("AI_FAKE_SCRIPT" to "demo"), "AI_FAKE_SCRIPT")
+            refused(production + spelling + ("SMS_SIMULATED" to "true"), "SMS_SIMULATED")
             refused(production + spelling - "CLERK_AUTHORIZED_PARTIES", "CLERK_AUTHORIZED_PARTIES")
             refused(production + spelling - "DATABASE_URL", "DATABASE_URL")
         }
@@ -148,6 +149,8 @@ class ProductionConfigTest {
             refused(production + spelling - "DATABASE_URL", "DATABASE_URL")
         }
         val staging = AppConfig.fromEnvironment(production + ("APP_ENV" to "staging"))
+        // The simulation's texts are accepted without being sent: allowed on staging, never in production.
+        assertTrue(AppConfig.fromEnvironment(production + ("APP_ENV" to "staging") + ("SMS_SIMULATED" to "true")).sms.simulated)
         assertEquals("dev", staging.version)
         val built = AppConfig.fromEnvironment(production + ("APP_VERSION" to " 0.4.0-nightly.20261104.17 "))
         assertEquals("0.4.0-nightly.20261104.17", built.version)

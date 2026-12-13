@@ -26,6 +26,8 @@ export interface Payer {
   complete(checkoutUrl: string, outcome: "succeeded" | "cancelled"): Promise<PayResult>;
   /** Pays the subscription checkout at [checkoutUrl] (a paid plan; Stripe only). */
   subscribe(checkoutUrl: string): Promise<PayResult>;
+  /** Saves the test card at the setup checkout at [checkoutUrl] (the card for texts; Stripe only). */
+  saveCard(checkoutUrl: string): Promise<PayResult>;
   close(): Promise<void>;
 }
 
@@ -49,6 +51,9 @@ export class DevPayer implements Payer {
     return outcome === "succeeded" ? "paid" : "cancelled";
   }
   subscribe(): Promise<PayResult> {
+    return Promise.resolve("unsupported");
+  }
+  saveCard(): Promise<PayResult> {
     return Promise.resolve("unsupported");
   }
   async close() {}
@@ -169,6 +174,11 @@ export class StripeCheckoutPayer implements Payer {
   async subscribe(checkoutUrl: string): Promise<PayResult> {
     // Back on the billing settings (`?billing=success`) once Stripe has started the subscription.
     return this.pay(checkoutUrl, (url) => url.searchParams.get("billing") === "success");
+  }
+
+  async saveCard(checkoutUrl: string): Promise<PayResult> {
+    // Back on the billing settings (`?texts=success`) once Stripe has saved the card. Setup mode takes no money.
+    return this.pay(checkoutUrl, (url) => url.searchParams.get("texts") === "success");
   }
 
   /** Fills Stripe's hosted page with the test card and waits to be sent back to where [done] says. */

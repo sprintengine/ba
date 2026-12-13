@@ -158,10 +158,20 @@ data class PushConfig(val mode: PushMode = PushMode.OFF, val expoAccessToken: St
     }
 }
 
-/** SMS reminders through Twilio: all three settings are needed. */
-data class SmsConfig(val twilioAccountSid: String? = null, val twilioAuthToken: String? = null, val twilioFrom: String? = null) {
+/**
+ * SMS reminders through Twilio: all three settings are needed. [simulated] (`SMS_SIMULATED=true`) instead accepts every
+ * text without sending it, for the reliability simulation; production refuses to start with it.
+ */
+data class SmsConfig(
+    val twilioAccountSid: String? = null,
+    val twilioAuthToken: String? = null,
+    val twilioFrom: String? = null,
+    val simulated: Boolean = false,
+) {
     companion object {
-        fun fromEnvironment(env: EnvReader) = SmsConfig(env.str("TWILIO_ACCOUNT_SID"), env.str("TWILIO_AUTH_TOKEN"), env.str("TWILIO_FROM"))
+        fun fromEnvironment(env: EnvReader) = SmsConfig(
+            env.str("TWILIO_ACCOUNT_SID"), env.str("TWILIO_AUTH_TOKEN"), env.str("TWILIO_FROM"), env.bool("SMS_SIMULATED", false),
+        )
     }
 }
 
