@@ -193,10 +193,36 @@ class PlanLimitRaceTest {
             assertEquals(emptyList(), mine())
             env.clock.advanceMinutes(16)
             env.ctx.db.txBlocking { env.ctx.booking.lifecycle.expireHolds(it, env.ctx.now()) }
-            // 1 November 03:00 in Dublin: October has ended and its holds have settled.
-            env.clock.instant = Instant.parse("2026-11-01T03:00:00Z")
+            // 2 November 03:00 in Dublin: October has ended and even a day-long hold has settled.
+            env.clock.instant = Instant.parse("2026-11-02T03:00:00Z")
             repeat(2) { env.ctx.extraBookingBilling.run() }
             assertEquals(listOf("$customer 2026-10 2 200 bookanything-extra-bookings-${clinic.id}-2026-10"), mine())
+        }
+    }
+
+    @Test
+    fun `P10 P13 a move down after the month ended doesn't lower that month's limit`() {
+        val charged = CopyOnWriteArrayList<String>()
+        val env = TestEnv(
+            extraBookingCharger = { customer, month, extra, cents, _ ->
+                charged += "$customer $month $extra $cents"
+                "ii_test"
+            },
+        )
+        withApp(env) { api ->
+            val shop = api.createBusiness(studio)
+            val customer = "cus_${unique("down")}"
+            setPlan(shop, "business", customer)
+            copies(Money.book(api, shop, "Session", at("09:00")), 10_049) // 10,050 in October: 50 past Busy's limit
+            // Busy to Growing at 00:30 on 1 November, after October ended and before it was billed.
+            Fixtures.sql(
+                "UPDATE businesses SET plan = 'pro', plan_downgraded_from = 'business', " +
+                    "plan_downgraded_at = '2026-11-01T00:30:00Z', stripe_subscription_id = ? WHERE id = ?",
+                "sub_${unique("down")}", UUID.fromString(shop.id),
+            )
+            env.clock.instant = Instant.parse("2026-11-02T03:00:00Z")
+            env.ctx.extraBookingBilling.run()
+            assertEquals(listOf("$customer 2026-10 50 200"), charged.filter { it.startsWith(customer) })
         }
     }
 }
