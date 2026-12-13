@@ -70,9 +70,20 @@ function PlanCard({ billing: b }: { billing: BillingInfo }) {
   const { v } = useVocabulary();
   const plan = currentPlan(b);
   const status = planStatus(b.status);
-  const { bookingsThisMonth: used, limit } = b.usage;
-  const pct = limit === null ? 0 : Math.min(100, Math.round((used / Math.max(1, limit)) * 100));
+  const { bookingsThisMonth: used, limit, extraBookings } = b.usage;
+  const pct = Math.min(100, Math.round((used / Math.max(1, limit)) * 100));
   const label = `${v("bookings", { title: true })} this month`;
+  // Free refuses bookings past its limit; a paid plan takes them and bills them (docs/specs/pricing.md P6, P7).
+  const note =
+    b.plan === "free"
+      ? pct >= 100
+        ? `Limit reached — new online ${v("bookings")} are paused until next month.`
+        : pct >= 70
+          ? "You're getting close to the free limit."
+          : null
+      : extraBookings > 0
+        ? `${extraBookings} ${v("booking", { count: extraBookings })} over your plan this month, added to your next invoice.`
+        : null;
   return (
     <Section
       title={`Current plan: ${plan.name}`}
@@ -88,30 +99,22 @@ function PlanCard({ billing: b }: { billing: BillingInfo }) {
         </Text>
       ) : null}
 
-      {limit !== null ? (
-        <View style={styles.meter}>
-          <Meter
-            testID="billing-bookings-meter"
-            label={label}
-            value={`${used} / ${limit}`}
-            used={used}
-            limit={limit}
-            percent={pct}
-            tone={pct >= 90 ? "out" : pct >= 70 ? "low" : "ok"}
-          />
-          {pct >= 70 ? (
-            <Text variant="footnote" tone="muted">
-              {pct >= 100
-                ? `Limit reached — new online ${v("bookings")} are paused until next month.`
-                : "You're getting close to the free limit."}
-            </Text>
-          ) : null}
-        </View>
-      ) : (
-        <Text variant="callout" tone="muted" numeric>
-          {used} {v("booking", { count: used })} this month · unlimited
-        </Text>
-      )}
+      <View style={styles.meter}>
+        <Meter
+          testID="billing-bookings-meter"
+          label={label}
+          value={`${used} / ${limit}`}
+          used={used}
+          limit={limit}
+          percent={pct}
+          tone={pct >= 90 ? "out" : pct >= 70 ? "low" : "ok"}
+        />
+        {note ? (
+          <Text variant="footnote" tone="muted">
+            {note}
+          </Text>
+        ) : null}
+      </View>
 
       {plan.features.length > 0 ? (
         <View style={styles.features} accessibilityRole="list" accessibilityLabel="What your plan includes">
