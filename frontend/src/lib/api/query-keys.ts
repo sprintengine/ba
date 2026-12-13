@@ -57,6 +57,7 @@ function businessKeys(businessId: string) {
     reports: (range: DateRange) => [...root, "reports", range] as const,
     payments: () => [...root, "payments"] as const,
     billing: () => [...root, "billing"] as const,
+    sms: () => [...root, "sms"] as const,
     aiUsage: () => [...root, "ai-usage"] as const,
     assistant: () => [...root, "assistant"] as const,
     /** Every assistant thread (prefix of `assistantThread`). */
