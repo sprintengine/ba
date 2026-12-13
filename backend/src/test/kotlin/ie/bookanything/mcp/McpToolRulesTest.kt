@@ -122,7 +122,10 @@ class McpToolRulesTest {
         // Tools above the member's role aren't offered.
         val staff = BusinessTools.forRole(Role.STAFF).map { it.name }
         assertFalse("get_stats" in staff || "close_date" in staff)
-        assertEquals(listOf("list_my_businesses"), BusinessTools.forRole(null).map { it.name })
+        // A1: a person in no business can list their businesses (none) and create one.
+        assertEquals(listOf("list_my_businesses", "create_business"), BusinessTools.forRole(null).map { it.name })
+        assertTrue("create_business" in staff)
+        assertFalse("start_payments_setup" in BusinessTools.forRole(Role.ADMIN).map { it.name })
     }
 
     @Test

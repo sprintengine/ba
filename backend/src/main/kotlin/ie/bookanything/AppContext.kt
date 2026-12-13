@@ -74,6 +74,7 @@ import ie.bookanything.sms.StripeSmsCharger
 import ie.bookanything.storage.AssetStorage
 import ie.bookanything.storage.AssetStorages
 import ie.bookanything.storage.DisabledStorage
+import ie.bookanything.team.TeamCommands
 import ie.bookanything.templates.AnthropicDraftGenerator
 import ie.bookanything.templates.BusinessDraftGenerator
 import ie.bookanything.templates.SafeWebsiteFetcher
@@ -145,7 +146,9 @@ class AppContext(
     val smsBilling = SmsBilling(db, clock, smsCharger)
     val smsCards = SmsCards(db, clock, stripeGateway, smsCharger)
     val site = SiteModule(db, clock, storage, stockImages, ai, websiteFetcher)
-    val assistant = AssistantModule(db, clock, config.ai.assistantEffort, ai, booking, payments, inbox, config.sitesEnabled)
+    val assistant = AssistantModule(
+        db, clock, config.ai.assistantEffort, ai, booking, payments, inbox, TeamCommands(tokens), config.urls, config.sitesEnabled,
+    )
     val draftGenerator: BusinessDraftGenerator = ai.model?.let { AnthropicDraftGenerator(it, websiteFetcher) } ?: TemplateDraftGenerator()
     val marketplace = MarketplaceSearch(payments)
     val oauth = OAuthServer(config.oauth, db, clientMetadataFetcher, clock)

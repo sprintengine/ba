@@ -8,9 +8,11 @@ import ie.bookanything.assistant.tools.ToolContexts
 import ie.bookanything.assistant.tools.ToolRegistry
 import ie.bookanything.assistant.tools.ToolRunner
 import ie.bookanything.booking.BookingModule
+import ie.bookanything.config.AppUrls
 import ie.bookanything.db.Db
 import ie.bookanything.notifications.inbox.Inbox
 import ie.bookanything.payments.PaymentProvider
+import ie.bookanything.team.TeamCommands
 import java.time.Clock
 
 /**
@@ -25,11 +27,13 @@ class AssistantModule(
     bookings: BookingModule,
     payments: PaymentProvider,
     inbox: Inbox,
+    team: TeamCommands,
+    urls: AppUrls,
     sitesEnabled: Boolean = false,
 ) {
     /** Bo's tools, also served to members' own AI apps by the business MCP (section 20.7). */
     val tools = ToolRegistry.DEFAULT
-    val toolContexts = ToolContexts(db, clock, bookings, payments)
+    val toolContexts = ToolContexts(db, clock, bookings, payments, team, urls)
     val actions = ActionService(db, clock, tools, toolContexts, inbox)
     val nudges = NudgeService(db, clock, payments, ai.meter, modelConfigured = ai.model != null, sitesEnabled = sitesEnabled)
     val service: AssistantService = ConversationViews(tools).let { views ->

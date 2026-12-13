@@ -64,7 +64,10 @@ sealed interface AuthorizeCheckDto {
         val user: ConsentUserDto,
         /** The user already approved this app for these scopes. */
         val previouslyApproved: Boolean,
-        /** For the business audience: every business the connection reaches (each call checks the role again). */
+        /**
+         * For the business audience: the businesses the connection reaches now (each call checks the role again). Empty
+         * for a person with no business yet: the app can create one for them.
+         */
         val businesses: List<ConsentBusinessDto> = emptyList(),
     ) : AuthorizeCheckDto
 
@@ -154,19 +157,12 @@ class AuthorizationEndpoint(
     }
 
     /**
-     * The businesses a business-resource connection reaches; refused on our page (not redirected: nothing is wrong with
-     * the app) when the user belongs to none.
+     * The businesses a business-resource connection reaches now. It may be none (A1): the app can then create the
+     * person's first business, and every connection reaches the businesses the person belongs to at each call.
      */
     private fun businessesFor(user: CurrentUser, target: McpResource): List<ConsentBusinessDto> {
         if (target != McpResource.BUSINESS) return emptyList()
-        val businesses = memberBusinesses(user.id)
-        if (businesses.isEmpty()) {
-            throw Errors.policy(
-                "You aren't a member of a business on bookanything, so there's nothing for this app to manage. To book " +
-                    "appointments from your AI assistant, connect it to ${config.url(McpResource.CUSTOMER)} instead.",
-            )
-        }
-        return businesses.map { ConsentBusinessDto(it.name, it.slug, it.role.value, it.agentsAllowed) }
+        return memberBusinesses(user.id).map { ConsentBusinessDto(it.name, it.slug, it.role.value, it.agentsAllowed) }
     }
 
     fun check(user: CurrentUser, req: AuthorizeRequest): AuthorizeCheckDto = when (val v = validate(req)) {
@@ -196,7 +192,6 @@ class AuthorizationEndpoint(
             is Validation.Ok -> v.checked
         }
         if (!approve) return errorRedirect(c.redirectUri, req.state, "access_denied", "The user declined")
-        businessesFor(user, c.target)
         val now = clock.instant()
         val resource = c.resource(config)
         val grantId = store.recordConsent(user.id, c.client.clientId, c.scopes, resource, c.redirectUri, now)
