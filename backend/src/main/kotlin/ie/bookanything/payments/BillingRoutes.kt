@@ -101,6 +101,15 @@ fun aiCreditUses(assistant: Boolean, sites: Boolean): String? = when {
     else -> null
 }
 
+/** Whether the beta is on, for the website's beta pill and offer (docs/specs/pricing.md P18, website.md W13 to W15). */
+@Serializable
+data class BetaDto(val beta: Boolean)
+
+/** `GET /v1/public/beta`: the beta is on while the beta coupon is set, so the pill, the offer and the coupon end together. */
+internal fun Route.publicBetaRoutes(ctx: AppContext) {
+    get("/beta") { call.respond(BetaDto(beta = ctx.config.stripe.betaCoupon != null)) }
+}
+
 /** The business's own bookanything plan: usage and prices, Stripe Billing checkout and portal. */
 internal fun Route.billingRoutes(ctx: AppContext) {
     get("/billing") {

@@ -42,6 +42,7 @@ import ie.bookanything.observability.Telemetry
 import ie.bookanything.offers.offerRoutes
 import ie.bookanything.offers.publicOfferRoutes
 import ie.bookanything.payments.paymentSettingsRoutes
+import ie.bookanything.payments.publicBetaRoutes
 import ie.bookanything.payments.simulationPaymentRoutes
 import ie.bookanything.payments.stripeConnectCallbackRoutes
 import ie.bookanything.payments.stripeWebhookRoutes
@@ -308,6 +309,7 @@ private fun Route.apiRoutes(ctx: AppContext) {
             publicUploadRoutes(ctx)
             publicMarketplaceRoutes(ctx)
             publicOfferRoutes(ctx)
+            publicBetaRoutes(ctx)
         }
 
         emailPreviewRoutes(ctx)
