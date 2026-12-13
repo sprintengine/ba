@@ -69,8 +69,13 @@ object EmailPreviews {
             "Lumen Physiotherapy", "http://localhost:3000/dashboard/lumen-physio/approvals/sample",
             "http://localhost:3000/my/notifications",
         )
+        EmailTemplates.SMS_CAP_WARNING -> EmailTemplates.smsCapWarning(brand, 178, "€20.00", SETTINGS_URL)
+        EmailTemplates.SMS_CAP_REACHED -> EmailTemplates.smsCapReached(brand, 222, "€20.00", SETTINGS_URL)
+        EmailTemplates.SMS_PAYMENT_FAILED -> EmailTemplates.smsPaymentFailed(brand, SETTINGS_URL)
         else -> null
     }
+
+    private const val SETTINGS_URL = "http://localhost:3000/dashboard/lumen-physio/settings/billing"
 
     fun render(template: String): EmailMessage? =
         content(template)?.let { EmailTemplates.toMessage(brand, it, "jordan.byrne@example.test") }

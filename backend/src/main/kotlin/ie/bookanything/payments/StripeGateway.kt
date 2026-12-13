@@ -4,6 +4,7 @@ import com.stripe.net.RequestOptions
 import com.stripe.param.AccountCreateParams
 import com.stripe.param.AccountLinkCreateParams
 import com.stripe.param.CustomerCreateParams
+import com.stripe.param.InvoiceCreateParams
 import com.stripe.param.InvoiceItemCreateParams
 import com.stripe.param.RefundCreateParams
 import com.stripe.param.billing.MeterEventCreateParams
@@ -64,6 +65,20 @@ data class StripeSubscription(
     val latestInvoice: String?,
 )
 
+/**
+ * The card that a setup-mode Checkout Session saved (docs/specs/sms.md S2): its customer and payment method, with the
+ * brand and last four digits to show the owner. Null fields when Stripe didn't say.
+ */
+data class StripeSetupCard(
+    val sessionId: String,
+    val status: String?,
+    val customer: String?,
+    val paymentMethod: String?,
+    val brand: String?,
+    val last4: String?,
+    val metadata: Map<String, String>,
+)
+
 /** A payment of an invoice: its PaymentIntent and how much it paid. */
 data class StripeInvoicePayment(val paymentIntent: String, val amountPaid: Long, val currency: String)
 
@@ -76,6 +91,9 @@ data class StripeRefundRef(val id: String, val status: String?, val failureReaso
  */
 class StripeRefusedException(val stripeCode: String?) :
     ApiException(HttpStatusCode.BadGateway, "PAYMENT_PROVIDER_ERROR", "The payment provider refused the request.")
+
+/** The customer's card was declined when an invoice was charged to it ([StripeGateway.payInvoice]). */
+class StripeCardDeclinedException(val declineCode: String?) : RuntimeException("card declined: ${declineCode ?: "unknown"}")
 
 /**
  * The only place that talks to the Stripe API. Parameters are the SDK's own builders so tests can
@@ -125,4 +143,22 @@ interface StripeGateway {
 
     /** A pending invoice item on a customer, which Stripe adds to its next invoice (extra bookings). Returns its id. */
     fun createInvoiceItem(params: InvoiceItemCreateParams, options: RequestOptions): String
+
+    /** The card that a setup-mode Checkout Session saved, with its payment method expanded; null when there is none. */
+    fun retrieveSetupCard(sessionId: String): StripeSetupCard?
+
+    /** Makes [paymentMethod] the card that the customer's invoices are charged to. */
+    fun setDefaultPaymentMethod(customerId: String, paymentMethod: String, options: RequestOptions)
+
+    /** A draft invoice on a customer (texts on Free, sms.md S8). Returns its id. */
+    fun createInvoice(params: InvoiceCreateParams, options: RequestOptions): String
+
+    /** Finalizes a draft invoice, so that it can be paid. */
+    fun finalizeInvoice(invoiceId: String, options: RequestOptions)
+
+    /**
+     * Charges an open invoice to the customer's default card now. Returns the invoice's status ("paid"). Throws
+     * [StripeRefusedException] when the card is declined.
+     */
+    fun payInvoice(invoiceId: String, options: RequestOptions): String?
 }

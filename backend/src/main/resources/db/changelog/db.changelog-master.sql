@@ -1206,3 +1206,74 @@ CREATE TABLE extra_booking_charges (
 ALTER TABLE extra_booking_charges ENABLE ROW LEVEL SECURITY;
 ALTER TABLE extra_booking_charges FORCE ROW LEVEL SECURITY;
 CREATE POLICY tenant_isolation ON extra_booking_charges USING (coalesce(current_setting('app.business_id', true), '') = '' OR business_id = nullif(current_setting('app.business_id', true), '')::uuid);
+
+--changeset bookanything:0037-text-reminders
+-- Text reminders (docs/specs/sms.md). One row for each business that has added a card for texts: whether texts are on,
+-- the monthly cap (S3), the card (S2) and when a payment for texts last failed (S12).
+CREATE TABLE sms_settings (
+    business_id UUID PRIMARY KEY REFERENCES businesses(id) ON DELETE CASCADE,
+    enabled BOOLEAN NOT NULL DEFAULT false,
+    cap_cents INT NOT NULL DEFAULT 2000 CHECK (cap_cents > 0),
+    payment_method_id TEXT,
+    card_brand TEXT,
+    card_last4 TEXT,
+    payment_failed_at TIMESTAMPTZ,
+    updated_at TIMESTAMPTZ NOT NULL
+);
+ALTER TABLE sms_settings ENABLE ROW LEVEL SECURITY;
+ALTER TABLE sms_settings FORCE ROW LEVEL SECURITY;
+CREATE POLICY tenant_isolation ON sms_settings USING (coalesce(current_setting('app.business_id', true), '') = '' OR business_id = nullif(current_setting('app.business_id', true), '')::uuid);
+-- Every text handed to Twilio: accepted ones are what is billed and what the cap counts (S9, S10). dedupe_key stops a
+-- reminder's job that runs twice from sending twice. The phone number isn't kept.
+CREATE TABLE sms_messages (
+    id UUID PRIMARY KEY,
+    business_id UUID NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+    booking_id UUID REFERENCES bookings(id) ON DELETE SET NULL,
+    dedupe_key TEXT NOT NULL UNIQUE,
+    status TEXT NOT NULL CHECK (status IN ('accepted', 'rejected')),
+    provider_ref TEXT,
+    cents INT NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL
+);
+CREATE INDEX sms_messages_business_created_idx ON sms_messages (business_id, created_at);
+CREATE INDEX sms_messages_created_idx ON sms_messages (created_at) WHERE status = 'accepted';
+ALTER TABLE sms_messages ENABLE ROW LEVEL SECURITY;
+ALTER TABLE sms_messages FORCE ROW LEVEL SECURITY;
+CREATE POLICY tenant_isolation ON sms_messages USING (coalesce(current_setting('app.business_id', true), '') = '' OR business_id = nullif(current_setting('app.business_id', true), '')::uuid);
+-- The emails at 80% and 100% of the cap, each once a month (S11).
+CREATE TABLE sms_cap_notices (
+    business_id UUID NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+    month DATE NOT NULL,
+    level INT NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL,
+    PRIMARY KEY (business_id, month, level)
+);
+ALTER TABLE sms_cap_notices ENABLE ROW LEVEL SECURITY;
+ALTER TABLE sms_cap_notices FORCE ROW LEVEL SECURITY;
+CREATE POLICY tenant_isolation ON sms_cap_notices USING (coalesce(current_setting('app.business_id', true), '') = '' OR business_id = nullif(current_setting('app.business_id', true), '')::uuid);
+-- One row for each business and calendar month once its texts were billed (S8): an invoice item on the plan's next
+-- invoice, or, without a plan, an invoice of its own and whether it was paid.
+CREATE TABLE sms_charges (
+    business_id UUID NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+    month DATE NOT NULL,
+    texts INT NOT NULL,
+    cents INT NOT NULL,
+    stripe_invoice_item_id TEXT,
+    stripe_invoice_id TEXT UNIQUE,
+    paid BOOLEAN NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL,
+    PRIMARY KEY (business_id, month)
+);
+ALTER TABLE sms_charges ENABLE ROW LEVEL SECURITY;
+ALTER TABLE sms_charges FORCE ROW LEVEL SECURITY;
+CREATE POLICY tenant_isolation ON sms_charges USING (coalesce(current_setting('app.business_id', true), '') = '' OR business_id = nullif(current_setting('app.business_id', true), '')::uuid);
+-- Short links to a booking's manage page, for texts (S5): bookanything.ie/m/<code>.
+CREATE TABLE short_links (
+    code TEXT PRIMARY KEY,
+    business_id UUID NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+    booking_id UUID NOT NULL UNIQUE REFERENCES bookings(id) ON DELETE CASCADE,
+    created_at TIMESTAMPTZ NOT NULL
+);
+ALTER TABLE short_links ENABLE ROW LEVEL SECURITY;
+ALTER TABLE short_links FORCE ROW LEVEL SECURITY;
+CREATE POLICY tenant_isolation ON short_links USING (coalesce(current_setting('app.business_id', true), '') = '' OR business_id = nullif(current_setting('app.business_id', true), '')::uuid);

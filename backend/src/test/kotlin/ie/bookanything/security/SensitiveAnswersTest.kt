@@ -85,7 +85,11 @@ class SensitiveAnswersTest {
         val env = TestEnv(sms = sms)
         withApp(env) { api ->
             val shop = api.createBusiness(setup)
-            Fixtures.sql("UPDATE businesses SET plan = 'pro' WHERE id = ?::uuid", shop.id) // SMS reminders need a paid plan
+            // Text reminders go out once the business has added a card for them.
+            Fixtures.sql(
+                "INSERT INTO sms_settings (business_id, enabled, payment_method_id, updated_at) VALUES (?::uuid, true, 'pm_test', now())",
+                shop.id,
+            )
             val booking = book(api, shop, env, "Ana", "10:00", days = 1)
             val token = booking.s("manageToken")
             val worker = JobWorker(env.ctx)

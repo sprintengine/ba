@@ -234,7 +234,9 @@ platform takes **no application fee**. Plans are billed on the platform account 
 3. **Webhooks** (Developers → Webhooks), URL `https://<api-host>/v1/webhooks/stripe`:
    - Endpoint listening to **Your account** events: `checkout.session.completed`,
      `customer.subscription.created`, `customer.subscription.updated`,
-     `customer.subscription.deleted`, `invoice.payment_failed` → secret in `STRIPE_WEBHOOK_SECRET`.
+     `customer.subscription.deleted`, `invoice.payment_failed`, `invoice.paid` → secret in
+     `STRIPE_WEBHOOK_SECRET`. `checkout.session.completed` also brings the card for text reminders, and
+     `invoice.paid` starts texts again after a failed payment for them (docs/specs/sms.md).
    - Endpoint listening to **Connected accounts** events: `checkout.session.completed`,
      `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`,
      `checkout.session.expired`, `charge.refunded`, `account.updated`,

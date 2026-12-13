@@ -65,6 +65,10 @@ import ie.bookanything.site.SiteModule
 import ie.bookanything.site.stock.DisabledStockImages
 import ie.bookanything.site.stock.StockImageProvider
 import ie.bookanything.site.stock.UnsplashStockImages
+import ie.bookanything.sms.SmsBilling
+import ie.bookanything.sms.SmsCards
+import ie.bookanything.sms.SmsCharger
+import ie.bookanything.sms.StripeSmsCharger
 import ie.bookanything.storage.AssetStorage
 import ie.bookanything.storage.AssetStorages
 import ie.bookanything.storage.DisabledStorage
@@ -103,6 +107,10 @@ class AppContext(
     overageReporter: AiOverageReporter? = null,
     /** Where a month's bookings past a paid plan's limit are charged (a Stripe invoice item); null leaves them unbilled. */
     extraBookingCharger: ExtraBookingCharger? = null,
+    /** Stripe, for saving the card that pays for texts (docs/specs/sms.md S2); null without Stripe. */
+    stripeGateway: StripeGateway? = null,
+    /** Where a month's texts are charged; null leaves them unbilled. */
+    smsCharger: SmsCharger? = null,
     val geocoder: Geocoder = TableGeocoder(),
     val clientMetadataFetcher: ClientMetadataFetcher = HttpClientMetadataFetcher(),
     /** Push notifications to the mobile app; off unless configured (section 22). */
@@ -132,6 +140,8 @@ class AppContext(
     val ai = AiModule(db, clock, config.ai, prices, modelClient, overageReporter)
     val booking = BookingModule(db, clock, tokens, payments, config.urls, inbox)
     val extraBookingBilling = ExtraBookingBilling(db, clock, extraBookingCharger)
+    val smsBilling = SmsBilling(db, clock, smsCharger)
+    val smsCards = SmsCards(db, clock, stripeGateway, smsCharger)
     val site = SiteModule(db, clock, storage, stockImages, ai, websiteFetcher)
     val assistant = AssistantModule(db, clock, config.ai.assistantEffort, ai, booking, payments, inbox, config.sitesEnabled)
     val draftGenerator: BusinessDraftGenerator = ai.model?.let { AnthropicDraftGenerator(it, websiteFetcher) } ?: TemplateDraftGenerator()
@@ -181,6 +191,8 @@ class AppContext(
                 stockImages = config.unsplashAccessKey?.let { UnsplashStockImages(it) } ?: DisabledStockImages,
                 overageReporter = config.ai.overageMeterEvent?.let { event -> stripeGateway?.let { StripeAiOverageReporter(it, event) } },
                 extraBookingCharger = extraBookingCharger(stripeGateway),
+                stripeGateway = stripeGateway,
+                smsCharger = stripeGateway?.let(::StripeSmsCharger),
                 geocoder = config.geo.geocoder(),
                 push = when (config.push.mode) {
                     PushMode.EXPO -> ExpoPushSender(config.push.expoAccessToken)

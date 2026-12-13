@@ -4,6 +4,7 @@ import com.stripe.net.RequestOptions
 import com.stripe.param.AccountCreateParams
 import com.stripe.param.AccountLinkCreateParams
 import com.stripe.param.CustomerCreateParams
+import com.stripe.param.InvoiceCreateParams
 import com.stripe.param.InvoiceItemCreateParams
 import com.stripe.param.RefundCreateParams
 import com.stripe.param.billing.MeterEventCreateParams
@@ -11,6 +12,7 @@ import com.stripe.param.checkout.SessionCreateParams
 import ie.bookanything.config.StripeConfig
 import ie.bookanything.http.Errors
 import ie.bookanything.payments.StripeAccountState
+import ie.bookanything.payments.StripeCardDeclinedException
 import ie.bookanything.payments.StripeGateway
 import ie.bookanything.payments.StripeInvoicePayment
 import ie.bookanything.payments.StripeOAuthConnection
@@ -18,6 +20,7 @@ import ie.bookanything.payments.StripeOAuthError
 import ie.bookanything.payments.StripeRefundRef
 import ie.bookanything.payments.StripeRefusedException
 import ie.bookanything.payments.StripeSessionRef
+import ie.bookanything.payments.StripeSetupCard
 import ie.bookanything.payments.StripeSubscription
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -271,6 +274,46 @@ class FakeStripeGateway : StripeGateway {
 
     override fun createInvoiceItem(params: InvoiceItemCreateParams, options: RequestOptions): String {
         invoiceItems.add(Call(params, options)); return "ii_${next()}"
+    }
+
+    /** The cards that setup sessions saved, as a test sets them: what [retrieveSetupCard] reads back. */
+    val setupCards = ConcurrentHashMap<String, StripeSetupCard>()
+    val defaultPaymentMethods = CopyOnWriteArrayList<Pair<String, String>>()
+    val invoices = CopyOnWriteArrayList<Call<InvoiceCreateParams>>()
+    val finalized = CopyOnWriteArrayList<String>()
+
+    /** Invoice payments, as (invoice, idempotency key). */
+    val invoicePays = CopyOnWriteArrayList<Pair<String, String?>>()
+
+    /** Customers whose card is declined for the next invoice payment (once each). */
+    val declineCustomers: MutableSet<String> = ConcurrentHashMap.newKeySet()
+    private val invoiceCustomers = ConcurrentHashMap<String, String>()
+
+    /** The owner finishes a setup session at Checkout with a card: reading it back says so. */
+    fun saveCard(sessionId: String, customer: String, metadata: Map<String, String>, method: String = "pm_${next()}"): String {
+        setupCards[sessionId] = StripeSetupCard(sessionId, "complete", customer, method, "visa", "4242", metadata)
+        return method
+    }
+
+    override fun retrieveSetupCard(sessionId: String): StripeSetupCard? = setupCards[sessionId]
+
+    override fun setDefaultPaymentMethod(customerId: String, paymentMethod: String, options: RequestOptions) {
+        defaultPaymentMethods.add(customerId to paymentMethod)
+    }
+
+    override fun createInvoice(params: InvoiceCreateParams, options: RequestOptions): String {
+        invoices.add(Call(params, options))
+        return "in_${next()}".also { invoiceCustomers[it] = params.customer }
+    }
+
+    override fun finalizeInvoice(invoiceId: String, options: RequestOptions) {
+        finalized.add(invoiceId)
+    }
+
+    override fun payInvoice(invoiceId: String, options: RequestOptions): String? {
+        invoicePays.add(invoiceId to options.idempotencyKey)
+        if (invoiceCustomers[invoiceId]?.let(declineCustomers::remove) == true) throw StripeCardDeclinedException("insufficient_funds")
+        return "paid"
     }
 }
 

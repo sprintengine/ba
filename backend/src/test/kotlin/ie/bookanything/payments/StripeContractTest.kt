@@ -6,15 +6,20 @@ import com.stripe.net.RequestOptions
 import com.stripe.param.AccountCreateParams
 import com.stripe.param.CustomerCreateParams
 import com.stripe.param.PaymentIntentCreateParams
+import com.stripe.param.PaymentMethodAttachParams
 import com.stripe.param.PriceCreateParams
 import com.stripe.param.PriceUpdateParams
 import com.stripe.param.ProductUpdateParams
 import com.stripe.param.RefundCreateParams
 import com.stripe.param.SubscriptionCreateParams
 import com.stripe.param.billingportal.ConfigurationListParams
+import com.stripe.param.checkout.SessionListParams
 import ie.bookanything.business.Plan
 import ie.bookanything.config.StripeConfig
+import ie.bookanything.db.Db
 import ie.bookanything.http.ApiException
+import ie.bookanything.sms.SmsCards
+import ie.bookanything.sms.StripeSmsCharger
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.Assumptions.abort
 import org.junit.jupiter.api.Assumptions.assumeTrue
@@ -24,6 +29,7 @@ import org.junit.jupiter.api.TestInstance
 import java.time.Clock
 import java.time.Duration
 import java.time.Instant
+import java.time.YearMonth
 import java.util.UUID
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -235,6 +241,63 @@ class StripeContractTest {
         assertEquals(SimulationStripeAccounts.Deleted.DELETED, accounts.deleteIfOurs(account, business.id))
         created.remove(account)
     }
+
+    @Test
+    fun `texts add a card through Checkout in setup mode, and Free pays them on an invoice of its own`() {
+        // S2: the setup session for the card, on the business's customer.
+        val customer = stripe.v1().customers().create(CustomerCreateParams.builder().setName("Contract texts").build()).id
+            .also(customers::add)
+        val cards = SmsCards(Db(noDatabase), Clock.systemUTC(), gateway, StripeSmsCharger(gateway))
+        val business = business().copy(stripeCustomerId = customer)
+        val url = cards.checkout(business, 2000, "https://example.com/dashboard/x/settings/billing", null)
+        assertTrue(url.startsWith("https://checkout.stripe.com/"), url)
+        val session = stripe.v1().checkout().sessions().list(
+            SessionListParams.builder().setCustomer(customer).setLimit(1L).build(),
+        ).data.single()
+        val open = assertNotNull(gateway.retrieveSetupCard(session.id))
+        assertEquals(
+            listOf("open", customer, null, "sms_card"),
+            listOf(open.status, open.customer, open.paymentMethod, open.metadata["kind"]),
+        )
+
+        // S8: on Free the month's texts are an invoice of their own, finalized and charged to the card at once.
+        val charger = StripeSmsCharger(gateway)
+        val visa = stripe.v1().paymentMethods().attach(
+            "pm_card_visa", PaymentMethodAttachParams.builder().setCustomer(customer).build(),
+        ).id
+        gateway.setDefaultPaymentMethod(customer, visa, RequestOptions.builder().setIdempotencyKey("contract-default-$visa").build())
+        val key = "bookanything-sms-contract-${UUID.randomUUID()}"
+        val paid = charger.invoiceNow(customer, YearMonth.of(2026, 10), 12, 108, key)
+        assertTrue(paid.paid)
+        val invoice = stripe.v1().invoices().retrieve(paid.invoiceId)
+        assertEquals(listOf("paid", 108L, "sms"), listOf(invoice.status, invoice.amountPaid, invoice.metadata["kind"]))
+        // A retried run (the same keys) makes no second invoice and charges nothing twice.
+        assertEquals(paid, charger.invoiceNow(customer, YearMonth.of(2026, 10), 12, 108, key))
+        // Paying a paid invoice again, as when Stripe's own attempt got there first, still counts as paid.
+        assertTrue(charger.retry(paid.invoiceId, visa))
+
+        // S12: a card that is declined leaves the invoice open, and a new card pays it.
+        val failing = stripe.v1().customers().create(CustomerCreateParams.builder().setName("Contract texts declined").build()).id
+            .also(customers::add)
+        val bad = stripe.v1().paymentMethods().attach(
+            "pm_card_chargeCustomerFail", PaymentMethodAttachParams.builder().setCustomer(failing).build(),
+        ).id
+        gateway.setDefaultPaymentMethod(failing, bad, RequestOptions.builder().setIdempotencyKey("contract-default-$bad").build())
+        val declined = charger.invoiceNow(failing, YearMonth.of(2026, 10), 12, 108, "bookanything-sms-contract-${UUID.randomUUID()}")
+        assertFalse(declined.paid)
+        assertEquals("open", stripe.v1().invoices().retrieve(declined.invoiceId).status)
+        val good = stripe.v1().paymentMethods().attach(
+            "pm_card_visa", PaymentMethodAttachParams.builder().setCustomer(failing).build(),
+        ).id
+        gateway.setDefaultPaymentMethod(failing, good, RequestOptions.builder().setIdempotencyKey("contract-default-$good").build())
+        assertTrue(charger.retry(declined.invoiceId, good))
+        assertEquals("paid", stripe.v1().invoices().retrieve(declined.invoiceId).status)
+    }
+
+    /** SmsCards only touches the database when a business has no customer yet, which never happens here. */
+    private val noDatabase = java.lang.reflect.Proxy.newProxyInstance(
+        javax.sql.DataSource::class.java.classLoader, arrayOf(javax.sql.DataSource::class.java),
+    ) { _, _, _ -> error("The Stripe contract tests have no database") } as javax.sql.DataSource
 
     private fun testPrice(): String = stripe.v1().prices().create(
         PriceCreateParams.builder().setCurrency("eur").setUnitAmount(100L)

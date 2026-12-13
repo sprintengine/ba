@@ -13,8 +13,15 @@ import ie.bookanything.db.afterCommit
 import ie.bookanything.http.parseUuidOrNull
 import ie.bookanything.jobs.Job
 import ie.bookanything.jobs.JobQueue
+import ie.bookanything.notifications.NotificationKind
+import ie.bookanything.notifications.Notify
 import ie.bookanything.notifications.inbox.Inbox
 import ie.bookanything.observability.Telemetry
+import ie.bookanything.sms.SmsCards
+import ie.bookanything.sms.SmsCharges
+import ie.bookanything.sms.SmsPayments
+import ie.bookanything.sms.SmsRepository
+import ie.bookanything.sms.StripeSmsCharger
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -35,7 +42,7 @@ object StripeEvents {
         "checkout.session.expired", "charge.refunded", "account.updated", "account.application.deauthorized",
         "refund.updated", "refund.failed", "charge.refund.updated",
         "customer.subscription.created", "customer.subscription.updated", "customer.subscription.deleted",
-        "invoice.payment_failed",
+        "invoice.payment_failed", "invoice.paid",
     )
 }
 
@@ -107,20 +114,9 @@ class StripeEventProcessor(
         // Standard account can create subscriptions/checkouts with any metadata there, so those must never set plans.
         val platform = account == null
         when (type) {
-            "checkout.session.completed", "checkout.session.async_payment_succeeded" -> {
-                if (obj.string("mode") == "subscription") {
-                    if (platform) billingCheckoutCompleted(conn, obj) else ignoredConnect(type, account)
-                } else if (obj.string("payment_status") == "paid") {
-                    paymentCompleted(conn, obj, account)
-                } else {
-                    log.info(
-                        "checkout session {} completed with payment_status={}, waiting for async payment",
-                        obj.string("id"), obj.string("payment_status"),
-                    )
-                }
-            }
+            "checkout.session.completed", "checkout.session.async_payment_succeeded" -> checkoutCompleted(conn, type, obj, account)
             "checkout.session.expired", "checkout.session.async_payment_failed" ->
-                if (obj.string("mode") != "subscription") {
+                if (obj.string("mode") != "subscription" && obj.string("mode") != "setup") {
                     paymentAbandoned(conn, obj, account, failed = type == "checkout.session.async_payment_failed")
                 }
             "charge.refunded" -> chargeRefunded(conn, obj, account, event.long("created"))
@@ -145,6 +141,7 @@ class StripeEventProcessor(
             in SUBSCRIPTION_EVENTS ->
                 if (platform) subscriptionChanged(conn, type, obj, currentSubscription) else ignoredConnect(type, account)
             "invoice.payment_failed" -> if (platform) invoicePaymentFailed(conn, obj) else ignoredConnect(type, account)
+            "invoice.paid" -> if (platform) invoicePaid(conn, obj) else ignoredConnect(type, account)
         }
     }
 
@@ -463,7 +460,37 @@ class StripeEventProcessor(
         )
     }
 
+    /** A business's own invoice for texts, which isn't a plan's: the business it belongs to, or null. */
+    private fun smsInvoiceBusiness(conn: Connection, invoice: JsonObject): UUID? {
+        if (invoice.obj("metadata")?.string("kind") != StripeSmsCharger.KIND) return null
+        return invoice.string("id")?.let { SmsCharges.businessOf(conn, it) }
+    }
+
+    /** The invoice for texts was paid, by Stripe's own retry or another card: texts start again (S12). */
+    private fun checkoutCompleted(conn: Connection, type: String, obj: JsonObject, account: String?) {
+        val platform = account == null
+        when {
+            // The card for texts (docs/specs/sms.md S2): saving it needs Stripe, so it is its own job.
+            obj.string("mode") == "setup" -> if (platform && obj.obj("metadata")?.string("kind") == SmsCards.KIND) {
+                obj.string("id")?.let { SmsCards.enqueue(conn, it) }
+            }
+            obj.string("mode") == "subscription" ->
+                if (platform) billingCheckoutCompleted(conn, obj) else ignoredConnect(type, account)
+            obj.string("payment_status") == "paid" -> paymentCompleted(conn, obj, account)
+            else -> log.info(
+                "checkout session {} completed with payment_status={}, waiting for async payment",
+                obj.string("id"), obj.string("payment_status"),
+            )
+        }
+    }
+
+    private fun invoicePaid(conn: Connection, invoice: JsonObject) {
+        val businessId = smsInvoiceBusiness(conn, invoice) ?: return
+        SmsPayments.paid(conn, businessId, invoice.string("id")!!, clock.instant())
+    }
+
     private fun invoicePaymentFailed(conn: Connection, invoice: JsonObject) {
+        smsInvoiceBusiness(conn, invoice)?.let { SmsPayments.failed(conn, it, clock.instant()); return }
         val business = businessForBilling(conn, null, invoice.string("customer")) ?: return
         if (!business.plan.isPaid) return
         // Only the plan's own subscription: a duplicate's (or any other) invoice failing doesn't make the plan past due.
@@ -473,6 +500,10 @@ class StripeEventProcessor(
             return
         }
         StripeAccountRepository.markPastDue(conn, business.id)
+        // The plan's invoice carries the business's texts too: they stop while it is unpaid, and the owners are told (S12).
+        if (business.planStatus != "past_due" && SmsRepository.settings(conn, business.id).enabled) {
+            Notify.business(conn, NotificationKind.SMS_PAYMENT_FAILED, business.id)
+        }
         Audit.record(
             conn, business.id, Actor.SYSTEM, "billing.payment_failed", "business", business.id,
             mapOf(
