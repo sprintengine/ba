@@ -37,7 +37,7 @@ class SmsReminders(private val sms: SmsSender, private val urls: AppUrls, privat
         val month = YearMonth.from(now.atZone(business.zone))
         val sent = SmsRepository.acceptedBetween(conn, business.id, start(month, business), start(month.plusMonths(1), business))
         if (!SmsPricing.fits(sent, settings.capCents)) return
-        val code = ShortLinks.codeFor(conn, business.id, booking.id, now)
+        val code = ShortLinks.create(conn, business.id, booking.id, now)
         val body = SmsText.reminder(
             business.name, booking.serviceName, booking.start, business.zone, Locale.forLanguageTag(business.locale),
             booking.reference, urls.shortLink(code),

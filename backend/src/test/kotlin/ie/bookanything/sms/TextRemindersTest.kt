@@ -140,6 +140,9 @@ class TextRemindersTest {
 
             val code = text.body.substringAfter("/m/")
             assertEquals(ShortLinks.LENGTH, code.length)
+            // Only a hash of the code is kept, as with manage tokens.
+            val stored = Fixtures.sqlAll("SELECT code_hash FROM short_links WHERE booking_id = ?", UUID.fromString(booking))
+            assertTrue(stored.isNotEmpty() && code !in stored)
             val link = api.get("/v1/public/short-links/$code").obj()
             assertStatus(HttpStatusCode.OK, api.get("/v1/public/manage/${link.s("token")}"))
             assertStatus(HttpStatusCode.NotFound, api.get("/v1/public/short-links/abcdefghjk"))

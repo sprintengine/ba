@@ -1267,13 +1267,15 @@ CREATE TABLE sms_charges (
 ALTER TABLE sms_charges ENABLE ROW LEVEL SECURITY;
 ALTER TABLE sms_charges FORCE ROW LEVEL SECURITY;
 CREATE POLICY tenant_isolation ON sms_charges USING (coalesce(current_setting('app.business_id', true), '') = '' OR business_id = nullif(current_setting('app.business_id', true), '')::uuid);
--- Short links to a booking's manage page, for texts (S5): bookanything.ie/m/<code>.
+-- Short links to a booking's manage page, for texts (S5): bookanything.ie/m/<code>. Only a hash of the code is kept,
+-- as with manage tokens, so a copy of the database can't open bookings.
 CREATE TABLE short_links (
-    code TEXT PRIMARY KEY,
+    code_hash TEXT PRIMARY KEY,
     business_id UUID NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
-    booking_id UUID NOT NULL UNIQUE REFERENCES bookings(id) ON DELETE CASCADE,
+    booking_id UUID NOT NULL REFERENCES bookings(id) ON DELETE CASCADE,
     created_at TIMESTAMPTZ NOT NULL
 );
+CREATE INDEX short_links_booking_idx ON short_links (booking_id);
 ALTER TABLE short_links ENABLE ROW LEVEL SECURITY;
 ALTER TABLE short_links FORCE ROW LEVEL SECURITY;
 CREATE POLICY tenant_isolation ON short_links USING (coalesce(current_setting('app.business_id', true), '') = '' OR business_id = nullif(current_setting('app.business_id', true), '')::uuid);
