@@ -321,6 +321,7 @@ class TextRemindersTest {
             assertEquals("$key-invoice", invoice.options?.idempotencyKey)
             val item = w.items(clinic).single()
             assertEquals(108L, item.params.amount)
+            assertEquals(false, item.params.discountable)
             assertNotNull(item.params.invoice)
             assertEquals("$key-item", item.options?.idempotencyKey)
             assertTrue(item.params.invoice in w.gateway.finalized)
@@ -348,6 +349,7 @@ class TextRemindersTest {
             assertTrue(w.invoices(clinic).isEmpty())
             val item = w.items(clinic).single()
             assertEquals(27L, item.params.amount)
+            assertEquals(false, item.params.discountable)
             assertEquals(null, item.params.invoice)
             assertEquals("bookanything-sms-${clinic.id}-2026-10-item", item.options?.idempotencyKey)
         }

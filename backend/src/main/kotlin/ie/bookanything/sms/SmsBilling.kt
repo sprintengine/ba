@@ -85,6 +85,8 @@ class StripeSmsCharger(private val gateway: StripeGateway) : SmsCharger {
         .setCustomer(customerId)
         .setCurrency("eur")
         .setAmount(cents)
+        // The beta coupon is 50% off the plan only (docs/specs/pricing.md P17): half of 9 cents is below what a text costs.
+        .setDiscountable(false)
         .setDescription("Text reminders in ${month.format(MONTH)}: ${"%,d".format(Locale.ROOT, texts)} at 9 cents each")
         .putMetadata("kind", KIND)
         .putMetadata("month", month.toString())

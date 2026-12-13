@@ -4,6 +4,7 @@ import com.stripe.StripeClient
 import com.stripe.exception.StripeException
 import com.stripe.net.RequestOptions
 import com.stripe.param.AccountCreateParams
+import com.stripe.param.CouponCreateParams
 import com.stripe.param.CustomerCreateParams
 import com.stripe.param.PaymentIntentCreateParams
 import com.stripe.param.PaymentMethodAttachParams
@@ -292,6 +293,38 @@ class StripeContractTest {
         gateway.setDefaultPaymentMethod(failing, good, RequestOptions.builder().setIdempotencyKey("contract-default-$good").build())
         assertTrue(charger.retry(declined.invoiceId, good))
         assertEquals("paid", stripe.v1().invoices().retrieve(declined.invoiceId).status)
+    }
+
+    @Test
+    fun `the beta coupon takes 50 percent off the plan only, not off texts or extra bookings`() {
+        val price = testPrice()
+        val coupon = stripe.v1().coupons().create(
+            CouponCreateParams.builder().setPercentOff(java.math.BigDecimal(50)).setDuration(CouponCreateParams.Duration.ONCE).build(),
+        ).id
+        try {
+            val customer = stripe.v1().customers().create(
+                CustomerCreateParams.builder().setPaymentMethod("pm_card_visa")
+                    .setInvoiceSettings(CustomerCreateParams.InvoiceSettings.builder().setDefaultPaymentMethod("pm_card_visa").build())
+                    .build(),
+            ).id.also(customers::add)
+            val run = UUID.randomUUID()
+            val month = YearMonth.of(2026, 10)
+            StripeSmsCharger(gateway).addToNextInvoice(customer, month, 12, 108, "contract-sms-$run")
+            StripeExtraBookingCharger(gateway).charge(customer, month, 150, 400, "contract-extra-$run")
+            // A new subscription's first invoice takes the pending items, as the plan's next invoice does.
+            val sub = stripe.v1().subscriptions().create(
+                SubscriptionCreateParams.builder().setCustomer(customer)
+                    .addItem(SubscriptionCreateParams.Item.builder().setPrice(price).build())
+                    .addDiscount(SubscriptionCreateParams.Discount.builder().setCoupon(coupon).build())
+                    .build(),
+            )
+            val invoice = stripe.v1().invoices().retrieve(sub.latestInvoice)
+            // The plan's 100 cents is halved; 108 cents of texts and 400 cents of extra bookings are charged in full.
+            assertEquals(listOf("paid", 50L + 108L + 400L), listOf(invoice.status, invoice.amountPaid))
+        } finally {
+            archive(price)
+            cleanUp("coupon $coupon") { stripe.v1().coupons().delete(coupon) }
+        }
     }
 
     /** SmsCards only touches the database when a business has no customer yet, which never happens here. */
