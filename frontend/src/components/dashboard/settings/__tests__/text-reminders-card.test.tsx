@@ -46,7 +46,7 @@ function api(settings: () => SmsSettings) {
     if (method !== "GET") calls.push({ method, path, body });
     if (path.endsWith("/sms/card")) return { url: "https://checkout.stripe.test/setup" };
     if (path.endsWith("/sms/card/confirm"))
-      return sms({ enabled: true, card: { brand: "visa", last4: "4242" } });
+      return sms({ enabled: true, capCents: 3500, card: { brand: "visa", last4: "4242" } });
     if (path.endsWith("/sms") && method === "PATCH") return { ...settings(), ...(body as object) };
     if (path.endsWith("/sms")) return settings();
     return {};
@@ -85,6 +85,8 @@ describe("TextRemindersCard", () => {
     const calls = api(() => sms());
     renderDashboard(<TextRemindersCard businessId="b1" />);
     expect(await screen.findByText(/Visa ending 4242/)).toBeInTheDocument();
+    // The input shows the cap that the owner chose at Checkout, not the default that it opened with.
+    expect(screen.getByRole("textbox", { name: "Monthly cap for texts" })).toHaveValue("35.00");
     expect(calls.filter((c) => c.path.endsWith("/confirm"))).toEqual([
       expect.objectContaining({ body: { sessionId: "cs_test_1" } }),
     ]);

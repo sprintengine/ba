@@ -42,6 +42,13 @@ function TextReminders({
   const card = useSmsCard(businessId);
   const update = useUpdateSms(businessId);
   const [cap, setCap] = useState<number | null>(s.capCents || DEFAULT_CAP);
+  // The saved cap can change under the input, as when Checkout returns with the cap that the owner chose there. The
+  // input follows it, unless the owner is part way through an edit.
+  const [savedCap, setSavedCap] = useState(s.capCents);
+  if (s.capCents !== savedCap) {
+    setSavedCap(s.capCents);
+    if (cap === (savedCap || DEFAULT_CAP)) setCap(s.capCents);
+  }
   const capOk = cap !== null && cap >= MIN_CAP && cap <= MAX_CAP;
   const price = formatMoney(s.priceCents, "EUR");
 
