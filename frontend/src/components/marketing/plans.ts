@@ -37,7 +37,7 @@ export const PLANS: Plan[] = [
       "Unlimited appointment types",
       "Connect your own assistant, included (our built-in one runs on paid credits)",
       "Plug booking into your own site",
-      "0% platform fee on payments",
+      "0% platform fee on payments (Stripe's card fees apply)",
     ],
   },
   {
@@ -48,7 +48,11 @@ export const PLANS: Plan[] = [
     summary: "1,000 bookings a month",
     cta: { label: "Start with Growing", href: "/sign-up" },
     intro: "Everything in Free, plus",
-    features: ["1,000 bookings a month", "No bookanything badge", "SMS reminders, charged at cost"],
+    features: [
+      "1,000 bookings a month",
+      'No "Powered by bookanything" badge',
+      "SMS reminders, charged at cost",
+    ],
   },
   {
     key: "business",
@@ -67,8 +71,8 @@ export const PLANS: Plan[] = [
   },
 ];
 
-/** Past the biggest plan, a conversation. */
-export const TALK_TO_US = "mailto:hello@bookanything.ie";
+/** What bookings past a paid plan's limit cost (pricing.md P9). Free refuses them instead (P6). */
+export const EXTRA_BOOKINGS = "€2 for each 100";
 
 export type ComparisonValue = boolean | string;
 export type ComparisonRow = {
@@ -85,7 +89,7 @@ export const PLAN_COMPARISON: ComparisonGroup[] = [
       {
         label: "Bookings per month",
         values: ["100", "1,000", "10,000"],
-        hint: "Above that, talk to us.",
+        hint: `On Growing and Busy, extra bookings cost ${EXTRA_BOOKINGS}.`,
       },
       { label: "Staff", values: ["Unlimited", "Unlimited", "Unlimited"] },
       { label: "Appointment types", values: ["Unlimited", "Unlimited", "Unlimited"] },
@@ -101,14 +105,14 @@ export const PLAN_COMPARISON: ComparisonGroup[] = [
       { label: "Your logo and colours", values: [true, true, true] },
       { label: "Guest booking and self-service changes", values: [true, true, true] },
       { label: "Plug booking into your own site", values: [true, true, true] },
-      { label: "Remove the bookanything badge", values: [false, true, true] },
+      { label: 'Remove the "Powered by bookanything" badge', values: [false, true, true] },
       { label: "Custom domain", values: [false, "Coming soon", "Coming soon"] },
     ],
   },
   {
     title: "Payments",
     rows: [
-      { label: "Platform fee on payments", values: ["0%", "0%", "0%"] },
+      { label: "Platform fee on payments", values: ["0%", "0%", "0%"], hint: "Stripe's card fees apply." },
       { label: "Full prepayment, deposits or pay at venue", values: [true, true, true] },
       { label: "Automatic, policy-based refunds", values: [true, true, true] },
     ],
@@ -157,7 +161,7 @@ export const WORKED_EXAMPLE = {
   perSeatEur: 15,
   commissionLowPct: 2,
   commissionHighPct: 5,
-  proPlanEur: 19,
+  proPlanEur: PLANS.find((plan) => plan.key === "pro")?.price ?? 0,
 };
 
 export function workedExampleCosts(e = WORKED_EXAMPLE) {
