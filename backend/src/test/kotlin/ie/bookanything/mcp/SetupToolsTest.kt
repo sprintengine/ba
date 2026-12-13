@@ -116,12 +116,14 @@ class SetupToolsTest {
         },
         Case("update_opening_hours", { c ->
             arrayOf(
-                "resourceIds" to listOf(c.resource("Alex")),
+                // Several resources in one change still go ahead before the first booking.
+                "resourceIds" to listOf(c.resource("Alex"), c.resource("Room")),
                 "days" to listOf(mapOf("dayOfWeek" to 3, "intervals" to emptyList<Any>())),
             )
         }) { c ->
             Fixtures.sqlOne(
-                "SELECT count(*) FROM availability_rules WHERE resource_id = ?::uuid AND day_of_week = 3", c.resource("Alex"),
+                "SELECT count(*) FROM availability_rules WHERE resource_id IN (?::uuid, ?::uuid) AND day_of_week = 3",
+                c.resource("Alex"), c.resource("Room"),
             ) { it.getInt(1) } == 0
         },
     )

@@ -103,9 +103,8 @@ class ActionService(
      * change to affect, and setting up would otherwise mean approving a dozen proposals one by one.
      */
     fun needsApproval(conn: Connection, access: BusinessAccess, tool: WriteTool<*>, input: JsonObject): Boolean {
-        val count = ToolInputs.countAny(tool, input)
-        if (tool.setup && count <= 1 && !BusinessRepository.hasTakenBooking(conn, access.businessId)) return false
-        return access.business.aiAgents.needsApproval(tool.changeKind, count)
+        if (tool.setup && !BusinessRepository.hasTakenBooking(conn, access.businessId)) return false
+        return access.business.aiAgents.needsApproval(tool.changeKind, ToolInputs.countAny(tool, input))
     }
 
     fun confirm(conn: Connection, access: BusinessAccess, id: UUID, origin: ActionOrigin = ActionOrigin.Chat): ActionDto =

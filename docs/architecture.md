@@ -1977,8 +1977,8 @@ only valid at the MCP, §20.4).
   services, deals, the business's details, staff, policies and invitations) and `count(input)` (the bookings a bulk tool
   changes): a change to several is never auto-approved.
 - **Setup before the first booking** (`WriteTool.setup`): while the business has no booking at all
-  (`BusinessRepository.hasTakenBooking`), a single setup change (details, services, staff, resources, hours, policies)
-  needs no approval and goes ahead when the app confirms it. Checked again on confirm, like the rest. `invite_member` is
+  (`BusinessRepository.hasTakenBooking`), a setup change (details, services, staff, resources, hours, policies) needs
+  no approval and goes ahead when the app confirms it, even when it changes several items. Checked again on confirm, like the rest. `invite_member` is
   not a setup change and always follows the rules above.
 - **Flow**: the proposal comes back `awaiting_approval` with `approvalUrl` (`${APP}/dashboard/{slug}/approvals/{id}`), and the
   agent is told to give the member the link. There they see the proposal card (Bo's, §17) with the app's name, and Approve runs
