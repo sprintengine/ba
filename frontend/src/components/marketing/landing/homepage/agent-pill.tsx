@@ -48,7 +48,7 @@ export function AgentPill({ className }: { className?: string }) {
   return (
     <div
       className={cn(
-        "flex h-12 w-full max-w-[30rem] items-center gap-2.5 rounded-full border border-border bg-white py-1.5 pr-1.5 pl-2 shadow-[0_6px_24px_-8px_rgb(15_23_42/0.18)]",
+        "flex h-[3.25rem] w-full max-w-[30rem] items-center gap-2.5 rounded-full border border-border bg-white py-1.5 pr-1.5 pl-2 shadow-[0_6px_24px_-8px_rgb(15_23_42/0.18)]",
         className,
       )}
     >
@@ -74,7 +74,7 @@ export function AgentPill({ className }: { className?: string }) {
       <button
         type="button"
         onClick={copy}
-        className="focus-ring h-9 min-w-[7.5rem] shrink-0 rounded-full bg-foreground px-4 text-sm font-semibold text-background hover:bg-foreground/85"
+        className="focus-ring h-10 min-w-[7.5rem] shrink-0 rounded-full bg-foreground px-4 text-sm font-semibold text-background hover:bg-foreground/85"
       >
         <span aria-live="polite">{copied ? "Copied" : "Copy prompt"}</span>
       </button>
