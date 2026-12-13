@@ -36,9 +36,13 @@ in `AuthorizationEndpoint.businessesFor`.
 can sign up there with one click, through Google or email. No separate
 sign-up form is needed.
 
-**A3.** A connection made with no business reaches every business that the
-person creates through it. A connection made by a member keeps reaching only
-the businesses that it listed at consent, as today.
+**A3.** A connection reaches every business that the person belongs to at the
+moment of each call. So a connection made with no business reaches the
+business that the person creates through it, and any business that they
+create or join later. This is how every connection already works: a grant
+records the person, the app and the scopes, never a list of businesses, and
+each call reads the person's memberships afresh. The consent page has always
+said "and any you join later".
 
 ### Creating the business
 
@@ -63,16 +67,16 @@ it says otherwise.
 
 | Tool | What it does |
 | ---- | ------------ |
-| `update_business_details` | The name, description, address, phone, contact email and the booking page's text. |
+| `update_business_details` | The name, the description (which is the booking page's text), the address, the phone, the contact email and the website. |
 | `create_service` | A new service, with its name, length, price, buffer, and the staff or resources that it needs. |
 | `archive_service` | Takes a service off the booking page. Existing bookings stay. |
-| `add_staff` | A member of staff who can be booked, with their working hours. No sign-in is needed for them. |
+| `add_staff` | A member of staff who can be booked, with their working hours and the services that they do. No sign-in is needed for them. |
 | `remove_staff` | Takes a member of staff off the booking page. Existing bookings stay. |
-| `create_resource` | A room or a piece of equipment that services need. |
+| `create_resource` | A room or a piece of equipment that services need, with the hours when it can be booked. |
 | `invite_member` | Invites someone by email to sign in to the business, with a role. |
-| `update_policies` | The notice period, the cancellation window, how long a hold lasts, and whether bookings need approval. |
-| `start_payments_setup` | Owners only. Returns a link to Stripe's onboarding, which the owner opens in their browser. |
-| `get_booking_page` | For any member. Returns the booking page's link and whether it is taking bookings. |
+| `update_policies` | The notice period, how far ahead people can book, the cancellation window and the late refund, how long a hold lasts, whether customers may cancel or move bookings, and whether bookings need approval. There is no setting for the whole business for approval, so that one sets each active service's own setting. |
+| `start_payments_setup` | Owners only. Returns the link to the business's payments page on bookanything, where the owner starts Stripe's onboarding, and whether payments already work. |
+| `get_booking_page` | For any member. Returns the booking page's link, whether it is taking bookings, and what is missing if it isn't. |
 
 **A8.** Every value is checked in the same way as the dashboard checks it.
 The tools call the dashboard's own commands. They don't write to the database
@@ -82,18 +86,27 @@ themselves.
 
 **A9.** While a business has never taken a booking, its setup tools apply when
 the agent calls `confirm_action`, after showing the change to the owner. The
+setup tools are the writes in A7 except `invite_member`, together with the
+existing `update_service` and `update_opening_hours`, which step 3 of A13
+needs to fix the draft. `invite_member` always follows the normal rules,
+because it gives a person access to the business and to the customers that it
+will have. The
 owner doesn't have to open each proposal on bookanything. A new business has
 no customers yet, so there is nothing for a wrong change to break, and setup
 would otherwise mean approving a dozen proposals one by one.
 
 **A10.** Once a business has taken its first booking, the setup tools follow
-the normal rules for proposals, like every other write.
+the normal rules for proposals, like every other write. The rule is checked
+again when the app confirms, so a proposal made before the first booking and
+confirmed after it waits for the owner's approval.
 
 ### What the agent can't do
 
 **A11.** The agent can't finish payments setup, because Stripe needs the owner
 in person for identity checks. It gives the owner the link from
-`start_payments_setup`.
+`start_payments_setup`. That link is the payments page on bookanything, not a
+link to Stripe itself: Stripe's onboarding links last minutes and work once,
+and the payments page starts onboarding for the owner, signed in.
 
 **A12.** The agent can't pay for a plan. It can point the owner to the billing
 page.
@@ -142,3 +155,22 @@ Each decision is written with the pushback that came before it.
   Claude's call, made so that setup doesn't turn into a dozen approvals. The
   normal rules return with the first booking, when there are customers to
   protect.
+
+## Changes made while building
+
+The builder changed these rules to fit the code. Each change is the simplest
+way to meet the goal.
+
+- **A3.** The rule assumed that a member's connection reaches only the
+  businesses listed at consent. It doesn't: a connection reaches every
+  business that the person belongs to at each call. The rule now says so, and
+  nothing new was built for it.
+- **A7.** There is no separate text for the booking page: it shows the
+  business's description. `start_payments_setup` gives the payments page on
+  bookanything rather than a Stripe link (see A11). `add_staff` takes the
+  services that the person does, because staff who belong to no service can't
+  be booked. `create_resource` takes hours, because a room without hours makes
+  every service that needs it unbookable. "Whether bookings need approval" sets
+  each active service, because that is where the setting lives.
+- **A9.** `invite_member` is left out of the setup tools, and the existing
+  `update_service` and `update_opening_hours` are added to them.
