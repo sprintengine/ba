@@ -3,7 +3,9 @@ name: Simulation with Stripe (nightly)
 # The reliability simulation for 30 minutes with real Stripe test-mode payments and plan upgrades, in containers
 # (scripts/simulation-stripe.sh; docs/simulation.md, "With Stripe in containers"). It needs the STRIPE_TEST_SECRET_KEY
 # secret (a sandbox's sk_test_ key, the same one that the Stripe contract tests use) and, for plan upgrades, the
-# STRIPE_TEST_PRICE_PRO and STRIPE_TEST_PRICE_BUSINESS variables. Without the secret the job is skipped, not failed.
+# STRIPE_TEST_PRICE_PRO and STRIPE_TEST_PRICE_BUSINESS variables. STRIPE_TEST_PRICE_EXTRA_BOOKINGS adds the metered
+# price for extra bookings, and STRIPE_TEST_BETA_COUPON the beta discount. Without the secret the job is skipped, not
+# failed.
 
 on:
   schedule:
@@ -50,6 +52,8 @@ jobs:
       STRIPE_TEST_SECRET_KEY: ${{ secrets.STRIPE_TEST_SECRET_KEY }}
       STRIPE_TEST_PRICE_PRO: ${{ vars.STRIPE_TEST_PRICE_PRO }}
       STRIPE_TEST_PRICE_BUSINESS: ${{ vars.STRIPE_TEST_PRICE_BUSINESS }}
+      STRIPE_TEST_PRICE_EXTRA_BOOKINGS: ${{ vars.STRIPE_TEST_PRICE_EXTRA_BOOKINGS }}
+      STRIPE_TEST_BETA_COUPON: ${{ vars.STRIPE_TEST_BETA_COUPON }}
       SIM_DURATION: ${{ inputs.duration || '30m' }}
       SIM_SEED: ${{ inputs.seed || format('nightly-stripe-{0}-{1}', github.run_id, github.run_attempt) }}
       SIM_OUT_DIR: ${{ github.workspace }}/out

@@ -7,7 +7,7 @@ import { dirname } from "node:path";
 import { publicApi } from "@shared/api/public";
 import * as customer from "./actions/customer";
 import { changePlan, upgrade } from "./billing";
-import { memberCapScenario, planLimitScenario } from "./actions/limits";
+import { planLimitScenario } from "./actions/limits";
 import * as owner from "./actions/owner";
 import * as staff from "./actions/staff";
 import { Checker } from "./checker";
@@ -226,7 +226,6 @@ async function setUp(sim: Sim) {
   if (sim.options.planLimit) {
     const b = await openBusiness(sim, 0, true);
     if (b) {
-      await sim.act("scenario.member_cap", owner.ownerOf(b), b.id, (a) => memberCapScenario(sim, a, b));
       await sim.act("scenario.plan_limit", owner.ownerOf(b), b.id, (a) => planLimitScenario(sim, a, b));
       // Its owner may make a service paid later on.
       if (sim.options.payments === "stripe-checkout") await setUpPayments(sim, b);

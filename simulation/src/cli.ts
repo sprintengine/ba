@@ -71,6 +71,8 @@ async function loadBusinesses(sim: Sim, entries: ReturnType<typeof parseLog>) {
               current: plans.get(id)!.plan as SimPlan["current"],
               subscriptionId: (plans.get(id)!.subscriptionId as string | null) ?? null,
               wasPaid: true,
+              // The log doesn't say which plans it held before: allow any limit up to the highest.
+              highest: "business",
             }
           : freePlan(),
       });

@@ -1,12 +1,11 @@
 /**
  * The checker: runs every `--check-every` and at the end. Through the API (as each business's owner) it compares the
- * server's bookings with the shadow model and checks overlaps, group sizes, holds, refunds, outcomes and the Free plan's
+ * server's bookings with the shadow model and checks overlaps, group sizes, holds, refunds, outcomes and the plans'
  * limits; given a read-only DATABASE_URL it also checks the tables directly (allocations with their buffers and
  * exclusivity, jobs, reminders), which the API can't show.
  */
 import { billingApi } from "@shared/api/billing";
 import { bookingsApi } from "@shared/api/bookings";
-import { teamApi } from "@shared/api/team";
 import type { Booking, BookingStatus } from "@shared/api/types";
 import pg from "pg";
 import { checkPlanSync } from "./billing";
@@ -21,6 +20,11 @@ import { todayIn } from "./actions/common";
 export const HOLD_GRACE_MS = 3 * 60_000;
 /** How long after it ends a confirmed booking may still be confirmed (auto-complete runs hourly). */
 export const COMPLETE_GRACE_MS = 70 * 60_000;
+/**
+ * How long an extra booking may wait for its report to the meter once its hold has settled: the report job waits two
+ * minutes after a hold lapses, and the queue may lag a little.
+ */
+export const EXTRA_REPORT_GRACE_MS = 6 * 60_000;
 /** How long after a cancellation its refund may take to show (the dev provider refunds at once, after the commit). */
 const REFUND_SETTLE_MS = 15_000;
 /** Statuses a booking ends in (an owner may still turn completed into no-show, which a bot does, so it is re-read). */
@@ -247,15 +251,10 @@ export class Checker {
       }
       if (FINAL.has(server.status) && refundsSettled) known.verifiedAt = known.changedAt;
     }
-    // The plans: the Free plan's limits, and that the plan follows Stripe. A business that was on a paid plan in this
-    // run may keep more bookings and members than Free allows once it is back on Free.
+    // The plans: the Free plan's limit, and that the plan follows Stripe. A business that was on a paid plan in this
+    // run may keep more bookings than Free allows once it is back on Free.
     const billing = await attempt(billingApi.get(b.id));
-    if (
-      billing.ok &&
-      !b.plan.wasPaid &&
-      billing.value.usage.limit !== null &&
-      billing.value.usage.bookingsThisMonth > billing.value.usage.limit
-    ) {
+    if (billing.ok && !b.plan.wasPaid && billing.value.usage.bookingsThisMonth > billing.value.usage.limit) {
       sim.violate(
         "plan-limit",
         `${billing.value.usage.bookingsThisMonth} bookings this month on a ${billing.value.usage.limit}-booking plan`,
@@ -264,15 +263,6 @@ export class Checker {
       );
     }
     if (billing.ok) await checkPlanSync(sim, b, billing.value);
-    const team = await attempt(teamApi.list(b.id));
-    if (team.ok && !b.plan.wasPaid && team.value.length > 3) {
-      sim.violate(
-        "member-cap",
-        `a Free business has ${team.value.length} members and invitations`,
-        { businessId: b.id },
-        `${b.id}|${team.value.length}`,
-      );
-    }
   }
 
   private async query<T extends pg.QueryResultRow>(sql: string, params: unknown[] = []): Promise<T[]> {
@@ -414,19 +404,34 @@ export class Checker {
           `${p.id}|sql|${p.n}`,
         );
       }
-      const members = await this.query<{ business_id: string; n: string }>(
-        `SELECT m.business_id, count(*) AS n FROM business_members m JOIN businesses bz ON bz.id = m.business_id
-          WHERE bz.plan = 'free' AND m.status IN ('active', 'invited') AND m.business_id = ANY($1)
-          GROUP BY m.business_id HAVING count(*) > 3`,
-        [alwaysFree],
+      // A booking past a limit is recorded as extra only on a paid plan, which never refuses one (P7, P9).
+      const freeExtra = await this.query<{ booking_id: string; business_id: string }>(
+        `SELECT booking_id, business_id FROM extra_bookings WHERE plan = 'free' AND business_id = ANY($1)`,
+        [ids],
       );
-      for (const m of members) {
-        sim.violate(
-          "member-cap",
-          `${m.n} members and invitations on the Free plan`,
-          { businessId: m.business_id },
-          `${m.business_id}|sql|${m.n}`,
+      for (const e of freeExtra) {
+        sim.violate("plan-limit", `booking ${e.booking_id} was recorded as extra on the Free plan`, {
+          businessId: e.business_id,
+          bookingId: e.booking_id,
+        });
+      }
+      // When the server bills extra bookings, each one reaches the meter once its hold (if any) has settled (P10). A
+      // hold that lapsed unpaid is dropped instead, because it no longer counts.
+      if (sim.billing.on && sim.billing.prices.extraBookings) {
+        const unreported = await this.query<{ booking_id: string; business_id: string; status: string }>(
+          `SELECT e.booking_id, e.business_id, b.status::text AS status
+             FROM extra_bookings e JOIN bookings b ON b.id = e.booking_id
+            WHERE e.reported_at IS NULL AND e.business_id = ANY($1) AND b.status <> 'held'
+              AND greatest(e.created_at, coalesce(b.hold_expires_at, e.created_at)) < now() - make_interval(secs => $2)`,
+          [ids, EXTRA_REPORT_GRACE_MS / 1000],
         );
+        for (const e of unreported) {
+          sim.violate(
+            "plan-limit",
+            `extra booking ${e.booking_id} (${e.status}) was not reported to the meter`,
+            { businessId: e.business_id, bookingId: e.booking_id },
+          );
+        }
       }
       const confirmedLate = await this.query<{ id: string; business_id: string; end_at: Date }>(
         `SELECT id, business_id, end_at FROM bookings
