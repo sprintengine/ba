@@ -52,10 +52,15 @@ import ie.bookanything.oauth.HttpClientMetadataFetcher
 import ie.bookanything.oauth.OAuthServer
 import ie.bookanything.payments.CheckoutReturn
 import ie.bookanything.payments.ConnectExisting
+import ie.bookanything.payments.ExtraBookingJob
+import ie.bookanything.payments.ExtraBookings
+import ie.bookanything.payments.MeterReporter
 import ie.bookanything.payments.PaymentProvider
 import ie.bookanything.payments.PaymentProviders
 import ie.bookanything.payments.SdkStripeGateway
 import ie.bookanything.payments.SimulationStripeAccounts
+import ie.bookanything.payments.StripeGateway
+import ie.bookanything.payments.StripeMeterReporter
 import ie.bookanything.payments.StripePaymentProvider
 import ie.bookanything.site.SiteModule
 import ie.bookanything.site.stock.DisabledStockImages
@@ -97,6 +102,8 @@ class AppContext(
     prices: PriceTable = PriceTable.load(config.ai.pricesFile),
     /** Where AI overage is reported (Stripe Billing Meters); null keeps the allowance a hard limit. */
     overageReporter: AiOverageReporter? = null,
+    /** Where bookings past a paid plan's limit are reported (a Stripe billing meter); null leaves them unreported. */
+    extraBookingsReporter: MeterReporter? = null,
     val geocoder: Geocoder = TableGeocoder(),
     val clientMetadataFetcher: ClientMetadataFetcher = HttpClientMetadataFetcher(),
     /** Push notifications to the mobile app; off unless configured (section 22). */
@@ -125,6 +132,7 @@ class AppContext(
 
     val ai = AiModule(db, clock, config.ai, prices, modelClient, overageReporter)
     val booking = BookingModule(db, clock, tokens, payments, config.urls, inbox)
+    val extraBookingJob = ExtraBookingJob(db, clock, extraBookingsReporter)
     val site = SiteModule(db, clock, storage, stockImages, ai, websiteFetcher)
     val assistant = AssistantModule(db, clock, config.ai.assistantEffort, ai, booking, payments, inbox, config.sitesEnabled)
     val draftGenerator: BusinessDraftGenerator = ai.model?.let { AnthropicDraftGenerator(it, websiteFetcher) } ?: TemplateDraftGenerator()
@@ -173,6 +181,7 @@ class AppContext(
                 storage = AssetStorages.fromConfig(config),
                 stockImages = config.unsplashAccessKey?.let { UnsplashStockImages(it) } ?: DisabledStockImages,
                 overageReporter = config.ai.overageMeterEvent?.let { event -> stripeGateway?.let { StripeAiOverageReporter(it, event) } },
+                extraBookingsReporter = extraBookingsReporter(config, stripeGateway),
                 geocoder = config.geo.geocoder(),
                 push = when (config.push.mode) {
                     PushMode.EXPO -> ExpoPushSender(config.push.expoAccessToken)
@@ -181,6 +190,16 @@ class AppContext(
                 },
             )
         }
+
+        /** Extra bookings are billed only through the metered price on the subscription, so without it nothing is reported. */
+        private fun extraBookingsReporter(config: AppConfig, gateway: StripeGateway?): MeterReporter? =
+            if (config.stripe.priceExtraBookings != null &&
+                gateway != null
+            ) {
+                StripeMeterReporter(gateway, ExtraBookings.METER_EVENT)
+            } else {
+                null
+            }
 
         /** The scripted fake (development only; AppConfig refuses it in production), else Anthropic, else none. */
         fun modelClient(config: AppConfig): ModelClient? = when {

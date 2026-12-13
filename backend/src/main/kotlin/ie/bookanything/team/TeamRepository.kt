@@ -1,7 +1,6 @@
 package ie.bookanything.team
 
 import ie.bookanything.auth.Role
-import ie.bookanything.db.count
 import ie.bookanything.db.exists
 import ie.bookanything.db.instant
 import ie.bookanything.db.query
@@ -89,13 +88,6 @@ object TeamRepository {
         """.trimIndent(),
         businessId, email, email,
     )
-
-    fun activeCount(conn: Connection, businessId: UUID): Long =
-        conn.count("SELECT count(*) FROM business_members WHERE business_id = ? AND status = 'active'", businessId)
-
-    /** Active members plus pending invitations: the seats a plan limit counts when inviting. */
-    fun seatCount(conn: Connection, businessId: UUID): Long =
-        conn.count("SELECT count(*) FROM business_members WHERE business_id = ? AND status IN ('active', 'invited')", businessId)
 
     /**
      * The active owners, counted with their rows locked (in id order) until the transaction ends. "Is this the last

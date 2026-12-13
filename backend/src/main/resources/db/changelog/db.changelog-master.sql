@@ -1186,3 +1186,22 @@ CREATE POLICY tenant_isolation ON stripe_connect_states USING (coalesce(current_
 -- A hold that expired unpaid owes nothing (architecture section 7): bookings expired before this was recorded said
 -- "pending" still.
 UPDATE bookings SET payment_status = 'not_required' WHERE status = 'expired' AND payment_status = 'pending' AND amount_paid_cents = 0;
+
+--changeset bookanything:0036-extra-bookings
+-- Plans and pricing (docs/specs/pricing.md). A move to a lower plan keeps the higher plan's booking limit until the end
+-- of that calendar month (P13): plan_downgraded_from is the plan that the business last moved down from, and
+-- plan_downgraded_at is when.
+ALTER TABLE businesses ADD COLUMN plan_downgraded_from business_plan, ADD COLUMN plan_downgraded_at TIMESTAMPTZ;
+-- A booking past a paid plan's monthly limit (P9): one row for each, written with the booking. The
+-- extra_booking_report job reports it to the Stripe billing meter once, and records when (P10).
+CREATE TABLE extra_bookings (
+    booking_id UUID PRIMARY KEY REFERENCES bookings(id) ON DELETE CASCADE,
+    business_id UUID NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+    plan business_plan NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL,
+    reported_at TIMESTAMPTZ
+);
+CREATE INDEX extra_bookings_business_idx ON extra_bookings (business_id, created_at);
+ALTER TABLE extra_bookings ENABLE ROW LEVEL SECURITY;
+ALTER TABLE extra_bookings FORCE ROW LEVEL SECURITY;
+CREATE POLICY tenant_isolation ON extra_bookings USING (coalesce(current_setting('app.business_id', true), '') = '' OR business_id = nullif(current_setting('app.business_id', true), '')::uuid);

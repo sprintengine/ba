@@ -1,7 +1,6 @@
 package ie.bookanything.team
 
 import ie.bookanything.auth.Role
-import ie.bookanything.business.Plan
 import ie.bookanything.http.Errors
 
 /** The rules for changing a team; pure, so the dashboard routes and the Clerk webhook apply the same ones. */
@@ -25,15 +24,4 @@ object TeamPolicy {
     /** Whether [member] is the business's only active owner (so it cannot lose them). */
     fun isLastOwner(member: MemberRow, activeOwners: Long): Boolean =
         member.role == Role.OWNER && member.status == "active" && activeOwners <= 1
-
-    /** The plan's seat limit (Free), counting active members and pending invitations. */
-    fun requireFreeSeat(plan: Plan, seats: Long) {
-        val limit = plan.memberLimit ?: return
-        if (seats >= limit) {
-            throw Errors.planLimit("The ${plan.displayName} plan includes up to $limit team members. Upgrade to add more.")
-        }
-    }
-
-    /** Whether one more member may become active (accepting an invitation counts active members only). */
-    fun hasActiveSeat(plan: Plan, activeMembers: Long): Boolean = plan.memberLimit.let { it == null || activeMembers < it }
 }

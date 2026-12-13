@@ -14,6 +14,7 @@ import ie.bookanything.notifications.push.PushHandler
 import ie.bookanything.observability.Telemetry
 import ie.bookanything.payments.CheckoutExpiry
 import ie.bookanything.payments.DuplicateSubscriptions
+import ie.bookanything.payments.ExtraBookings
 import ie.bookanything.payments.PaymentService
 import ie.bookanything.payments.PlatformSubscriptions
 import ie.bookanything.payments.StripeEventProcessor
@@ -69,12 +70,15 @@ class JobWorker(
                 )::handle,
             ),
         AiOverage.JOB_KIND to JobHandler { ctx.ai.overageJob.handle(it) },
+        ExtraBookings.JOB_KIND to JobHandler { ctx.extraBookingJob.handle(it) },
         GeocodeJobs.KIND to GeocodeJobs.handler(ctx.db, ctx.geocoder, ctx.clock),
         PaymentService.REFUND_RETRY_JOB to JobHandler(ctx.booking.refunds::handle),
         CheckoutExpiry.JOB_KIND to JobHandler(CheckoutExpiry(ctx.db, ctx.payments)::handle),
         UnmatchedPayments.JOB_KIND to JobHandler(UnmatchedPayments(ctx.db, ctx.payments, ctx.inbox)::handle),
         DuplicateSubscriptions.JOB_KIND to
-            JobHandler(DuplicateSubscriptions(ctx.db, ctx.payments as? PlatformSubscriptions, ctx.inbox, ctx.config.stripe)::handle),
+            JobHandler(
+                DuplicateSubscriptions(ctx.db, ctx.payments as? PlatformSubscriptions, ctx.inbox, ctx.config.stripe, ctx.clock)::handle,
+            ),
         Inbox.EMAIL_JOB to JobHandler(InboxEmailHandler(ctx.db, ctx.email, ctx.config.urls, ctx.clock)::handle),
         PushHandler.SEND_JOB to JobHandler(push::send),
         PushHandler.RECEIPTS_JOB to JobHandler(push::receipts),

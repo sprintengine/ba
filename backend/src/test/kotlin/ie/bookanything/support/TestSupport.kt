@@ -25,6 +25,7 @@ import ie.bookanything.notifications.push.DisabledPushSender
 import ie.bookanything.notifications.push.PushSender
 import ie.bookanything.oauth.ClientMetadataFetcher
 import ie.bookanything.payments.DevPaymentProvider
+import ie.bookanything.payments.MeterReporter
 import ie.bookanything.payments.PaymentProvider
 import ie.bookanything.site.stock.DisabledStockImages
 import ie.bookanything.site.stock.StockImageProvider
@@ -139,6 +140,8 @@ class TestEnv(
     storage: AssetStorage = DisabledStorage,
     stockImages: StockImageProvider = DisabledStockImages,
     overageReporter: AiOverageReporter? = null,
+    /** Where extra bookings are reported: nowhere by default; a recording [MeterReporter] to see what would be billed. */
+    extraBookingsReporter: MeterReporter? = null,
     /** Client ID Metadata Documents: none by default (tests never fetch from the network). */
     clientMetadataFetcher: ClientMetadataFetcher = ClientMetadataFetcher { null },
     /** The shared test database by default; a [CountingDataSource] over it to count one app's statements. */
@@ -151,7 +154,7 @@ class TestEnv(
         config = config, db = Db(dataSource), clock = clock, tokens = TokenService(config.tokenSecret),
         verifier = verifier, payments = payments, email = email, sms = sms, modelClient = modelClient,
         websiteFetcher = websiteFetcher, storage = storage, stockImages = stockImages, overageReporter = overageReporter,
-        clientMetadataFetcher = clientMetadataFetcher, push = push,
+        extraBookingsReporter = extraBookingsReporter, clientMetadataFetcher = clientMetadataFetcher, push = push,
     )
     val db get() = ctx.db
 }

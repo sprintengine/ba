@@ -364,7 +364,7 @@ class BookingFlowTest {
     }
 
     @Test
-    fun `free plan booking limit`() = withApp { api ->
+    fun `P5 P6 free plan booking limit`() = withApp { api ->
         val clinic = Fixtures.clinic(api)
         val first = book(api, clinic, "Consult", "${wed}T09:00:00+01:00")
         val bid = java.util.UUID.fromString(first["booking"]!!.s("id"))

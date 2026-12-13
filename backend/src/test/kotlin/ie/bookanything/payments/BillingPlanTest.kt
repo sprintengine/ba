@@ -6,24 +6,25 @@ import ie.bookanything.support.MarketplaceFixtures
 import ie.bookanything.support.StripeTest
 import ie.bookanything.support.StripeWorld
 import ie.bookanything.support.TestUser
-import ie.bookanything.support.a
 import ie.bookanything.support.assertError
 import ie.bookanything.support.assertStatus
+import ie.bookanything.support.i
 import ie.bookanything.support.jsonOf
 import ie.bookanything.support.obj
 import ie.bookanything.support.s
 import ie.bookanything.support.unique
 import ie.bookanything.support.withApp
 import io.ktor.http.HttpStatusCode
+import java.time.Instant
 import java.util.UUID
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertTrue
 
 /**
  * The platform plan follows Stripe Billing (docs/architecture.md sections 5.3, 7 and 14): subscription events move a
- * business between free, pro and business, events for older subscriptions or unknown customers change nothing, and the
- * Free plan's limits apply again as soon as a business is downgraded.
+ * business between free, pro and business, events for older subscriptions or unknown customers change nothing, and a
+ * business that moves to a lower plan keeps the higher plan's booking limit until the month ends (docs/specs/pricing.md
+ * P13).
  */
 class BillingPlanTest {
     private val pro = "price_pro_test"
@@ -135,7 +136,7 @@ class BillingPlanTest {
     }
 
     @Test
-    fun `after a downgrade the free plan's booking and team limits apply again`() {
+    fun `P13 P2 after a downgrade the higher limit holds until the month ends, then Free's applies, and the team stays`() {
         val s = StripeWorld()
         withApp(s.env) { api ->
             val clinic = Fixtures.clinic(api)
@@ -144,7 +145,7 @@ class BillingPlanTest {
             s.worker.drain()
             assertEquals("pro active sub_team", planOf(clinic))
 
-            // On Pro: a fourth member and more than 100 bookings this month.
+            // On Growing: a fourth member and more than 100 bookings this month.
             val members = listOf("admin", "staff", "staff").map { MarketplaceFixtures.member(api, clinic, it) }
             val pending = TestUser.create("pending")
             assertStatus(
@@ -153,47 +154,74 @@ class BillingPlanTest {
             )
             for ((batch, start) in listOf("A" to "2026-10-07T10:00:00+01:00", "B" to "2026-10-07T11:00:00+01:00")) {
                 assertStatus(HttpStatusCode.Created, api.post("${clinic.public}/bookings", Fixtures.bookingBody(clinic, "Consult", start)))
-                fillMonth(clinic, batch)
+                fillMonth(clinic, batch, "2026-10-05T08:00:00Z")
             }
 
             s.send(api, s.subscription("customer.subscription.deleted", "sub_team", customer, "canceled", pro), StripeTest.WEBHOOK_SECRET)
             s.worker.drain()
             assertEquals("free canceled -", planOf(clinic))
+            assertEquals(
+                "pro ${Instant.parse("2026-10-05T08:00:00Z").epochSecond}",
+                Fixtures.sqlAll(
+                    "SELECT plan_downgraded_from::text || ' ' || extract(epoch FROM plan_downgraded_at)::bigint FROM businesses WHERE id = ?",
+                    clinic.id,
+                ).single(),
+            )
 
-            assertError(
-                HttpStatusCode.Conflict, "PLAN_LIMIT_REACHED",
+            // The rest of October keeps Growing's limit: nothing is refused, and nothing is extra.
+            assertStatus(
+                HttpStatusCode.Created,
                 api.post("${clinic.public}/bookings", Fixtures.bookingBody(clinic, "Consult", "2026-10-07T12:00:00+01:00")),
             )
-            assertError(
-                HttpStatusCode.Conflict, "PLAN_LIMIT_REACHED",
+            val usage = api.get("${clinic.base}/billing", clinic.owner.token).obj()["usage"]!!
+            assertEquals(listOf(203, 1000, 0), listOf("bookingsThisMonth", "limit", "extraBookings").map(usage::i))
+            assertEquals(emptyList(), Fixtures.sqlAll("SELECT booking_id::text FROM extra_bookings WHERE business_id = ?", clinic.id))
+            // No plan limits people: a new invitation is sent, and the one sent on Growing is taken up.
+            assertStatus(
+                HttpStatusCode.Created,
                 api.post(
                     "${clinic.base}/team/invitations", jsonOf("email" to TestUser.create("late").email, "role" to "staff"),
                     clinic.owner.token,
                 ),
             )
-            // The invitation sent on Pro can't be taken up while the team is over the Free limit; existing members keep access.
-            val me = api.get("/v1/me", pending.token).obj()
-            assertTrue(me["pendingInvitations"]!!.a.any { it.s("businessName") == "Test Clinic ${clinic.slug}" }, me.toString())
-            assertError(HttpStatusCode.NotFound, "NOT_FOUND", api.get("${clinic.base}/bookings", pending.token))
+            assertStatus(HttpStatusCode.OK, api.get("/v1/me", pending.token))
+            assertStatus(HttpStatusCode.OK, api.get("${clinic.base}/bookings", pending.token))
             for (member in members) assertStatus(HttpStatusCode.OK, api.get("${clinic.base}/bookings", member.token))
-            // The limit counts every booking created this month, so the dashboard can't add one either (current behaviour;
-            // docs/architecture.md 5.3 only names public bookings).
+
+            // From November the Free plan's limit applies.
+            s.env.clock.instant = Instant.parse("2026-11-02T09:00:00Z")
+            fillMonth(clinic, "C", "2026-11-02T08:00:00Z")
+            assertEquals(100, api.get("${clinic.base}/billing", clinic.owner.token).obj()["usage"]!!.i("limit"))
             assertError(
                 HttpStatusCode.Conflict, "PLAN_LIMIT_REACHED",
-                api.post(
-                    "${clinic.base}/bookings",
-                    jsonOf(
-                        "serviceId" to clinic.service("Consult"), "start" to "2026-10-07T14:00:00+01:00",
-                        "customer" to mapOf("name" to "Phone Booking"), "notifyCustomer" to false,
-                    ),
-                    clinic.owner.token,
-                ),
+                api.post("${clinic.public}/bookings", Fixtures.bookingBody(clinic, "Consult", "2026-11-04T12:00:00Z")),
             )
         }
     }
 
-    /** 100 more bookings created this month (the Free plan's limit), as cancelled copies so they block no time. */
-    private fun fillMonth(clinic: Clinic, batch: String) {
+    @Test
+    fun `P13 a move from Busy down to Growing keeps Busy's limit for the rest of the month, and a move up records nothing`() {
+        val s = StripeWorld()
+        withApp(s.env) { api ->
+            val clinic = Fixtures.clinic(api)
+            val customer = billingCustomer(clinic)
+            val downgrade = "SELECT coalesce(plan_downgraded_from::text, '-') FROM businesses WHERE id = ?"
+            s.send(api, s.subscription("customer.subscription.created", "sub_up", customer, "active", pro), StripeTest.WEBHOOK_SECRET)
+            s.send(
+                api, s.subscription("customer.subscription.updated", "sub_up", customer, "active", business), StripeTest.WEBHOOK_SECRET,
+            )
+            s.worker.drain()
+            assertEquals("-", Fixtures.sqlAll(downgrade, clinic.id).single())
+            s.send(api, s.subscription("customer.subscription.updated", "sub_up", customer, "active", pro), StripeTest.WEBHOOK_SECRET)
+            s.worker.drain()
+            assertEquals("pro active sub_up", planOf(clinic))
+            assertEquals("business", Fixtures.sqlAll(downgrade, clinic.id).single())
+            assertEquals(10_000, api.get("${clinic.base}/billing", clinic.owner.token).obj()["usage"]!!.i("limit"))
+        }
+    }
+
+    /** 100 more bookings created at [createdAt] (the Free plan's limit), as cancelled copies so they block no time. */
+    private fun fillMonth(clinic: Clinic, batch: String, createdAt: String) {
         Fixtures.sql(
             """
             INSERT INTO bookings (business_id, reference, customer_id, service_id, start_at, end_at, status, currency, created_at)
@@ -201,7 +229,7 @@ class BillingPlanTest {
             FROM customers c JOIN services s ON s.business_id = c.business_id AND s.name = 'Consult', generate_series(1, 100) g
             WHERE c.id = (SELECT min(id::text)::uuid FROM customers WHERE business_id = ?)
             """.trimIndent(),
-            batch, java.time.OffsetDateTime.parse("2026-10-05T08:00:00Z"), UUID.fromString(clinic.id),
+            batch, java.time.OffsetDateTime.parse(createdAt), UUID.fromString(clinic.id),
         )
     }
 }
