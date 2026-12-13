@@ -70,29 +70,6 @@ export function InvalidAuthorizeRequest({ message }: { message: string }) {
   );
 }
 
-/**
- * A business-server connection for someone who belongs to no business: nothing to connect. Nothing was shared, and
- * the app gets nothing (the request isn't redirected back with a code).
- */
-export function NoBusinessToConnect({ message }: { message: string }) {
-  return (
-    <div>
-      <EmptyState
-        size="lg"
-        headingLevel={1}
-        icon={<DeadEndMark />}
-        title="There's no business to connect"
-        description={message}
-        action={
-          <Button asChild variant="primary">
-            <Link href="/onboarding">Set up your business</Link>
-          </Button>
-        }
-      />
-    </div>
-  );
-}
-
 /** Shown briefly while the browser is sent back to the app. */
 export function ReturningToApp() {
   return (

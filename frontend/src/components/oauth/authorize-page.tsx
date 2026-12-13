@@ -9,12 +9,7 @@ import { RequireAuth } from "@/lib/auth/components";
 import { authorizeReturnPath, parseAuthorizeQuery } from "@/lib/oauth/authorize-query";
 import { ErrorState } from "@/components/common/feedback";
 import { Card } from "@/components/ui/card";
-import {
-  ConsentSkeleton,
-  InvalidAuthorizeRequest,
-  NoBusinessToConnect,
-  ReturningToApp,
-} from "./authorize-states";
+import { ConsentSkeleton, InvalidAuthorizeRequest, ReturningToApp } from "./authorize-states";
 import { ConsentCard } from "./consent-card";
 
 /**
@@ -53,9 +48,6 @@ function AuthorizeCheck({ request, returnPath }: { request: AuthorizeRequest; re
   if (check.isError) {
     if (isApiError(check.error) && check.error.status === 400) {
       return <InvalidAuthorizeRequest message={errorMessage(check.error)} />;
-    }
-    if (isApiError(check.error) && check.error.code === "POLICY_VIOLATION") {
-      return <NoBusinessToConnect message={errorMessage(check.error)} />;
     }
     return (
       <Card variant="panel" className="rounded-2xl">

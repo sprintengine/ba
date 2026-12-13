@@ -116,22 +116,20 @@ describe("OAuth consent page", () => {
     expect(screen.getByText(/you approve it on bookanything before it happens/i)).toBeInTheDocument();
   });
 
-  it("tells someone with no business there's nothing to connect, and shares nothing", async () => {
-    const { replace } = stubLocation();
-    mockApi(() =>
-      apiError(
-        409,
-        "POLICY_VIOLATION",
-        "You aren't a member of a business on bookanything, so there's nothing for this app to manage.",
-      ),
-    );
+  it("tells someone with no business that the app can create one for them", async () => {
+    mockApi(() => ({
+      ...consent(),
+      audience: "business",
+      resource: "https://bookanything.ie/mcp/business",
+      businesses: [],
+    }));
     renderWithProviders(<AuthorizePage />);
     expect(
-      await screen.findByRole("heading", { name: "There's no business to connect" }),
+      await screen.findByRole("heading", { name: /claude wants to help run your business on bookanything/i }),
     ).toBeInTheDocument();
-    expect(screen.getByText(/aren't a member of a business/)).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Set up your business" })).toHaveAttribute("href", "/onboarding");
-    expect(replace).not.toHaveBeenCalled();
+    expect(screen.getByText(/don't have a business on bookanything yet/i)).toBeInTheDocument();
+    expect(screen.getByText(/it can create a business for you/i)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^Allow/ })).toBeEnabled();
   });
 
   it("warns when the app only redirects to this device", async () => {
