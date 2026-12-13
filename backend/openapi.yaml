@@ -3167,6 +3167,25 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
 
   # ------------------------------------------------------------------ marketplace (section 18)
+  /v1/public/beta:
+    get:
+      tags: [billing]
+      operationId: getBeta
+      summary: Whether the beta is on
+      description: True while the server applies the beta coupon to plan checkouts, so the website's beta pill and offer end with the coupon (docs/specs/pricing.md P18).
+      security: []
+      responses:
+        '200':
+          description: The beta's state.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [beta]
+                additionalProperties: false
+                properties:
+                  beta: { type: boolean }
+
   /v1/public/marketplace/meta:
     get:
       tags: [marketplace]

@@ -103,12 +103,14 @@ class PlansAndPricingTest {
     }
 
     @Test
-    fun `P18 the billing page offers the beta only while the beta coupon is set`() {
+    fun `P18 W15 the billing page and the website offer the beta only while the beta coupon is set`() {
         for ((config, offered) in listOf(StripeTest.config to false, StripeTest.config.copy(betaCoupon = "beta_half_test") to true)) {
             val s = StripeWorld(config = config)
             withApp(s.env) { api ->
                 val clinic = Fixtures.clinic(api)
                 assertEquals(offered, api.get("${clinic.base}/billing", clinic.owner.token).obj().b("betaOffer"))
+                // The website's pill and offer read the same setting, without signing in (W13 to W15).
+                assertEquals(offered, api.get("/v1/public/beta").obj().b("beta"))
             }
         }
     }

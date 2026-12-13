@@ -23,7 +23,7 @@ export const GP_PRACTICE: IndustryContent = {
   meta: {
     title: "Online appointment booking for GP practices",
     description:
-      "Private and GMS / medical card patients, doctor and nurse appointments, payment at the practice and private reasons for visit. Free to start, 0% platform fee.",
+      "Private and GMS / medical card patients, doctor and nurse appointments, payment at the practice and private reasons for visit. Free for 100 bookings a month. 0% platform fee, plus Stripe's card fees.",
   },
   hero: {
     eyebrow: "For GP practices",

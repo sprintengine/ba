@@ -3,8 +3,18 @@
 import { useQuery } from "@tanstack/react-query";
 import { billingApi } from "../billing";
 import { qk } from "../query-keys";
-import type { BillingCheckoutInput, BillingInfo, ReturnUrlInput, UrlResponse } from "../types";
+import type { BetaInfo, BillingCheckoutInput, BillingInfo, ReturnUrlInput, UrlResponse } from "../types";
 import { enabledWhen, useApiMutation, type MutationOptions, type QueryOptions } from "./shared";
+
+/** Whether the beta is on (public; the beta pill and offer come and go with the beta coupon). Rarely changes. */
+export function useBeta(options?: QueryOptions<BetaInfo>) {
+  return useQuery({
+    staleTime: 30 * 60_000,
+    ...options,
+    queryKey: qk.public.beta(),
+    queryFn: ({ signal }) => billingApi.beta({ signal }),
+  });
+}
 
 /** Owner only. */
 export function useBilling(businessId: string, options?: QueryOptions<BillingInfo>) {

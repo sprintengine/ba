@@ -1,5 +1,6 @@
 import { ArrowRight, Banknote, CreditCard, HandCoins, Repeat } from "lucide-react";
 import { PrismContainer, PrismHeading } from "../heading";
+import { STRIPE_EEA_CARD_FEE } from "../../claims";
 import { LogoMarquee } from "./logo-marquee";
 
 const WAYS = [
@@ -38,14 +39,14 @@ export function MoneySection() {
           lit="We take 0%"
           punch
           dot
-          lead="Clients pay into your own account, through the payment provider you already use or one you pick."
+          lead="Clients pay into your own Stripe account. We take nothing on the way."
         />
         <div className="mt-12 sm:mt-14">
           <div className="flex flex-col justify-center gap-3 rounded-2xl border border-border bg-surface p-6 sm:flex-row sm:items-start sm:gap-8 sm:p-10">
             <Stop
               label="Client pays"
               value="€60.00"
-              note="A follow-up like the one above, by card, wallet or pay later."
+              note="A follow-up like the one above, by card, Apple Pay or Google Pay."
             />
             <ArrowRight
               className="size-5 shrink-0 text-subtle-foreground max-sm:rotate-90 sm:mt-9"
@@ -63,7 +64,7 @@ export function MoneySection() {
             <Stop
               label="Your account"
               value="€60.00"
-              note="Before your provider’s usual card fee, paid out on their usual days."
+              note={`Before Stripe’s card fee (${STRIPE_EEA_CARD_FEE} for a standard European card), paid out on Stripe’s usual days.`}
             />
           </div>
         </div>

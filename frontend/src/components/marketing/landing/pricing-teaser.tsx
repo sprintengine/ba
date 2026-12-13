@@ -14,7 +14,7 @@ export function PricingTeaser() {
           title="Free until you’re busy."
           lit="You pay for bookings, not people."
           punch
-          lead="Most booking software charges per person. We don’t: every plan has unlimited staff and unlimited appointment types, and you only move up when the bookings do."
+          lead="Free for 100 bookings a month. We never charge for each member of staff, on any plan, and you only move up when the bookings do."
         />
         <div className="mt-12 sm:mt-14">
           <PlanCards heading="h3" />

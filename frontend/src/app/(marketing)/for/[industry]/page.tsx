@@ -87,7 +87,7 @@ export default async function IndustryPage({ params }: Props) {
             </ul>
             <dl className="mt-12 grid max-w-lg grid-cols-3 divide-x divide-border-subtle border-y border-border-subtle py-5 max-sm:hidden">
               {[
-                { value: "0%", label: "platform fee on payments" },
+                { value: "0%", label: "platform fee, plus Stripe's card fees" },
                 { value: "€0", label: "to start, no card needed" },
                 { value: "Minutes", label: "from sign-up to your link" },
               ].map((stat) => (
@@ -215,7 +215,7 @@ export default async function IndustryPage({ params }: Props) {
 
       <CtaBand
         title={`Start with the ${content.templateLabel} template.`}
-        description="Free to start, no card required. 0% platform fee on payments, always."
+        description="Free for 100 bookings a month, no card required. 0% platform fee on payments (Stripe's card fees apply)."
         primary={{ href: signUp, label: "Start for free" }}
       />
     </BusinessThemeProvider>

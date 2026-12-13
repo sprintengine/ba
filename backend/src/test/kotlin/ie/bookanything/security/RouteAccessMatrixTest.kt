@@ -153,6 +153,7 @@ class RouteAccessMatrixTest {
             get("/v1/public/dev-payments/{paymentId}", Open(OK)),
             post("/v1/public/dev-payments/{paymentId}/complete", Open(BadRequest)),
             get("/v1/public/uploads/{businessId}/{file}", Open(NotFound)),
+            get("/v1/public/beta", Open(OK)),
             get("/v1/public/marketplace/meta", Open(OK)),
             get("/v1/public/marketplace/search", Open(OK)),
             post("/v1/webhooks/stripe", Open(ServiceUnavailable)),

@@ -5,7 +5,8 @@ import Link from "next/link";
 import { Check } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
-import { PLANS, TALK_TO_US } from "../plans";
+import { EXTRA_BOOKINGS, PLANS } from "../plans";
+import { TrustLine } from "../trust-line";
 
 /** The plans, the same on the home page and the pricing page. */
 export function PlanCards({ heading: Heading = "h2" }: { heading?: "h2" | "h3" }) {
@@ -97,20 +98,12 @@ export function PlanCards({ heading: Heading = "h2" }: { heading?: "h2" | "h3" }
 export function PlanNotes() {
   return (
     <div className="flex flex-col gap-1 text-center text-sm text-muted-foreground">
-      <p>
-        More than 10,000 bookings a month?{" "}
-        <a
-          href={TALK_TO_US}
-          className="focus-ring rounded-sm font-medium text-foreground underline underline-offset-4 hover:decoration-2"
-        >
-          Talk to us
-        </a>
-        .
-      </p>
+      <p>Growing and Busy never turn a booking away. Bookings past the limit cost {EXTRA_BOOKINGS}.</p>
       <p>
         Connecting your own assistant is included on every plan. Our built-in assistant is a paid add-on, sold
         as monthly credits.
       </p>
+      <TrustLine className="mt-3" />
     </div>
   );
 }

@@ -2,8 +2,10 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { touchHitArea } from "@/components/ui/touch";
+import { businessAgentsLive } from "@/lib/oauth/app-url";
 import { cn } from "@/lib/utils";
 import { PrismContainer, PrismDot } from "../heading";
+import { AgentPill } from "./agent-pill";
 import { HeroStage } from "./hero-stage";
 
 /**
@@ -23,8 +25,8 @@ export function Hero() {
         </h1>
         <div className="mt-5 lg:mt-0 lg:pb-1">
           <p className="text-lg leading-[1.45] text-pretty text-muted-foreground [@media(max-height:760px)]:text-base">
-            Clients book and pay online, and it lands on your calendar. Connect the AI you already use to run
-            the rest.
+            Free for 100 bookings a month, with as many services and staff as you need. Clients book and pay
+            online, and it lands on your calendar.
           </p>
           <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 [@media(max-height:760px)]:mt-3">
             <Button
@@ -38,9 +40,7 @@ export function Hero() {
               </Link>
             </Button>
             <div className="flex flex-col items-start gap-0.5 text-sm">
-              <p className="text-muted-foreground">
-                <span className="lg:max-xl:hidden">Free for 100 bookings a month. </span>No card needed.
-              </p>
+              <p className="text-muted-foreground">No card needed.</p>
               <Link
                 href="/for/physio#try"
                 // In view on every visit, and the sample booking page behind it is far heavier than this page.
@@ -54,6 +54,7 @@ export function Hero() {
               </Link>
             </div>
           </div>
+          {businessAgentsLive() && <AgentPill className="mt-4 [@media(max-height:760px)]:mt-3" />}
         </div>
       </PrismContainer>
       <div className="mt-5 sm:mt-6 [@media(max-height:760px)]:mt-4">
