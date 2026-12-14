@@ -334,6 +334,26 @@ class SetupToolsTest {
     }
 
     @Test
+    fun `add_staff fills the staff requirement that remove_staff left empty`() = withApp { api ->
+        val clinic = Fixtures.clinic(api)
+        val owner = connect(api, clinic.owner)
+        val buffered = clinic.service("Buffered")
+        fun requirements(all: List<JsonObject>) = all.single { it.s("id") == buffered }["requirements"]!!.a
+        val before = requirements(services(api, clinic)).size
+
+        // Blake is the only one who does Buffered: the owner swaps them for Sarah.
+        owner.apply("remove_staff", "resourceId" to clinic.resource("Blake"))
+        owner.apply(
+            "add_staff", "name" to "Sarah", "serviceIds" to listOf(buffered),
+            "hours" to listOf(mapOf("dayOfWeek" to 3, "intervals" to listOf(mapOf("start" to "09:00", "end" to "12:00")))),
+        )
+        val sarah = resources(api, clinic).single { it.s("name") == "Sarah" }.s("id")
+        val after = requirements(services(api, clinic))
+        assertEquals(before, after.size, after.toString())
+        assertTrue(after.any { r -> r.o["resourceIds"]!!.a.map { it.jsonPrimitive.content } == listOf(sarah) }, after.toString())
+    }
+
+    @Test
     fun `the tools tell the agent what would go wrong, and a new member of staff becomes bookable`() = withApp { api ->
         val clinic = Fixtures.clinic(api)
         val owner = connect(api, clinic.owner)

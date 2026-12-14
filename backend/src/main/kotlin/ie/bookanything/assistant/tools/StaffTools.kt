@@ -130,13 +130,15 @@ object AddStaff : WriteTool<AddStaffInput> {
     }
 
     /**
-     * Adds [resourceId] to the pool of [service]'s staff requirement: the first one whose pool holds only [people]. A
-     * service with none gets a new one, and its room and equipment requirements stay as they are.
+     * Adds [resourceId] to the pool of [service]'s staff requirement: the first one whose pool holds only [people], or
+     * else the first one left empty (by remove_staff). A service with neither gets a new one, and its room and equipment
+     * requirements stay as they are.
      */
     private fun addToService(ctx: ToolContext, run: Execution, service: ServiceDto, resourceId: UUID, people: Set<String>) {
         val current = service.toInput()
         val id = resourceId.toString()
         val staff = current.requirements.indexOfFirst { r -> r.resourceIds.isNotEmpty() && r.resourceIds.all { it in people } }
+            .takeIf { it >= 0 } ?: current.requirements.indexOfFirst { it.resourceIds.isEmpty() }
         val requirements = if (staff < 0) {
             val sortOrder = (current.requirements.maxOfOrNull { it.sortOrder } ?: -1) + 1
             val label = ctx.business.vocabulary.resource
