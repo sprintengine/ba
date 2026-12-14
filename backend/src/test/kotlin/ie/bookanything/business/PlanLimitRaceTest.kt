@@ -1,10 +1,12 @@
 package ie.bookanything.business
 
+import ie.bookanything.jobs.JobWorker
+import ie.bookanything.support.Clinic
 import ie.bookanything.support.Fixtures
 import ie.bookanything.support.Money
 import ie.bookanything.support.Roles
+import ie.bookanything.support.TestEnv
 import ie.bookanything.support.TestUser
-import ie.bookanything.support.arr
 import ie.bookanything.support.assertError
 import ie.bookanything.support.assertStatus
 import ie.bookanything.support.createBusiness
@@ -15,21 +17,24 @@ import ie.bookanything.support.obj
 import ie.bookanything.support.parse
 import ie.bookanything.support.race
 import ie.bookanything.support.s
+import ie.bookanything.support.sOrNull
 import ie.bookanything.support.testBusiness
 import ie.bookanything.support.unique
 import ie.bookanything.support.withApp
 import io.ktor.http.HttpStatusCode
 import kotlinx.serialization.json.JsonObject
+import java.time.Instant
 import java.util.UUID
+import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * The Free plan's limits under simultaneous requests: bookings racing for the month's last places, a retried booking
- * racing its own first request for the last one, and invitations and acceptances racing for the team's last seats.
- * Each request alone was checked; at once, every one of them counted the same free place. Wednesday 7 October 2026,
- * everyone works 09:00-17:00 Dublin time.
+ * The plans' monthly booking limits (docs/specs/pricing.md P2, P5 to P10), under simultaneous requests too: bookings
+ * racing for a Free business's last places, a retried booking racing its own first request for the last one, bookings
+ * racing past a paid plan's limit, and invitations, which no plan limits. Each request alone was checked; at once,
+ * every one of them counted the same free place. Wednesday 7 October 2026, everyone works 09:00-17:00 Dublin time.
  */
 class PlanLimitRaceTest {
     private val wed = "2026-10-07"
@@ -53,8 +58,18 @@ class PlanLimitRaceTest {
         count, UUID.fromString(Money.bookingId(booking)),
     )
 
+    private fun setPlan(shop: Clinic, plan: String, customer: String? = null) = Fixtures.sql(
+        "UPDATE businesses SET plan = ?::business_plan, plan_status = 'active', stripe_customer_id = ? WHERE id = ?",
+        plan, customer, UUID.fromString(shop.id),
+    )
+
+    private fun planLimitNotices(shop: Clinic): List<String> = Fixtures.sqlAll(
+        "SELECT title || ' | ' || body || ' | ' || link FROM notifications WHERE business_id = ? AND kind = 'plan_limit'",
+        UUID.fromString(shop.id),
+    )
+
     @Test
-    fun `bookings racing for a Free business's last places in the month - only as many as are left get one`() = withApp { api ->
+    fun `P5 P6 bookings racing for a Free business's last places in the month - only as many as are left get one`() = withApp { api ->
         val shop = api.createBusiness(studio)
         copies(Money.book(api, shop, "Session", at("09:00")), 96) // 97 taken, 3 places left
         // Six customers at six different times: they queue only for the shared therapists, after counting.
@@ -65,6 +80,7 @@ class PlanLimitRaceTest {
         assertTrue(refused.all { it.errorCode == "PLAN_LIMIT_REACHED" }, outcomes.toString())
         val usage = api.get("${shop.base}/billing", shop.owner.token).obj()["usage"]!!
         assertEquals(100, usage.i("bookingsThisMonth"))
+        assertEquals(0, usage.i("extraBookings"))
         assertError(
             HttpStatusCode.Conflict, "PLAN_LIMIT_REACHED",
             api.post("${shop.public}/bookings", Money.bookingBody(shop, "Session", at("15:00"))),
@@ -72,7 +88,7 @@ class PlanLimitRaceTest {
     }
 
     @Test
-    fun `a booking retried while its first request takes the month's last place gets that booking`() = withApp { api ->
+    fun `P6 a booking retried while its first request takes the month's last place gets that booking`() = withApp { api ->
         val shop = api.createBusiness(studio)
         copies(Money.book(api, shop, "Session", at("09:00")), 98) // 99 taken, 1 place left
         val key = unique("last-place")
@@ -86,36 +102,127 @@ class PlanLimitRaceTest {
     }
 
     @Test
-    fun `invitations racing for a Free team's last seats - only as many as are free are sent`() = withApp { api ->
-        val shop = api.createBusiness(studio)
-        // The owner holds one of three seats: two are free.
-        val outcomes = race(4) { n ->
-            api.post(
-                "${shop.base}/team/invitations", jsonOf("email" to "${unique("seat$n")}@example.test", "role" to "staff"), shop.owner.token,
+    fun `P6 the owner of a Free business is emailed once that it reached 100 bookings, with a link to upgrade`() {
+        val env = TestEnv()
+        withApp(env) { api ->
+            val shop = api.createBusiness(studio)
+            copies(Money.book(api, shop, "Session", at("09:00")), 98) // 99 taken
+            assertEquals(emptyList(), planLimitNotices(shop))
+            assertStatus(HttpStatusCode.Created, api.post("${shop.public}/bookings", Money.bookingBody(shop, "Session", at("10:00"))))
+            assertError(
+                HttpStatusCode.Conflict, "PLAN_LIMIT_REACHED",
+                api.post("${shop.public}/bookings", Money.bookingBody(shop, "Session", at("10:30"))),
             )
+            val notice = planLimitNotices(shop).single()
+            assertTrue(notice.startsWith("You've reached 100 bookings this month"), notice)
+            assertTrue("paused until 1 November" in notice && "Upgrade to Growing for 1,000 bookings a month" in notice, notice)
+            assertTrue(notice.endsWith("/dashboard/${shop.slug}/settings/billing"), notice)
+            // Emailed once its short delay is over (it waits in case the owner reads it in the app first).
+            Fixtures.sql(
+                "UPDATE jobs SET run_at = now() WHERE kind = 'inbox-email' AND payload->>'notificationId' IN " +
+                    "(SELECT id::text FROM notifications WHERE business_id = ? AND kind = 'plan_limit')",
+                UUID.fromString(shop.id),
+            )
+            JobWorker(env.ctx).drain()
+            val emails = env.email.sent.filter { it.to == shop.owner.email && "100 bookings" in it.subject }
+            assertEquals(1, emails.size, env.email.sent.map { it.subject }.toString())
         }
-        assertEquals(2, outcomes.count { it.status == HttpStatusCode.Created }, outcomes.toString())
-        val refused = outcomes.filter { it.status != HttpStatusCode.Created }
-        assertTrue(refused.all { it.errorCode == "PLAN_LIMIT_REACHED" }, outcomes.toString())
-        assertEquals(3, api.get("${shop.base}/team", shop.owner.token).arr().size)
     }
 
     @Test
-    fun `invited people signing in at once take only the seats that are free`() = withApp { api ->
+    fun `P2 a Free business invites as many people as it likes, at once, and they all join`() = withApp { api ->
         val shop = api.createBusiness(studio)
-        Roles.member(api, shop, "staff") // owner and staff: one seat free
-        val invited = List(2) { TestUser.create("late", "Late Joiner") }
-        val invitation = jsonOf("email" to invited[0].email, "role" to "staff")
-        assertStatus(HttpStatusCode.Created, api.post("${shop.base}/team/invitations", invitation, shop.owner.token))
-        // A second invitation past the seats, as a team keeps after moving down to the Free plan.
-        Fixtures.sql(
-            "INSERT INTO business_members (business_id, role, invited_email, status) VALUES (?, 'staff', ?, 'invited')",
-            UUID.fromString(shop.id), invited[1].email,
-        )
-        race(2) { n -> api.get("/v1/me", invited[n].token) }
+        Roles.member(api, shop, "staff")
+        val invited = List(4) { TestUser.create("joiner", "New Joiner") }
+        val outcomes = race(invited.size) { n ->
+            api.post("${shop.base}/team/invitations", jsonOf("email" to invited[n].email, "role" to "staff"), shop.owner.token)
+        }
+        assertEquals(invited.size, outcomes.count { it.status == HttpStatusCode.Created }, outcomes.toString())
+        race(invited.size) { n -> api.get("/v1/me", invited[n].token) }
         val active = Fixtures.sqlOne(
             "SELECT count(*) FROM business_members WHERE business_id = ? AND status = 'active'", UUID.fromString(shop.id),
         ) { it.getInt(1) }
-        assertEquals(3, active)
+        assertEquals(6, active)
+        assertEquals("free", api.get("${shop.base}/billing", shop.owner.token).obj().s("plan"))
+    }
+
+    @Test
+    fun `P7 P8 P9 bookings racing past a Growing business's limit are all taken, and counted as extra`() =
+        withApp { api ->
+            val shop = api.createBusiness(studio)
+            setPlan(shop, "pro")
+            copies(Money.book(api, shop, "Session", at("09:00")), 996) // 997 taken, 3 left in the plan
+            val times = listOf("10:00", "10:30", "11:00", "11:30", "12:00", "12:30")
+            val outcomes = race(times.size) { n -> api.post("${shop.public}/bookings", Money.bookingBody(shop, "Session", at(times[n]))) }
+            assertTrue(outcomes.all { it.status == HttpStatusCode.Created }, outcomes.toString())
+            val usage = api.get("${shop.base}/billing", shop.owner.token).obj()["usage"]!!
+            assertEquals(listOf(1003, 1000, 3, 200), listOf("bookingsThisMonth", "limit", "extraBookings", "extraCents").map(usage::i))
+            assertEquals(null, usage.sOrNull("betterPlan"))
+            // The owner was told once, when the 1,000th booking came in.
+            val notice = planLimitNotices(shop).single()
+            assertTrue(notice.startsWith("You've reached 1,000 bookings this month"), notice)
+            assertTrue("Extra bookings this month cost EUR 2 for each 100, added to your next invoice." in notice, notice)
+        }
+
+    @Test
+    fun `P5 P10 once the month ends, its extra bookings are charged once as one invoice item, leaving out a lapsed hold`() {
+        val charged = CopyOnWriteArrayList<String>()
+        val env = TestEnv(
+            extraBookingCharger = { customer, month, extra, cents, key ->
+                charged += "$customer $month $extra $cents $key"
+                "ii_test"
+            },
+        )
+        withApp(env) { api ->
+            val clinic = Fixtures.clinic(api)
+            val customer = "cus_${unique("extra")}"
+            setPlan(clinic, "pro", customer)
+            val subscription = "sub_${unique("extra")}"
+            Fixtures.sql("UPDATE businesses SET stripe_subscription_id = ? WHERE id = ?", subscription, UUID.fromString(clinic.id))
+            val first = api.post("${clinic.public}/bookings", Fixtures.bookingBody(clinic, "Consult", at("09:00"))).obj()
+            copies(first, 999) // 1,000 taken
+            for (time in listOf("14:00", "15:30")) {
+                val made = api.post("${clinic.public}/bookings", Fixtures.bookingBody(clinic, "Consult", at(time)))
+                assertStatus(HttpStatusCode.Created, made)
+            }
+            val held = api.post("${clinic.public}/bookings", Fixtures.bookingBody(clinic, "Paid consult", at("12:00"))).obj()
+            assertEquals("held", held["booking"]!!.s("status"))
+            val mine = { charged.filter { it.startsWith(customer) } }
+
+            env.ctx.extraBookingBilling.run() // October hasn't ended
+            assertEquals(emptyList(), mine())
+            env.clock.advanceMinutes(16)
+            env.ctx.db.txBlocking { env.ctx.booking.lifecycle.expireHolds(it, env.ctx.now()) }
+            // 2 November 03:00 in Dublin: October has ended and even a day-long hold has settled.
+            env.clock.instant = Instant.parse("2026-11-02T03:00:00Z")
+            repeat(2) { env.ctx.extraBookingBilling.run() }
+            assertEquals(listOf("$customer 2026-10 2 200 bookanything-extra-bookings-${clinic.id}-2026-10"), mine())
+        }
+    }
+
+    @Test
+    fun `P10 P13 a move down after the month ended doesn't lower that month's limit`() {
+        val charged = CopyOnWriteArrayList<String>()
+        val env = TestEnv(
+            extraBookingCharger = { customer, month, extra, cents, _ ->
+                charged += "$customer $month $extra $cents"
+                "ii_test"
+            },
+        )
+        withApp(env) { api ->
+            val shop = api.createBusiness(studio)
+            val customer = "cus_${unique("down")}"
+            setPlan(shop, "business", customer)
+            copies(Money.book(api, shop, "Session", at("09:00")), 10_049) // 10,050 in October: 50 past Busy's limit
+            // Busy to Growing at 00:30 on 1 November, after October ended and before it was billed.
+            Fixtures.sql(
+                "UPDATE businesses SET plan = 'pro', plan_downgraded_from = 'business', " +
+                    "plan_downgraded_at = '2026-11-01T00:30:00Z', stripe_subscription_id = ? WHERE id = ?",
+                "sub_${unique("down")}", UUID.fromString(shop.id),
+            )
+            env.clock.instant = Instant.parse("2026-11-02T03:00:00Z")
+            env.ctx.extraBookingBilling.run()
+            assertEquals(listOf("$customer 2026-10 50 200"), charged.filter { it.startsWith(customer) })
+        }
     }
 }

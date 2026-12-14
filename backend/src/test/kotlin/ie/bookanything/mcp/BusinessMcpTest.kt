@@ -19,7 +19,6 @@ import ie.bookanything.support.o
 import ie.bookanything.support.obj
 import ie.bookanything.support.s
 import ie.bookanything.support.withApp
-import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import kotlinx.serialization.json.jsonPrimitive
@@ -235,12 +234,8 @@ class BusinessMcpTest {
     }
 
     @Test
-    fun `someone in no business is told on the consent page, and the metadata describes the business server`() = withApp { api ->
+    fun `the metadata describes the business server`() = withApp { api ->
         val sim = OAuthClientSim.business(api).register()
-        val res = sim.check(TestUser.create("nobody", "No Business"), sim.authorizeParams())
-        assertEquals(HttpStatusCode.Conflict, res.status, res.bodyAsText())
-        assertTrue(res.bodyAsText().contains("aren't a member of a business"))
-
         val prm = api.get("/.well-known/oauth-protected-resource/mcp/business").obj()
         assertEquals("http://localhost:3000/mcp/business", prm.s("resource"))
         assertEquals(listOf("business:read", "business:write"), prm["scopes_supported"]!!.a.map { it.jsonPrimitive.content })

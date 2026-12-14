@@ -12,6 +12,7 @@ import type { ActionScope, Sim } from "../runtime";
 import { BLOCKING, selfTransitions, type SimBooking, type SimBusiness } from "../shadow";
 import { addDays, localParts, zonedInstant } from "../time";
 import { checkPlanLimitRefusal } from "./limits";
+import { simPhone } from "../texts";
 import {
   activeServices,
   checkNewBooking,
@@ -93,7 +94,7 @@ function bookingBody(
     groupId: null,
     resourceId: null,
     start: pick.slot.start,
-    customer: { name: customer.name, email: customer.email, phone: null },
+    customer: { name: customer.name, email: customer.email, phone: simPhone(customer.email) },
     answers: {},
     customerNotes: null,
     returnUrl: sim.options.appUrl,
@@ -337,6 +338,16 @@ async function checkIdempotency(
 }
 
 /**
+ * The most bookings that share one resource. A group service whose pool has several people runs a session for each of
+ * them at the same time, so its seats are counted for each resource.
+ */
+function mostOnOneResource(winners: { booking: { resources: { id: string }[] } }[]): number {
+  const counts = new Map<string, number>();
+  for (const w of winners) for (const r of w.booking.resources) counts.set(r.id, (counts.get(r.id) ?? 0) + 1);
+  return Math.max(0, ...counts.values());
+}
+
+/**
  * Several customers book the same time at once. One-seat services: the winners must have been given different
  * resources; group services: never more winners than seats.
  */
@@ -364,10 +375,11 @@ export async function race(sim: Sim, a: ActionScope): Promise<string> {
     return w.result;
   });
   if (isGroup(pick.service)) {
-    if (winners.length > pick.service.capacity) {
+    const seated = mostOnOneResource(winners);
+    if (seated > pick.service.capacity) {
       sim.violate(
         "group-capacity",
-        `${winners.length} of ${racers} racers got seats in a ${pick.service.capacity}-seat session`,
+        `${seated} of ${racers} racers got seats in a ${pick.service.capacity}-seat session`,
         {
           businessId: b.id,
           start: pick.slot.start,
@@ -416,10 +428,11 @@ export async function fillGroup(sim: Sim, a: ActionScope): Promise<string> {
     recordCreated(sim, a, pick, w.result, "online", w.email);
     return w.result;
   });
-  if (winners.length > pick.service.capacity) {
+  const seated = mostOnOneResource(winners);
+  if (seated > pick.service.capacity) {
     sim.violate(
       "group-capacity",
-      `${winners.length} bookings in a ${pick.service.capacity}-seat session at ${pick.slot.start}`,
+      `${seated} bookings in a ${pick.service.capacity}-seat session at ${pick.slot.start}`,
       {
         businessId: b.id,
       },
@@ -656,7 +669,7 @@ export async function probeInvalid(sim: Sim, a: ActionScope): Promise<string> {
     groupId: null,
     resourceId: null,
     start: start.toISOString(),
-    customer: { name: customer.name, email: customer.email, phone: null },
+    customer: { name: customer.name, email: customer.email, phone: simPhone(customer.email) },
     answers: {},
     customerNotes: null,
     returnUrl: sim.options.appUrl,

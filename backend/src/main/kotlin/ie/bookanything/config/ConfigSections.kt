@@ -105,6 +105,11 @@ data class StripeConfig(
     val connectClientId: String? = null,
     /** Where Stripe sends the owner back after OAuth; default `${PUBLIC_API_URL}/v1/payments/stripe/callback`. */
     val connectRedirectUri: String? = null,
+    /**
+     * The beta offer's coupon (P17, P18): 50% off for 12 months, applied to every plan checkout while it is set. This one
+     * setting is the beta: the offer and the beta pill come and go with it.
+     */
+    val betaCoupon: String? = null,
 ) {
     companion object {
         fun fromEnvironment(env: EnvReader) = StripeConfig(
@@ -115,6 +120,7 @@ data class StripeConfig(
             priceBusiness = env.str("STRIPE_PRICE_BUSINESS"),
             connectClientId = env.str("STRIPE_CONNECT_CLIENT_ID"),
             connectRedirectUri = env.str("STRIPE_CONNECT_REDIRECT_URI"),
+            betaCoupon = env.str("STRIPE_BETA_COUPON"),
         )
     }
 }
@@ -152,10 +158,20 @@ data class PushConfig(val mode: PushMode = PushMode.OFF, val expoAccessToken: St
     }
 }
 
-/** SMS reminders through Twilio: all three settings are needed. */
-data class SmsConfig(val twilioAccountSid: String? = null, val twilioAuthToken: String? = null, val twilioFrom: String? = null) {
+/**
+ * SMS reminders through Twilio: all three settings are needed. [simulated] (`SMS_SIMULATED=true`) instead accepts every
+ * text without sending it, for the reliability simulation; production refuses to start with it.
+ */
+data class SmsConfig(
+    val twilioAccountSid: String? = null,
+    val twilioAuthToken: String? = null,
+    val twilioFrom: String? = null,
+    val simulated: Boolean = false,
+) {
     companion object {
-        fun fromEnvironment(env: EnvReader) = SmsConfig(env.str("TWILIO_ACCOUNT_SID"), env.str("TWILIO_AUTH_TOKEN"), env.str("TWILIO_FROM"))
+        fun fromEnvironment(env: EnvReader) = SmsConfig(
+            env.str("TWILIO_ACCOUNT_SID"), env.str("TWILIO_AUTH_TOKEN"), env.str("TWILIO_FROM"), env.bool("SMS_SIMULATED", false),
+        )
     }
 }
 

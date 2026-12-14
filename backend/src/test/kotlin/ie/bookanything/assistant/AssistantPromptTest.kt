@@ -62,10 +62,14 @@ class AssistantPromptTest {
         val staff = ToolRegistry.DEFAULT.specs(Role.STAFF).map { it.name }
         val admin = ToolRegistry.DEFAULT.specs(Role.ADMIN).map { it.name }
         assertEquals(
-            listOf("close_date", "get_stats", "list_deals", "pause_or_resume_deal", "update_memory", "update_service"),
+            listOf(
+                "add_staff", "archive_service", "close_date", "create_resource", "create_service", "get_stats", "invite_member",
+                "list_deals", "pause_or_resume_deal", "remove_staff", "update_business_details", "update_memory", "update_policies",
+                "update_service",
+            ),
             (admin - staff.toSet()).sorted(),
         )
-        assertEquals(admin, ToolRegistry.DEFAULT.specs(Role.OWNER).map { it.name })
+        assertEquals((admin + "start_payments_setup").sorted(), ToolRegistry.DEFAULT.specs(Role.OWNER).map { it.name })
         // The prefix is big enough to be cached (Claude Opus 5.5 caches from 512 tokens; ~4 characters a token).
         val prefix = AssistantPrompt.SYSTEM.length + ToolRegistry.DEFAULT.specs(Role.STAFF).sumOf {
             it.description.length + it.inputSchema.toString().length

@@ -13,9 +13,9 @@ import ie.bookanything.notifications.inbox.Inbox
 import ie.bookanything.payments.CancelActor
 import ie.bookanything.payments.Money
 import ie.bookanything.payments.PaymentStatus
+import ie.bookanything.sms.SmsReminders
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonPrimitive
-import org.slf4j.LoggerFactory
 import java.sql.Connection
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
@@ -29,13 +29,11 @@ import java.util.UUID
 class NotificationHandler(
     private val db: Db,
     private val email: EmailSender,
-    private val sms: SmsSender,
     private val tokens: TokenService,
     private val urls: AppUrls,
     private val inbox: Inbox,
+    private val texts: SmsReminders,
 ) {
-    private val log = LoggerFactory.getLogger(NotificationHandler::class.java)
-
     fun handle(job: Job) {
         val p = job.payload
         val kind = p["kind"]?.jsonPrimitive?.content ?: return
@@ -49,6 +47,7 @@ class NotificationHandler(
             if (kind == NotificationKind.BOOKING_REMINDER && booking?.status != BookingStatus.CONFIRMED) return@txBlocking
             val messages = when {
                 kind == NotificationKind.TEAM_INVITATION -> listOf(invitation(conn, brand, p))
+                kind in NotificationKind.SMS -> smsEmails(conn, kind, business, brand, p)
                 booking != null -> bookingEmails(conn, kind, business, brand, booking, p)
                 else -> return@txBlocking
             }
@@ -56,8 +55,9 @@ class NotificationHandler(
             messages.forEachIndexed { i, m ->
                 NotificationRepository.logEmail(conn, businessId, m, email.send(m.copy(idempotencyKey = "${job.id}:$i")))
             }
-            if (kind == NotificationKind.BOOKING_REMINDER && sms.enabled && business.plan.isPaid && booking != null) {
-                booking.customer.phone?.let { phone -> sendReminderSms(business, booking, phone) }
+            // On any plan, once the owner has switched texts on with a card (docs/specs/sms.md S4, S13).
+            if (kind == NotificationKind.BOOKING_REMINDER && booking != null) {
+                booking.customer.phone?.let { phone -> texts.send(conn, business, booking, phone) }
             }
         }
     }
@@ -77,16 +77,18 @@ class NotificationHandler(
         return EmailTemplates.toMessage(brand, content, p["email"]!!.jsonPrimitive.content)
     }
 
-    /** Reminder SMS are best effort: a failure is logged and never re-sends the emails. */
-    private fun sendReminderSms(business: BusinessRow, b: BookingRow, phone: String) {
-        val body = "Reminder: ${b.serviceName} with ${business.name}, ${whenText(business, b.start)}. Ref ${b.reference}. Manage: " +
-            "${manageUrl(b.id)}"
-        try {
-            val r = sms.send(SmsMessage(phone, body))
-            log.info("reminder sms booking={} status={}", b.id, r.status)
-        } catch (@Suppress("TooGenericExceptionCaught") e: Exception) { // Best effort: the email reminder already went out.
-            log.warn("reminder sms failed booking={}: {}", b.id, e.message)
+    /** The emails to the owners about the business's texts (docs/specs/sms.md S11, S12). */
+    private fun smsEmails(conn: Connection, kind: String, business: BusinessRow, brand: EmailBrand, p: JsonObject): List<EmailMessage> {
+        val texts = p["texts"]?.jsonPrimitive?.content?.toLongOrNull() ?: 0
+        val cap = p["capCents"]?.jsonPrimitive?.content?.toIntOrNull() ?: 0
+        val settingsUrl = urls.dashboardBilling(business.slug)
+        val capText = money(cap, "EUR", business.locale)
+        val content = when (kind) {
+            NotificationKind.SMS_CAP_WARNING -> EmailTemplates.smsCapWarning(brand, texts, capText, settingsUrl)
+            NotificationKind.SMS_CAP_REACHED -> EmailTemplates.smsCapReached(brand, texts, capText, settingsUrl)
+            else -> EmailTemplates.smsPaymentFailed(brand, settingsUrl)
         }
+        return NotificationRepository.ownerEmails(conn, business.id).map { EmailTemplates.toMessage(brand, content, it, replyTo = null) }
     }
 
     private fun manageUrl(bookingId: UUID) = urls.manage(tokens.manageToken(bookingId))

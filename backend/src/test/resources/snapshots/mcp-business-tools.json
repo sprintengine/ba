@@ -95,6 +95,188 @@
         }
     },
     {
+        "name": "create_business",
+        "inputSchema": {
+            "properties": {
+                "name": {
+                    "type": "string",
+                    "description": "The business's name"
+                },
+                "description": {
+                    "type": "string",
+                    "description": "What the business does, in the owner's words: services, prices, hours, staff (up to 4000 characters)"
+                },
+                "websiteUrl": {
+                    "type": "string",
+                    "description": "The business's own website, if it has one (https://...)"
+                },
+                "country": {
+                    "type": "string",
+                    "description": "Two-letter country code, e.g. IE or GB"
+                },
+                "timezone": {
+                    "type": "string",
+                    "description": "IANA timezone, e.g. Europe/Dublin"
+                },
+                "address": {
+                    "type": "object",
+                    "description": "Where customers come",
+                    "properties": {
+                        "line1": {
+                            "type": "string",
+                            "description": "Street address"
+                        },
+                        "line2": {
+                            "type": "string",
+                            "description": "Second line"
+                        },
+                        "city": {
+                            "type": "string",
+                            "description": "Town or city"
+                        },
+                        "postcode": {
+                            "type": "string",
+                            "description": "Postcode"
+                        }
+                    },
+                    "required": [],
+                    "additionalProperties": false
+                },
+                "phone": {
+                    "type": "string",
+                    "description": "Phone number customers can call"
+                },
+                "contactEmail": {
+                    "type": "string",
+                    "description": "Email address customers can write to"
+                }
+            },
+            "required": [
+                "name",
+                "description"
+            ],
+            "type": "object"
+        },
+        "description": "Creates a new business on bookanything with you as its owner, on the Free plan, and drafts its services, prices, opening hours and policies from the description (and the website, if given). It happens at once, so ask the owner first. Use it when they have no business yet (list_my_businesses is empty) or want another. Then check the draft with them.",
+        "outputSchema": {
+            "properties": {
+                "business": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "timezone": {
+                    "type": "string"
+                },
+                "currency": {
+                    "type": "string"
+                },
+                "services": {
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "name": {
+                                "type": "string"
+                            },
+                            "durationMinutes": {
+                                "type": "integer"
+                            },
+                            "priceCents": {
+                                "type": "integer"
+                            }
+                        },
+                        "required": [
+                            "name",
+                            "durationMinutes",
+                            "priceCents"
+                        ]
+                    }
+                },
+                "resources": {
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "name": {
+                                "type": "string"
+                            },
+                            "kind": {
+                                "type": "string"
+                            }
+                        },
+                        "required": [
+                            "name",
+                            "kind"
+                        ]
+                    }
+                },
+                "bookingPageUrl": {
+                    "type": "string"
+                },
+                "dashboardUrl": {
+                    "type": "string"
+                },
+                "next": {
+                    "type": "string"
+                }
+            },
+            "required": [
+                "business",
+                "name",
+                "timezone",
+                "currency",
+                "services",
+                "resources",
+                "bookingPageUrl",
+                "dashboardUrl",
+                "next"
+            ],
+            "type": "object"
+        },
+        "title": "Create a business",
+        "annotations": {
+            "readOnlyHint": false,
+            "destructiveHint": false,
+            "idempotentHint": false,
+            "openWorldHint": false
+        },
+        "icons": [
+            {
+                "src": "https://bookanything.ie/icon.svg",
+                "mimeType": "image/svg+xml",
+                "sizes": [
+                    "any"
+                ]
+            },
+            {
+                "src": "https://bookanything.ie/icon-192.png",
+                "mimeType": "image/png",
+                "sizes": [
+                    "192x192"
+                ]
+            },
+            {
+                "src": "https://bookanything.ie/icon-512.png",
+                "mimeType": "image/png",
+                "sizes": [
+                    "512x512"
+                ]
+            }
+        ],
+        "_meta": {
+            "securitySchemes": [
+                {
+                    "type": "oauth2",
+                    "scopes": [
+                        "business:write"
+                    ]
+                }
+            ]
+        }
+    },
+    {
         "name": "confirm_action",
         "inputSchema": {
             "properties": {
@@ -431,6 +613,228 @@
         }
     },
     {
+        "name": "add_staff",
+        "inputSchema": {
+            "properties": {
+                "business": {
+                    "type": "string",
+                    "description": "The business: its slug or id from list_my_businesses. May be left out when you belong to just one business."
+                },
+                "name": {
+                    "type": "string",
+                    "description": "Their name as customers see it, e.g. Sam"
+                },
+                "description": {
+                    "type": [
+                        "string",
+                        "null"
+                    ],
+                    "description": "A line about them for the booking page, or null"
+                },
+                "hours": {
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "dayOfWeek": {
+                                "type": "integer",
+                                "description": "1 = Monday … 7 = Sunday"
+                            },
+                            "intervals": {
+                                "type": "array",
+                                "items": {
+                                    "type": "object",
+                                    "properties": {
+                                        "start": {
+                                            "type": "string",
+                                            "description": "HH:mm"
+                                        },
+                                        "end": {
+                                            "type": "string",
+                                            "description": "HH:mm"
+                                        }
+                                    },
+                                    "required": [
+                                        "start",
+                                        "end"
+                                    ],
+                                    "additionalProperties": false
+                                },
+                                "description": "Open periods that day; [] = closed"
+                            }
+                        },
+                        "required": [
+                            "dayOfWeek",
+                            "intervals"
+                        ],
+                        "additionalProperties": false
+                    },
+                    "description": "Their weekly hours; days left out are closed"
+                },
+                "serviceIds": {
+                    "type": [
+                        "array",
+                        "null"
+                    ],
+                    "description": "Ids of the services they do, from list_services, or null for none yet",
+                    "items": {
+                        "type": "string"
+                    }
+                }
+            },
+            "required": [
+                "name",
+                "hours"
+            ],
+            "type": "object"
+        },
+        "description": "Proposes a new member of staff whom customers can book, with their weekly working hours and the services they do. They don't get a sign-in (use invite_member for that). Nothing changes until the user confirms. Admins and owners only. Returns a proposal: nothing changes until the member approves it on bookanything (its approvalUrl) or, for a change their business lets apps make, you call confirm_action with its id. Until the business takes its first booking, this setup change is one you confirm.",
+        "outputSchema": {
+            "properties": {
+                "proposalId": {
+                    "type": "string"
+                },
+                "business": {
+                    "type": "string"
+                },
+                "status": {
+                    "type": "string"
+                },
+                "title": {
+                    "type": "string"
+                },
+                "summary": {
+                    "type": "string"
+                },
+                "changes": {
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "label": {
+                                "type": "string"
+                            },
+                            "before": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            },
+                            "after": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            }
+                        },
+                        "required": [
+                            "label",
+                            "before",
+                            "after"
+                        ]
+                    }
+                },
+                "items": {
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "title": {
+                                "type": "string"
+                            },
+                            "detail": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            }
+                        },
+                        "required": [
+                            "title",
+                            "detail"
+                        ]
+                    }
+                },
+                "warnings": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "destructive": {
+                    "type": "boolean"
+                },
+                "expiresAt": {
+                    "type": "string"
+                },
+                "approvalUrl": {
+                    "type": [
+                        "string",
+                        "null"
+                    ]
+                },
+                "next": {
+                    "type": "string"
+                }
+            },
+            "required": [
+                "proposalId",
+                "business",
+                "status",
+                "title",
+                "summary",
+                "changes",
+                "items",
+                "warnings",
+                "destructive",
+                "expiresAt",
+                "approvalUrl",
+                "next"
+            ],
+            "type": "object"
+        },
+        "title": "Add staff",
+        "annotations": {
+            "readOnlyHint": false,
+            "destructiveHint": false,
+            "idempotentHint": false,
+            "openWorldHint": false
+        },
+        "icons": [
+            {
+                "src": "https://bookanything.ie/icon.svg",
+                "mimeType": "image/svg+xml",
+                "sizes": [
+                    "any"
+                ]
+            },
+            {
+                "src": "https://bookanything.ie/icon-192.png",
+                "mimeType": "image/png",
+                "sizes": [
+                    "192x192"
+                ]
+            },
+            {
+                "src": "https://bookanything.ie/icon-512.png",
+                "mimeType": "image/png",
+                "sizes": [
+                    "512x512"
+                ]
+            }
+        ],
+        "_meta": {
+            "securitySchemes": [
+                {
+                    "type": "oauth2",
+                    "scopes": [
+                        "business:write"
+                    ]
+                }
+            ]
+        }
+    },
+    {
         "name": "approve_bookings",
         "inputSchema": {
             "properties": {
@@ -558,6 +962,170 @@
             "type": "object"
         },
         "title": "Approve bookings",
+        "annotations": {
+            "readOnlyHint": false,
+            "destructiveHint": false,
+            "idempotentHint": false,
+            "openWorldHint": false
+        },
+        "icons": [
+            {
+                "src": "https://bookanything.ie/icon.svg",
+                "mimeType": "image/svg+xml",
+                "sizes": [
+                    "any"
+                ]
+            },
+            {
+                "src": "https://bookanything.ie/icon-192.png",
+                "mimeType": "image/png",
+                "sizes": [
+                    "192x192"
+                ]
+            },
+            {
+                "src": "https://bookanything.ie/icon-512.png",
+                "mimeType": "image/png",
+                "sizes": [
+                    "512x512"
+                ]
+            }
+        ],
+        "_meta": {
+            "securitySchemes": [
+                {
+                    "type": "oauth2",
+                    "scopes": [
+                        "business:write"
+                    ]
+                }
+            ]
+        }
+    },
+    {
+        "name": "archive_service",
+        "inputSchema": {
+            "properties": {
+                "business": {
+                    "type": "string",
+                    "description": "The business: its slug or id from list_my_businesses. May be left out when you belong to just one business."
+                },
+                "serviceId": {
+                    "type": "string",
+                    "description": "Service id from list_services"
+                }
+            },
+            "required": [
+                "serviceId"
+            ],
+            "type": "object"
+        },
+        "description": "Proposes taking a service off the booking page, so it can't be booked any more. Its existing bookings stay as they are. Nothing changes until the user confirms. Admins and owners only. Returns a proposal: nothing changes until the member approves it on bookanything (its approvalUrl) or, for a change their business lets apps make, you call confirm_action with its id. Until the business takes its first booking, this setup change is one you confirm.",
+        "outputSchema": {
+            "properties": {
+                "proposalId": {
+                    "type": "string"
+                },
+                "business": {
+                    "type": "string"
+                },
+                "status": {
+                    "type": "string"
+                },
+                "title": {
+                    "type": "string"
+                },
+                "summary": {
+                    "type": "string"
+                },
+                "changes": {
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "label": {
+                                "type": "string"
+                            },
+                            "before": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            },
+                            "after": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            }
+                        },
+                        "required": [
+                            "label",
+                            "before",
+                            "after"
+                        ]
+                    }
+                },
+                "items": {
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "title": {
+                                "type": "string"
+                            },
+                            "detail": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            }
+                        },
+                        "required": [
+                            "title",
+                            "detail"
+                        ]
+                    }
+                },
+                "warnings": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "destructive": {
+                    "type": "boolean"
+                },
+                "expiresAt": {
+                    "type": "string"
+                },
+                "approvalUrl": {
+                    "type": [
+                        "string",
+                        "null"
+                    ]
+                },
+                "next": {
+                    "type": "string"
+                }
+            },
+            "required": [
+                "proposalId",
+                "business",
+                "status",
+                "title",
+                "summary",
+                "changes",
+                "items",
+                "warnings",
+                "destructive",
+                "expiresAt",
+                "approvalUrl",
+                "next"
+            ],
+            "type": "object"
+        },
+        "title": "Archive service",
         "annotations": {
             "readOnlyHint": false,
             "destructiveHint": false,
@@ -1755,6 +2323,465 @@
         }
     },
     {
+        "name": "create_resource",
+        "inputSchema": {
+            "properties": {
+                "business": {
+                    "type": "string",
+                    "description": "The business: its slug or id from list_my_businesses. May be left out when you belong to just one business."
+                },
+                "name": {
+                    "type": "string",
+                    "description": "Its name, e.g. Treatment room 1"
+                },
+                "kind": {
+                    "type": "string",
+                    "enum": [
+                        "space",
+                        "equipment"
+                    ],
+                    "description": "space (a room) or equipment"
+                },
+                "capacity": {
+                    "type": [
+                        "integer",
+                        "null"
+                    ],
+                    "description": "How many people it holds at once, or null for 1"
+                },
+                "description": {
+                    "type": [
+                        "string",
+                        "null"
+                    ],
+                    "description": "A short line, or null"
+                },
+                "hours": {
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "dayOfWeek": {
+                                "type": "integer",
+                                "description": "1 = Monday … 7 = Sunday"
+                            },
+                            "intervals": {
+                                "type": "array",
+                                "items": {
+                                    "type": "object",
+                                    "properties": {
+                                        "start": {
+                                            "type": "string",
+                                            "description": "HH:mm"
+                                        },
+                                        "end": {
+                                            "type": "string",
+                                            "description": "HH:mm"
+                                        }
+                                    },
+                                    "required": [
+                                        "start",
+                                        "end"
+                                    ],
+                                    "additionalProperties": false
+                                },
+                                "description": "Open periods that day; [] = closed"
+                            }
+                        },
+                        "required": [
+                            "dayOfWeek",
+                            "intervals"
+                        ],
+                        "additionalProperties": false
+                    },
+                    "description": "Their weekly hours; days left out are closed"
+                }
+            },
+            "required": [
+                "name",
+                "kind",
+                "hours"
+            ],
+            "type": "object"
+        },
+        "description": "Proposes a room or a piece of equipment that services need (give its id to create_service), with the weekly hours it can be booked. For a person, use add_staff. Nothing changes until the user confirms. Admins and owners only. Returns a proposal: nothing changes until the member approves it on bookanything (its approvalUrl) or, for a change their business lets apps make, you call confirm_action with its id. Until the business takes its first booking, this setup change is one you confirm.",
+        "outputSchema": {
+            "properties": {
+                "proposalId": {
+                    "type": "string"
+                },
+                "business": {
+                    "type": "string"
+                },
+                "status": {
+                    "type": "string"
+                },
+                "title": {
+                    "type": "string"
+                },
+                "summary": {
+                    "type": "string"
+                },
+                "changes": {
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "label": {
+                                "type": "string"
+                            },
+                            "before": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            },
+                            "after": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            }
+                        },
+                        "required": [
+                            "label",
+                            "before",
+                            "after"
+                        ]
+                    }
+                },
+                "items": {
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "title": {
+                                "type": "string"
+                            },
+                            "detail": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            }
+                        },
+                        "required": [
+                            "title",
+                            "detail"
+                        ]
+                    }
+                },
+                "warnings": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "destructive": {
+                    "type": "boolean"
+                },
+                "expiresAt": {
+                    "type": "string"
+                },
+                "approvalUrl": {
+                    "type": [
+                        "string",
+                        "null"
+                    ]
+                },
+                "next": {
+                    "type": "string"
+                }
+            },
+            "required": [
+                "proposalId",
+                "business",
+                "status",
+                "title",
+                "summary",
+                "changes",
+                "items",
+                "warnings",
+                "destructive",
+                "expiresAt",
+                "approvalUrl",
+                "next"
+            ],
+            "type": "object"
+        },
+        "title": "Create resource",
+        "annotations": {
+            "readOnlyHint": false,
+            "destructiveHint": false,
+            "idempotentHint": false,
+            "openWorldHint": false
+        },
+        "icons": [
+            {
+                "src": "https://bookanything.ie/icon.svg",
+                "mimeType": "image/svg+xml",
+                "sizes": [
+                    "any"
+                ]
+            },
+            {
+                "src": "https://bookanything.ie/icon-192.png",
+                "mimeType": "image/png",
+                "sizes": [
+                    "192x192"
+                ]
+            },
+            {
+                "src": "https://bookanything.ie/icon-512.png",
+                "mimeType": "image/png",
+                "sizes": [
+                    "512x512"
+                ]
+            }
+        ],
+        "_meta": {
+            "securitySchemes": [
+                {
+                    "type": "oauth2",
+                    "scopes": [
+                        "business:write"
+                    ]
+                }
+            ]
+        }
+    },
+    {
+        "name": "create_service",
+        "inputSchema": {
+            "properties": {
+                "business": {
+                    "type": "string",
+                    "description": "The business: its slug or id from list_my_businesses. May be left out when you belong to just one business."
+                },
+                "name": {
+                    "type": "string",
+                    "description": "The service's name, e.g. Men's haircut"
+                },
+                "description": {
+                    "type": [
+                        "string",
+                        "null"
+                    ],
+                    "description": "A sentence for the booking page, or null"
+                },
+                "durationMinutes": {
+                    "type": "integer",
+                    "description": "Length in minutes (a multiple of 5)"
+                },
+                "priceCents": {
+                    "type": "integer",
+                    "description": "Price in minor units (EUR 45.00 = 4500); 0 for free"
+                },
+                "bufferMinutes": {
+                    "type": [
+                        "integer",
+                        "null"
+                    ],
+                    "description": "Break after each booking, in minutes, or null for none"
+                },
+                "paymentMode": {
+                    "type": [
+                        "string",
+                        "null"
+                    ],
+                    "enum": [
+                        "full",
+                        "deposit",
+                        "at_venue",
+                        "free",
+                        null
+                    ],
+                    "description": "full (paid online when booking), deposit, at_venue (paid in person) or free; null for full"
+                },
+                "depositCents": {
+                    "type": [
+                        "integer",
+                        "null"
+                    ],
+                    "description": "The deposit, for the deposit payment mode, else null"
+                },
+                "capacity": {
+                    "type": [
+                        "integer",
+                        "null"
+                    ],
+                    "description": "Places per session for a group class, or null for one customer at a time"
+                },
+                "requiresApproval": {
+                    "type": [
+                        "boolean",
+                        "null"
+                    ],
+                    "description": "Bookings wait for the business to approve them, or null for no"
+                },
+                "resourceIds": {
+                    "type": "array",
+                    "description": "Ids of the staff or rooms that can do it, from list_resources (at least one)",
+                    "items": {
+                        "type": "string"
+                    }
+                }
+            },
+            "required": [
+                "name",
+                "durationMinutes",
+                "priceCents",
+                "resourceIds"
+            ],
+            "type": "object"
+        },
+        "description": "Proposes a new service customers can book: its name, length, price, the break after it, how it is paid, and the staff or rooms that can do it (each booking takes one of them). Nothing changes until the user confirms. Admins and owners only. Returns a proposal: nothing changes until the member approves it on bookanything (its approvalUrl) or, for a change their business lets apps make, you call confirm_action with its id. Until the business takes its first booking, this setup change is one you confirm.",
+        "outputSchema": {
+            "properties": {
+                "proposalId": {
+                    "type": "string"
+                },
+                "business": {
+                    "type": "string"
+                },
+                "status": {
+                    "type": "string"
+                },
+                "title": {
+                    "type": "string"
+                },
+                "summary": {
+                    "type": "string"
+                },
+                "changes": {
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "label": {
+                                "type": "string"
+                            },
+                            "before": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            },
+                            "after": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            }
+                        },
+                        "required": [
+                            "label",
+                            "before",
+                            "after"
+                        ]
+                    }
+                },
+                "items": {
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "title": {
+                                "type": "string"
+                            },
+                            "detail": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            }
+                        },
+                        "required": [
+                            "title",
+                            "detail"
+                        ]
+                    }
+                },
+                "warnings": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "destructive": {
+                    "type": "boolean"
+                },
+                "expiresAt": {
+                    "type": "string"
+                },
+                "approvalUrl": {
+                    "type": [
+                        "string",
+                        "null"
+                    ]
+                },
+                "next": {
+                    "type": "string"
+                }
+            },
+            "required": [
+                "proposalId",
+                "business",
+                "status",
+                "title",
+                "summary",
+                "changes",
+                "items",
+                "warnings",
+                "destructive",
+                "expiresAt",
+                "approvalUrl",
+                "next"
+            ],
+            "type": "object"
+        },
+        "title": "Create service",
+        "annotations": {
+            "readOnlyHint": false,
+            "destructiveHint": false,
+            "idempotentHint": false,
+            "openWorldHint": false
+        },
+        "icons": [
+            {
+                "src": "https://bookanything.ie/icon.svg",
+                "mimeType": "image/svg+xml",
+                "sizes": [
+                    "any"
+                ]
+            },
+            {
+                "src": "https://bookanything.ie/icon-192.png",
+                "mimeType": "image/png",
+                "sizes": [
+                    "192x192"
+                ]
+            },
+            {
+                "src": "https://bookanything.ie/icon-512.png",
+                "mimeType": "image/png",
+                "sizes": [
+                    "512x512"
+                ]
+            }
+        ],
+        "_meta": {
+            "securitySchemes": [
+                {
+                    "type": "oauth2",
+                    "scopes": [
+                        "business:write"
+                    ]
+                }
+            ]
+        }
+    },
+    {
         "name": "decline_booking",
         "inputSchema": {
             "properties": {
@@ -2196,6 +3223,77 @@
         }
     },
     {
+        "name": "get_booking_page",
+        "inputSchema": {
+            "properties": {
+                "business": {
+                    "type": "string",
+                    "description": "The business: its slug or id from list_my_businesses. May be left out when you belong to just one business."
+                }
+            },
+            "required": [],
+            "type": "object"
+        },
+        "description": "The business's booking page: its link, whether it is taking bookings, and what is missing if it isn't (a service, opening hours, payments). Call it at the end of setup to give the owner the link.",
+        "outputSchema": {
+            "properties": {
+                "business": {
+                    "type": "string"
+                },
+                "summary": {
+                    "type": "string"
+                },
+                "data": {}
+            },
+            "required": [
+                "business",
+                "summary",
+                "data"
+            ],
+            "type": "object"
+        },
+        "title": "Get booking page",
+        "annotations": {
+            "readOnlyHint": true,
+            "destructiveHint": false,
+            "idempotentHint": true,
+            "openWorldHint": false
+        },
+        "icons": [
+            {
+                "src": "https://bookanything.ie/icon.svg",
+                "mimeType": "image/svg+xml",
+                "sizes": [
+                    "any"
+                ]
+            },
+            {
+                "src": "https://bookanything.ie/icon-192.png",
+                "mimeType": "image/png",
+                "sizes": [
+                    "192x192"
+                ]
+            },
+            {
+                "src": "https://bookanything.ie/icon-512.png",
+                "mimeType": "image/png",
+                "sizes": [
+                    "512x512"
+                ]
+            }
+        ],
+        "_meta": {
+            "securitySchemes": [
+                {
+                    "type": "oauth2",
+                    "scopes": [
+                        "business:read"
+                    ]
+                }
+            ]
+        }
+    },
+    {
         "name": "get_customer",
         "inputSchema": {
             "properties": {
@@ -2509,6 +3607,187 @@
                     "type": "oauth2",
                     "scopes": [
                         "business:read"
+                    ]
+                }
+            ]
+        }
+    },
+    {
+        "name": "invite_member",
+        "inputSchema": {
+            "properties": {
+                "business": {
+                    "type": "string",
+                    "description": "The business: its slug or id from list_my_businesses. May be left out when you belong to just one business."
+                },
+                "email": {
+                    "type": "string",
+                    "description": "Their email address"
+                },
+                "role": {
+                    "type": "string",
+                    "enum": [
+                        "owner",
+                        "admin",
+                        "staff"
+                    ],
+                    "description": "owner, admin or staff"
+                },
+                "resourceId": {
+                    "type": [
+                        "string",
+                        "null"
+                    ],
+                    "description": "Their own calendar (a person from list_resources), or null"
+                }
+            },
+            "required": [
+                "email",
+                "role"
+            ],
+            "type": "object"
+        },
+        "description": "Proposes inviting someone by email to sign in to the business, as owner, admin or staff (staff see only their own calendar). Give resourceId to link them to their own calendar. They get an email once it goes ahead. Nothing changes until the user confirms. Admins and owners only. Returns a proposal: nothing changes until the member approves it on bookanything (its approvalUrl) or, for a change their business lets apps make, you call confirm_action with its id.",
+        "outputSchema": {
+            "properties": {
+                "proposalId": {
+                    "type": "string"
+                },
+                "business": {
+                    "type": "string"
+                },
+                "status": {
+                    "type": "string"
+                },
+                "title": {
+                    "type": "string"
+                },
+                "summary": {
+                    "type": "string"
+                },
+                "changes": {
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "label": {
+                                "type": "string"
+                            },
+                            "before": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            },
+                            "after": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            }
+                        },
+                        "required": [
+                            "label",
+                            "before",
+                            "after"
+                        ]
+                    }
+                },
+                "items": {
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "title": {
+                                "type": "string"
+                            },
+                            "detail": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            }
+                        },
+                        "required": [
+                            "title",
+                            "detail"
+                        ]
+                    }
+                },
+                "warnings": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "destructive": {
+                    "type": "boolean"
+                },
+                "expiresAt": {
+                    "type": "string"
+                },
+                "approvalUrl": {
+                    "type": [
+                        "string",
+                        "null"
+                    ]
+                },
+                "next": {
+                    "type": "string"
+                }
+            },
+            "required": [
+                "proposalId",
+                "business",
+                "status",
+                "title",
+                "summary",
+                "changes",
+                "items",
+                "warnings",
+                "destructive",
+                "expiresAt",
+                "approvalUrl",
+                "next"
+            ],
+            "type": "object"
+        },
+        "title": "Invite member",
+        "annotations": {
+            "readOnlyHint": false,
+            "destructiveHint": false,
+            "idempotentHint": false,
+            "openWorldHint": false
+        },
+        "icons": [
+            {
+                "src": "https://bookanything.ie/icon.svg",
+                "mimeType": "image/svg+xml",
+                "sizes": [
+                    "any"
+                ]
+            },
+            {
+                "src": "https://bookanything.ie/icon-192.png",
+                "mimeType": "image/png",
+                "sizes": [
+                    "192x192"
+                ]
+            },
+            {
+                "src": "https://bookanything.ie/icon-512.png",
+                "mimeType": "image/png",
+                "sizes": [
+                    "512x512"
+                ]
+            }
+        ],
+        "_meta": {
+            "securitySchemes": [
+                {
+                    "type": "oauth2",
+                    "scopes": [
+                        "business:write"
                     ]
                 }
             ]
@@ -3109,6 +4388,170 @@
             "type": "object"
         },
         "title": "Pause or resume deal",
+        "annotations": {
+            "readOnlyHint": false,
+            "destructiveHint": false,
+            "idempotentHint": false,
+            "openWorldHint": false
+        },
+        "icons": [
+            {
+                "src": "https://bookanything.ie/icon.svg",
+                "mimeType": "image/svg+xml",
+                "sizes": [
+                    "any"
+                ]
+            },
+            {
+                "src": "https://bookanything.ie/icon-192.png",
+                "mimeType": "image/png",
+                "sizes": [
+                    "192x192"
+                ]
+            },
+            {
+                "src": "https://bookanything.ie/icon-512.png",
+                "mimeType": "image/png",
+                "sizes": [
+                    "512x512"
+                ]
+            }
+        ],
+        "_meta": {
+            "securitySchemes": [
+                {
+                    "type": "oauth2",
+                    "scopes": [
+                        "business:write"
+                    ]
+                }
+            ]
+        }
+    },
+    {
+        "name": "remove_staff",
+        "inputSchema": {
+            "properties": {
+                "business": {
+                    "type": "string",
+                    "description": "The business: its slug or id from list_my_businesses. May be left out when you belong to just one business."
+                },
+                "resourceId": {
+                    "type": "string",
+                    "description": "Their resource id, from list_resources"
+                }
+            },
+            "required": [
+                "resourceId"
+            ],
+            "type": "object"
+        },
+        "description": "Proposes taking a member of staff off the booking page, so customers can't book them any more. Their existing bookings stay as they are. Nothing changes until the user confirms. Admins and owners only. Returns a proposal: nothing changes until the member approves it on bookanything (its approvalUrl) or, for a change their business lets apps make, you call confirm_action with its id. Until the business takes its first booking, this setup change is one you confirm.",
+        "outputSchema": {
+            "properties": {
+                "proposalId": {
+                    "type": "string"
+                },
+                "business": {
+                    "type": "string"
+                },
+                "status": {
+                    "type": "string"
+                },
+                "title": {
+                    "type": "string"
+                },
+                "summary": {
+                    "type": "string"
+                },
+                "changes": {
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "label": {
+                                "type": "string"
+                            },
+                            "before": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            },
+                            "after": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            }
+                        },
+                        "required": [
+                            "label",
+                            "before",
+                            "after"
+                        ]
+                    }
+                },
+                "items": {
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "title": {
+                                "type": "string"
+                            },
+                            "detail": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            }
+                        },
+                        "required": [
+                            "title",
+                            "detail"
+                        ]
+                    }
+                },
+                "warnings": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "destructive": {
+                    "type": "boolean"
+                },
+                "expiresAt": {
+                    "type": "string"
+                },
+                "approvalUrl": {
+                    "type": [
+                        "string",
+                        "null"
+                    ]
+                },
+                "next": {
+                    "type": "string"
+                }
+            },
+            "required": [
+                "proposalId",
+                "business",
+                "status",
+                "title",
+                "summary",
+                "changes",
+                "items",
+                "warnings",
+                "destructive",
+                "expiresAt",
+                "approvalUrl",
+                "next"
+            ],
+            "type": "object"
+        },
+        "title": "Remove staff",
         "annotations": {
             "readOnlyHint": false,
             "destructiveHint": false,
@@ -3840,6 +5283,77 @@
         }
     },
     {
+        "name": "start_payments_setup",
+        "inputSchema": {
+            "properties": {
+                "business": {
+                    "type": "string",
+                    "description": "The business: its slug or id from list_my_businesses. May be left out when you belong to just one business."
+                }
+            },
+            "required": [],
+            "type": "object"
+        },
+        "description": "Gives the link where the owner sets up online payments with Stripe, and whether payments already work. You can't finish this for them: Stripe checks the owner's identity, so they open the link themselves. Owners only.",
+        "outputSchema": {
+            "properties": {
+                "business": {
+                    "type": "string"
+                },
+                "summary": {
+                    "type": "string"
+                },
+                "data": {}
+            },
+            "required": [
+                "business",
+                "summary",
+                "data"
+            ],
+            "type": "object"
+        },
+        "title": "Start payments setup",
+        "annotations": {
+            "readOnlyHint": true,
+            "destructiveHint": false,
+            "idempotentHint": true,
+            "openWorldHint": false
+        },
+        "icons": [
+            {
+                "src": "https://bookanything.ie/icon.svg",
+                "mimeType": "image/svg+xml",
+                "sizes": [
+                    "any"
+                ]
+            },
+            {
+                "src": "https://bookanything.ie/icon-192.png",
+                "mimeType": "image/png",
+                "sizes": [
+                    "192x192"
+                ]
+            },
+            {
+                "src": "https://bookanything.ie/icon-512.png",
+                "mimeType": "image/png",
+                "sizes": [
+                    "512x512"
+                ]
+            }
+        ],
+        "_meta": {
+            "securitySchemes": [
+                {
+                    "type": "oauth2",
+                    "scopes": [
+                        "business:read"
+                    ]
+                }
+            ]
+        }
+    },
+    {
         "name": "update_booking_notes",
         "inputSchema": {
             "properties": {
@@ -3970,6 +5484,242 @@
             "type": "object"
         },
         "title": "Update booking notes",
+        "annotations": {
+            "readOnlyHint": false,
+            "destructiveHint": false,
+            "idempotentHint": false,
+            "openWorldHint": false
+        },
+        "icons": [
+            {
+                "src": "https://bookanything.ie/icon.svg",
+                "mimeType": "image/svg+xml",
+                "sizes": [
+                    "any"
+                ]
+            },
+            {
+                "src": "https://bookanything.ie/icon-192.png",
+                "mimeType": "image/png",
+                "sizes": [
+                    "192x192"
+                ]
+            },
+            {
+                "src": "https://bookanything.ie/icon-512.png",
+                "mimeType": "image/png",
+                "sizes": [
+                    "512x512"
+                ]
+            }
+        ],
+        "_meta": {
+            "securitySchemes": [
+                {
+                    "type": "oauth2",
+                    "scopes": [
+                        "business:write"
+                    ]
+                }
+            ]
+        }
+    },
+    {
+        "name": "update_business_details",
+        "inputSchema": {
+            "properties": {
+                "business": {
+                    "type": "string",
+                    "description": "The business: its slug or id from list_my_businesses. May be left out when you belong to just one business."
+                },
+                "name": {
+                    "type": [
+                        "string",
+                        "null"
+                    ],
+                    "description": "The business's name, or null to keep it"
+                },
+                "description": {
+                    "type": [
+                        "string",
+                        "null"
+                    ],
+                    "description": "A short description shown on the booking page (up to 2000 characters), or null"
+                },
+                "address": {
+                    "type": [
+                        "object",
+                        "null"
+                    ],
+                    "properties": {
+                        "line1": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "description": "Street address, or null to keep"
+                        },
+                        "line2": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "description": "Second line, or null to keep"
+                        },
+                        "city": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "description": "Town or city, or null to keep"
+                        },
+                        "postcode": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "description": "Postcode, or null to keep"
+                        }
+                    },
+                    "required": [
+                        "line1",
+                        "line2",
+                        "city",
+                        "postcode"
+                    ],
+                    "additionalProperties": false
+                },
+                "contactPhone": {
+                    "type": [
+                        "string",
+                        "null"
+                    ],
+                    "description": "Phone number customers can call, or null to keep"
+                },
+                "contactEmail": {
+                    "type": [
+                        "string",
+                        "null"
+                    ],
+                    "description": "Email address customers can write to, or null to keep"
+                },
+                "websiteUrl": {
+                    "type": [
+                        "string",
+                        "null"
+                    ],
+                    "description": "The business's own website (https://...), or null to keep"
+                }
+            },
+            "required": [],
+            "type": "object"
+        },
+        "description": "Proposes changing the business's name, description (the text on its booking page), address, phone, contact email or website. Give only what changes; null keeps a value. Nothing changes until the user confirms. Admins and owners only. Returns a proposal: nothing changes until the member approves it on bookanything (its approvalUrl) or, for a change their business lets apps make, you call confirm_action with its id. Until the business takes its first booking, this setup change is one you confirm.",
+        "outputSchema": {
+            "properties": {
+                "proposalId": {
+                    "type": "string"
+                },
+                "business": {
+                    "type": "string"
+                },
+                "status": {
+                    "type": "string"
+                },
+                "title": {
+                    "type": "string"
+                },
+                "summary": {
+                    "type": "string"
+                },
+                "changes": {
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "label": {
+                                "type": "string"
+                            },
+                            "before": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            },
+                            "after": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            }
+                        },
+                        "required": [
+                            "label",
+                            "before",
+                            "after"
+                        ]
+                    }
+                },
+                "items": {
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "title": {
+                                "type": "string"
+                            },
+                            "detail": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            }
+                        },
+                        "required": [
+                            "title",
+                            "detail"
+                        ]
+                    }
+                },
+                "warnings": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "destructive": {
+                    "type": "boolean"
+                },
+                "expiresAt": {
+                    "type": "string"
+                },
+                "approvalUrl": {
+                    "type": [
+                        "string",
+                        "null"
+                    ]
+                },
+                "next": {
+                    "type": "string"
+                }
+            },
+            "required": [
+                "proposalId",
+                "business",
+                "status",
+                "title",
+                "summary",
+                "changes",
+                "items",
+                "warnings",
+                "destructive",
+                "expiresAt",
+                "approvalUrl",
+                "next"
+            ],
+            "type": "object"
+        },
+        "title": "Update business details",
         "annotations": {
             "readOnlyHint": false,
             "destructiveHint": false,
@@ -4265,7 +6015,7 @@
             ],
             "type": "object"
         },
-        "description": "Proposes new weekly hours for some days of the week, for one or more resources (e.g. \"we close at 1pm on Fridays from now on\"). Only the days given change; an empty intervals list means closed that day. Staff can only change their own hours. Nothing changes until the user confirms. Returns a proposal: nothing changes until the member approves it on bookanything (its approvalUrl) or, for a change their business lets apps make, you call confirm_action with its id.",
+        "description": "Proposes new weekly hours for some days of the week, for one or more resources (e.g. \"we close at 1pm on Fridays from now on\"). Only the days given change; an empty intervals list means closed that day. Staff can only change their own hours. Nothing changes until the user confirms. Returns a proposal: nothing changes until the member approves it on bookanything (its approvalUrl) or, for a change their business lets apps make, you call confirm_action with its id. Until the business takes its first booking, this setup change is one you confirm.",
         "outputSchema": {
             "properties": {
                 "proposalId": {
@@ -4412,6 +6162,220 @@
         }
     },
     {
+        "name": "update_policies",
+        "inputSchema": {
+            "properties": {
+                "business": {
+                    "type": "string",
+                    "description": "The business: its slug or id from list_my_businesses. May be left out when you belong to just one business."
+                },
+                "minNoticeMinutes": {
+                    "type": [
+                        "integer",
+                        "null"
+                    ],
+                    "description": "Least notice for a booking, in minutes, or null to keep"
+                },
+                "maxAdvanceDays": {
+                    "type": [
+                        "integer",
+                        "null"
+                    ],
+                    "description": "How many days ahead customers can book, or null to keep"
+                },
+                "cancellationNoticeHours": {
+                    "type": [
+                        "integer",
+                        "null"
+                    ],
+                    "description": "Hours before the start when a customer can still cancel in full, or null"
+                },
+                "lateCancellationRefundPercent": {
+                    "type": [
+                        "integer",
+                        "null"
+                    ],
+                    "description": "Percent refunded for a later cancellation (0 to 100), or null"
+                },
+                "holdMinutes": {
+                    "type": [
+                        "integer",
+                        "null"
+                    ],
+                    "description": "Minutes an unpaid booking is held for payment (5..1440), or null"
+                },
+                "allowCustomerCancel": {
+                    "type": [
+                        "boolean",
+                        "null"
+                    ],
+                    "description": "Customers may cancel their own bookings, or null to keep"
+                },
+                "allowCustomerReschedule": {
+                    "type": [
+                        "boolean",
+                        "null"
+                    ],
+                    "description": "Customers may move their own bookings, or null to keep"
+                },
+                "bookingsNeedApproval": {
+                    "type": [
+                        "boolean",
+                        "null"
+                    ],
+                    "description": "Every service's bookings wait for the business to approve them, or null"
+                }
+            },
+            "required": [],
+            "type": "object"
+        },
+        "description": "Proposes new booking policies: how much notice a booking needs, how far ahead customers can book, the cancellation window and the refund for a late cancellation, how long an unpaid booking is held, whether customers may cancel or move bookings themselves, and whether every booking needs approval. Give only what changes; null keeps a value. Nothing changes until the user confirms. Admins and owners only. Returns a proposal: nothing changes until the member approves it on bookanything (its approvalUrl) or, for a change their business lets apps make, you call confirm_action with its id. Until the business takes its first booking, this setup change is one you confirm.",
+        "outputSchema": {
+            "properties": {
+                "proposalId": {
+                    "type": "string"
+                },
+                "business": {
+                    "type": "string"
+                },
+                "status": {
+                    "type": "string"
+                },
+                "title": {
+                    "type": "string"
+                },
+                "summary": {
+                    "type": "string"
+                },
+                "changes": {
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "label": {
+                                "type": "string"
+                            },
+                            "before": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            },
+                            "after": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            }
+                        },
+                        "required": [
+                            "label",
+                            "before",
+                            "after"
+                        ]
+                    }
+                },
+                "items": {
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "title": {
+                                "type": "string"
+                            },
+                            "detail": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            }
+                        },
+                        "required": [
+                            "title",
+                            "detail"
+                        ]
+                    }
+                },
+                "warnings": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "destructive": {
+                    "type": "boolean"
+                },
+                "expiresAt": {
+                    "type": "string"
+                },
+                "approvalUrl": {
+                    "type": [
+                        "string",
+                        "null"
+                    ]
+                },
+                "next": {
+                    "type": "string"
+                }
+            },
+            "required": [
+                "proposalId",
+                "business",
+                "status",
+                "title",
+                "summary",
+                "changes",
+                "items",
+                "warnings",
+                "destructive",
+                "expiresAt",
+                "approvalUrl",
+                "next"
+            ],
+            "type": "object"
+        },
+        "title": "Update policies",
+        "annotations": {
+            "readOnlyHint": false,
+            "destructiveHint": false,
+            "idempotentHint": false,
+            "openWorldHint": false
+        },
+        "icons": [
+            {
+                "src": "https://bookanything.ie/icon.svg",
+                "mimeType": "image/svg+xml",
+                "sizes": [
+                    "any"
+                ]
+            },
+            {
+                "src": "https://bookanything.ie/icon-192.png",
+                "mimeType": "image/png",
+                "sizes": [
+                    "192x192"
+                ]
+            },
+            {
+                "src": "https://bookanything.ie/icon-512.png",
+                "mimeType": "image/png",
+                "sizes": [
+                    "512x512"
+                ]
+            }
+        ],
+        "_meta": {
+            "securitySchemes": [
+                {
+                    "type": "oauth2",
+                    "scopes": [
+                        "business:write"
+                    ]
+                }
+            ]
+        }
+    },
+    {
         "name": "update_service",
         "inputSchema": {
             "properties": {
@@ -4443,7 +6407,7 @@
             ],
             "type": "object"
         },
-        "description": "Proposes changing a service's base price and/or duration. Existing bookings keep their price and time. Nothing changes until the user confirms. Admins and owners only. Returns a proposal: nothing changes until the member approves it on bookanything (its approvalUrl) or, for a change their business lets apps make, you call confirm_action with its id.",
+        "description": "Proposes changing a service's base price and/or duration. Existing bookings keep their price and time. Nothing changes until the user confirms. Admins and owners only. Returns a proposal: nothing changes until the member approves it on bookanything (its approvalUrl) or, for a change their business lets apps make, you call confirm_action with its id. Until the business takes its first booking, this setup change is one you confirm.",
         "outputSchema": {
             "properties": {
                 "proposalId": {

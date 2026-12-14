@@ -68,7 +68,7 @@ export function checklistSteps(v: VFn): Record<ChecklistKey, ChecklistStep> {
     },
     payments: {
       label: "Connect payments",
-      hint: "Take payment when people book. 0% platform fee.",
+      hint: "Take payment when people book. 0% platform fee (Stripe's card fees apply).",
       href: "settings/payments",
       ownerOnly: true,
     },

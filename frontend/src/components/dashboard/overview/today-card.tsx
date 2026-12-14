@@ -131,7 +131,8 @@ function DayAfter({
   const onDay = items.filter((b) => toPlainDate(b.start, business.timezone) === day);
   const sessions = groupSessions(onDay).slice(0, NEXT_DAY_ROWS);
   const first = sessions[0]?.bookings[0];
-  if (!dayIsOver && !first) return null;
+  // While the next day is loading its skeleton holds the room, on an empty day too.
+  if (!dayIsOver && !first && !later.isPending) return null;
   return (
     <div className="flex flex-col gap-1.5 px-2 pt-3">
       {dayIsOver && <p className="text-sm font-medium">That&rsquo;s the day.</p>}

@@ -24,6 +24,7 @@ import ie.bookanything.support.o
 import ie.bookanything.support.obj
 import ie.bookanything.support.s
 import ie.bookanything.support.withApp
+import ie.bookanything.team.TeamCommands
 import io.ktor.http.HttpStatusCode
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
@@ -224,7 +225,8 @@ class AssistantAccessTest {
                 "newCustomer": null, "paymentMode": "at_venue", "notifyCustomer": false, "internalNotes": null}""",
         ).jsonObject
         val access = env.access(staff, clinic.id)
-        val ctx = ToolContexts(env.db, env.clock, env.ctx.booking, env.ctx.payments).forMember(access)
+        val contexts = ToolContexts(env.db, env.clock, env.ctx.booking, env.ctx.payments, TeamCommands(env.ctx.tokens), env.ctx.config.urls)
+        val ctx = contexts.forMember(access)
         assertEquals("NOT_FOUND", assertFailsWith<ApiException> { ToolInputs.propose(CreateBooking, ctx, input) }.code)
         val refused = assertFailsWith<ApiException> {
             env.db.txBlocking(access.businessId) { conn ->

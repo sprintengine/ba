@@ -8,6 +8,8 @@ import { cn } from "@/lib/utils";
 import { useVocabulary } from "@/lib/vocabulary";
 import { Kbd } from "@/components/ui/kbd";
 import { NotificationBell } from "@/components/notifications/notification-bell";
+import { BetaPill } from "@/components/brand/beta-pill";
+import { useBeta } from "@/lib/api/hooks";
 import { BusinessSwitcher, type DashboardShellBusiness } from "./business-switcher";
 import {
   dashboardHref,
@@ -45,8 +47,9 @@ export function DashboardRail({
 
   return (
     <div className="flex h-full scrollbar-none flex-col items-center gap-1 overflow-y-auto px-2 py-3">
-      <div className="mb-2 w-16">
+      <div className="mb-2 flex w-16 flex-col items-center gap-1.5">
         <BusinessSwitcher business={business} memberships={memberships} collapsed />
+        <DashboardBetaPill />
       </div>
 
       <nav aria-label="Dashboard" className="flex flex-col gap-1">
@@ -191,4 +194,10 @@ export function SidebarContent({
       </div>
     </div>
   );
+}
+
+/** The beta pill under the business, while the beta is on (website.md W13). */
+export function DashboardBetaPill({ className }: { className?: string }) {
+  const beta = useBeta().data?.beta ?? false;
+  return beta ? <BetaPill className={className} /> : null;
 }

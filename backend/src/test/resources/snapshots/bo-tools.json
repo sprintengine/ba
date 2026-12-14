@@ -3,6 +3,84 @@
         "input_schema": {
             "type": "object",
             "properties": {
+                "name": {
+                    "type": "string",
+                    "description": "Their name as customers see it, e.g. Sam"
+                },
+                "description": {
+                    "type": [
+                        "string",
+                        "null"
+                    ],
+                    "description": "A line about them for the booking page, or null"
+                },
+                "hours": {
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "dayOfWeek": {
+                                "type": "integer",
+                                "description": "1 = Monday … 7 = Sunday"
+                            },
+                            "intervals": {
+                                "type": "array",
+                                "items": {
+                                    "type": "object",
+                                    "properties": {
+                                        "start": {
+                                            "type": "string",
+                                            "description": "HH:mm"
+                                        },
+                                        "end": {
+                                            "type": "string",
+                                            "description": "HH:mm"
+                                        }
+                                    },
+                                    "required": [
+                                        "start",
+                                        "end"
+                                    ],
+                                    "additionalProperties": false
+                                },
+                                "description": "Open periods that day; [] = closed"
+                            }
+                        },
+                        "required": [
+                            "dayOfWeek",
+                            "intervals"
+                        ],
+                        "additionalProperties": false
+                    },
+                    "description": "Their weekly hours; days left out are closed"
+                },
+                "serviceIds": {
+                    "type": [
+                        "array",
+                        "null"
+                    ],
+                    "description": "Ids of the services they do, from list_services, or null for none yet",
+                    "items": {
+                        "type": "string"
+                    }
+                }
+            },
+            "required": [
+                "name",
+                "description",
+                "hours",
+                "serviceIds"
+            ],
+            "additionalProperties": false
+        },
+        "name": "add_staff",
+        "description": "Proposes a new member of staff whom customers can book, with their weekly working hours and the services they do. They don't get a sign-in (use invite_member for that). Nothing changes until the user confirms.",
+        "strict": true
+    },
+    {
+        "input_schema": {
+            "type": "object",
+            "properties": {
                 "bookingIds": {
                     "type": "array",
                     "items": {
@@ -19,6 +97,24 @@
         },
         "name": "approve_bookings",
         "description": "Proposes approving booking requests (status pending_approval; up to 20): each customer is emailed that they're booked. Nothing is approved until the user confirms. find_bookings with status pending_approval lists them.",
+        "strict": true
+    },
+    {
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "serviceId": {
+                    "type": "string",
+                    "description": "Service id from list_services"
+                }
+            },
+            "required": [
+                "serviceId"
+            ],
+            "additionalProperties": false
+        },
+        "name": "archive_service",
+        "description": "Proposes taking a service off the booking page, so it can't be booked any more. Its existing bookings stay as they are. Nothing changes until the user confirms.",
         "strict": true
     },
     {
@@ -347,6 +443,181 @@
         "input_schema": {
             "type": "object",
             "properties": {
+                "name": {
+                    "type": "string",
+                    "description": "Its name, e.g. Treatment room 1"
+                },
+                "kind": {
+                    "type": "string",
+                    "enum": [
+                        "space",
+                        "equipment"
+                    ],
+                    "description": "space (a room) or equipment"
+                },
+                "capacity": {
+                    "type": [
+                        "integer",
+                        "null"
+                    ],
+                    "description": "How many people it holds at once, or null for 1"
+                },
+                "description": {
+                    "type": [
+                        "string",
+                        "null"
+                    ],
+                    "description": "A short line, or null"
+                },
+                "hours": {
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "dayOfWeek": {
+                                "type": "integer",
+                                "description": "1 = Monday … 7 = Sunday"
+                            },
+                            "intervals": {
+                                "type": "array",
+                                "items": {
+                                    "type": "object",
+                                    "properties": {
+                                        "start": {
+                                            "type": "string",
+                                            "description": "HH:mm"
+                                        },
+                                        "end": {
+                                            "type": "string",
+                                            "description": "HH:mm"
+                                        }
+                                    },
+                                    "required": [
+                                        "start",
+                                        "end"
+                                    ],
+                                    "additionalProperties": false
+                                },
+                                "description": "Open periods that day; [] = closed"
+                            }
+                        },
+                        "required": [
+                            "dayOfWeek",
+                            "intervals"
+                        ],
+                        "additionalProperties": false
+                    },
+                    "description": "Their weekly hours; days left out are closed"
+                }
+            },
+            "required": [
+                "name",
+                "kind",
+                "capacity",
+                "description",
+                "hours"
+            ],
+            "additionalProperties": false
+        },
+        "name": "create_resource",
+        "description": "Proposes a room or a piece of equipment that services need (give its id to create_service), with the weekly hours it can be booked. For a person, use add_staff. Nothing changes until the user confirms.",
+        "strict": true
+    },
+    {
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "name": {
+                    "type": "string",
+                    "description": "The service's name, e.g. Men's haircut"
+                },
+                "description": {
+                    "type": [
+                        "string",
+                        "null"
+                    ],
+                    "description": "A sentence for the booking page, or null"
+                },
+                "durationMinutes": {
+                    "type": "integer",
+                    "description": "Length in minutes (a multiple of 5)"
+                },
+                "priceCents": {
+                    "type": "integer",
+                    "description": "Price in minor units (EUR 45.00 = 4500); 0 for free"
+                },
+                "bufferMinutes": {
+                    "type": [
+                        "integer",
+                        "null"
+                    ],
+                    "description": "Break after each booking, in minutes, or null for none"
+                },
+                "paymentMode": {
+                    "type": [
+                        "string",
+                        "null"
+                    ],
+                    "enum": [
+                        "full",
+                        "deposit",
+                        "at_venue",
+                        "free",
+                        null
+                    ],
+                    "description": "full (paid online when booking), deposit, at_venue (paid in person) or free; null for full"
+                },
+                "depositCents": {
+                    "type": [
+                        "integer",
+                        "null"
+                    ],
+                    "description": "The deposit, for the deposit payment mode, else null"
+                },
+                "capacity": {
+                    "type": [
+                        "integer",
+                        "null"
+                    ],
+                    "description": "Places per session for a group class, or null for one customer at a time"
+                },
+                "requiresApproval": {
+                    "type": [
+                        "boolean",
+                        "null"
+                    ],
+                    "description": "Bookings wait for the business to approve them, or null for no"
+                },
+                "resourceIds": {
+                    "type": "array",
+                    "description": "Ids of the staff or rooms that can do it, from list_resources (at least one)",
+                    "items": {
+                        "type": "string"
+                    }
+                }
+            },
+            "required": [
+                "name",
+                "description",
+                "durationMinutes",
+                "priceCents",
+                "bufferMinutes",
+                "paymentMode",
+                "depositCents",
+                "capacity",
+                "requiresApproval",
+                "resourceIds"
+            ],
+            "additionalProperties": false
+        },
+        "name": "create_service",
+        "description": "Proposes a new service customers can book: its name, length, price, the break after it, how it is paid, and the staff or rooms that can do it (each booking takes one of them). Nothing changes until the user confirms.",
+        "strict": true
+    },
+    {
+        "input_schema": {
+            "type": "object",
+            "properties": {
                 "bookingId": {
                     "type": "string",
                     "description": "Booking id"
@@ -471,6 +742,17 @@
     {
         "input_schema": {
             "type": "object",
+            "properties": {},
+            "required": [],
+            "additionalProperties": false
+        },
+        "name": "get_booking_page",
+        "description": "The business's booking page: its link, whether it is taking bookings, and what is missing if it isn't (a service, opening hours, payments). Call it at the end of setup to give the owner the link.",
+        "strict": true
+    },
+    {
+        "input_schema": {
+            "type": "object",
             "properties": {
                 "customerId": {
                     "type": "string",
@@ -549,6 +831,42 @@
         },
         "name": "get_stats",
         "description": "Business statistics for a date range (up to 92 days): bookings, cancellations, no-shows, revenue, refunds, new customers, top services and resource utilisation. Call this for questions about performance, busiest services or trends.",
+        "strict": true
+    },
+    {
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "email": {
+                    "type": "string",
+                    "description": "Their email address"
+                },
+                "role": {
+                    "type": "string",
+                    "enum": [
+                        "owner",
+                        "admin",
+                        "staff"
+                    ],
+                    "description": "owner, admin or staff"
+                },
+                "resourceId": {
+                    "type": [
+                        "string",
+                        "null"
+                    ],
+                    "description": "Their own calendar (a person from list_resources), or null"
+                }
+            },
+            "required": [
+                "email",
+                "role",
+                "resourceId"
+            ],
+            "additionalProperties": false
+        },
+        "name": "invite_member",
+        "description": "Proposes inviting someone by email to sign in to the business, as owner, admin or staff (staff see only their own calendar). Give resourceId to link them to their own calendar. They get an email once it goes ahead. Nothing changes until the user confirms.",
         "strict": true
     },
     {
@@ -662,6 +980,24 @@
         "input_schema": {
             "type": "object",
             "properties": {
+                "resourceId": {
+                    "type": "string",
+                    "description": "Their resource id, from list_resources"
+                }
+            },
+            "required": [
+                "resourceId"
+            ],
+            "additionalProperties": false
+        },
+        "name": "remove_staff",
+        "description": "Proposes taking a member of staff off the booking page, so customers can't book them any more. Their existing bookings stay as they are. Nothing changes until the user confirms.",
+        "strict": true
+    },
+    {
+        "input_schema": {
+            "type": "object",
+            "properties": {
                 "timeOffId": {
                     "type": "string",
                     "description": "The id from list_time_off"
@@ -768,6 +1104,17 @@
     {
         "input_schema": {
             "type": "object",
+            "properties": {},
+            "required": [],
+            "additionalProperties": false
+        },
+        "name": "start_payments_setup",
+        "description": "Gives the link where the owner sets up online payments with Stripe, and whether payments already work. You can't finish this for them: Stripe checks the owner's identity, so they open the link themselves.",
+        "strict": true
+    },
+    {
+        "input_schema": {
+            "type": "object",
             "properties": {
                 "bookingId": {
                     "type": "string",
@@ -789,6 +1136,103 @@
         },
         "name": "update_booking_notes",
         "description": "Proposes replacing a booking's internal notes (seen by the team only, never the customer); null clears them. To add to the notes, include the existing text (get_booking shows it). Nothing changes until the user confirms.",
+        "strict": true
+    },
+    {
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "name": {
+                    "type": [
+                        "string",
+                        "null"
+                    ],
+                    "description": "The business's name, or null to keep it"
+                },
+                "description": {
+                    "type": [
+                        "string",
+                        "null"
+                    ],
+                    "description": "A short description shown on the booking page (up to 2000 characters), or null"
+                },
+                "address": {
+                    "type": [
+                        "object",
+                        "null"
+                    ],
+                    "properties": {
+                        "line1": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "description": "Street address, or null to keep"
+                        },
+                        "line2": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "description": "Second line, or null to keep"
+                        },
+                        "city": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "description": "Town or city, or null to keep"
+                        },
+                        "postcode": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "description": "Postcode, or null to keep"
+                        }
+                    },
+                    "required": [
+                        "line1",
+                        "line2",
+                        "city",
+                        "postcode"
+                    ],
+                    "additionalProperties": false
+                },
+                "contactPhone": {
+                    "type": [
+                        "string",
+                        "null"
+                    ],
+                    "description": "Phone number customers can call, or null to keep"
+                },
+                "contactEmail": {
+                    "type": [
+                        "string",
+                        "null"
+                    ],
+                    "description": "Email address customers can write to, or null to keep"
+                },
+                "websiteUrl": {
+                    "type": [
+                        "string",
+                        "null"
+                    ],
+                    "description": "The business's own website (https://...), or null to keep"
+                }
+            },
+            "required": [
+                "name",
+                "description",
+                "address",
+                "contactPhone",
+                "contactEmail",
+                "websiteUrl"
+            ],
+            "additionalProperties": false
+        },
+        "name": "update_business_details",
+        "description": "Proposes changing the business's name, description (the text on its booking page), address, phone, contact email or website. Give only what changes; null keeps a value. Nothing changes until the user confirms.",
         "strict": true
     },
     {
@@ -941,6 +1385,83 @@
         },
         "name": "update_opening_hours",
         "description": "Proposes new weekly hours for some days of the week, for one or more resources (e.g. \"we close at 1pm on Fridays from now on\"). Only the days given change; an empty intervals list means closed that day. Staff can only change their own hours. Nothing changes until the user confirms.",
+        "strict": true
+    },
+    {
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "minNoticeMinutes": {
+                    "type": [
+                        "integer",
+                        "null"
+                    ],
+                    "description": "Least notice for a booking, in minutes, or null to keep"
+                },
+                "maxAdvanceDays": {
+                    "type": [
+                        "integer",
+                        "null"
+                    ],
+                    "description": "How many days ahead customers can book, or null to keep"
+                },
+                "cancellationNoticeHours": {
+                    "type": [
+                        "integer",
+                        "null"
+                    ],
+                    "description": "Hours before the start when a customer can still cancel in full, or null"
+                },
+                "lateCancellationRefundPercent": {
+                    "type": [
+                        "integer",
+                        "null"
+                    ],
+                    "description": "Percent refunded for a later cancellation (0 to 100), or null"
+                },
+                "holdMinutes": {
+                    "type": [
+                        "integer",
+                        "null"
+                    ],
+                    "description": "Minutes an unpaid booking is held for payment (5..1440), or null"
+                },
+                "allowCustomerCancel": {
+                    "type": [
+                        "boolean",
+                        "null"
+                    ],
+                    "description": "Customers may cancel their own bookings, or null to keep"
+                },
+                "allowCustomerReschedule": {
+                    "type": [
+                        "boolean",
+                        "null"
+                    ],
+                    "description": "Customers may move their own bookings, or null to keep"
+                },
+                "bookingsNeedApproval": {
+                    "type": [
+                        "boolean",
+                        "null"
+                    ],
+                    "description": "Every service's bookings wait for the business to approve them, or null"
+                }
+            },
+            "required": [
+                "minNoticeMinutes",
+                "maxAdvanceDays",
+                "cancellationNoticeHours",
+                "lateCancellationRefundPercent",
+                "holdMinutes",
+                "allowCustomerCancel",
+                "allowCustomerReschedule",
+                "bookingsNeedApproval"
+            ],
+            "additionalProperties": false
+        },
+        "name": "update_policies",
+        "description": "Proposes new booking policies: how much notice a booking needs, how far ahead customers can book, the cancellation window and the refund for a late cancellation, how long an unpaid booking is held, whether customers may cancel or move bookings themselves, and whether every booking needs approval. Give only what changes; null keeps a value. Nothing changes until the user confirms.",
         "strict": true
     },
     {

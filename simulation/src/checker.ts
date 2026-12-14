@@ -1,15 +1,15 @@
 /**
  * The checker: runs every `--check-every` and at the end. Through the API (as each business's owner) it compares the
- * server's bookings with the shadow model and checks overlaps, group sizes, holds, refunds, outcomes and the Free plan's
+ * server's bookings with the shadow model and checks overlaps, group sizes, holds, refunds, outcomes and the plans'
  * limits; given a read-only DATABASE_URL it also checks the tables directly (allocations with their buffers and
  * exclusivity, jobs, reminders), which the API can't show.
  */
 import { billingApi } from "@shared/api/billing";
 import { bookingsApi } from "@shared/api/bookings";
-import { teamApi } from "@shared/api/team";
 import type { Booking, BookingStatus } from "@shared/api/types";
 import pg from "pg";
 import { checkPlanSync } from "./billing";
+import { TEXT_CENTS, textCountProblem } from "./texts";
 import { attempt, runAs } from "./http";
 import type { Sim } from "./runtime";
 import { compareWithServer } from "./consistency";
@@ -247,15 +247,10 @@ export class Checker {
       }
       if (FINAL.has(server.status) && refundsSettled) known.verifiedAt = known.changedAt;
     }
-    // The plans: the Free plan's limits, and that the plan follows Stripe. A business that was on a paid plan in this
-    // run may keep more bookings and members than Free allows once it is back on Free.
+    // The plans: the Free plan's limit, and that the plan follows Stripe. A business that was on a paid plan in this
+    // run may keep more bookings than Free allows once it is back on Free.
     const billing = await attempt(billingApi.get(b.id));
-    if (
-      billing.ok &&
-      !b.plan.wasPaid &&
-      billing.value.usage.limit !== null &&
-      billing.value.usage.bookingsThisMonth > billing.value.usage.limit
-    ) {
+    if (billing.ok && !b.plan.wasPaid && billing.value.usage.bookingsThisMonth > billing.value.usage.limit) {
       sim.violate(
         "plan-limit",
         `${billing.value.usage.bookingsThisMonth} bookings this month on a ${billing.value.usage.limit}-booking plan`,
@@ -264,15 +259,32 @@ export class Checker {
       );
     }
     if (billing.ok) await checkPlanSync(sim, b, billing.value);
-    const team = await attempt(teamApi.list(b.id));
-    if (team.ok && !b.plan.wasPaid && team.value.length > 3) {
-      sim.violate(
-        "member-cap",
-        `a Free business has ${team.value.length} members and invitations`,
-        { businessId: b.id },
-        `${b.id}|${team.value.length}`,
-      );
+    // Texts: what the owner sees this month matches what was recorded, read on either side of the owner's read.
+    if (b.texts) {
+      const before = await this.textsThisMonth(b);
+      const read = await attempt(billingApi.sms(b.id));
+      const after = await this.textsThisMonth(b);
+      const problem = read.ok
+        ? textCountProblem(
+            read.value,
+            before ?? read.value.textsThisMonth,
+            after ?? read.value.textsThisMonth,
+          )
+        : null;
+      if (problem) sim.violate("texts-count", problem, { businessId: b.id }, `${b.id}|${problem}`);
     }
+  }
+
+  /** The texts that the business's records hold for this month in its time zone, or null without SQL checks. */
+  private async textsThisMonth(b: SimBusiness): Promise<number | null> {
+    if (!this.pool) return null;
+    const [row] = await this.query<{ n: string }>(
+      `SELECT count(*) AS n FROM sms_messages
+        WHERE business_id = $1 AND status = 'accepted'
+          AND created_at >= date_trunc('month', now() AT TIME ZONE $2) AT TIME ZONE $2`,
+      [b.id, b.timeZone],
+    );
+    return Number(row?.n ?? 0);
   }
 
   private async query<T extends pg.QueryResultRow>(sql: string, params: unknown[] = []): Promise<T[]> {
@@ -414,20 +426,6 @@ export class Checker {
           `${p.id}|sql|${p.n}`,
         );
       }
-      const members = await this.query<{ business_id: string; n: string }>(
-        `SELECT m.business_id, count(*) AS n FROM business_members m JOIN businesses bz ON bz.id = m.business_id
-          WHERE bz.plan = 'free' AND m.status IN ('active', 'invited') AND m.business_id = ANY($1)
-          GROUP BY m.business_id HAVING count(*) > 3`,
-        [alwaysFree],
-      );
-      for (const m of members) {
-        sim.violate(
-          "member-cap",
-          `${m.n} members and invitations on the Free plan`,
-          { businessId: m.business_id },
-          `${m.business_id}|sql|${m.n}`,
-        );
-      }
       const confirmedLate = await this.query<{ id: string; business_id: string; end_at: Date }>(
         `SELECT id, business_id, end_at FROM bookings
           WHERE status = 'confirmed' AND end_at < now() - make_interval(secs => $1) AND business_id = ANY($2)`,
@@ -460,6 +458,39 @@ export class Checker {
             bookingId: r.id,
           },
         );
+      }
+      // Texts go only to businesses that switched them on, and never past the month's cap (9 cents each).
+      const texts = await this.query<{
+        business_id: string;
+        month: string;
+        n: string;
+        cap_cents: number | null;
+        on: boolean;
+      }>(
+        `SELECT m.business_id, to_char(m.created_at AT TIME ZONE b.timezone, 'YYYY-MM') AS month, count(*) AS n,
+                s.cap_cents, coalesce(s.enabled AND s.payment_method_id IS NOT NULL, false) AS on
+           FROM sms_messages m JOIN businesses b ON b.id = m.business_id
+           LEFT JOIN sms_settings s ON s.business_id = m.business_id
+          WHERE m.status = 'accepted' AND m.business_id = ANY($1)
+          GROUP BY 1, 2, 4, 5`,
+        [ids],
+      );
+      const switchedOn = new Set(sim.world.businesses.filter((b) => b.texts).map((b) => b.id));
+      for (const t of texts) {
+        if (!t.on || !switchedOn.has(t.business_id))
+          sim.violate(
+            "texts-only-when-on",
+            `${t.n} texts in ${t.month} from a business that didn't switch texts on`,
+            { businessId: t.business_id },
+            `${t.business_id}|${t.month}`,
+          );
+        if (t.cap_cents !== null && Number(t.n) * TEXT_CENTS > t.cap_cents)
+          sim.violate(
+            "texts-cap",
+            `${t.n} texts in ${t.month}, past a cap of ${t.cap_cents} cents`,
+            { businessId: t.business_id },
+            `${t.business_id}|${t.month}`,
+          );
       }
       // The job queue as a whole, since the run started.
       const jobs = await this.query<{

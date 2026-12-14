@@ -23,7 +23,7 @@ export const MUSIC_LESSONS: IndustryContent = {
   meta: {
     title: "Online booking for music teachers and schools",
     description:
-      "Free trial lessons for new students, 30, 45 or 60-minute lessons, instrument and level questions, and payment when booking. Free to start, 0% platform fee.",
+      "Free trial lessons for new students, 30, 45 or 60-minute lessons, instrument and level questions, and payment when booking. Free for 100 bookings a month. 0% platform fee, plus Stripe's card fees.",
   },
   hero: {
     eyebrow: "For music teachers and schools",

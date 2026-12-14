@@ -11,7 +11,7 @@ import ie.bookanything.marketplace.MarketplaceCategories.toDto
 import java.sql.Connection
 import java.time.Instant
 
-/** The owner's "List on the bookanything marketplace" setting. Listing is a Pro and Business feature, commission-free. */
+/** The owner's "List on the bookanything marketplace" setting. Listing is a paid-plan feature (Growing and Busy), commission-free. */
 object MarketplaceSettings {
     fun eligible(b: BusinessRow) = b.plan.isPaid
 
@@ -49,7 +49,7 @@ object MarketplaceSettings {
         if (input.listed) {
             if (!eligible(business)) {
                 throw Errors.planLimit(
-                    "Listing on the bookanything marketplace is included in the Pro and Business plans. Upgrade to list ${business.name}.",
+                    "Listing on the bookanything marketplace is included in the Growing and Busy plans. Upgrade to list ${business.name}.",
                 )
             }
             MarketplaceRepository.upsert(conn, business.id, category.key, now)

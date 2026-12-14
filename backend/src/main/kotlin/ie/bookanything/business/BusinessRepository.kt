@@ -6,6 +6,7 @@ import ie.bookanything.db.UuidArray
 import ie.bookanything.db.bool
 import ie.bookanything.db.exists
 import ie.bookanything.db.instant
+import ie.bookanything.db.instantOrNull
 import ie.bookanything.db.int
 import ie.bookanything.db.jsonOr
 import ie.bookanything.db.query
@@ -23,17 +24,17 @@ import java.time.ZoneId
 import java.util.UUID
 
 object BusinessRepository {
+    /** Whether the business has ever taken a booking, in any status (until then, AI apps' setup changes apply on confirm). */
+    fun hasTakenBooking(conn: Connection, businessId: UUID): Boolean =
+        conn.exists("SELECT 1 FROM bookings WHERE business_id = ?", businessId)
+
     /**
-     * Serialises a business's new bookings that count towards its plan's monthly limit until the transaction ends
-     * (transaction-scoped advisory lock), so two can't both see the last place free: each counts after the other commits.
+     * Serialises a business's new bookings, which all count towards its plan's monthly limit, until the transaction ends
+     * (transaction-scoped advisory lock). So two can't both see the last place free on Free, and two can't both miss
+     * that they are past a paid plan's limit: each counts after the other commits.
      */
     fun lockMonthlyBookings(conn: Connection, businessId: UUID) {
         conn.queryOne("SELECT pg_advisory_xact_lock(hashtextextended('plan_bookings:' || ?::text, 0))", businessId) { true }
-    }
-
-    /** As [lockMonthlyBookings], for the team seats a plan limits (invitations and acceptances). */
-    fun lockSeats(conn: Connection, businessId: UUID) {
-        conn.queryOne("SELECT pg_advisory_xact_lock(hashtextextended('plan_seats:' || ?::text, 0))", businessId) { true }
     }
 
     /** The columns [map] reads, from `businesses b`. */
@@ -46,7 +47,7 @@ object BusinessRepository {
         b.next_available_only,
         b.stripe_account_id, b.stripe_charges_enabled, b.stripe_details_submitted, b.stripe_connect_method, b.stripe_account_generation,
         b.plan::text AS plan,
-        b.plan_status,
+        b.plan_status, b.plan_downgraded_from::text AS plan_downgraded_from, b.plan_downgraded_at,
         b.stripe_customer_id, b.stripe_subscription_id, b.created_at, b.ai_agents_access,
         b.ai_agents_auto_approve
     """
@@ -93,6 +94,8 @@ object BusinessRepository {
         ),
         stripeConnectMethod = rs.strOrNull("stripe_connect_method"),
         stripeAccountGeneration = rs.int("stripe_account_generation"),
+        planDowngradedFrom = Plan.parseOrNull(rs.strOrNull("plan_downgraded_from")),
+        planDowngradedAt = rs.instantOrNull("plan_downgraded_at"),
     )
 
     /** Suspends a business (its last owner was deleted): kept for support to recover, hidden everywhere else. */

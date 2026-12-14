@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { CircleAlert } from "lucide-react";
-import type { BillingPrice, Plan } from "@/lib/api/types";
+import type { BillingInfo, BillingPrice, Plan } from "@/lib/api/types";
 import { errorMessage, isApiError } from "@/lib/api/client";
 import { useBilling, useBillingCheckout, useBillingPortal } from "@/lib/api/hooks";
 import { useBusinessContext, usePermissions } from "@/lib/business/business-context";
@@ -15,6 +15,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "@/components/ui/toast";
 import { AiUsageCard } from "./ai-usage-card";
+import { TextRemindersCard } from "./text-reminders-card";
 import { currentPageUrl, SettingGroup, SettingRow, SettingsHeader, settingsStack } from "./settings-common";
 
 const FALLBACK_PRICES: BillingPrice[] = [
@@ -24,23 +25,28 @@ const FALLBACK_PRICES: BillingPrice[] = [
     amountCents: 0,
     currency: "EUR",
     interval: "month",
-    features: ["100 bookings a month", "Up to 3 team members", "“Powered by bookanything” badge"],
+    features: [
+      "100 bookings a month",
+      "Unlimited staff and team members",
+      "“Powered by bookanything” badge",
+      "Text reminders at 9c each (add a card)",
+    ],
   },
   {
     plan: "pro",
-    name: "Pro",
-    amountCents: 1200,
+    name: "Growing",
+    amountCents: 1900,
     currency: "EUR",
     interval: "month",
-    features: ["1,000 bookings a month", "Unlimited team", "Remove the badge", "SMS reminders at cost"],
+    features: ["1,000 bookings a month", "Extra bookings EUR 2 for each 100", "Remove the badge"],
   },
   {
     plan: "business",
-    name: "Business",
-    amountCents: 3900,
+    name: "Busy",
+    amountCents: 9900,
     currency: "EUR",
     interval: "month",
-    features: ["Everything in Pro", "Priority support", "AI receptionist (soon)"],
+    features: ["Everything in Growing", "10,000 bookings a month", "Priority support"],
   },
 ];
 
@@ -60,6 +66,7 @@ export function BillingSettings() {
   const order: Plan[] = ["free", "pro", "business"];
   const sorted = [...prices].sort((x, y) => order.indexOf(x.plan) - order.indexOf(y.plan));
   const others = sorted.filter((p) => p.plan !== billing.data?.plan);
+  const nameOf = (plan: Plan) => sorted.find((p) => p.plan === plan)?.name ?? plan;
   // A live subscription changes plan in Stripe's portal: the backend refuses a second checkout (BillingRoutes).
   const subscribed = !!b && b.plan !== "free" && LIVE_STATUSES.includes(b.status);
   const openPortal = () => go(() => portal.mutateAsync({ returnUrl: currentPageUrl() }));
@@ -105,9 +112,7 @@ export function BillingSettings() {
               action
               label={
                 <span className="flex flex-wrap items-center gap-2">
-                  <span>
-                    Current plan: <span className="capitalize">{b!.plan}</span>
-                  </span>
+                  <span>Current plan: {nameOf(b!.plan)}</span>
                   {b!.status && b!.status !== "active" && (
                     <Badge tone="warning" className="capitalize">
                       {b!.status.replace(/_/g, " ")}
@@ -128,22 +133,18 @@ export function BillingSettings() {
               )}
             </SettingRow>
             <SettingRow stacked>
-              {b!.usage.limit !== null ? (
-                <UsageMeter
-                  used={b!.usage.bookingsThisMonth}
-                  limit={b!.usage.limit}
-                  label={`${v("bookings", { title: true })} this month`}
-                />
-              ) : (
-                <p className="tnum text-sm text-muted-foreground">
-                  {b!.usage.bookingsThisMonth} {v("booking", { count: b!.usage.bookingsThisMonth })} this
-                  month · unlimited
-                </p>
-              )}
+              <UsageMeter
+                used={b!.usage.bookingsThisMonth}
+                limit={b!.usage.limit}
+                label={`${v("bookings", { title: true })} this month`}
+                note={usageNote(b!, nameOf, v)}
+              />
             </SettingRow>
           </SettingGroup>
 
           <AiUsageCard />
+
+          <TextRemindersCard businessId={business.id} />
 
           {notConfigured && (
             <div
@@ -165,7 +166,12 @@ export function BillingSettings() {
             id="plans"
             title="Other plans"
             className="scroll-mt-20"
-            note="Prices exclude VAT. One price per business, however many people work there. Cancel any time."
+            note={
+              "Prices exclude VAT. One price per business, however many people work there. Cancel any time." +
+              (b!.betaOffer && !subscribed
+                ? " During the beta, paid plans are 50% off for the first 12 months."
+                : "")
+            }
           >
             {others.map((p) => (
               <SettingRow
@@ -210,14 +216,49 @@ export function BillingSettings() {
   );
 }
 
-function UsageMeter({ used, limit, label }: { used: number; limit: number; label: string }) {
+type Vocab = ReturnType<typeof useVocabulary>["v"];
+
+/**
+ * What the meter says under it (docs/specs/pricing.md P6, P8, P11). Free refuses bookings past its limit, so it warns
+ * as the limit gets close. A paid plan takes them and bills them, so past its limit it says how many are extra, what
+ * they cost, and when the next plan up would cost no more.
+ */
+function usageNote(b: BillingInfo, nameOf: (plan: Plan) => string, v: Vocab): string | null {
+  const { bookingsThisMonth: used, limit, extraBookings, extraCents, betterPlan } = b.usage;
+  const pct = (used / Math.max(1, limit)) * 100;
+  if (b.plan === "free") {
+    if (pct >= 100) return "Limit reached. New online bookings are paused until next month or an upgrade.";
+    return pct >= 70 ? "You're getting close to the free limit." : null;
+  }
+  if (extraBookings > 0) {
+    const extra = `${extraBookings.toLocaleString("en-IE")} ${v("booking", { count: extraBookings })}`;
+    const cost = formatMoney(extraCents, "EUR");
+    const better = betterPlan ? ` ${nameOf(betterPlan)} would cost no more.` : "";
+    return `${extra} over your plan this month, which adds ${cost} to your next invoice.${better}`;
+  }
+  return pct >= 70
+    ? "You're getting close to your plan's limit. Extra bookings cost EUR 2 for each 100."
+    : null;
+}
+
+function UsageMeter({
+  used,
+  limit,
+  label,
+  note,
+}: {
+  used: number;
+  limit: number;
+  label: string;
+  note: string | null;
+}) {
   const pct = Math.min(100, Math.round((used / Math.max(1, limit)) * 100));
   return (
     <div className="flex flex-col gap-2">
       <div className="flex items-baseline justify-between text-sm">
         <span className="text-muted-foreground">{label}</span>
         <span className="tnum font-medium">
-          {used} / {limit}
+          {used.toLocaleString("en-IE")} / {limit.toLocaleString("en-IE")}
         </span>
       </div>
       <div
@@ -233,13 +274,7 @@ function UsageMeter({ used, limit, label }: { used: number; limit: number; label
           style={{ width: `${pct}%` }}
         />
       </div>
-      {pct >= 70 && (
-        <p className="text-xs text-muted-foreground">
-          {pct >= 100
-            ? "Limit reached. New online bookings are paused until next month or an upgrade."
-            : "You're getting close to the free limit."}
-        </p>
-      )}
+      {note && <p className="text-xs text-muted-foreground">{note}</p>}
     </div>
   );
 }

@@ -40,6 +40,7 @@ object UpdateOpeningHours : WriteTool<OpeningHoursInput> {
     override val minRole = Role.STAFF
     override val input = serializer<OpeningHoursInput>()
     override val changeKind = AgentChangeKind.SETTINGS
+    override val setup = true
     override val description =
         "Proposes new weekly hours for some days of the week, for one or more resources (e.g. \"we close at 1pm on " +
             "Fridays from now on\"). Only the days given change; an empty intervals list means closed that day. Staff can only change " +

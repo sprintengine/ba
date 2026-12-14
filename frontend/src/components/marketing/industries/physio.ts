@@ -23,7 +23,7 @@ export const PHYSIO: IndustryContent = {
   meta: {
     title: "Online booking for physiotherapy clinics",
     description:
-      "Book the therapist and the treatment room together, take full prepayment into your own account and keep intake notes private. Free to start, 0% platform fee.",
+      "Book the therapist and the treatment room together, take full prepayment into your own account and keep intake notes private. Free for 100 bookings a month. 0% platform fee, plus Stripe's card fees.",
   },
   hero: {
     eyebrow: "For physiotherapy clinics",
@@ -92,7 +92,7 @@ export const PHYSIO: IndustryContent = {
     {
       icon: Bell,
       title: "Fewer no-shows",
-      body: "Email reminders the day before, with a link to reschedule within your policy. SMS reminders at cost on paid plans.",
+      body: "Email reminders the day before, with a link to reschedule within your policy. Text reminders cost 9c each, on any plan.",
     },
   ],
   preview: {

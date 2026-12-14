@@ -50,7 +50,7 @@ export function MarketingShell({ children }: { children: React.ReactNode }) {
               </Link>
               <p className="max-w-xs text-sm leading-6 text-muted-foreground">
                 Online booking for physios, car washes, music teachers, clinics and anyone else who works by
-                appointment. 0% platform fee on payments.
+                appointment. 0% platform fee on payments (Stripe&apos;s card fees apply).
               </p>
             </div>
             {FOOTER.map((col) => (

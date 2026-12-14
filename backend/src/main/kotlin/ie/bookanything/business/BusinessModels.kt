@@ -164,6 +164,9 @@ data class BusinessRow(
     val stripeConnectMethod: String? = null,
     /** How many Stripe accounts the business has forgotten (disconnected); see `StripePaymentProvider.accountIdempotencyKey`. */
     val stripeAccountGeneration: Int = 0,
+    /** The plan that the business last moved down from, and when (see [limitPlan]). */
+    val planDowngradedFrom: Plan? = null,
+    val planDowngradedAt: Instant? = null,
 ) {
     val timezone: String get() = zone.id
     val isActive get() = status == "active"

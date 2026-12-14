@@ -1,20 +1,19 @@
 /**
- * The Free plan's limits: 100 bookings a calendar month (in the business's timezone; staff bookings count, expired
- * holds don't) and 3 team members. The scenario drives one business to the limit at the start of a run, then races
- * past it; afterwards any refusal anywhere is checked against the business's usage.
+ * The Free plan's limit: 100 bookings a calendar month (in the business's timezone; staff bookings count, expired holds
+ * don't). No plan limits the team (docs/specs/pricing.md P2), and a paid plan never refuses a booking for its limit
+ * (P7). The scenario drives one business to the limit at the start of a run, then races past it; afterwards any refusal
+ * anywhere is checked against the business's usage.
  */
 import { billingApi } from "@shared/api/billing";
 import { bookingsApi } from "@shared/api/bookings";
 import { publicApi } from "@shared/api/public";
-import { teamApi } from "@shared/api/team";
-import type { Slot } from "@shared/api/types";
+import type { Plan, Slot } from "@shared/api/types";
 import type { ActionScope, Sim } from "../runtime";
 import type { SimBusiness } from "../shadow";
 import { addDays } from "../time";
 import { activeServices, idempotencyKey, slotsOf, todayIn } from "./common";
 
 export const FREE_MONTHLY_LIMIT = 100;
-export const FREE_MEMBER_LIMIT = 3;
 
 /** Notes that [b] refused a booking for its monthly limit (it is retired from the run two hours later). */
 export function markCapped(b: SimBusiness, now = Date.now()) {
@@ -26,10 +25,14 @@ export function markCapped(b: SimBusiness, now = Date.now()) {
 }
 
 /** This month's bookings by the business's own count (owner only), or null. */
-async function usage(a: ActionScope, b: SimBusiness): Promise<{ used: number; limit: number | null } | null> {
+async function usage(a: ActionScope, b: SimBusiness): Promise<Usage | null> {
   const billing = await a.must("billing usage", billingApi.get(b.id));
-  return billing ? { used: billing.usage.bookingsThisMonth, limit: billing.usage.limit } : null;
+  return billing
+    ? { plan: billing.plan, used: billing.usage.bookingsThisMonth, limit: billing.usage.limit }
+    : null;
 }
+
+type Usage = { plan: Plan; used: number; limit: number };
 
 /**
  * After a PLAN_LIMIT_REACHED refusal: the business must be at its limit (allowing for holds that lapsed meanwhile,
@@ -42,10 +45,12 @@ export async function checkPlanLimitRefusal(sim: Sim, a: ActionScope, b: SimBusi
   const held = sim.world.bookingsOf(b.id).filter((x) => x.status === "held").length;
   const u = await sim.as(b.owner, `owner-${b.key}`, () => usage(a, b));
   if (!u) return;
-  if (u.limit === null) {
+  // Only Free refuses. A business that moved down to Free this month keeps the higher plan's limit, and so doesn't
+  // refuse either, until the month ends (P13).
+  if (u.plan !== "free" || u.limit !== FREE_MONTHLY_LIMIT) {
     sim.violate(
       "plan-limit",
-      `a business without a booking limit refused a booking with PLAN_LIMIT_REACHED`,
+      `a business on the ${u.plan} plan with a limit of ${u.limit} refused a booking with PLAN_LIMIT_REACHED`,
       { businessId: b.id },
     );
   } else if (u.used + held < u.limit) {
@@ -58,9 +63,9 @@ export async function checkPlanLimitRefusal(sim: Sim, a: ActionScope, b: SimBusi
   checkUsage(sim, b, u);
 }
 
-function checkUsage(sim: Sim, b: SimBusiness, u: { used: number; limit: number | null }) {
+function checkUsage(sim: Sim, b: SimBusiness, u: Usage) {
   // Back on Free after a paid plan, a business may keep more bookings than Free allows.
-  if (!b.plan.wasPaid && u.limit !== null && u.used > u.limit) {
+  if (!b.plan.wasPaid && u.used > u.limit) {
     sim.violate(
       "plan-limit",
       `${u.used} bookings this month on a ${u.limit}-booking plan`,
@@ -156,7 +161,8 @@ export async function planLimitScenario(sim: Sim, a: ActionScope, b: SimBusiness
   const service = activeServices(b, true)[0];
   if (!service) return "no_service";
   const start = await usage(a, b);
-  if (!start || start.limit === null) return "no_limit";
+  if (!start) return "failed";
+  if (start.plan !== "free") return "not_free";
   const slots = await manySlots(a, b, service.id);
   let next = 0;
   const left = 3;
@@ -186,7 +192,7 @@ export async function planLimitScenario(sim: Sim, a: ActionScope, b: SimBusiness
   }
   // The race: `left` + 4 bookings at once, at different times on three people.
   const before = await usage(a, b);
-  if (!before || before.limit === null) return "failed";
+  if (!before) return "failed";
   const remaining = before.limit - before.used;
   const racers = remaining + 4;
   const results = await Promise.all(
@@ -240,38 +246,4 @@ export async function planLimitScenario(sim: Sim, a: ActionScope, b: SimBusiness
   }
   markCapped(b);
   return `won_${won}_of_${racers}_refused_${refused}`;
-}
-
-/** Invites four people at once to a business with only its owner: exactly two may get a seat. */
-export async function memberCapScenario(sim: Sim, a: ActionScope, b: SimBusiness): Promise<string> {
-  const team = await a.must("team list", teamApi.list(b.id));
-  if (!team) return "failed";
-  const free = FREE_MEMBER_LIMIT - team.length;
-  const tries = free + 2;
-  const results = await Promise.all(
-    Array.from({ length: tries }, (_, i) =>
-      a.expect(
-        "racing invitation",
-        teamApi.invite(b.id, {
-          email: `sim-${sim.tag}-seat${a.seq}x${i}@bookanything.test`,
-          role: "staff",
-          resourceId: null,
-        }),
-        ["PLAN_LIMIT_REACHED"],
-      ),
-    ),
-  );
-  const won = results.filter((r) => r.ok).length;
-  const after = await a.must("team list", teamApi.list(b.id));
-  if (won > free || (after && after.length > FREE_MEMBER_LIMIT)) {
-    sim.violate(
-      "member-cap",
-      `${won} of ${tries} simultaneous invitations were accepted with ${free} seats free; the team now has ${after?.length ?? "?"} members and invitations`,
-      { businessId: b.id },
-    );
-  }
-  // The invitations hold the seats; withdraw them so the plan-limit business can be looked at later without noise.
-  for (const r of results)
-    if (r.ok) await a.expect("withdraw invitation", teamApi.remove(b.id, r.value.id), ["NOT_FOUND"]);
-  return `won_${won}_of_${tries}`;
 }

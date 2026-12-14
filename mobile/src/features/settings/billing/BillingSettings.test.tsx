@@ -30,16 +30,16 @@ describe("Settings › Billing (read-only)", () => {
     api();
     render();
     const plan = await screen.findByTestId("billing-plan");
-    expect(within(plan).getByText("Current plan: Pro")).toBeOnTheScreen();
+    expect(within(plan).getByText("Current plan: Growing")).toBeOnTheScreen();
     expect(within(plan).getByText("Active")).toBeOnTheScreen();
     expect(within(plan).getByText("Thanks for supporting bookanything.")).toBeOnTheScreen();
     expect(screen.queryByTestId("billing-status")).toBeNull();
     expect(screen.getByTestId("billing-bookings-meter")).toHaveAccessibleName("Appointments this month");
     expect(screen.getByTestId("billing-bookings-meter").props.accessibilityValue).toEqual({
       min: 0,
-      max: 500,
+      max: 1000,
       now: 41,
-      text: "41 / 500",
+      text: "41 / 1000",
     });
     expect(within(plan).getByLabelText("Online payments")).toBeOnTheScreen();
     expect(screen.getByTestId("billing-no-changes")).toHaveTextContent(
@@ -74,15 +74,24 @@ describe("Settings › Billing (read-only)", () => {
     expect(screen.getByTestId("billing-status")).toHaveTextContent(text);
   });
 
-  it("shows unlimited bookings without a meter", async () => {
+  it("P8 past a paid plan's limit, says how many bookings are extra", async () => {
     api({ info: billingSparse });
     render();
-    expect(await screen.findByText("41 appointments this month · unlimited")).toBeOnTheScreen();
-    expect(screen.queryByTestId("billing-bookings-meter")).toBeNull();
+    expect(
+      await screen.findByText("150 appointments over your plan this month, added to your next invoice."),
+    ).toBeOnTheScreen();
+    expect(screen.getByTestId("billing-bookings-meter")).toBeOnTheScreen();
   });
 
   it("warns near and at the free limit, and falls back to the plan's usual features", async () => {
-    api({ info: { ...billing, plan: "free", prices: [], usage: { bookingsThisMonth: 80, limit: 100 } } });
+    api({
+      info: {
+        ...billing,
+        plan: "free",
+        prices: [],
+        usage: { ...billing.usage, bookingsThisMonth: 80, limit: 100 },
+      },
+    });
     const view = render();
     expect(await screen.findByText("Current plan: Free")).toBeOnTheScreen();
     expect(screen.getByText("Free forever for small businesses.")).toBeOnTheScreen();
@@ -90,7 +99,14 @@ describe("Settings › Billing (read-only)", () => {
     expect(screen.getByLabelText("100 bookings a month")).toBeOnTheScreen();
     view.unmount();
 
-    api({ info: { ...billing, plan: "free", prices: [], usage: { bookingsThisMonth: 100, limit: 100 } } });
+    api({
+      info: {
+        ...billing,
+        plan: "free",
+        prices: [],
+        usage: { ...billing.usage, bookingsThisMonth: 100, limit: 100 },
+      },
+    });
     render();
     expect(
       await screen.findByText("Limit reached — new online appointments are paused until next month."),
@@ -214,8 +230,8 @@ describe("Settings › Billing (read-only)", () => {
 
 describe("plan helpers", () => {
   it("names the plan and humanises unknown statuses", () => {
-    expect(currentPlan({ ...billing, plan: "business", prices: [] }).name).toBe("Business");
-    expect(currentPlan(billing)).toEqual({ name: "Pro", features: ["Online payments"] });
+    expect(currentPlan({ ...billing, plan: "business", prices: [] }).name).toBe("Busy");
+    expect(currentPlan(billing)).toEqual({ name: "Growing", features: ["Online payments"] });
     expect(planStatus("incomplete_expired")).toEqual({ label: "Incomplete expired", tone: "neutral" });
     expect(planStatus("")).toEqual({ label: "Unknown", tone: "neutral" });
   });

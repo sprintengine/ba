@@ -1,17 +1,21 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Layers, Percent, RotateCcw, Users } from "lucide-react";
+import { EU_STORAGE, STRIPE_EEA_CARD_FEE, STRIPE_PRICING_URL } from "@/components/marketing/claims";
 import { CtaBand } from "@/components/marketing/cta-band";
 import { Faq, type FaqItem } from "@/components/marketing/faq";
+import { BetaOffer } from "@/components/marketing/pricing/beta-offer";
 import { PlanCards, PlanNotes } from "@/components/marketing/pricing/plan-cards";
 import { PlanComparison } from "@/components/marketing/pricing/plan-comparison";
 import { WorkedExample } from "@/components/marketing/pricing/worked-example";
+import { EXTRA_BOOKINGS, PLANS, type Plan } from "@/components/marketing/plans";
 import { Container, FeatureIcon, Section, SectionHeader } from "@/components/marketing/section";
+
+const [FREE, GROWING, BUSY] = PLANS as [Plan, Plan, Plan];
 
 export const metadata: Metadata = {
   title: "Pricing",
-  description:
-    "Free until you're busy. You pay for bookings, not people: Free for 100 bookings a month, Pro €10 for 1,000, Business €49 for 10,000. Unlimited staff and appointment types on every plan.",
+  description: `Free for ${FREE.summary}. You pay for bookings, not people: ${GROWING.name} €${GROWING.price} for ${GROWING.summary}, ${BUSY.name} €${BUSY.price} for ${BUSY.summary}. Unlimited staff and appointment types on every plan.`,
   alternates: { canonical: "/pricing" },
 };
 
@@ -29,7 +33,7 @@ const PROMISES = [
   {
     icon: Percent,
     title: "0% platform fee",
-    body: "We never take a cut of a booking. Your provider's usual card fee applies.",
+    body: "We never take a cut of a booking. Stripe's card fees apply.",
   },
   {
     icon: RotateCcw,
@@ -42,7 +46,7 @@ const PROMISES = [
 const STARTERS = [
   {
     title: "Working on your own",
-    body: "Every kind of appointment and your own booking page, free until you pass 100 bookings a month. Most booking software charges per person, so a team costs more every time you grow. Here it doesn't.",
+    body: "Every kind of appointment and your own booking page, free until you pass 100 bookings a month. We never charge for each member of staff, so growing your team costs nothing extra.",
   },
   {
     title: "Starting a business with AI",
@@ -56,20 +60,25 @@ const FAQ: FaqItem[] = [
     answer: (
       <>
         <p>
-          You connect your own payment provider (it takes a few minutes). When a customer pays for a booking,
+          You connect your own Stripe account (it takes a few minutes). When a customer pays for a booking,
           the charge is made on your account: you&apos;re the merchant of record and the money goes straight
           to you.
         </p>
-        <p>bookanything takes 0% of it, on every plan.</p>
+        <p>bookanything takes 0% of it, on every plan. Stripe&apos;s card fees apply.</p>
       </>
     ),
   },
   {
-    question: "So what does it cost me per payment?",
+    question: "What does 0% platform fee mean?",
     answer: (
       <p>
-        Only your provider&apos;s standard card processing fee, which it charges you directly. It depends on
-        your provider and the customer&apos;s card; we don&apos;t add anything on top.
+        We take nothing from the payments that your clients make. Stripe charges its own card fee on each
+        payment, and takes it before the money reaches you. For a standard European card that is{" "}
+        {STRIPE_EEA_CARD_FEE}. Other cards cost more: see{" "}
+        <a href={STRIPE_PRICING_URL} target="_blank" rel="noopener noreferrer">
+          Stripe&apos;s pricing
+        </a>
+        . We don&apos;t add anything on top.
       </p>
     ),
   },
@@ -82,7 +91,7 @@ const FAQ: FaqItem[] = [
           cancel late (nothing, half or everything). Cancellations are then refunded automatically. If you
           cancel a booking, the customer always gets a full refund.
         </p>
-        <p>Note that payment providers don&apos;t usually return their processing fee on refunds.</p>
+        <p>Note that Stripe doesn&apos;t return its card fee when a payment is refunded.</p>
       </>
     ),
   },
@@ -98,11 +107,18 @@ const FAQ: FaqItem[] = [
   {
     question: "What happens if I go over my plan's bookings?",
     answer: (
-      <p>
-        Nothing is lost. New online bookings pause for the rest of the month and customers see a short message
-        instead. Bookings you already have carry on as normal, and if you move up a plan, online booking opens
-        again straight away. Above 10,000 bookings a month, talk to us.
-      </p>
+      <>
+        <p>
+          On Growing and Busy, nothing stops. Bookings past your plan&apos;s limit cost {EXTRA_BOOKINGS},
+          added to your bill after the month ends. If that would cost more than moving up a plan, we&apos;ll
+          tell you.
+        </p>
+        <p>
+          On Free, nothing is lost. New online bookings pause for the rest of the month and customers see a
+          short message instead. Bookings you already have carry on as normal, and if you move up a plan,
+          online booking opens again straight away.
+        </p>
+      </>
     ),
   },
   {
@@ -124,12 +140,12 @@ const FAQ: FaqItem[] = [
     ),
   },
   {
-    question: "Where is my data stored? Is it GDPR compliant?",
+    question: "Where is my data stored? Is it built for GDPR?",
     answer: (
       <p>
-        bookanything is built for EU businesses, with EU hosting and GDPR in mind from the start. You are the
-        controller of your customers&apos; data and we act as your processor. Answers you mark as sensitive
-        are only visible to your team and are never sent to AI models. See the{" "}
+        {EU_STORAGE}. bookanything is Irish-owned and built for GDPR from the start. You are the controller of
+        your customers&apos; data and we act as your processor. Answers you mark as sensitive are only visible
+        to your team and are never sent to AI models. See the{" "}
         <Link href="/legal/privacy">privacy policy</Link>.
       </p>
     ),
@@ -174,7 +190,7 @@ export default function PricingPage() {
                 You pay for bookings, not people.
               </>
             }
-            description="Most booking software charges per person. Every plan here has unlimited staff and unlimited appointment types, and 0% platform fee on payments."
+            description="Free for 100 bookings a month, with as many services and staff as you need, and no card to start. We never charge for each member of staff, on any plan."
             className="animate-rise"
           />
         </Container>
@@ -182,6 +198,7 @@ export default function PricingPage() {
 
       <Container>
         <PlanCards />
+        <BetaOffer className="mt-6" />
         <div className="mt-6">
           <PlanNotes />
         </div>
@@ -218,7 +235,7 @@ export default function PricingPage() {
           id="example-title"
           eyebrow="The maths"
           title="What a three-person clinic would pay each month."
-          description="Most booking software charges per person, so it costs more every time you take someone on. Commission platforms take more as you get busier. You pay for bookings, not people."
+          description="Paying for each person costs more every time you take someone on, and commission takes more as you get busier. Here you pay for bookings, not people."
         />
         <div className="mt-12">
           <WorkedExample />

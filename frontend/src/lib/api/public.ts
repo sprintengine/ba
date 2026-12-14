@@ -49,6 +49,10 @@ export const publicApi = {
   createBooking: (slug: string, body: CreatePublicBooking, idempotencyKey: string): Promise<BookingResult> =>
     api.post<BookingResult>(`/v1/public/businesses/${seg(slug)}/bookings`, body, { idempotencyKey }),
 
+  /** A text's short link, swapped for the booking's manage token (docs/specs/sms.md S5). */
+  shortLink: (code: string): Promise<{ token: string }> =>
+    api.get<{ token: string }>(`/v1/public/short-links/${seg(code)}`),
+
   manage: (token: string): Promise<ManagedBooking> =>
     api.get<ManagedBooking>(`/v1/public/manage/${seg(token)}`),
 

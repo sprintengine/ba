@@ -1,7 +1,7 @@
 import { cn } from "@/lib/utils";
 import { formatMoney } from "@/lib/format";
 import { LogoMark } from "@/components/brand/logo";
-import { WORKED_EXAMPLE, workedExampleCosts } from "../plans";
+import { PLANS, WORKED_EXAMPLE, workedExampleCosts } from "../plans";
 
 const eur = (n: number) => formatMoney(Math.round(n * 100), "EUR");
 
@@ -23,10 +23,10 @@ export function WorkedExample() {
       working: `${e.commissionLowPct}–${e.commissionHighPct}% of ${eur(e.monthlyBookingsEur)}`,
     },
     {
-      title: "bookanything Pro",
+      title: `bookanything ${PLANS.find((plan) => plan.key === "pro")?.name}`,
       month: eur(c.bookanything.month),
       year: `${eur(c.bookanything.year)} a year`,
-      working: "Everyone included, 0% platform fee",
+      working: "Everyone included, 0% platform fee (Stripe's card fees apply)",
       us: true,
     },
   ];

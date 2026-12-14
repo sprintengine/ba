@@ -5,8 +5,10 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Dialog } from "radix-ui";
 import { ArrowRight, ArrowUpRight, Menu, X } from "lucide-react";
+import { usePublicBeta } from "@/lib/api/public-beta";
 import { useSignedInHint } from "@/lib/auth/signed-in-hint";
 import { cn } from "@/lib/utils";
+import { BetaPill } from "@/components/brand/beta-pill";
 import { Logo } from "@/components/brand/logo";
 import { Button } from "@/components/ui/button";
 import { INDUSTRIES } from "./industries";
@@ -40,6 +42,8 @@ function HomeLink({ onClick }: { onClick?: () => void }) {
 
 export function MarketingNav() {
   const [open, setOpen] = useState(false);
+  // The beta pill beside the logo (website.md W13).
+  const beta = usePublicBeta();
   const pathname = usePathname();
   // A hint, not the auth provider: marketing pages don't load Clerk (lib/auth/signed-in-hint.ts).
   const signedIn = useSignedInHint();
@@ -55,6 +59,7 @@ export function MarketingNav() {
     <header className="pointer-events-none fixed inset-x-0 top-3.5 z-50 flex justify-center pr-[max(0.875rem,env(safe-area-inset-right))] pl-[max(0.875rem,env(safe-area-inset-left))] before:pointer-events-none before:fixed before:inset-x-0 before:top-0 before:-z-10 before:h-[5.5rem] before:bg-linear-to-b before:from-background before:from-20% before:to-transparent before:to-60% before:[mask-image:linear-gradient(black_45%,transparent)] before:backdrop-blur-[10px] max-[760px]:top-2.5 max-[760px]:pr-[max(0.625rem,env(safe-area-inset-right))] max-[760px]:pl-[max(0.625rem,env(safe-area-inset-left))]">
       <div className={cn(PILL, "pointer-events-auto")}>
         <HomeLink />
+        {beta && <BetaPill className="-ml-1" />}
         <nav aria-label="Main" className="mx-auto hidden items-center gap-1 lg:flex">
           {(browsing ? [] : LINKS).map((l) => (
             <Link
@@ -200,7 +205,7 @@ function MobileMenu({
               </>
             )}
             <p className="pt-1 text-center text-xs text-subtle-foreground">
-              Free to start, no card needed. 0% platform fee.
+              Free for 100 bookings a month. No card needed.
             </p>
           </div>
         </div>

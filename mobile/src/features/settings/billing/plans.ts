@@ -9,15 +9,20 @@ import type { Tone } from "@shared/status";
 const FALLBACK: Record<Plan, { name: string; features: string[] }> = {
   free: {
     name: "Free",
-    features: ["100 bookings a month", "Up to 3 team members", "“Powered by bookanything” badge"],
+    features: [
+      "100 bookings a month",
+      "Unlimited staff and team members",
+      "“Powered by bookanything” badge",
+      "Text reminders at 9c each (add a card)",
+    ],
   },
   pro: {
-    name: "Pro",
-    features: ["1,000 bookings a month", "Unlimited team", "Remove the badge", "SMS reminders at cost"],
+    name: "Growing",
+    features: ["1,000 bookings a month", "Extra bookings EUR 2 for each 100", "Remove the badge"],
   },
   business: {
-    name: "Business",
-    features: ["Everything in Pro", "Priority support", "AI receptionist (soon)"],
+    name: "Busy",
+    features: ["Everything in Growing", "10,000 bookings a month", "Priority support"],
   },
 };
 

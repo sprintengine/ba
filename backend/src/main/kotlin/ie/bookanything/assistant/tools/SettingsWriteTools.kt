@@ -148,6 +148,7 @@ object UpdateService : WriteTool<UpdateServiceInput> {
     override val minRole = Role.ADMIN
     override val input = serializer<UpdateServiceInput>()
     override val changeKind = AgentChangeKind.SETTINGS
+    override val setup = true
     override val description = "Proposes changing a service's base price and/or duration. Existing bookings keep their price and time. " +
         "Nothing changes until the user confirms."
     override val schema = obj(

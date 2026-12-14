@@ -3,7 +3,7 @@
 import { useMounted } from "@/lib/hooks/use-mounted";
 import { useReducedMotion } from "@/lib/hooks/use-reduced-motion";
 import { cn } from "@/lib/utils";
-import { NAMED_PROVIDERS, PAYMENT_LOGOS, type PaymentLogo } from "./payment-logos";
+import { PAYMENT_LOGOS, type PaymentLogo } from "./payment-logos";
 import s from "./logo-marquee.module.css";
 
 function Logo({ logo }: { logo: PaymentLogo }) {
@@ -15,7 +15,7 @@ function Logo({ logo }: { logo: PaymentLogo }) {
         style={{ height: `${logo.height}rem`, width: `${(logo.height * w) / h}rem` }}
         fill="currentColor"
         role="img"
-        aria-label={logo.name}
+        aria-label={logo.comingSoon ? `${logo.name}, coming soon` : logo.name}
       >
         <path d={logo.path} />
       </svg>
@@ -24,13 +24,15 @@ function Logo({ logo }: { logo: PaymentLogo }) {
           {logo.name}
         </span>
       )}
+      {logo.comingSoon && (
+        <span
+          aria-hidden
+          className="rounded-full border border-border px-2 py-0.5 text-2xs font-semibold whitespace-nowrap text-muted-foreground"
+        >
+          Coming soon
+        </span>
+      )}
     </li>
-  );
-}
-
-function Named({ name }: { name: string }) {
-  return (
-    <li className="shrink-0 text-[1.3125rem] font-semibold tracking-[-0.02em] text-foreground/80">{name}</li>
   );
 }
 
@@ -39,9 +41,6 @@ function Run() {
     <>
       {PAYMENT_LOGOS.map((l) => (
         <Logo key={l.name} logo={l} />
-      ))}
-      {NAMED_PROVIDERS.map((n) => (
-        <Named key={n} name={n} />
       ))}
     </>
   );
@@ -57,7 +56,7 @@ export function LogoMarquee({ className }: { className?: string }) {
   return (
     <div className={cn(s.marquee, still && s.still, className)}>
       <div className={s.track}>
-        <ul aria-label="Payment providers" className={s.run}>
+        <ul aria-label="Ways to pay" className={s.run}>
           <Run />
         </ul>
         {!still && (

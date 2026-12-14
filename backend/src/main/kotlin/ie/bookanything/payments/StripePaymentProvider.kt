@@ -301,7 +301,15 @@ class StripePaymentProvider(
                     .putMetadata("plan", plan.wire)
                     .build(),
             )
-            .setAllowPromotionCodes(true)
+            // During the beta, the beta coupon is applied for the owner (P17). Stripe takes a coupon or promotion codes, not both.
+            .apply {
+                val coupon = config.betaCoupon
+                if (coupon != null) {
+                    addDiscount(SessionCreateParams.Discount.builder().setCoupon(coupon).build())
+                } else {
+                    setAllowPromotionCodes(true)
+                }
+            }
             .setSuccessUrl(withQuery(returnUrl, "billing=success"))
             .setCancelUrl(withQuery(returnUrl, "billing=cancelled"))
             .build()
@@ -326,7 +334,9 @@ class StripePaymentProvider(
         val expiresAt = Instant.ofEpochSecond((window + 2) * BILLING_WINDOW.seconds).plus(BILLING_EXPIRY_MARGIN)
         // The subscription state too: a checkout finished (or a plan ended) within the window starts a new session.
         val state = "${business.stripeSubscriptionId ?: "none"}-${business.planStatus ?: "none"}"
-        val key = "bookanything-billing-${business.id}-${plan.wire}-$price-$window-$state-${returnUrl.hashCode().toUInt()}"
+        // The coupon too: a server that changes it within the window must not replay other parameters.
+        val coupon = config.betaCoupon ?: "none"
+        val key = "bookanything-billing-${business.id}-${plan.wire}-$price-$coupon-$window-$state-${returnUrl.hashCode().toUInt()}"
         val session = gateway.createCheckoutSession(
             billingCheckoutParams(business, customerId, plan, price, returnUrl, expiresAt),
             RequestOptions.builder().setIdempotencyKey(key).build(),

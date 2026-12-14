@@ -156,11 +156,6 @@ class TeamTest {
             val staffToken = Regex("/invitations/([A-Za-z0-9_-]+)").find(
                 env.email.sent.single { it.to == staffEmail }.text,
             )!!.groupValues[1]
-            // Free plan: owner + admin + pending staff = 3 seats → a fourth invite is refused.
-            assertError(
-                HttpStatusCode.Conflict, "PLAN_LIMIT_REACHED",
-                api.post("${clinic.base}/team/invitations", jsonOf("email" to "fourth@example.test", "role" to "staff"), admin.token),
-            )
             val personal = TestUser.create("personal")
             val accepted = api.post("/v1/invitations/$staffToken/accept", null, personal.token)
             assertStatus(HttpStatusCode.OK, accepted)

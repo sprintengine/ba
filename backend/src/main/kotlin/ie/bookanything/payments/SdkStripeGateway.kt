@@ -1,6 +1,7 @@
 package ie.bookanything.payments
 
 import com.stripe.StripeClient
+import com.stripe.exception.CardException
 import com.stripe.exception.InvalidRequestException
 import com.stripe.exception.PermissionException
 import com.stripe.exception.StripeException
@@ -11,11 +12,17 @@ import com.stripe.net.RequestOptions
 import com.stripe.param.AccountCreateParams
 import com.stripe.param.AccountLinkCreateParams
 import com.stripe.param.CustomerCreateParams
+import com.stripe.param.CustomerUpdateParams
+import com.stripe.param.InvoiceCreateParams
+import com.stripe.param.InvoiceFinalizeInvoiceParams
+import com.stripe.param.InvoiceItemCreateParams
+import com.stripe.param.InvoicePayParams
 import com.stripe.param.InvoicePaymentListParams
 import com.stripe.param.RefundCreateParams
 import com.stripe.param.SubscriptionCancelParams
 import com.stripe.param.billing.MeterEventCreateParams
 import com.stripe.param.checkout.SessionCreateParams
+import com.stripe.param.checkout.SessionRetrieveParams
 import ie.bookanything.http.Errors
 import org.slf4j.LoggerFactory
 import com.stripe.param.billingportal.SessionCreateParams as PortalSessionCreateParams
@@ -151,6 +158,60 @@ class SdkStripeGateway(private val secretKey: String) : StripeGateway {
 
     override fun createMeterEvent(params: MeterEventCreateParams) {
         call("billing.meter_event.create") { client.v1().billing().meterEvents().create(params) }
+    }
+
+    override fun createInvoiceItem(params: InvoiceItemCreateParams, options: RequestOptions): String =
+        call("invoiceitem.create") { client.v1().invoiceItems().create(params, options).id }
+
+    override fun retrieveSetupCard(sessionId: String): StripeSetupCard? = try {
+        call("checkout.session.retrieve") {
+            val s = client.v1().checkout().sessions().retrieve(
+                sessionId,
+                SessionRetrieveParams.builder().addExpand("setup_intent.payment_method").build(),
+                RequestOptions.getDefault(),
+            )
+            val method = s.setupIntentObject?.paymentMethodObject
+            StripeSetupCard(
+                s.id, s.status, s.customer, method?.id ?: s.setupIntentObject?.paymentMethod, method?.card?.brand, method?.card?.last4,
+                s.metadata.orEmpty(),
+            )
+        }
+    } catch (e: StripeRefusedException) {
+        if (e.stripeCode == "resource_missing") null else throw e
+    }
+
+    override fun setDefaultPaymentMethod(customerId: String, paymentMethod: String, options: RequestOptions) {
+        call("customer.update") {
+            client.v1().customers().update(
+                customerId,
+                CustomerUpdateParams.builder()
+                    .setInvoiceSettings(CustomerUpdateParams.InvoiceSettings.builder().setDefaultPaymentMethod(paymentMethod).build())
+                    .build(),
+                options,
+            )
+        }
+    }
+
+    override fun createInvoice(params: InvoiceCreateParams, options: RequestOptions): String =
+        call("invoice.create") { client.v1().invoices().create(params, options).id }
+
+    override fun finalizeInvoice(invoiceId: String, options: RequestOptions) {
+        call("invoice.finalize") {
+            client.v1().invoices().finalizeInvoice(invoiceId, InvoiceFinalizeInvoiceParams.builder().build(), options)
+        }
+    }
+
+    @Suppress("SwallowedException") // A refusal for an invoice that is paid already is the answer, not an error.
+    override fun payInvoice(invoiceId: String, options: RequestOptions): String? = call("invoice.pay") {
+        try {
+            client.v1().invoices().pay(invoiceId, InvoicePayParams.builder().build(), options).status
+        } catch (e: CardException) {
+            log.info("stripe invoice.pay of {} declined: code={} decline={}", invoiceId, e.code, e.declineCode)
+            throw StripeCardDeclinedException(e.declineCode ?: e.code)
+        } catch (e: InvalidRequestException) {
+            // "Invoice is already paid": Stripe's own attempt or an earlier call got there first. Stripe gives no code for it.
+            client.v1().invoices().retrieve(invoiceId).status.takeIf { it == "paid" } ?: throw e
+        }
     }
 }
 

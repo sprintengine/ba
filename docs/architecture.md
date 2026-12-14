@@ -366,9 +366,16 @@ Blocking statuses (allocations active): `held` (until expiry),
 
 ### 5.3 Plan limits
 
-`free`: 100 bookings created per calendar month, 3 active team members,
-"Powered by bookanything" badge shown. `pro`/`business`: unlimited. Limit hit →
-402-style 409 `PLAN_LIMIT_REACHED` on public booking with a friendly message.
+The plans are shown as Free, Growing and Busy, and stored as `free`, `pro` and
+`business`. They allow 100, 1,000 and 10,000 bookings created per calendar month
+in the business's time zone, with no limit on team members. Free shows the
+"Powered by bookanything" badge. When Free reaches its limit, new bookings get a
+409 `PLAN_LIMIT_REACHED` with a friendly message. Paid plans keep taking bookings:
+each one past the limit is an extra booking. Once the month ends, they are billed
+at EUR 2 for each 100 started, as one Stripe invoice item on the next invoice
+(`payments/ExtraBookings.kt`). The owners get one notice
+and email in the month when the limit is reached. After a move down, the higher
+plan's limit holds until the month ends (docs/specs/pricing.md).
 
 ## 6. API contract
 
@@ -803,7 +810,8 @@ type BusinessSetup = {
   Payment events are only accepted from the connected account that owns the
   business (`event.account`), for exactly the payment's amount and currency.
   Billing events (`customer.subscription.*`, subscription checkouts,
-  `invoice.payment_failed`) are only accepted from the platform account (no
+  `invoice.payment_failed`, `invoice.paid`, setup sessions for the card that pays for
+  text reminders) are only accepted from the platform account (no
   `event.account`); `account.updated` only from the account it describes.
   `account.application.deauthorized` → the account is disconnected (above).
 - **Refund policy** on cancellation:
@@ -1162,10 +1170,9 @@ Clarifications made while implementing; the backend follows these.
   bookings with an allocation on their resources, and customers who have such a
   booking or no bookings yet.
 - **Invitations**: pending invitations for the user's verified email are accepted
-  on `/v1/me`; `Me.pendingInvitations` lists only those that could not be accepted
-  (e.g. the Free plan member limit). Invitation emails link to
+  on `/v1/me`; `Me.pendingInvitations` lists only those that could not be accepted. Invitation emails link to
   `${APP_BASE_URL}/invitations/{token}` (frontend calls
-  `POST /v1/invitations/{token}/accept`). Free plan: at most 3 active or invited members.
+  `POST /v1/invitations/{token}/accept`). No plan limits the number of members.
 - **Reports**: revenue = amount paid − refunded, plus the price of completed
   pay-at-venue bookings, by booking start date; `availableMinutes` ignores audiences.
 - **Group deletion**: groups referenced by bookings, rules or services are
@@ -1188,7 +1195,7 @@ Clarifications made while implementing; the backend follows these.
   (exactly-once effects). Handled: `checkout.session.completed|async_payment_succeeded|
   async_payment_failed|expired`, `charge.refunded`, `account.updated`,
   `account.application.deauthorized`, `refund.updated|failed`, `charge.refund.updated`,
-  `customer.subscription.created|updated|deleted`, `invoice.payment_failed`.
+  `customer.subscription.created|updated|deleted`, `invoice.payment_failed`, `invoice.paid`.
   Other types are stored and marked processed.
 - **Refunds**: the booking's refunded total is recomputed from succeeded refund
   rows. If the provider is unreachable the cancellation still commits, the refund
@@ -1207,6 +1214,13 @@ Clarifications made while implementing; the backend follows these.
   other subscriptions don't change the plan, and a subscription that isn't for
   a plan is ignored. `invoice.payment_failed` sets `plan_status=past_due` when
   the invoice is the current subscription's.
+- **Text reminders** (docs/specs/sms.md): the owner adds a card through Checkout
+  in setup mode, and `checkout.session.completed` for that session queues an
+  `sms_card` job that saves it. Each month's texts are billed after the month
+  ends, from the texts that Twilio accepted: one invoice item on the plan's next
+  invoice, or, without a plan, an invoice of its own that is finalized and paid
+  at once. `invoice.payment_failed` for that invoice stops texts and emails the
+  owners. `invoice.paid` for it starts texts again.
 - **Emails**: the cancellation and declined emails state the refund (or that it
   is being processed, that the business will arrange it when it failed, or that
   no refund applies); a separate `payment_refunded` email is sent only for
@@ -1571,7 +1585,8 @@ their own resources (and tools above their role are neither offered nor run).
 
 | Read (staff unless noted) | Write: proposal first |
 |---|---|
-| `get_schedule`, `find_bookings`, `find_customers`, `check_availability`, `business_overview`, `list_services`, `list_resources`, `get_policies`, `get_stats` (admin) | `create_booking`, `reschedule_booking`, `cancel_bookings` (bulk, refund per booking), `send_payment_link`, `block_time`, `close_date` (admin), `update_opening_hours`, `update_service` (admin), `update_memory` (admin) |
+| `get_schedule`, `find_bookings`, `find_customers`, `check_availability`, `business_overview`, `list_services`, `list_resources`, `get_policies`, `get_stats` (admin), `get_booking_page`, `start_payments_setup` (owner) | `create_booking`, `reschedule_booking`, `cancel_bookings` (bulk, refund per booking), `send_payment_link`, `block_time`, `close_date` (admin), `update_opening_hours`, `update_service` (admin), `update_memory` (admin) |
+| | Setup (admin, `docs/specs/agent-setup.md`): `update_business_details`, `create_service`, `archive_service`, `add_staff`, `remove_staff`, `create_resource`, `invite_member`, `update_policies` |
 
 **Write tools never execute in the turn.** They validate and return a **proposal** (title, summary, before/after
 changes, every affected item of a bulk change, warnings), stored as a pending action. The chat shows it as a card;
@@ -1610,8 +1625,8 @@ bundled: book someone in, what's on this week, use lots of credits). Tests drive
 
 ## 18. Marketplace (`/explore`)
 
-People find and book businesses across bookanything at `/explore`. Businesses opt in; listing is a **Pro and
-Business** feature and, like everything else, **commission-free** (0% platform fee).
+People find and book businesses across bookanything at `/explore`. Businesses opt in; listing is a **Growing and
+Busy** feature and, like everything else, **commission-free** (0% platform fee).
 
 ### 18.1 Data
 
@@ -1912,7 +1927,12 @@ their role allows. Bo (§17) stays the in-dashboard assistant; the business serv
   metadata and its scopes are not served or advertised, authorization for it is `invalid_target`, its tokens stop working, and
   the dashboard hides Settings › AI agents (`Business.aiAgentsAvailable`).
 - **Consent**: the consent page lists every business the user is an active member of, with their role and whether they may use
-  agents there, and says changes wait for their approval. Someone who belongs to none is told so on our page (409 `POLICY_VIOLATION`; nothing is redirected to the app).
+  agents there, and says changes wait for their approval. Someone who belongs to none can connect too: the page says the
+  app can create a business for them (`docs/specs/agent-setup.md` A1).
+- **Creating a business**: `create_business` (offered to everyone, a person with no business too) creates a business
+  with the user as its owner, on the Free plan, exactly as the sign-up form does: the description and website are
+  drafted by `BusinessDraftGenerator` and installed by `SetupInstaller`, and the contact details it is given go through
+  `BusinessSettings.apply`. It acts at once, without a proposal, at most 3 per user a day, audited as `ai` via the app.
 - **Which business**: one grant reaches all of the user's businesses. `list_my_businesses` lists them (slug, role, timezone,
   today's date there, `aiAgentsAllowed`); every other tool takes `business` (slug or id; optional with a single business).
   Each call resolves the membership afresh (`Memberships.require`): role, staff scope (own resources) and suspension apply at
@@ -1933,10 +1953,14 @@ their role allows. Bo (§17) stays the in-dashboard assistant; the business serv
   (`member` | `app`); `cancel_action` drops it. Only the grant that proposed (or the member, §20.8) can decide a proposal; Bo's
   dashboard confirm route refuses it, and an app can't decide Bo's. `confirm_action` is annotated `destructiveHint` and
   `openWorldHint` (§20.5).
+- **Setup tools** (for Bo too; `docs/specs/agent-setup.md` A7): `update_business_details`, `create_service`,
+  `archive_service`, `add_staff`, `remove_staff`, `create_resource`, `invite_member`, `update_policies`,
+  `start_payments_setup` (owners; the link to the payments page) and `get_booking_page`.
 - **Tools added with it** (for Bo too): `get_booking` (detail, payments, history), `approve_bookings`, `decline_booking`,
   `set_booking_outcome` (completed / no-show), `mark_paid_in_person`, `update_booking_notes`, `get_customer`, `create_customer`,
   `update_customer`, `list_time_off`, `remove_time_off`, and for admins `list_deals`, `pause_or_resume_deal`. Out of scope, as
-  for Bo (§17.4): billing and payouts, deleting the business, team roles and invitations, customer erasure and export, the site.
+  for Bo (§17.4): billing and payouts, deleting the business, team roles (inviting is in, through `invite_member`), customer
+  erasure and export, the site.
 - **Limits**: 3000/min per IP before authentication; 120 requests/min per grant; 60 proposals per 10 minutes per grant;
   60 confirmations per 10 minutes per user (across their apps).
 
@@ -1950,7 +1974,12 @@ only valid at the MCP, §20.4).
   (`businesses.ai_agents_auto_approve`, owner only, none by default) and it changes a single item. Each write tool declares its
   `changeKind` (`AgentChangeKind`: `records` notes and customer records; `bookings` new bookings, moves, approving requests,
   outcomes, payments in person, payment links; `cancellations` cancelling and declining; `time_off`; `settings` opening hours,
-  services, deals) and `count(input)` (the bookings a bulk tool changes): a change to several is never auto-approved.
+  services, deals, the business's details, staff, policies and invitations) and `count(input)` (the bookings a bulk tool
+  changes): a change to several is never auto-approved.
+- **Setup before the first booking** (`WriteTool.setup`): while the business has no booking at all
+  (`BusinessRepository.hasTakenBooking`), a setup change (details, services, staff, resources, hours, policies) needs
+  no approval and goes ahead when the app confirms it, even when it changes several items. Checked again on confirm, like the rest. `invite_member` is
+  not a setup change, and it always needs approval (`WriteTool.alwaysNeedsApproval`), even when settings are auto-approved.
 - **Flow**: the proposal comes back `awaiting_approval` with `approvalUrl` (`${APP}/dashboard/{slug}/approvals/{id}`), and the
   agent is told to give the member the link. There they see the proposal card (Bo's, §17) with the app's name, and Approve runs
   it (`POST …/agent-requests/{id}/approve`, origin `Approval`: the member's own app proposals only, the app still connected, the

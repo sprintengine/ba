@@ -19,6 +19,8 @@ import ie.bookanything.payments.PlatformSubscriptions
 import ie.bookanything.payments.StripeEventProcessor
 import ie.bookanything.payments.StripeEvents
 import ie.bookanything.payments.UnmatchedPayments
+import ie.bookanything.sms.SmsCards
+import ie.bookanything.sms.SmsReminders
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -61,7 +63,13 @@ class JobWorker(
     private val push = PushHandler(ctx.db, ctx.push, ctx.clock)
 
     val handlers: Map<String, JobHandler> = mapOf(
-        Notify.JOB_KIND to JobHandler(NotificationHandler(ctx.db, ctx.email, ctx.sms, ctx.tokens, ctx.config.urls, ctx.inbox)::handle),
+        SmsCards.JOB_KIND to JobHandler(ctx.smsCards::handle),
+        Notify.JOB_KIND to
+            JobHandler(
+                NotificationHandler(
+                    ctx.db, ctx.email, ctx.tokens, ctx.config.urls, ctx.inbox, SmsReminders(ctx.sms, ctx.config.urls, ctx.clock),
+                )::handle,
+            ),
         StripeEvents.JOB_KIND to
             JobHandler(
                 StripeEventProcessor(
@@ -74,7 +82,9 @@ class JobWorker(
         CheckoutExpiry.JOB_KIND to JobHandler(CheckoutExpiry(ctx.db, ctx.payments)::handle),
         UnmatchedPayments.JOB_KIND to JobHandler(UnmatchedPayments(ctx.db, ctx.payments, ctx.inbox)::handle),
         DuplicateSubscriptions.JOB_KIND to
-            JobHandler(DuplicateSubscriptions(ctx.db, ctx.payments as? PlatformSubscriptions, ctx.inbox, ctx.config.stripe)::handle),
+            JobHandler(
+                DuplicateSubscriptions(ctx.db, ctx.payments as? PlatformSubscriptions, ctx.inbox, ctx.config.stripe, ctx.clock)::handle,
+            ),
         Inbox.EMAIL_JOB to JobHandler(InboxEmailHandler(ctx.db, ctx.email, ctx.config.urls, ctx.clock)::handle),
         PushHandler.SEND_JOB to JobHandler(push::send),
         PushHandler.RECEIPTS_JOB to JobHandler(push::receipts),
@@ -98,6 +108,8 @@ class JobWorker(
             Duration.ofMinutes(5),
         ) { c -> c.db.txBlocking { JobQueue.recoverStuck(it) + JobQueue.purgeFinished(it) } },
         PeriodicTask("purge-expired", Duration.ofDays(1)) { c -> Retention.purge(c.db, c.now()) },
+        PeriodicTask("bill-extra-bookings", Duration.ofHours(1)) { c -> c.extraBookingBilling.run() },
+        PeriodicTask("bill-texts", Duration.ofHours(1)) { c -> c.smsBilling.run() },
     )
 
     private var loops: List<CoroutineJob> = emptyList()

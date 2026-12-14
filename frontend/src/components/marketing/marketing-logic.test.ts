@@ -19,9 +19,9 @@ describe("demo schedule", () => {
 });
 
 describe("plans", () => {
-  it("has free, pro and business in ascending price", () => {
+  it("P1 has Free, Growing and Busy in ascending price", () => {
     expect(PLANS.map((p) => p.key)).toEqual(["free", "pro", "business"]);
-    expect(PLANS.map((p) => p.price)).toEqual([0, 10, 49]);
+    expect(PLANS.map((p) => p.price)).toEqual([0, 19, 99]);
   });
 
   it("comparison rows have a value for every plan", () => {
@@ -40,11 +40,11 @@ describe("plans", () => {
     expect(JSON.stringify([PLANS, PLAN_COMPARISON])).not.toMatch(/unlimited bookings|location/i);
   });
 
-  it("worked example: 3 seats vs 2–5% commission on €8,000 vs Pro", () => {
+  it("worked example: 3 seats vs 2–5% commission on €8,000 vs Growing", () => {
     const c = workedExampleCosts();
     expect(c.perSeat).toEqual({ month: 45, year: 540 });
     expect(c.commission.month).toEqual([160, 400]);
     expect(c.commission.year).toEqual([1920, 4800]);
-    expect(c.bookanything).toEqual({ month: 10, year: 120 });
+    expect(c.bookanything).toEqual({ month: 19, year: 228 });
   });
 });

@@ -13,7 +13,7 @@ import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { BusinessSwitcher, type DashboardShellBusiness } from "./business-switcher";
 import type { CommandMenuExtension } from "./command-menu";
 import { BusinessStrip } from "./business-strip";
-import { DashboardRail, SidebarContent } from "./dashboard-sidebar";
+import { DashboardBetaPill, DashboardRail, SidebarContent } from "./dashboard-sidebar";
 import { DashboardTabBar } from "./dashboard-tab-bar";
 import { useShellShortcuts } from "./use-shell-shortcuts";
 import { UserMenu } from "./user-menu";
@@ -93,6 +93,7 @@ export function DashboardShell({
           <div className="min-w-0 flex-1">
             <BusinessSwitcher business={business} memberships={memberships} collapsed={false} />
           </div>
+          <DashboardBetaPill className="mx-1" />
           <IconButton label="Search" tooltip={false} size="md" onClick={() => setCommandOpen(true)}>
             <Search />
           </IconButton>

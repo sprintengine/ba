@@ -140,12 +140,31 @@ export function ConsentCard({
   );
 }
 
-/** The businesses a business-server connection reaches, the user's role at each, and how changes are confirmed. */
+/**
+ * The businesses a business-server connection reaches, the user's role at each, and how changes are confirmed. A
+ * person with no business yet is told that the app can create one for them (agent-setup.md A1).
+ */
 function BusinessReach({ businesses }: { businesses: ConsentBusiness[] }) {
+  if (businesses.length === 0) {
+    return (
+      <section aria-labelledby="consent-businesses" className="flex flex-col gap-3">
+        <h2 id="consent-businesses" className="text-sm font-medium text-muted-foreground">
+          You don&apos;t have a business on bookanything yet.
+        </h2>
+        <p className="flex gap-2 text-sm text-muted-foreground">
+          <Store className="mt-0.5 size-4 shrink-0 text-subtle-foreground" aria-hidden />
+          <span>
+            It can create a business for you, with you as its owner, and then help you set it up and run it.
+          </span>
+        </p>
+        <ChangesNote />
+      </section>
+    );
+  }
   return (
     <section aria-labelledby="consent-businesses" className="flex flex-col gap-3">
       <h2 id="consent-businesses" className="text-sm font-medium text-muted-foreground">
-        As you, with your role at these businesses and any you join later:
+        As you, with your role at these businesses and any you join or create later:
       </h2>
       <ul className="flex flex-col gap-2">
         {businesses.map((b) => (
@@ -166,15 +185,24 @@ function BusinessReach({ businesses }: { businesses: ConsentBusiness[] }) {
           before the app can use that business.
         </p>
       )}
-      <p className="flex gap-2 text-sm text-muted-foreground">
-        <CircleCheck className="mt-0.5 size-4 shrink-0 text-success" aria-hidden />
-        <span>
-          It can look things up straight away. A change, like a booking, a cancellation or blocked time, is
-          only prepared: you approve it on bookanything before it happens, unless the owner lets agents make
-          that kind of change once you say yes in the app. Only allow apps you trust.
-        </span>
-      </p>
+      <ChangesNote />
     </section>
+  );
+}
+
+/** How an app's changes go ahead (architecture §20.8). */
+function ChangesNote() {
+  return (
+    <p className="flex gap-2 text-sm text-muted-foreground">
+      <CircleCheck className="mt-0.5 size-4 shrink-0 text-success" aria-hidden />
+      <span>
+        It can look things up straight away. A change, like a booking, a cancellation or blocked time, is only
+        prepared: you approve it on bookanything before it happens, unless the owner lets agents make that
+        kind of change once you say yes in the app. Until a business takes its first booking, setting it up
+        (its details, services, staff, hours and policies) happens once you say yes in the app. Only allow
+        apps you trust.
+      </span>
+    </p>
   );
 }
 

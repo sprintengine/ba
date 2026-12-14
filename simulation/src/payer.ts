@@ -26,6 +26,8 @@ export interface Payer {
   complete(checkoutUrl: string, outcome: "succeeded" | "cancelled"): Promise<PayResult>;
   /** Pays the subscription checkout at [checkoutUrl] (a paid plan; Stripe only). */
   subscribe(checkoutUrl: string): Promise<PayResult>;
+  /** Saves the test card at the setup checkout at [checkoutUrl] (the card for texts; Stripe only). */
+  saveCard(checkoutUrl: string): Promise<PayResult>;
   close(): Promise<void>;
 }
 
@@ -51,6 +53,9 @@ export class DevPayer implements Payer {
   subscribe(): Promise<PayResult> {
     return Promise.resolve("unsupported");
   }
+  saveCard(): Promise<PayResult> {
+    return Promise.resolve("unsupported");
+  }
   async close() {}
 }
 
@@ -60,7 +65,7 @@ type Browser = {
 };
 type PlaywrightLocator = {
   fill(v: string): Promise<void>;
-  click(): Promise<void>;
+  click(options?: { force?: boolean }): Promise<void>;
   first(): PlaywrightLocator;
   count(): Promise<number>;
   isEditable(): Promise<boolean>;
@@ -171,6 +176,11 @@ export class StripeCheckoutPayer implements Payer {
     return this.pay(checkoutUrl, (url) => url.searchParams.get("billing") === "success");
   }
 
+  async saveCard(checkoutUrl: string): Promise<PayResult> {
+    // Back on the billing settings (`?texts=success`) once Stripe has saved the card. Setup mode takes no money.
+    return this.pay(checkoutUrl, (url) => url.searchParams.get("texts") === "success");
+  }
+
   /** Fills Stripe's hosted page with the test card and waits to be sent back to where [done] says. */
   private async pay(checkoutUrl: string, done: (url: URL) => boolean): Promise<PayResult> {
     const browser = await this.launch();
@@ -183,7 +193,11 @@ export class StripeCheckoutPayer implements Payer {
       if ((await email.count()) > 0 && (await email.isEditable()))
         await email.fill(`sim+${Date.now()}@example.test`);
       const number = form.locator(FIELDS.number).first();
-      if (!(await number.isVisible())) await form.getByText("Card", { exact: true }).first().click();
+      // With several payment methods on offer (from Ireland, for one), the card choice is an accordion whose button
+      // covers the "Card" label. Playwright then refuses to click the label, so the click is forced: it lands on the
+      // button, which opens the card's fields.
+      if (!(await number.isVisible()))
+        await form.getByText("Card", { exact: true }).first().click({ force: true });
       await number.fill(TEST_CARD.number);
       await form.locator(FIELDS.expiry).first().fill(TEST_CARD.expiry);
       await form.locator(FIELDS.cvc).first().fill(TEST_CARD.cvc);

@@ -78,12 +78,14 @@ by `market@bookanything.test` (`dev_marketplace`).
 | `STRIPE_SECRET_KEY` | — | Platform secret key (`sk_test_…` / `sk_live_…`). Enables Stripe Connect payments and billing. Without it, development uses the dev payment provider and production has payments disabled. |
 | `STRIPE_WEBHOOK_SECRET` | — | Signing secret of the platform ("Your account") webhook endpoint. |
 | `STRIPE_CONNECT_WEBHOOK_SECRET` | — | Signing secret of the Connect ("Connected accounts") endpoint, if it is a separate endpoint. Both may point at the same URL; each event is checked against both secrets. |
-| `STRIPE_PRICE_PRO` / `STRIPE_PRICE_BUSINESS` | — | Recurring price ids (`price_…`) for the Pro and Business plans. |
+| `STRIPE_PRICE_PRO` / `STRIPE_PRICE_BUSINESS` | — | Recurring price ids (`price_…`) for the Growing and Busy plans (stored as `pro` and `business`). |
+| `STRIPE_BETA_COUPON` | — | Coupon id that Checkout applies to new subscriptions during the beta (50% off for 12 months). Unset: Checkout accepts promotion codes instead. |
 | `STRIPE_CONNECT_CLIENT_ID` | — | The platform's Connect OAuth client id (`ca_…`, test or live to match the key). With it, owners can connect a Stripe account they already have; without it, only "create one for me" is offered. |
 | `STRIPE_CONNECT_REDIRECT_URI` | `${PUBLIC_API_URL}/v1/payments/stripe/callback` | Where Stripe's OAuth page sends the owner back. Must be listed exactly in the Connect OAuth settings. |
 | `RESEND_API_KEY` | — | Sends email through Resend. Without it emails are logged and recorded in `email_log`. |
 | `EMAIL_FROM` | `bookanything <bookings@bookanything.ie>` | The address must be on a domain verified in Resend. Emails show the business name as the sender name with this address, and set Reply-To to the business contact email. |
-| `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM` | — | All three enable SMS reminders (Pro/Business plans, customers who gave a phone number). `TWILIO_FROM` is an E.164 number or a Messaging Service SID (`MG…`). |
+| `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM` | — | All three enable text reminders, which go to customers who gave a phone number, for businesses that switched texts on with a card (docs/specs/sms.md). `TWILIO_FROM` is an E.164 number or a Messaging Service SID (`MG…`). |
+| `SMS_SIMULATED` | `false` | `true` accepts every text without sending it and records it as Twilio's accepted texts are, for the reliability simulation. Refused in production. |
 | `PUSH_NOTIFICATIONS` | `log` in development, else `off` | Push notifications to the mobile app (see "Push notifications"): `expo` sends them with Expo's push service, `log` logs what would be sent, `off` queues nothing. |
 | `EXPO_ACCESS_TOKEN` | — | Expo access token, sent with every push request when set; required by Expo once the project's "enhanced push security" is on. |
 | `ANTHROPIC_API_KEY` | — | Enables the AI business draft, the AI site builder (with `SITES_ENABLED`) and Bo (with `ASSISTANT_ENABLED`). Without it the draft and site builder use the built-in generators and Bo is hidden. |
@@ -223,14 +225,19 @@ platform takes **no application fee**. Plans are billed on the platform account 
      in test mode for local development; the Next.js `/api` rewrite forwards it to the API). Only the
      account id is kept: the access and refresh tokens Stripe's token endpoint returns are deprecated
      and never read or stored; every call uses the platform key with the `Stripe-Account` header.
-2. **Products** (Dashboard → Product catalogue): create the "Pro" and "Business" monthly recurring
-   prices and put their ids in `STRIPE_PRICE_PRO` / `STRIPE_PRICE_BUSINESS`.
+2. **Products** (Dashboard → Product catalogue): create the "Growing" (EUR 19) and "Busy" (EUR 99) monthly
+   recurring prices and put their ids in `STRIPE_PRICE_PRO` / `STRIPE_PRICE_BUSINESS`.
+   Extra bookings need no product: once a month ends, the server adds them to the customer's next invoice as
+   one invoice item. For the beta, create a coupon of 50% off that repeats for 12 months and put its id in
+   `STRIPE_BETA_COUPON`.
    Configure the **customer portal** (Settings → Billing → Customer portal): allow switching
    between the two prices, cancelling and updating payment methods.
 3. **Webhooks** (Developers → Webhooks), URL `https://<api-host>/v1/webhooks/stripe`:
    - Endpoint listening to **Your account** events: `checkout.session.completed`,
      `customer.subscription.created`, `customer.subscription.updated`,
-     `customer.subscription.deleted`, `invoice.payment_failed` → secret in `STRIPE_WEBHOOK_SECRET`.
+     `customer.subscription.deleted`, `invoice.payment_failed`, `invoice.paid` → secret in
+     `STRIPE_WEBHOOK_SECRET`. `checkout.session.completed` also brings the card for text reminders, and
+     `invoice.paid` starts texts again after a failed payment for them (docs/specs/sms.md).
    - Endpoint listening to **Connected accounts** events: `checkout.session.completed`,
      `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`,
      `checkout.session.expired`, `charge.refunded`, `account.updated`,
@@ -300,8 +307,8 @@ The workflow `.github/workflows/stripe-contract.yml` runs it nightly (and on dem
    For "I already have a Stripe account", **Settings → Connect → Onboarding options → OAuth**: enable OAuth, copy the
    test client id into `STRIPE_CONNECT_CLIENT_ID` and add `http://localhost:3000/api/v1/payments/stripe/callback` as a
    redirect URI.
-2. **Product catalogue**: create the "Pro" and "Business" products with monthly recurring prices; put the price ids
-   in `STRIPE_PRICE_PRO` / `STRIPE_PRICE_BUSINESS`. **Settings → Billing → Customer portal**: save a configuration
+2. **Product catalogue**: create the "Growing" and "Busy" products with monthly recurring prices; put the price ids
+   in `STRIPE_PRICE_PRO` / `STRIPE_PRICE_BUSINESS`. The beta coupon is optional (see step 2 above). **Settings → Billing → Customer portal**: save a configuration
    (the contract test skips its portal check without one).
 3. **Webhooks**: locally, forward both kinds of events with the Stripe CLI and use the `whsec_...` it prints for
    `STRIPE_WEBHOOK_SECRET` (one secret serves both):
@@ -324,7 +331,8 @@ template with sample data at `http://localhost:8080/v1/dev/emails` (development 
 ### SMS (Twilio)
 
 Set `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` and `TWILIO_FROM`. Only 24-hour reminders are sent by
-SMS, only on paid plans and only when the customer gave a phone number. SMS is best effort (a
+SMS, only for businesses that switched texts on with a card (on any plan), and only when the customer
+gave a phone number. SMS is best effort (a
 failure is logged and never re-sends the reminder email).
 
 ### Push notifications (Expo)

@@ -84,7 +84,8 @@ object BusinessTools {
     private val BO_ONLY = setOf("update_memory")
 
     private fun all(registry: ToolRegistry): List<McpTool<BusinessToolContext>> =
-        listOf(listBusinesses(), confirm(), cancel(), getProposal()) + registry.all.filterNot { it.name in BO_ONLY }.map(::wrap)
+        listOf(listBusinesses(), CreateBusinessTool.tool(), confirm(), cancel(), getProposal()) +
+            registry.all.filterNot { it.name in BO_ONLY }.map(::wrap)
 
     /** Bo's descriptions refer to its chat (the context it's given, the confirmation card); an app has neither. */
     private val FOR_APPS = listOf(
@@ -102,9 +103,12 @@ object BusinessTools {
 
     fun scopeFor(toolName: String): Scope? = byName[toolName]?.scope
 
-    /** The tools a member whose highest role is [role] may use; none without a membership but listing their businesses. */
+    /** Offered to everyone, a person in no business too: they can list their businesses and create one (A1). */
+    private val ANYONE = setOf(LIST_BUSINESSES, CreateBusinessTool.NAME)
+
+    /** The tools a member whose highest role is [role] may use; without a membership, listing and creating businesses. */
     fun forRole(role: Role?): List<McpTool<BusinessToolContext>> = ALL.filter { t ->
-        val min = minRoles[t.name] ?: return@filter t.name == LIST_BUSINESSES || role != null
+        val min = minRoles[t.name] ?: return@filter t.name in ANYONE || role != null
         role != null && role.atLeast(min)
     }
 
@@ -125,7 +129,7 @@ object BusinessTools {
             limit(BUSINESS_MCP_PROPOSALS)
             val (access, input) = resolve(tool, args)
             val proposal = withContext(Dispatchers.IO) { ToolInputs.proposeAny(tool, ctx.assistant.toolContexts.forMember(access), input) }
-            val approval = ctx.assistant.actions.needsApproval(access, tool, input)
+            val approval = ctx.db.read(access.businessId) { conn -> ctx.assistant.actions.needsApproval(conn, access, tool, input) }
             val row = withContext(Dispatchers.IO) { ctx.assistant.actions.storeForApp(access, app, tool.name, input, proposal, approval) }
             McpResults.encode(
                 serializer(),
@@ -148,7 +152,8 @@ object BusinessTools {
         }
         val access = access(ref)
         if (!access.role.atLeast(tool.minRole)) {
-            throw Errors.forbidden("${tool.name} is for admins and owners; you're ${article(access.role)} at ${access.business.name}.")
+            val who = if (tool.minRole == Role.OWNER) "owners" else "admins and owners"
+            throw Errors.forbidden("${tool.name} is for $who; you're ${article(access.role)} at ${access.business.name}.")
         }
         return access to JsonObject(args - BUSINESS_ARG)
     }
@@ -163,10 +168,15 @@ object BusinessTools {
         val bo = tool.schema["properties"] as JsonObject
         val properties = kotlinx.serialization.json.Json.parseToJsonElement(forApps(bo.toString())) as JsonObject
         val required = (tool.schema["required"] as JsonArray).map { it.jsonPrimitive.content }.filterNot { isNullable(properties[it]) }
-        val role = if (tool.minRole == Role.STAFF) "" else " Admins and owners only."
+        val role = when (tool.minRole) {
+            Role.STAFF -> ""
+            Role.ADMIN -> " Admins and owners only."
+            Role.OWNER -> " Owners only."
+        }
         val flow = if (tool is WriteTool<*>) {
             " Returns a proposal: nothing changes until the member approves it on bookanything (its approvalUrl) or, for a " +
-                "change their business lets apps make, you call $CONFIRM with its id."
+                "change their business lets apps make, you call $CONFIRM with its id." +
+                if (tool.setup) " Until the business takes its first booking, this setup change is one you confirm." else ""
         } else {
             ""
         }

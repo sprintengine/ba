@@ -21,9 +21,7 @@ export const INVARIANTS = {
   idempotency:
     "A repeated request with the same Idempotency-Key returns the same booking; a different body is refused with 409.",
   "plan-limit":
-    "A Free business takes at most 100 bookings a month (staff ones count), then refuses with PLAN_LIMIT_REACHED; a paid one never does.",
-  "member-cap":
-    "A Free business has at most 3 team members (active and invited); a fourth invitation is refused, and on a paid plan never is.",
+    "A Free business takes at most 100 bookings a month (staff ones count), then refuses with PLAN_LIMIT_REACHED; a paid one never refuses.",
   "plan-sync":
     "A business's plan, its status and its booking limit follow its Stripe subscription within 3 minutes of a change.",
   "state-consistency":
@@ -32,6 +30,12 @@ export const INVARIANTS = {
   "auto-complete": "Confirmed bookings are marked completed within the hour after they end.",
   reminders:
     "Confirmed bookings starting within 23 hours have had their reminder claimed (5-minute job, an hour's margin).",
+  "texts-only-when-on": "Reminder texts go only to businesses that switched texts on with a card.",
+  "texts-cap": "No business sends more texts in a calendar month than its cap pays for, at 9 cents each.",
+  "texts-count":
+    "The texts that the owner sees this month, and their cost, match the texts that were recorded.",
+  "agent-setup":
+    "A business that an agent set up through the MCP takes bookings once it has a service and hours, and its setup changes are confirmed by the app before its first booking and wait for approval after it.",
 } as const;
 
 export type InvariantId = keyof typeof INVARIANTS;

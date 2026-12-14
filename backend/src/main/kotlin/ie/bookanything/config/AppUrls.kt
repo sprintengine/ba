@@ -19,6 +19,12 @@ class AppUrls(val base: String, private val embedOrigins: List<String> = emptyLi
 
     fun dashboardBookings(slug: String) = "$base/dashboard/$slug/bookings"
 
+    /** The billing settings, where the owner switches text reminders on and sets their cap (docs/specs/sms.md). */
+    fun dashboardBilling(slug: String) = "$base/dashboard/$slug/settings/billing"
+
+    /** A short link for a text ([code] from `ShortLinks`), written without the scheme to save characters (sms.md S5). */
+    fun shortLink(code: String) = "${base.substringAfter("://")}/m/$code"
+
     /** Whether [url] belongs to our frontend or an allowed embed origin (the only places we redirect to). */
     fun isAllowed(url: String): Boolean = originOf(url)?.let { it == base || it in embedOrigins } ?: false
 

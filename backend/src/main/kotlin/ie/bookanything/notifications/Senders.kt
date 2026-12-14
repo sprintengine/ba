@@ -1,6 +1,7 @@
 package ie.bookanything.notifications
 
 import org.slf4j.LoggerFactory
+import java.util.UUID
 
 data class EmailMessage(
     val to: String,
@@ -47,6 +48,15 @@ interface SmsSender {
 class NoopSmsSender : SmsSender {
     override val enabled = false
     override fun send(message: SmsMessage) = SendResult("skipped", null)
+}
+
+/**
+ * Accepts every text without sending it (`SMS_SIMULATED`), so that the reliability simulation can switch texts on
+ * without Twilio. Each text is recorded as Twilio's accepted ones are. Refused in production (AppConfig).
+ */
+class SimulatedSmsSender : SmsSender {
+    override val enabled = true
+    override fun send(message: SmsMessage) = SendResult("sent", "sim_${UUID.randomUUID()}")
 }
 
 /**

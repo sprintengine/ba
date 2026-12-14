@@ -2,6 +2,8 @@ package ie.bookanything.booking
 
 import ie.bookanything.business.BusinessRepository
 import ie.bookanything.business.BusinessRow
+import ie.bookanything.business.Plan
+import ie.bookanything.business.limitPlan
 import ie.bookanything.db.Db
 import ie.bookanything.db.afterCommit
 import ie.bookanything.http.Errors
@@ -55,21 +57,43 @@ object BookingSupport {
     }
 
     /**
-     * Takes the business's monthly count for this transaction when its plan limits bookings (false when it doesn't), so
-     * bookings made at once count one after another: each counting first, they all saw the last place free.
+     * Takes the business's monthly count for this transaction, so bookings made at once count one after another: each
+     * counting first, they all saw the last place free (Free), or all missed that they were past the limit (paid plans).
      */
-    fun lockBookingLimit(conn: Connection, business: BusinessRow): Boolean {
-        if (business.plan.monthlyBookingLimit == null) return false
+    fun lockBookingLimit(conn: Connection, business: BusinessRow) {
         BusinessRepository.lockMonthlyBookings(conn, business.id)
-        return true
     }
 
-    /** Refuses a new booking past the plan's monthly limit. Call it holding [lockBookingLimit]'s lock. */
-    fun checkBookingLimit(conn: Connection, business: BusinessRow, now: Instant) {
-        val limit = business.plan.monthlyBookingLimit ?: return
-        if (monthlyBookingCount(conn, business, now) >= limit) {
-            throw Errors.planLimit("${business.name} can't take more online bookings this month. Please contact them directly.")
+    /** What the monthly limit means for one more booking (docs/specs/pricing.md P5 to P9). */
+    enum class LimitOutcome {
+        /** Below the limit, and it stays below. */
+        WITHIN,
+
+        /** This booking reaches the limit exactly: the owner is told (P6, P8). */
+        REACHES,
+
+        /** Past a paid plan's limit: taken, and billed with the month's other extra bookings once it ends (P7, P9, P10). */
+        EXTRA,
+    }
+
+    data class LimitCheck(val plan: Plan, val outcome: LimitOutcome)
+
+    /**
+     * Checks one more booking against the monthly limit of the plan that applies this month ([limitPlan]). Refuses it
+     * past the limit on Free (P6); never on a paid plan (P7). Call it holding [lockBookingLimit]'s lock.
+     */
+    fun checkBookingLimit(conn: Connection, business: BusinessRow, now: Instant): LimitCheck {
+        val plan = business.limitPlan(now)
+        val limit = plan.monthlyBookingLimit.toLong()
+        val count = monthlyBookingCount(conn, business, now)
+        val outcome = when {
+            count < limit - 1 -> LimitOutcome.WITHIN
+            count == limit - 1 -> LimitOutcome.REACHES
+            plan.refusesPastLimit ->
+                throw Errors.planLimit("${business.name} can't take more online bookings this month. Please contact them directly.")
+            else -> LimitOutcome.EXTRA
         }
+        return LimitCheck(plan, outcome)
     }
 
     fun requireBlockingStatus(b: BookingRow, allowed: Set<BookingStatus>, action: String) {

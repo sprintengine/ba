@@ -145,6 +145,7 @@ class RouteAccessMatrixTest {
             get("/v1/public/businesses/{slug}/offers", Open(OK)),
             post("/v1/public/businesses/{slug}/bookings", Open(BadRequest)),
             get("/v1/public/manage/{token}", Open(OK)),
+            get("/v1/public/short-links/{code}", Open(NotFound), fresh = { mapOf("code" to "abcdefghjk") }),
             post("/v1/public/manage/{token}/cancel", Open(OK), body = null, fresh = { mapOf("token" to booking().s("manageToken")) }),
             post("/v1/public/manage/{token}/reschedule", Open(BadRequest)),
             get("/v1/public/manage/{token}/availability", Open(OK), query = RANGE),
@@ -153,6 +154,7 @@ class RouteAccessMatrixTest {
             get("/v1/public/dev-payments/{paymentId}", Open(OK)),
             post("/v1/public/dev-payments/{paymentId}/complete", Open(BadRequest)),
             get("/v1/public/uploads/{businessId}/{file}", Open(NotFound)),
+            get("/v1/public/beta", Open(OK)),
             get("/v1/public/marketplace/meta", Open(OK)),
             get("/v1/public/marketplace/search", Open(OK)),
             post("/v1/webhooks/stripe", Open(ServiceUnavailable)),
@@ -293,6 +295,10 @@ class RouteAccessMatrixTest {
             get("$B/billing", Member(O, OK)),
             post("$B/billing/checkout", Member(O, BadRequest)),
             post("$B/billing/portal", Member(O, BadRequest)),
+            get("$B/sms", Member(O, OK)),
+            patch("$B/sms", Member(O, BadRequest)),
+            post("$B/sms/card", Member(O, BadRequest)),
+            post("$B/sms/card/confirm", Member(O, BadRequest)),
             get("$B/ai/usage", Member(A, OK)),
 
             // 15 Site builder (owners and admins), uploads

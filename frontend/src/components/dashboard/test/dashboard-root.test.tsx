@@ -89,10 +89,10 @@ describe("DashboardRoot", () => {
 
     answerMe();
     expect(await screen.findByText("page of Lumen Physiotherapy")).toBeInTheDocument();
-    // (The bell asks for notifications on its own; it doesn't hold up the page.)
+    // (The bell asks for notifications, and the Beta pill for the beta, on their own; they don't hold up the page.)
     expect(
       paths()
-        .filter((p) => p !== "/api/v1/me/notifications")
+        .filter((p) => p !== "/api/v1/me/notifications" && p !== "/api/v1/public/beta")
         .sort(),
     ).toEqual(["/api/v1/businesses/lumen-physio", "/api/v1/me"]);
   });

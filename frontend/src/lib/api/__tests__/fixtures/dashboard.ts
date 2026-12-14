@@ -107,7 +107,8 @@ export const paymentsStatus = {
 export const billing = {
   plan: "pro",
   status: "active",
-  usage: { bookingsThisMonth: 41, limit: 500 },
+  usage: { bookingsThisMonth: 41, limit: 1_000, extraBookings: 0, extraCents: 0, betterPlan: null },
+  betaOffer: false,
   prices: [
     {
       plan: "free",
@@ -115,11 +116,11 @@ export const billing = {
       amountCents: 0,
       currency: "EUR",
       interval: "month",
-      features: ["50 bookings a month"],
+      features: ["100 bookings a month"],
     },
     {
       plan: "pro",
-      name: "Pro",
+      name: "Growing",
       amountCents: 1_900,
       currency: "EUR",
       interval: "month",
@@ -128,8 +129,8 @@ export const billing = {
   ],
 } satisfies BillingInfo;
 
-/** Unlimited bookings. */
+/** Past the plan's limit: extra bookings this month. */
 export const billingSparse = {
   ...billing,
-  usage: { bookingsThisMonth: 41, limit: null },
+  usage: { bookingsThisMonth: 1_150, limit: 1_000, extraBookings: 150, extraCents: 400, betterPlan: null },
 } satisfies BillingInfo;

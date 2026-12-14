@@ -37,27 +37,28 @@ export const PLANS: Plan[] = [
       "Unlimited appointment types",
       "Connect your own assistant, included (our built-in one runs on paid credits)",
       "Plug booking into your own site",
-      "0% platform fee on payments",
+      "0% platform fee on payments (Stripe's card fees apply)",
+      "Text reminders at 9c each (add a card)",
     ],
   },
   {
     key: "pro",
-    name: "Pro",
-    price: 10,
+    name: "Growing",
+    price: 19,
     tagline: "For when the diary is filling up.",
     summary: "1,000 bookings a month",
-    cta: { label: "Start with Pro", href: "/sign-up" },
+    cta: { label: "Start with Growing", href: "/sign-up" },
     intro: "Everything in Free, plus",
-    features: ["1,000 bookings a month", "No bookanything badge", "SMS reminders, charged at cost"],
+    features: ["1,000 bookings a month", 'No "Powered by bookanything" badge'],
   },
   {
     key: "business",
-    name: "Business",
-    price: 49,
+    name: "Busy",
+    price: 99,
     tagline: "For busy practices that want help setting up.",
     summary: "10,000 bookings a month",
-    cta: { label: "Start with Business", href: "/sign-up" },
-    intro: "Everything in Pro, plus",
+    cta: { label: "Start with Busy", href: "/sign-up" },
+    intro: "Everything in Growing, plus",
     features: [
       "10,000 bookings a month",
       "Priority support",
@@ -67,8 +68,8 @@ export const PLANS: Plan[] = [
   },
 ];
 
-/** Past the biggest plan, a conversation. */
-export const TALK_TO_US = "mailto:hello@bookanything.ie";
+/** What bookings past a paid plan's limit cost (pricing.md P9). Free refuses them instead (P6). */
+export const EXTRA_BOOKINGS = "€2 for each 100";
 
 export type ComparisonValue = boolean | string;
 export type ComparisonRow = {
@@ -85,7 +86,7 @@ export const PLAN_COMPARISON: ComparisonGroup[] = [
       {
         label: "Bookings per month",
         values: ["100", "1,000", "10,000"],
-        hint: "Above that, talk to us.",
+        hint: `On Growing and Busy, extra bookings cost ${EXTRA_BOOKINGS}.`,
       },
       { label: "Staff", values: ["Unlimited", "Unlimited", "Unlimited"] },
       { label: "Appointment types", values: ["Unlimited", "Unlimited", "Unlimited"] },
@@ -101,14 +102,14 @@ export const PLAN_COMPARISON: ComparisonGroup[] = [
       { label: "Your logo and colours", values: [true, true, true] },
       { label: "Guest booking and self-service changes", values: [true, true, true] },
       { label: "Plug booking into your own site", values: [true, true, true] },
-      { label: "Remove the bookanything badge", values: [false, true, true] },
+      { label: 'Remove the "Powered by bookanything" badge', values: [false, true, true] },
       { label: "Custom domain", values: [false, "Coming soon", "Coming soon"] },
     ],
   },
   {
     title: "Payments",
     rows: [
-      { label: "Platform fee on payments", values: ["0%", "0%", "0%"] },
+      { label: "Platform fee on payments", values: ["0%", "0%", "0%"], hint: "Stripe's card fees apply." },
       { label: "Full prepayment, deposits or pay at venue", values: [true, true, true] },
       { label: "Automatic, policy-based refunds", values: [true, true, true] },
     ],
@@ -118,9 +119,9 @@ export const PLAN_COMPARISON: ComparisonGroup[] = [
     rows: [
       { label: "Email confirmations and reminders", values: [true, true, true] },
       {
-        label: "SMS reminders",
-        values: [false, "At cost", "At cost"],
-        hint: "Billed at what the SMS provider charges us.",
+        label: "Text reminders",
+        values: ["9c each", "9c each", "9c each"],
+        hint: "Add a card to switch them on. They're billed monthly, up to a cap that you set.",
       },
     ],
   },
@@ -157,7 +158,7 @@ export const WORKED_EXAMPLE = {
   perSeatEur: 15,
   commissionLowPct: 2,
   commissionHighPct: 5,
-  proPlanEur: 10,
+  proPlanEur: PLANS.find((plan) => plan.key === "pro")?.price ?? 0,
 };
 
 export function workedExampleCosts(e = WORKED_EXAMPLE) {

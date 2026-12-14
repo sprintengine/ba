@@ -34,8 +34,8 @@ object Invitations {
     }
 
     /**
-     * Accepts an invitation for [user]. Returns false (leaving it pending) when the plan's member limit is reached, or
-     * (dropping it) when the user is already a member; with [strict] both are errors instead.
+     * Accepts an invitation for [user]. Returns false (dropping it) when the user is already a member; with [strict] that
+     * is an error instead. Every plan has unlimited people who can sign in (docs/specs/pricing.md P2).
      */
     fun accept(conn: Connection, invite: MemberRow, user: CurrentUser, strict: Boolean): Boolean {
         val business = BusinessRepository.findById(conn, invite.businessId) ?: throw Errors.notFound("Invitation")
@@ -43,12 +43,6 @@ object Invitations {
         if (existing == "active") {
             if (strict) throw Errors.conflict("You are already a member of ${business.name}.")
             TeamRepository.markRemoved(conn, invite.id)
-            return false
-        }
-        // Acceptances at once count one after another (a team can hold more invitations than seats after a downgrade).
-        if (business.plan.memberLimit != null) BusinessRepository.lockSeats(conn, business.id)
-        if (!TeamPolicy.hasActiveSeat(business.plan, TeamRepository.activeCount(conn, business.id))) {
-            if (strict) throw Errors.planLimit("${business.name} has reached its team member limit on the Free plan.")
             return false
         }
         if (existing == "removed") TeamRepository.deleteRemoved(conn, business.id, user.id)

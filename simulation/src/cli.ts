@@ -28,6 +28,9 @@ async function loadBusinesses(sim: Sim, entries: ReturnType<typeof parseLog>) {
   const plans = new Map(
     entries.filter((x) => x.type === "note" && x.note === "plan").map((x) => [String(x.id), x] as const),
   );
+  const texts = new Set(
+    entries.filter((x) => x.type === "note" && x.note === "texts").map((x) => String(x.id)),
+  );
   for (const e of entries.filter((x) => x.type === "note" && x.note === "business")) {
     const ownerId = e.owner as SimIdentity;
     const id = String(e.id);
@@ -71,8 +74,11 @@ async function loadBusinesses(sim: Sim, entries: ReturnType<typeof parseLog>) {
               current: plans.get(id)!.plan as SimPlan["current"],
               subscriptionId: (plans.get(id)!.subscriptionId as string | null) ?? null,
               wasPaid: true,
+              // The log doesn't say which plans it held before: allow any limit up to the highest.
+              highest: "business",
             }
           : freePlan(),
+        texts: texts.has(id),
       });
     });
   }

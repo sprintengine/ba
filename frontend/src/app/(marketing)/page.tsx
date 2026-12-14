@@ -9,11 +9,12 @@ import { MoneySection } from "@/components/marketing/landing/homepage/money";
 import { ProofSection } from "@/components/marketing/landing/homepage/proof";
 import { IndustriesSection } from "@/components/marketing/landing/industries";
 import { PricingTeaser } from "@/components/marketing/landing/pricing-teaser";
+import { STRIPE_EEA_CARD_FEE, STRIPE_PRICING_URL } from "@/components/marketing/claims";
 
 export const metadata: Metadata = {
   title: { absolute: "bookanything: online booking for anything bookable" },
   description:
-    "Booking software your AI can run. Clients book and pay online, you get one calendar for your staff, rooms and equipment, and the money goes straight to your account with 0% platform fee.",
+    "Booking software your AI can run, free for 100 bookings a month. Clients book and pay online, you get one calendar for your staff, rooms and equipment, and the money goes straight to your account with 0% platform fee (Stripe's card fees apply).",
   alternates: { canonical: "/" },
 };
 
@@ -23,20 +24,24 @@ const FAQ: FaqItem[] = [
     answer: (
       <>
         <p>
-          We don’t take a percentage of your bookings. Clients pay into your own account through your payment
-          provider, and the provider charges its usual card fee.
+          We don’t take a percentage of your bookings. Clients pay into your own Stripe account, and Stripe
+          charges its usual card fee: {STRIPE_EEA_CARD_FEE} for a standard European card. See{" "}
+          <a href={STRIPE_PRICING_URL} target="_blank" rel="noopener noreferrer">
+            Stripe’s pricing
+          </a>
+          .
         </p>
         <p>We make our money from monthly plans, once you’re busy.</p>
       </>
     ),
   },
   {
-    question: "Which payment providers can I use?",
+    question: "How can my clients pay?",
     answer: (
       <p>
-        Stripe, PayPal, Klarna, Mollie, Adyen and Revolut, plus Apple Pay, Google Pay and all the main cards.
-        You only need one, and only if you want to take payments online. It takes a few minutes to connect.
-        Until then, clients can book for free or pay when they arrive.
+        By card (Visa and Mastercard), Apple Pay or Google Pay, through your own Stripe account. Klarna,
+        Revolut Pay and PayPal are coming soon. You only need Stripe if you want to take payments online, and
+        it takes a few minutes to connect. Until then, clients can book for free or pay when they arrive.
       </p>
     ),
   },

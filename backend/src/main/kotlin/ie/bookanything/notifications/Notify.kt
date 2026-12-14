@@ -23,6 +23,17 @@ object Notify {
         )
     }
 
+    /** An email about the business itself, such as its texts ([NotificationKind.SMS]). */
+    fun business(conn: Connection, kind: String, businessId: UUID, extra: Map<String, String> = emptyMap()) {
+        JobQueue.enqueue(
+            conn, JOB_KIND,
+            JsonObject(
+                mapOf("kind" to JsonPrimitive(kind), "businessId" to JsonPrimitive(businessId.toString())) +
+                    extra.mapValues { JsonPrimitive(it.value) },
+            ),
+        )
+    }
+
     fun invitation(conn: Connection, businessId: UUID, memberId: UUID, email: String, inviterName: String?) {
         JobQueue.enqueue(
             conn, JOB_KIND,

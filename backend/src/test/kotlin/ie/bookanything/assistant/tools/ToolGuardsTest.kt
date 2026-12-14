@@ -15,6 +15,7 @@ import ie.bookanything.notifications.NoopSmsSender
 import ie.bookanything.payments.NoPaymentProvider
 import ie.bookanything.support.MutableClock
 import ie.bookanything.support.SiteFixtures
+import ie.bookanything.team.TeamCommands
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
@@ -52,7 +53,7 @@ class ToolGuardsTest {
         config, db, clock, TokenService(config.tokenSecret), DevTokenVerifier(), NoPaymentProvider(), LogEmailSender("x@y.z"),
         NoopSmsSender(),
     )
-    private val contexts = ToolContexts(db, clock, app.booking, NoPaymentProvider())
+    private val contexts = ToolContexts(db, clock, app.booking, NoPaymentProvider(), TeamCommands(app.tokens), app.config.urls)
     private val alex = UUID.randomUUID()
     private val blake = UUID.randomUUID()
 

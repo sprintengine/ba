@@ -19,22 +19,37 @@ This is not a load test: it runs at a modest, steady rate and judges correctness
 | Actor | Actions |
 |---|---|
 | Customers | Browse availability; book as guests (`POST /v1/public/businesses/{slug}/bookings` with an Idempotency-Key), some signed in; pay (the development provider's checkout), cancel at checkout or abandon payment so the hold lapses; repeat a request with the same key, and send a different one with it; race each other for one time (3 to 6 at once, up to three more than the seats left for a group session); fill a group session past its last seat; cancel, reschedule, pay later and look at a booking through the manage link; book at times that are never offered (off the grid, at night, in the past, past the advance window). |
-| Owners | Approve or decline requests; book for customers (no payment, at the venue, or a payment link the customer then pays); cancel with the policy's refund, a full one or none; reschedule; mark completed or no-show once started (and try before, which must be refused); record payments taken in person; create services (one-to-one or group, free, at the venue, paid in full or by deposit, approval-only, buffers, slot intervals), change them (price, length, buffers, approval, payment, who can do them through `requirements[].resourceIds`, visibility) and retire them; add and remove people; replace weekly hours; add and remove time off, extra hours and closures; change policies; invite staff (who sign in, which accepts) and remove them. With Stripe: upgrade to Pro or Business when the business opens (`POST /billing/checkout`, paid on Stripe's Checkout page), and later switch between the two or cancel. |
+| Owners | Approve or decline requests; book for customers (no payment, at the venue, or a payment link the customer then pays); cancel with the policy's refund, a full one or none; reschedule; mark completed or no-show once started (and try before, which must be refused); record payments taken in person; create services (one-to-one or group, free, at the venue, paid in full or by deposit, approval-only, buffers, slot intervals), change them (price, length, buffers, approval, payment, who can do them through `requirements[].resourceIds`, visibility) and retire them; add and remove people; replace weekly hours; add and remove time off, extra hours and closures; change policies; invite staff (who sign in, which accepts) and remove them. With Stripe: upgrade to Growing or Busy when the business opens (`POST /billing/checkout`, paid on Stripe's Checkout page), and later switch between the two or cancel. |
 | Staff | List bookings (only their own may show); book onto their own calendar; try a colleague's (refused); take time off; record outcomes. |
+| Owners who set up through an agent | A person with no business connects an AI app to the business MCP server (`POST /v1/mcp/business`). The app runs the OAuth flow over HTTP as an MCP client does: it registers, reads the resource from the protected resource metadata, and sends the person's consent with PKCE through the same API as the consent page, which must list no business. The app then calls `create_business`, takes the drafted services off (`archive_service`), sets a person's opening hours for the whole week (`update_opening_hours`), adds a service that this person does (`create_service`), adds a member of staff with hours who does it too (`add_staff`), and sets short holds and little notice (`update_policies`). It proposes each change and then confirms it with `confirm_action`. Once the business has taken its first booking, the app proposes one more change (`update_business_details`), which must wait for the owner's approval, and then drops it. |
 
 Businesses are created through onboarding at the start, in timezones where it is working hours then (so bookings
 start, end and get outcomes within a short run; the zones differ from run to run). Holds last 5 minutes (with the
 development payment provider; Stripe makes them at least 31) and minimum notice is 0 to 30 minutes, so lapsed holds,
 outcomes and reminders all happen during a CI run.
 
+**A business set up through an agent.** At the start, one more business is set up by its owner's AI agent through
+the business MCP, as described in the table above, in a timezone where it is working hours then. Its draft comes from
+the general appointments template (the development backend's scripted model never drafts, so the template is used),
+and its drafted services are taken off, so what customers book is what the agent set up. Once it is set up, it is
+loaded and registered like the onboarding businesses: customer, owner and staff bots use it, and the checker and every
+invariant cover it. In long runs, when it can no longer take bookings, another owner sets up a new one the same way.
+Against staging, the draft comes from the real model, so it may differ from run to run.
+
 **The Free plan scenario.** At the start, one more business is driven to its monthly limit: concurrent customer and
 staff bookings up to 97, then 7 at once for the last 3 places (exactly 3 may succeed), then a customer and a staff
-booking that must both be refused with `PLAN_LIMIT_REACHED`. Before that, four invitations at once race for its two
-free team seats (exactly two may succeed). Every other business is on the Free plan too, so long runs reach the limit
+booking that must both be refused with `PLAN_LIMIT_REACHED`. Every other business is on the Free plan too, so long runs reach the limit
 everywhere; the bots then keep managing existing bookings, and the limit's refusals are checked against the business's
 usage (`GET /billing`). The paid plans need Stripe, so only runs with Stripe Checkout simulate them (see
 [Paid plans](#on-staging) below); with the development payment provider every business stays on Free, and the report
 says so.
+
+**Text reminders.** Every customer booking has a phone number, and the backend runs with `SMS_SIMULATED=true`, which
+accepts each text without sending it and records it the same way as a text that Twilio accepted. With Stripe Checkout,
+half of the businesses switch texts on when they open: the owner adds a card through Checkout in setup mode, which the
+payer fills in, with a cap of EUR 1, which is 11 texts, so that runs reach it. With the development payment provider no
+business can add a card, so no texts may go out at all, and `texts-only-when-on` checks that none do. Staging needs
+`SMS_SIMULATED=true` for texts to be switched on there.
 
 **Long runs.** A Free business fills up for the month within minutes at the default rate. So that bookings keep
 flowing for days, a business that has refused a booking for its limit is retired two hours later (bots leave it; the
@@ -47,7 +62,7 @@ A violation fails the run. Each is defined in `simulation/src/invariants.ts`.
 
 | Invariant | What is checked |
 |---|---|
-| `no-5xx` | No request gets a 5xx answer or no answer. The request id is recorded. |
+| `no-5xx` | No request gets a 5xx answer or no answer. The request id is recorded. An MCP tool that fails on the server's side (`INTERNAL_SERVER_ERROR`) counts too, because MCP answers it with 200. |
 | `expected-outcome` | Every request ends in an outcome its action allows: success, or a refusal that can legitimately happen (409 `SLOT_UNAVAILABLE` when another bot took the time, `PLAN_LIMIT_REACHED`, `POLICY_VIOLATION` once a hold lapsed...). |
 | `no-overlap` | No resource has two active allocations that overlap, buffers included, unless both are seats of the same group session. The database's exclusion constraint guarantees it for one-to-one bookings; the checker verifies it anyway, and for one-to-one against group bookings, which only the application guards. |
 | `group-capacity` | A group session never has more bookings than seats. Only the application enforces this, so racers hammer it. |
@@ -57,13 +72,16 @@ A violation fails the run. Each is defined in `simulation/src/invariants.ts`.
 | `jobs-healthy` | No job created during the run failed for good, is stuck running for 10 minutes, or waited more than 5 minutes past its time. SQL only. |
 | `refund-policy` | Every cancellation refunded what the policy says (worked out independently in `simulation/src/refunds.ts`): business cancellations and declines in full, customers in full before the notice and the late percentage after it, staff overrides as chosen; never more than was paid. |
 | `idempotency` | The same request with the same Idempotency-Key returns the same booking (200); a different request with it is refused with 409. |
-| `plan-limit` | A Free business never has more than 100 bookings in a calendar month (its timezone; staff bookings count, lapsed holds don't), and a `PLAN_LIMIT_REACHED` refusal only comes at the limit, which a paid plan doesn't have. A business that was on a paid plan earlier in the run may hold more than 100 once it is back on Free, so its count isn't checked. |
-| `member-cap` | A Free business never has more than 3 members and pending invitations; a fourth invitation is refused. A business on a paid plan never refuses one. As with `plan-limit`, a business back on Free after a paid plan may keep a larger team. |
-| `plan-sync` | Three minutes after the bots changed a plan at Stripe (and at every check after that), the business's plan and status (`GET /billing`) match its Stripe subscription: an active Pro price is `pro`, a Business price is `business`, and a cancelled subscription or none is `free`. The booking limit it reports matches the plan (100 on Free, none on Pro and Business). Runs with paid plans only. |
+| `plan-limit` | A Free business never has more than 100 bookings in a calendar month (its timezone; staff bookings count, lapsed holds don't), and a `PLAN_LIMIT_REACHED` refusal only comes on Free at its limit. Paid plans never refuse: their bookings past the limit are billed once the month ends, which a run doesn't reach. A business that moved down from a paid plan keeps the higher limit until the month ends, so its count isn't checked against Free's. |
+| `plan-sync` | Three minutes after the bots changed a plan at Stripe (and at every check after that), the business's plan and status (`GET /billing`) match its Stripe subscription: an active Growing price is `pro`, a Busy price is `business`, and a cancelled subscription or none is `free`. The booking limit that it reports lies between the plan's own limit (100, 1,000 or 10,000) and the limit of the highest plan that it held this run, because a move down keeps the higher limit until the month ends. Runs with paid plans only. |
 | `state-consistency` | The server matches the shadow model: every booking the bots made has the status, time and amount paid they left it with, or what it may have become on its own (a lapsed hold, an ended booking completed). In SQL also: bookings that hold their time have active allocations and others don't. |
 | `staff-scope` | Staff only see bookings on their own calendar and only book onto it. |
 | `auto-complete` | Confirmed bookings are completed within 70 minutes of ending (the job runs hourly; long runs only). |
 | `reminders` | Confirmed bookings starting within 23 hours have had their reminder claimed (the job runs every 5 minutes). SQL only. |
+| `texts-only-when-on` | Reminder texts are recorded only for businesses that the bots switched texts on for, and whose settings have texts on with a card. SQL only. |
+| `texts-cap` | No business has more texts in a calendar month (its time zone) than its cap pays for, at 9 cents each. SQL only. |
+| `texts-count` | The texts and their cost that the owner sees this month (`GET /sms`) match the texts that were recorded, read just before and after the owner's read. |
+| `agent-setup` | A business that an agent set up through the MCP can be booked once it has a service and opening hours. Right after its setup, `get_booking_page` says that it is taking bookings, the public availability offers at least one time in the next three days for the service that the agent created, the policies are the ones that `update_policies` set, and the member of staff that `add_staff` added can do the service. The consent for a person with no business lists no business, and the app lists none before it creates one. Every setup change before the first booking comes back `awaiting_confirmation` and then `confirmed`. After the first booking, a setup change comes back `awaiting_approval`, and `confirm_action` leaves it waiting. |
 
 The checker runs every minute and at the end, after the bots stop and a settling pause (90 seconds by default). It
 reads through the API as each business's owner, and, given a read-only `SIM_DATABASE_URL`, the tables directly (it
@@ -80,8 +98,6 @@ Bugs found so far, all fixed:
 - **The Free plan's monthly limit could be exceeded** by bookings made at once: each counted the month's bookings
   before any of them committed, so all saw the last place free (a business ended its month at 104 of 100). The count
   now runs under a per-business advisory lock (`BusinessRepository.lockMonthlyBookings`; `PlanLimitRaceTest`).
-- **A Free team could get a fourth member** from invitations sent at once, for the same reason
-  (`BusinessRepository.lockSeats`; `PlanLimitRaceTest`).
 
 ## Running it
 
@@ -111,7 +127,7 @@ backend logs too), plus each violation and check; `report.md` is the summary.
 | `--duration` | `10m` | `90s`, `30m`, `2h`, `3d` |
 | `--rate` | `90` | actions started per minute |
 | `--concurrency` | `8` | most actions in flight |
-| `--businesses` | `3` | businesses besides the Free plan scenario's |
+| `--businesses` | `3` | businesses opened through onboarding, besides the Free plan scenario's and the one that an agent sets up |
 | `--customers` | `30` | distinct customers |
 | `--seed` | random | printed at the start and in the report |
 | `--check-every` | `60s` | |
@@ -215,14 +231,14 @@ Stripe's webhook after the redirect, so the bots read the booking until it stops
 expect holds of at least 31 minutes. Refunds of those payments go back through Stripe the same way.
 
 **Paid plans.** In the same runs, a share of businesses (`--paid-share`, 0.34 by default, drawn from the seed) upgrades
-to Pro or Business when it opens (the `setup.plan` action): the owner starts the billing checkout
+to Growing or Busy when it opens (the `setup.plan` action): the owner starts the billing checkout
 (`POST /v1/businesses/{id}/billing/checkout`), the payer pays Stripe's subscription page with the test card, and the
 bot waits up to 90 seconds for Stripe's webhook to move the plan. Later, the `owner.plan_change` action switches a paid
 business to the other paid plan or cancels its subscription. A person would do that in Stripe's customer portal, which
 is a hosted page too fragile to drive, so the bots make the same change through Stripe's API directly (the
 subscription's price, or cancelling it), and the backend hears of it through the same webhooks. `plan-sync` then
-checks that the backend followed. Paid businesses don't fill up at 100 bookings, so they are not retired for the Free
-limit. This needs, in the runner's environment:
+checks that the backend followed. Paid businesses keep taking bookings past their limit, so they are not retired for the
+Free limit. This needs, in the runner's environment:
 
 - `SIM_STRIPE_SECRET_KEY`: a key of the same Stripe account as the backend's `STRIPE_SECRET_KEY`. Only test keys
   (`sk_test_…` or `rk_test_…`) are accepted, and a live key stops the run at once. It is read from the environment

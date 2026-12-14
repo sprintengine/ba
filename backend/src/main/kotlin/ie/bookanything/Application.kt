@@ -42,6 +42,7 @@ import ie.bookanything.observability.Telemetry
 import ie.bookanything.offers.offerRoutes
 import ie.bookanything.offers.publicOfferRoutes
 import ie.bookanything.payments.paymentSettingsRoutes
+import ie.bookanything.payments.publicBetaRoutes
 import ie.bookanything.payments.simulationPaymentRoutes
 import ie.bookanything.payments.stripeConnectCallbackRoutes
 import ie.bookanything.payments.stripeWebhookRoutes
@@ -52,6 +53,8 @@ import ie.bookanything.seed.DemoSeeder
 import ie.bookanything.services.questionRoutes
 import ie.bookanything.services.serviceRoutes
 import ie.bookanything.site.siteRoutes
+import ie.bookanything.sms.publicShortLinkRoutes
+import ie.bookanything.sms.smsRoutes
 import ie.bookanything.storage.publicUploadRoutes
 import ie.bookanything.storage.uploadRoutes
 import ie.bookanything.team.teamRoutes
@@ -308,6 +311,8 @@ private fun Route.apiRoutes(ctx: AppContext) {
             publicUploadRoutes(ctx)
             publicMarketplaceRoutes(ctx)
             publicOfferRoutes(ctx)
+            publicBetaRoutes(ctx)
+            publicShortLinkRoutes(ctx)
         }
 
         emailPreviewRoutes(ctx)
@@ -333,6 +338,7 @@ private fun Route.apiRoutes(ctx: AppContext) {
             teamRoutes(ctx)
             reportRoutes(ctx)
             paymentSettingsRoutes(ctx)
+            smsRoutes(ctx)
             simulationPaymentRoutes(ctx)
             if (ctx.config.sitesEnabled) siteRoutes(ctx)
             uploadRoutes(ctx)

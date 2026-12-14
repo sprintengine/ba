@@ -110,7 +110,7 @@ data class LocationDto(val latitude: Double, val longitude: Double, val precisio
 data class MarketplaceSettingsDto(
     val listed: Boolean,
     val category: String,
-    /** Listing is a Pro and Business feature. */
+    /** Listing is a paid-plan feature (Growing and Busy). */
     val eligible: Boolean,
     val location: LocationDto?,
     /** located | pending | not_found | missing_address */

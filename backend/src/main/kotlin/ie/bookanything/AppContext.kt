@@ -26,6 +26,7 @@ import ie.bookanything.config.AppConfig
 import ie.bookanything.config.AppEnv
 import ie.bookanything.config.AuthMode
 import ie.bookanything.config.PushMode
+import ie.bookanything.config.SmsConfig
 import ie.bookanything.db.Db
 import ie.bookanything.geo.Geocoder
 import ie.bookanything.geo.TableGeocoder
@@ -39,6 +40,7 @@ import ie.bookanything.notifications.EmailSender
 import ie.bookanything.notifications.LogEmailSender
 import ie.bookanything.notifications.NoopSmsSender
 import ie.bookanything.notifications.ResendEmailSender
+import ie.bookanything.notifications.SimulatedSmsSender
 import ie.bookanything.notifications.SkipUndeliverable
 import ie.bookanything.notifications.SmsSender
 import ie.bookanything.notifications.TwilioSmsSender
@@ -52,18 +54,27 @@ import ie.bookanything.oauth.HttpClientMetadataFetcher
 import ie.bookanything.oauth.OAuthServer
 import ie.bookanything.payments.CheckoutReturn
 import ie.bookanything.payments.ConnectExisting
+import ie.bookanything.payments.ExtraBookingBilling
+import ie.bookanything.payments.ExtraBookingCharger
 import ie.bookanything.payments.PaymentProvider
 import ie.bookanything.payments.PaymentProviders
 import ie.bookanything.payments.SdkStripeGateway
 import ie.bookanything.payments.SimulationStripeAccounts
+import ie.bookanything.payments.StripeExtraBookingCharger
+import ie.bookanything.payments.StripeGateway
 import ie.bookanything.payments.StripePaymentProvider
 import ie.bookanything.site.SiteModule
 import ie.bookanything.site.stock.DisabledStockImages
 import ie.bookanything.site.stock.StockImageProvider
 import ie.bookanything.site.stock.UnsplashStockImages
+import ie.bookanything.sms.SmsBilling
+import ie.bookanything.sms.SmsCards
+import ie.bookanything.sms.SmsCharger
+import ie.bookanything.sms.StripeSmsCharger
 import ie.bookanything.storage.AssetStorage
 import ie.bookanything.storage.AssetStorages
 import ie.bookanything.storage.DisabledStorage
+import ie.bookanything.team.TeamCommands
 import ie.bookanything.templates.AnthropicDraftGenerator
 import ie.bookanything.templates.BusinessDraftGenerator
 import ie.bookanything.templates.SafeWebsiteFetcher
@@ -97,6 +108,12 @@ class AppContext(
     prices: PriceTable = PriceTable.load(config.ai.pricesFile),
     /** Where AI overage is reported (Stripe Billing Meters); null keeps the allowance a hard limit. */
     overageReporter: AiOverageReporter? = null,
+    /** Where a month's bookings past a paid plan's limit are charged (a Stripe invoice item); null leaves them unbilled. */
+    extraBookingCharger: ExtraBookingCharger? = null,
+    /** Stripe, for saving the card that pays for texts (docs/specs/sms.md S2); null without Stripe. */
+    stripeGateway: StripeGateway? = null,
+    /** Where a month's texts are charged; null leaves them unbilled. */
+    smsCharger: SmsCharger? = null,
     val geocoder: Geocoder = TableGeocoder(),
     val clientMetadataFetcher: ClientMetadataFetcher = HttpClientMetadataFetcher(),
     /** Push notifications to the mobile app; off unless configured (section 22). */
@@ -125,8 +142,13 @@ class AppContext(
 
     val ai = AiModule(db, clock, config.ai, prices, modelClient, overageReporter)
     val booking = BookingModule(db, clock, tokens, payments, config.urls, inbox)
+    val extraBookingBilling = ExtraBookingBilling(db, clock, extraBookingCharger)
+    val smsBilling = SmsBilling(db, clock, smsCharger)
+    val smsCards = SmsCards(db, clock, stripeGateway, smsCharger)
     val site = SiteModule(db, clock, storage, stockImages, ai, websiteFetcher)
-    val assistant = AssistantModule(db, clock, config.ai.assistantEffort, ai, booking, payments, inbox, config.sitesEnabled)
+    val assistant = AssistantModule(
+        db, clock, config.ai.assistantEffort, ai, booking, payments, inbox, TeamCommands(tokens), config.urls, config.sitesEnabled,
+    )
     val draftGenerator: BusinessDraftGenerator = ai.model?.let { AnthropicDraftGenerator(it, websiteFetcher) } ?: TemplateDraftGenerator()
     val marketplace = MarketplaceSearch(payments)
     val oauth = OAuthServer(config.oauth, db, clientMetadataFetcher, clock)
@@ -162,17 +184,14 @@ class AppContext(
                 payments = PaymentProviders.select(config, clock),
                 email = config.email.resendApiKey?.let { SkipUndeliverable(ResendEmailSender(it, config.email.from)) }
                     ?: LogEmailSender(config.email.from),
-                sms = with(config.sms) {
-                    if (twilioAccountSid != null && twilioAuthToken != null && twilioFrom != null) {
-                        TwilioSmsSender(twilioAccountSid, twilioAuthToken, twilioFrom)
-                    } else {
-                        NoopSmsSender()
-                    }
-                },
+                sms = smsSender(config.sms),
                 modelClient = modelClient(config),
                 storage = AssetStorages.fromConfig(config),
                 stockImages = config.unsplashAccessKey?.let { UnsplashStockImages(it) } ?: DisabledStockImages,
                 overageReporter = config.ai.overageMeterEvent?.let { event -> stripeGateway?.let { StripeAiOverageReporter(it, event) } },
+                extraBookingCharger = extraBookingCharger(stripeGateway),
+                stripeGateway = stripeGateway,
+                smsCharger = stripeGateway?.let(::StripeSmsCharger),
                 geocoder = config.geo.geocoder(),
                 push = when (config.push.mode) {
                     PushMode.EXPO -> ExpoPushSender(config.push.expoAccessToken)
@@ -181,6 +200,19 @@ class AppContext(
                 },
             )
         }
+
+        /** The simulation's sender (never in production; AppConfig refuses it there), else Twilio, else none. */
+        private fun smsSender(sms: SmsConfig): SmsSender = with(sms) {
+            when {
+                simulated -> SimulatedSmsSender()
+                twilioAccountSid != null && twilioAuthToken != null && twilioFrom != null ->
+                    TwilioSmsSender(twilioAccountSid, twilioAuthToken, twilioFrom)
+                else -> NoopSmsSender()
+            }
+        }
+
+        /** A server with Stripe bills each paid business's extra bookings once a month (docs/specs/pricing.md P10). */
+        private fun extraBookingCharger(gateway: StripeGateway?): ExtraBookingCharger? = gateway?.let(::StripeExtraBookingCharger)
 
         /** The scripted fake (development only; AppConfig refuses it in production), else Anthropic, else none. */
         fun modelClient(config: AppConfig): ModelClient? = when {

@@ -205,7 +205,8 @@ class BookingEngine(
         val answers = BookingAnswers.validate(questions, cmd.answers, enforceRequired = public)
         // Lock the month's count and the candidate resources, release stale holds, then re-check the exact slot.
         val poolIds = service.requirements.flatMap { it.resourceIds }
-        lockForBooking(conn, business, cmd, poolIds, now)?.let { return it }
+        lockForBooking(conn, business, cmd, poolIds)?.let { return it }
+        val limit = BookingSupport.checkBookingLimit(conn, business, now)
         BookingSupport.expireStaleHolds(conn, now, business.id, poolIds)
         val forced = if (cmd.forcedIsWholeCalendar) {
             StaffScope.usableFor(cmd.forcedResourceIds.orEmpty(), service).ifEmpty { throw Errors.forbidden(StaffScope.BOOK_OWN_ONLY) }
@@ -238,6 +239,7 @@ class BookingEngine(
         )
         BookingRepository.insert(conn, booking)
         insertAllocations(conn, business.id, bookingId, service, slot)
+        tellLimitReached(conn, business, limit, now)
         conn.afterCommit { Telemetry.metrics.bookingCreated(status.wire) }
 
         val checkout = onlineAmount?.let { prepareCheckout(conn, business, service.name, cmd, booking, it) }
@@ -256,17 +258,20 @@ class BookingEngine(
     }
 
     /**
-     * Takes what serialises this booking with others: the business's monthly count when its plan limits bookings (then
-     * counts the month), and the candidate resources. Returns the answer of a request with the same Idempotency-Key that
-     * committed while this one waited for either (not a booking to count or make again), or null to go on.
+     * Takes what serialises this booking with others: the business's monthly count, and the candidate resources. Returns
+     * the answer of a request with the same Idempotency-Key that committed while this one waited for either (not a
+     * booking to count or make again), or null to go on.
      */
-    private fun lockForBooking(
-        conn: Connection, business: BusinessRow, cmd: CreateCommand, poolIds: List<UUID>, now: Instant,
-    ): CreateOutcome? {
-        if (BookingSupport.lockBookingLimit(conn, business)) replay(conn, business, cmd)?.let { return it }
-        BookingSupport.checkBookingLimit(conn, business, now)
+    private fun lockForBooking(conn: Connection, business: BusinessRow, cmd: CreateCommand, poolIds: List<UUID>): CreateOutcome? {
+        BookingSupport.lockBookingLimit(conn, business)
+        replay(conn, business, cmd)?.let { return it }
         AllocationRepository.lockResources(conn, business.id, poolIds)
         return replay(conn, business, cmd)
+    }
+
+    /** Tells the owners when this booking reaches the plan's monthly limit (P6, P8). */
+    private fun tellLimitReached(conn: Connection, business: BusinessRow, limit: BookingSupport.LimitCheck, now: Instant) {
+        if (limit.outcome == BookingSupport.LimitOutcome.REACHES) inbox.planLimitReached(conn, business, limit.plan, now)
     }
 
     /** Active (and public, for the customer's own booking), and paid at the venue only if the service lets the customer choose it. */

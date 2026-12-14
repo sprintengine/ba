@@ -67,6 +67,18 @@ export type RequestListener = (record: RequestRecord, ctx: CallContext | undefin
 
 let counter = 0;
 
+/** The instrumented fetch and the API's base URL, once [installClient] has run (for requests the client can't make). */
+let installed: { fetch: typeof fetch; baseUrl: string } | null = null;
+
+/**
+ * A request the website's client can't make (a form-encoded OAuth token request, an MCP exchange), sent through the
+ * same instrumented fetch: it is logged, counted and checked for 5xx answers like every other request.
+ */
+export function rawFetch(path: string, init: RequestInit = {}): Promise<Response> {
+  if (!installed) throw new Error("the API client is not installed");
+  return installed.fetch(`${installed.baseUrl.replace(/\/+$/, "")}${path}`, init);
+}
+
 /**
  * Points the shared client at [baseUrl] with the instrumented fetch. [runTag] prefixes each X-Request-Id
  * (`sim-<run>-<n>`), so a request in the action log is easy to find in the backend's log. [guestHeaders] are added to
@@ -134,6 +146,7 @@ export function installClient(
     onRequest(record, ctx);
     return response;
   };
+  installed = { fetch: instrumented, baseUrl };
   configureApiClient({ baseUrl, fetch: instrumented, getToken: () => context.getStore()?.token ?? null });
 }
 

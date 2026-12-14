@@ -68,11 +68,46 @@ export type BillingInfo = {
   status: string;
   usage: {
     bookingsThisMonth: number;
-    /** null = unlimited. */
-    limit: number | null;
+    /**
+     * Bookings a month that the plan includes. For the rest of a month in which the business moved to a lower plan,
+     * the higher plan's (docs/specs/pricing.md P13).
+     */
+    limit: number;
+    /** Bookings this month past a paid plan's limit (0 on Free, which refuses them), and what they cost (P8, P9). */
+    extraBookings: number;
+    extraCents: number;
+    /** The next plan up when it would cost no more than this plan and its extra bookings (P11). */
+    betterPlan: Plan | null;
   };
   prices: BillingPrice[];
+  /** The beta offer is on: a paid plan started now is 50% off for its first 12 months (P17). */
+  betaOffer: boolean;
 };
+
+/** `GET /v1/public/beta`: whether the beta is on (docs/specs/pricing.md P18). */
+export type BetaInfo = { beta: boolean };
 
 /** `POST /billing/checkout` */
 export type BillingCheckoutInput = { plan: PaidPlan; returnUrl: string };
+
+/** `GET /sms`: text reminders, the card that pays for them and this month's texts (docs/specs/sms.md). */
+export type SmsSettings = {
+  /** This server can send texts and save cards. */
+  available: boolean;
+  enabled: boolean;
+  /** The most that texts may cost in a calendar month. */
+  capCents: number;
+  card: { brand: string | null; last4: string | null } | null;
+  /** A payment for texts failed, so texts are stopped until the card is fixed. */
+  paymentFailed: boolean;
+  /** What each text costs. */
+  priceCents: number;
+  textsThisMonth: number;
+  centsThisMonth: number;
+};
+
+/** `POST /sms/card`: Checkout in setup mode for the card. The cap applies once the card is saved. */
+export type SmsCardInput = { capCents: number; returnUrl: string };
+
+/** `PATCH /sms` */
+export type SmsUpdateInput = { enabled: boolean; capCents: number };

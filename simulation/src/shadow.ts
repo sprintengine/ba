@@ -6,6 +6,7 @@
 import type { Booking, BookingStatus, Plan, Policies, Service } from "@shared/api/types";
 import type { SimIdentity } from "./auth";
 import { focus } from "./http";
+import type { AgentState } from "./mcp";
 import type { OverrideLike, ResourceCalendar, RuleLike } from "./oracle";
 
 export type SimResource = {
@@ -37,13 +38,26 @@ export type SimPlan = {
   changedAt: number;
   synced: boolean;
   busy: number;
-  /** Whether it was on a paid plan in this run: back on Free, it may still have more bookings and members than Free allows. */
+  /** Whether it was on a paid plan in this run: back on Free, it may still have more bookings than Free allows. */
   wasPaid: boolean;
+  /**
+   * The highest plan it held in this run. After a move down, the higher plan's booking limit holds until the month ends
+   * (docs/specs/pricing.md P13).
+   */
+  highest: Plan;
 };
 
 /** The plan every business starts on. */
 export function freePlan(): SimPlan {
-  return { current: "free", subscriptionId: null, changedAt: 0, synced: true, busy: 0, wasPaid: false };
+  return {
+    current: "free",
+    subscriptionId: null,
+    changedAt: 0,
+    synced: true,
+    busy: 0,
+    wasPaid: false,
+    highest: "free",
+  };
 }
 
 export type SimBusiness = {
@@ -79,6 +93,10 @@ export type SimBusiness = {
    */
   onlinePayments: boolean;
   plan: SimPlan;
+  /** Switched text reminders on with a card (`texts.ts`). */
+  texts: boolean;
+  /** Set when an owner set it up through an AI agent on the business MCP (`actions/agent.ts`). */
+  agent?: AgentState;
 };
 
 export type ExpectedRefund = { amounts: number[]; at: number; by: "customer" | "business"; override: string };
