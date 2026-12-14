@@ -17,11 +17,15 @@ export const TEXT_CAP_CENTS = 100;
 /** What a text costs (docs/specs/sms.md S7). */
 export const TEXT_CENTS = 9;
 
-/** A phone number for a customer, the same one each time: Irish mobile numbers from a test range. */
+/**
+ * A phone number for a customer, the same one each time. The numbers come from the UK regulator's range that is kept
+ * for fiction (+44 7700 900000 to 900999), which is never given to a real subscriber. Ordinary Irish mobile numbers
+ * belong to real people, and a server with real Twilio set up would text them.
+ */
 export function simPhone(email: string): string {
   let hash = 0;
   for (const c of email) hash = (hash * 31 + c.charCodeAt(0)) >>> 0;
-  return `+35387${String(hash % 10_000_000).padStart(7, "0")}`;
+  return `+447700900${String(hash % 1000).padStart(3, "0")}`;
 }
 
 /** What happened to texts in the run, for the report. */

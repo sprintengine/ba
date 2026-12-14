@@ -2,9 +2,9 @@ import { describe, expect, it } from "vitest";
 import { simPhone, TextCoverage, textCountProblem } from "../src/texts";
 
 describe("texts", () => {
-  it("gives each customer the same Irish mobile number each time", () => {
+  it("gives each customer the same number from the range kept for fiction", () => {
     expect(simPhone("a@sim.bookanything.test")).toBe(simPhone("a@sim.bookanything.test"));
-    expect(simPhone("a@sim.bookanything.test")).toMatch(/^\+35387\d{7}$/);
+    expect(simPhone("a@sim.bookanything.test")).toMatch(/^\+447700900\d{3}$/);
     expect(simPhone("b@sim.bookanything.test")).not.toBe(simPhone("a@sim.bookanything.test"));
   });
 
