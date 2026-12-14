@@ -103,6 +103,7 @@ class ActionService(
      * change to affect, and setting up would otherwise mean approving a dozen proposals one by one.
      */
     fun needsApproval(conn: Connection, access: BusinessAccess, tool: WriteTool<*>, input: JsonObject): Boolean {
+        if (tool.alwaysNeedsApproval) return true
         if (tool.setup && !BusinessRepository.hasTakenBooking(conn, access.businessId)) return false
         return access.business.aiAgents.needsApproval(tool.changeKind, ToolInputs.countAny(tool, input))
     }

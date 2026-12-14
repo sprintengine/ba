@@ -287,6 +287,17 @@ class SetupToolsTest {
     }
 
     @Test
+    fun `A9 - inviting someone needs approval even when the owner auto-approves settings`() = withApp { api ->
+        val clinic = Fixtures.allowAgents(api, Fixtures.clinic(api), listOf("settings"))
+        val owner = connect(api, clinic.owner)
+        val proposed = owner.ok("invite_member", "email" to "new.owner@clinic.example", "role" to "owner")
+        assertEquals("awaiting_approval", proposed.s("status"))
+        assertEquals("awaiting_approval", owner.ok("confirm_action", "proposalId" to proposed.s("proposalId")).s("status"))
+        val team = api.get("${clinic.base}/team", clinic.owner.token).arr()
+        assertFalse(team.any { it.s("email") == "new.owner@clinic.example" }, team.toString())
+    }
+
+    @Test
     fun `the tools tell the agent what would go wrong, and a new member of staff becomes bookable`() = withApp { api ->
         val clinic = Fixtures.clinic(api)
         val owner = connect(api, clinic.owner)

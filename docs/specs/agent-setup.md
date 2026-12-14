@@ -88,8 +88,8 @@ themselves.
 the agent calls `confirm_action`, after showing the change to the owner. The
 setup tools are the writes in A7 except `invite_member`, together with the
 existing `update_service` and `update_opening_hours`, which step 3 of A13
-needs to fix the draft. `invite_member` always follows the normal rules,
-because it gives a person access to the business and to the customers that it
+needs to fix the draft. `invite_member` always needs the owner's approval,
+even when the owner auto-approves settings, because it gives a person access to the business and to the customers that it
 will have. The
 owner doesn't have to open each proposal on bookanything. A new business has
 no customers yet, so there is nothing for a wrong change to break, and setup

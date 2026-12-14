@@ -266,6 +266,9 @@ object InviteMember : WriteTool<InviteMemberInput> {
     override val minRole = Role.ADMIN
     override val input = serializer<InviteMemberInput>()
     override val changeKind = AgentChangeKind.SETTINGS
+
+    // It gives a person access to the business and its customers, so it is never approved automatically.
+    override val alwaysNeedsApproval = true
     override val description =
         "Proposes inviting someone by email to sign in to the business, as owner, admin or staff (staff see only their own " +
             "calendar). Give resourceId to link them to their own calendar. They get an email once it goes ahead. Nothing " +

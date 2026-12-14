@@ -58,6 +58,9 @@ interface WriteTool<I : Any> : AssistantTool<I> {
      */
     val setup: Boolean get() = false
 
+    /** Whether an AI app's proposal always waits for the member's approval, whatever the business's rules say. */
+    val alwaysNeedsApproval: Boolean get() = false
+
     fun propose(ctx: ToolContext, input: I): Proposal
 
     fun execute(ctx: ToolContext, run: Execution, input: I): ActionResult
