@@ -37,8 +37,11 @@ which one busy day could use up. The agent sets `RESEND_API_KEY`.
 *Checked by:* a booking confirmation arrives from the real domain and is not
 marked as spam.
 
-**N5. Twilio (owner, then agent).** Only needed once sms.md is built. The owner
-creates the account. The agent sets the sender name and the three settings.
+**N5. Twilio (owner, then agent).** The owner creates the account and
+sets up the sender name "bookanything" for Ireland. The agent sets
+`TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` and `TWILIO_FROM`, and turns off
+`SMS_SIMULATED`. `TWILIO_FROM` can be the sender name, a number or a Messaging
+Service id.
 *Checked by:* a test reminder arrives from "bookanything".
 
 ### Stripe live mode
@@ -50,9 +53,14 @@ identity check.
 connected accounts can take live payments.
 
 **N8. Live keys, webhooks and prices (agent, with the owner's approval).** The
-platform webhook, the Connect webhook, the prices from pricing.md, the
-extra-bookings and texts meters, and the beta coupon. The live secret key is
-handed over by the owner and never printed.
+platform webhook, the Connect webhook, the prices from pricing.md and the beta
+coupon. Extra bookings and texts are billed as invoice items, so they need no
+prices or meters of their own. The platform webhook must send `invoice.paid`
+and `invoice.payment_failed`, because a paid invoice is what clears a business
+whose texts were paused. The default customer portal settings must be saved in
+live mode, with plan changes between Growing and Busy turned on, or the billing
+page's portal link fails. The live secret key is handed over by the owner and
+never printed.
 *Checked by:* one real booking paid with a real card on a real connected
 account, then refunded.
 
@@ -77,6 +85,12 @@ two hours.
 
 **N12. The specs are built.** pricing.md, sms.md and website.md are built and
 merged, so that the site's claims are true on launch day.
+
+**N12a. An agent can set up a business from SKILL.md (owner, then agent).**
+Paste the hero's prompt into Claude and into Claude Code, against production,
+with a new email address. The agent connects, the owner approves on the consent
+page, and the agent creates the business, its services, staff and hours.
+*Checked by:* the booking page that the agent hands back takes a real booking.
 
 **N13. The legal work is done (owner).** legal.md's data processing agreement
 is published, and VAT is decided.
