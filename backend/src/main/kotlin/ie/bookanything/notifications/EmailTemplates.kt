@@ -67,6 +67,9 @@ object EmailTemplates {
     const val REFUND_FAILED = NotificationKind.PAYMENT_REFUND_FAILED
     const val TEAM_INVITATION = NotificationKind.TEAM_INVITATION
     const val NEW_BOOKING_FOR_BUSINESS = NotificationKind.NEW_BOOKING_FOR_BUSINESS
+    const val SMS_CAP_WARNING = NotificationKind.SMS_CAP_WARNING
+    const val SMS_CAP_REACHED = NotificationKind.SMS_CAP_REACHED
+    const val SMS_PAYMENT_FAILED = NotificationKind.SMS_PAYMENT_FAILED
 
     /** One of a person's notifications (section 22), emailed because they asked for it by email. */
     const val NOTIFICATION = "notification"
@@ -74,6 +77,7 @@ object EmailTemplates {
     val ALL = listOf(
         BOOKING_CONFIRMED, PENDING_APPROVAL, APPROVED, DECLINED, CANCELLED, RESCHEDULED, REMINDER,
         PAYMENT_REQUESTED, PAYMENT_REFUNDED, REFUND_APOLOGY, REFUND_FAILED, TEAM_INVITATION, NEW_BOOKING_FOR_BUSINESS, NOTIFICATION,
+        SMS_CAP_WARNING, SMS_CAP_REACHED, SMS_PAYMENT_FAILED,
     )
 
     /** bookanything's own look, for notifications that aren't from one business (they may be about several). */
@@ -411,6 +415,55 @@ object EmailTemplates {
         button = (if (n.needsApproval) "Review request" else "Open dashboard") to n.dashboardUrl,
         footerNote = "You're receiving this because you manage ${brand.businessName} on bookanything.",
     )
+
+    /** 80% of this month's cap for texts is used (docs/specs/sms.md S11). */
+    fun smsCapWarning(brand: EmailBrand, texts: Long, capText: String, settingsUrl: String) = Content(
+        template = SMS_CAP_WARNING,
+        subject = "Text reminders: 80% of this month's cap is used",
+        preheader = "${brand.businessName} has sent $texts text reminders this month, close to your cap of $capText.",
+        headline = "Your text reminders are close to the cap",
+        paragraphs = listOf(
+            "${brand.businessName} has sent $texts text reminders this month, which is 80% of your monthly cap of $capText.",
+            "When the cap is reached, no more texts go out until next month. Email reminders carry on as normal.",
+        ),
+        details = emptyList(),
+        button = "Raise the cap" to settingsUrl,
+        footerNote = smsFooter(brand),
+    )
+
+    /** The cap for texts is reached: no more go out this month (S10, S11). */
+    fun smsCapReached(brand: EmailBrand, texts: Long, capText: String, settingsUrl: String) = Content(
+        template = SMS_CAP_REACHED,
+        subject = "Text reminders paused until next month",
+        preheader = "${brand.businessName} has reached its monthly cap of $capText for text reminders.",
+        headline = "Your text reminders are paused",
+        paragraphs = listOf(
+            "${brand.businessName} has sent $texts text reminders this month, which reaches your monthly cap of $capText.",
+            "No more texts go out until next month, unless you raise the cap. Email reminders carry on as normal.",
+        ),
+        details = emptyList(),
+        button = "Raise the cap" to settingsUrl,
+        footerNote = smsFooter(brand),
+    )
+
+    /** A payment for texts failed: they stop until the card is fixed (S12). */
+    fun smsPaymentFailed(brand: EmailBrand, settingsUrl: String) = Content(
+        template = SMS_PAYMENT_FAILED,
+        subject = "Text reminders stopped: a payment failed",
+        preheader = "We couldn't take the payment for ${brand.businessName}'s text reminders.",
+        headline = "Your text reminders have stopped",
+        paragraphs = listOf(
+            "We couldn't take the payment for ${brand.businessName}'s text reminders, so no more texts go out until the card " +
+                "is fixed. Email reminders carry on as normal.",
+            "Add a card that works, and texts start again straight away.",
+        ),
+        details = emptyList(),
+        button = "Update your card" to settingsUrl,
+        footerNote = smsFooter(brand),
+    )
+
+    private fun smsFooter(brand: EmailBrand) =
+        "You're receiving this because you own ${brand.businessName} on bookanything and switched on text reminders."
 
     private fun articleFor(word: String) = if (word.firstOrNull()?.lowercaseChar() in setOf('a', 'e', 'i', 'o', 'u')) "an" else "a"
 

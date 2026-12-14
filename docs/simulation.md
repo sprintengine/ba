@@ -35,6 +35,13 @@ usage (`GET /billing`). The paid plans need Stripe, so only runs with Stripe Che
 [Paid plans](#on-staging) below); with the development payment provider every business stays on Free, and the report
 says so.
 
+**Text reminders.** Every customer booking has a phone number, and the backend runs with `SMS_SIMULATED=true`, which
+accepts each text without sending it and records it the same way as a text that Twilio accepted. With Stripe Checkout,
+half of the businesses switch texts on when they open: the owner adds a card through Checkout in setup mode, which the
+payer fills in, with a cap of EUR 1, which is 11 texts, so that runs reach it. With the development payment provider no
+business can add a card, so no texts may go out at all, and `texts-only-when-on` checks that none do. Staging needs
+`SMS_SIMULATED=true` for texts to be switched on there.
+
 **Long runs.** A Free business fills up for the month within minutes at the default rate. So that bookings keep
 flowing for days, a business that has refused a booking for its limit is retired two hours later (bots leave it; the
 SQL checks still cover it, and the final check reads it through the API too), and whenever fewer than `--businesses`
@@ -62,6 +69,9 @@ A violation fails the run. Each is defined in `simulation/src/invariants.ts`.
 | `staff-scope` | Staff only see bookings on their own calendar and only book onto it. |
 | `auto-complete` | Confirmed bookings are completed within 70 minutes of ending (the job runs hourly; long runs only). |
 | `reminders` | Confirmed bookings starting within 23 hours have had their reminder claimed (the job runs every 5 minutes). SQL only. |
+| `texts-only-when-on` | Reminder texts are recorded only for businesses that the bots switched texts on for, and whose settings have texts on with a card. SQL only. |
+| `texts-cap` | No business has more texts in a calendar month (its time zone) than its cap pays for, at 9 cents each. SQL only. |
+| `texts-count` | The texts and their cost that the owner sees this month (`GET /sms`) match the texts that were recorded, read just before and after the owner's read. |
 
 The checker runs every minute and at the end, after the bots stop and a settling pause (90 seconds by default). It
 reads through the API as each business's owner, and, given a read-only `SIM_DATABASE_URL`, the tables directly (it

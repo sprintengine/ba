@@ -92,7 +92,7 @@ export const PHYSIO: IndustryContent = {
     {
       icon: Bell,
       title: "Fewer no-shows",
-      body: "Email reminders the day before, with a link to reschedule within your policy. SMS reminders at cost on paid plans.",
+      body: "Email reminders the day before, with a link to reschedule within your policy. Text reminders cost 9c each, on any plan.",
     },
   ],
   preview: {

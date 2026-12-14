@@ -84,7 +84,8 @@ by `market@bookanything.test` (`dev_marketplace`).
 | `STRIPE_CONNECT_REDIRECT_URI` | `${PUBLIC_API_URL}/v1/payments/stripe/callback` | Where Stripe's OAuth page sends the owner back. Must be listed exactly in the Connect OAuth settings. |
 | `RESEND_API_KEY` | — | Sends email through Resend. Without it emails are logged and recorded in `email_log`. |
 | `EMAIL_FROM` | `bookanything <bookings@bookanything.ie>` | The address must be on a domain verified in Resend. Emails show the business name as the sender name with this address, and set Reply-To to the business contact email. |
-| `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM` | — | All three enable SMS reminders (Pro/Business plans, customers who gave a phone number). `TWILIO_FROM` is an E.164 number or a Messaging Service SID (`MG…`). |
+| `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM` | — | All three enable text reminders, which go to customers who gave a phone number, for businesses that switched texts on with a card (docs/specs/sms.md). `TWILIO_FROM` is an E.164 number or a Messaging Service SID (`MG…`). |
+| `SMS_SIMULATED` | `false` | `true` accepts every text without sending it and records it as Twilio's accepted texts are, for the reliability simulation. Refused in production. |
 | `PUSH_NOTIFICATIONS` | `log` in development, else `off` | Push notifications to the mobile app (see "Push notifications"): `expo` sends them with Expo's push service, `log` logs what would be sent, `off` queues nothing. |
 | `EXPO_ACCESS_TOKEN` | — | Expo access token, sent with every push request when set; required by Expo once the project's "enhanced push security" is on. |
 | `ANTHROPIC_API_KEY` | — | Enables the AI business draft, the AI site builder (with `SITES_ENABLED`) and Bo (with `ASSISTANT_ENABLED`). Without it the draft and site builder use the built-in generators and Bo is hidden. |
@@ -234,7 +235,9 @@ platform takes **no application fee**. Plans are billed on the platform account 
 3. **Webhooks** (Developers → Webhooks), URL `https://<api-host>/v1/webhooks/stripe`:
    - Endpoint listening to **Your account** events: `checkout.session.completed`,
      `customer.subscription.created`, `customer.subscription.updated`,
-     `customer.subscription.deleted`, `invoice.payment_failed` → secret in `STRIPE_WEBHOOK_SECRET`.
+     `customer.subscription.deleted`, `invoice.payment_failed`, `invoice.paid` → secret in
+     `STRIPE_WEBHOOK_SECRET`. `checkout.session.completed` also brings the card for text reminders, and
+     `invoice.paid` starts texts again after a failed payment for them (docs/specs/sms.md).
    - Endpoint listening to **Connected accounts** events: `checkout.session.completed`,
      `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`,
      `checkout.session.expired`, `charge.refunded`, `account.updated`,
@@ -328,7 +331,8 @@ template with sample data at `http://localhost:8080/v1/dev/emails` (development 
 ### SMS (Twilio)
 
 Set `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` and `TWILIO_FROM`. Only 24-hour reminders are sent by
-SMS, only on paid plans and only when the customer gave a phone number. SMS is best effort (a
+SMS, only for businesses that switched texts on with a card (on any plan), and only when the customer
+gave a phone number. SMS is best effort (a
 failure is logged and never re-sends the reminder email).
 
 ### Push notifications (Expo)

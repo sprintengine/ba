@@ -15,6 +15,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "@/components/ui/toast";
 import { AiUsageCard } from "./ai-usage-card";
+import { TextRemindersCard } from "./text-reminders-card";
 import { currentPageUrl, SettingGroup, SettingRow, SettingsHeader, settingsStack } from "./settings-common";
 
 const FALLBACK_PRICES: BillingPrice[] = [
@@ -24,7 +25,12 @@ const FALLBACK_PRICES: BillingPrice[] = [
     amountCents: 0,
     currency: "EUR",
     interval: "month",
-    features: ["100 bookings a month", "Unlimited staff and team members", "“Powered by bookanything” badge"],
+    features: [
+      "100 bookings a month",
+      "Unlimited staff and team members",
+      "“Powered by bookanything” badge",
+      "Text reminders at 9c each (add a card)",
+    ],
   },
   {
     plan: "pro",
@@ -32,12 +38,7 @@ const FALLBACK_PRICES: BillingPrice[] = [
     amountCents: 1900,
     currency: "EUR",
     interval: "month",
-    features: [
-      "1,000 bookings a month",
-      "Extra bookings EUR 2 for each 100",
-      "Remove the badge",
-      "SMS reminders at cost",
-    ],
+    features: ["1,000 bookings a month", "Extra bookings EUR 2 for each 100", "Remove the badge"],
   },
   {
     plan: "business",
@@ -142,6 +143,8 @@ export function BillingSettings() {
           </SettingGroup>
 
           <AiUsageCard />
+
+          <TextRemindersCard businessId={business.id} />
 
           {notConfigured && (
             <div

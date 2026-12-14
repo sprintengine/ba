@@ -220,5 +220,11 @@
         "author": "bookanything",
         "filename": "db/changelog/db.changelog-master.sql",
         "md5sum": "9:e9712f8ab57a27fe1568d129eafff9d4"
+    },
+    {
+        "id": "0037-text-reminders",
+        "author": "bookanything",
+        "filename": "db/changelog/db.changelog-master.sql",
+        "md5sum": "9:dc4fd3b06f13a0b8c051125277514bd9"
     }
 ]

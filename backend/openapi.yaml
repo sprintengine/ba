@@ -313,6 +313,30 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
         '503': { $ref: '#/components/responses/ServiceUnavailable' }
 
+  /v1/public/short-links/{code}:
+    parameters:
+      - name: code
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      tags: [manage]
+      operationId: getShortLink
+      summary: Swap a text's short link for the booking's manage token
+      description: |
+        The website's `/m/{code}` page calls this and redirects to `/manage/{token}`.
+        Rate limit: 30 requests per 10 minutes per IP.
+      security: []
+      responses:
+        '200':
+          description: The manage token.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ShortLink' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+
   /v1/public/manage/{token}/cancel:
     parameters:
       - $ref: '#/components/parameters/ManageToken'
@@ -518,7 +542,8 @@ paths:
         `account.application.deauthorized` (the business's account is forgotten, so it stops taking online payments, and
         its owners are told), `refund.updated` / `refund.failed` / `charge.refund.updated` (a refund that failed is taken off
         the booking, its owners and the customer are told), `customer.subscription.created|updated|deleted`,
-        `invoice.payment_failed`. Other types are acknowledged and ignored.
+        `invoice.payment_failed`, `invoice.paid` (an invoice for text reminders was paid, so texts start again).
+        Other types are acknowledged and ignored.
       security: []
       parameters:
         - in: header
@@ -2457,6 +2482,109 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+
+  # ------------------------------------------------------------------ text reminders (docs/specs/sms.md)
+  /v1/businesses/{businessId}/sms:
+    parameters:
+      - $ref: '#/components/parameters/BusinessId'
+    get:
+      tags: [billing]
+      operationId: getSms
+      summary: Text reminders, the card and this month's texts
+      description: 'Minimum role: **owner**.'
+      responses:
+        '200':
+          description: Text reminders.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SmsSettings' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+    patch:
+      tags: [billing]
+      operationId: updateSms
+      summary: Switch text reminders on or off and set the monthly cap
+      description: |
+        Minimum role: **owner**. The cap is between 100 and 100000 cents. Returns 409 `CONFLICT` until a card
+        has been added through `POST /sms/card`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SmsUpdateInput' }
+      responses:
+        '200':
+          description: Text reminders.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SmsSettings' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+
+  /v1/businesses/{businessId}/sms/card:
+    parameters:
+      - $ref: '#/components/parameters/BusinessId'
+    post:
+      tags: [billing]
+      operationId: createSmsCardCheckout
+      summary: Add a card for text reminders
+      description: |
+        Minimum role: **owner**. Creates a Stripe Checkout session in setup mode, which saves a card and takes no
+        money. A business without a plan gets a Stripe customer here. Stripe returns to
+        `returnUrl?texts=success&session_id=...` or `?texts=cancelled`. Returns 409 `CONFLICT` when this server
+        can't send texts, and 409 `PAYMENTS_NOT_CONFIGURED` without Stripe.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SmsCardInput' }
+      responses:
+        '200':
+          description: Checkout URL.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/UrlResponse' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '502': { $ref: '#/components/responses/BadGateway' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+
+  /v1/businesses/{businessId}/sms/card/confirm:
+    parameters:
+      - $ref: '#/components/parameters/BusinessId'
+    post:
+      tags: [billing]
+      operationId: confirmSmsCard
+      summary: Save the card from a finished setup session
+      description: |
+        Minimum role: **owner**. Called on the return from Checkout, so that the card is saved before the webhook
+        arrives. Safe to call more than once. An unpaid invoice for texts is charged to the new card.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SmsCardConfirmInput' }
+      responses:
+        '200':
+          description: Text reminders.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SmsSettings' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
         '503': { $ref: '#/components/responses/ServiceUnavailable' }
 
   # ------------------------------------------------------------------ site builder (docs/architecture.md section 15)
@@ -4439,6 +4567,49 @@ components:
       required: [url]
       properties:
         url: { type: string }
+
+    SmsCard:
+      type: object
+      required: [brand, last4]
+      properties:
+        brand: { type: string, nullable: true }
+        last4: { type: string, nullable: true }
+    SmsSettings:
+      type: object
+      required: [available, enabled, capCents, card, paymentFailed, priceCents, textsThisMonth, centsThisMonth]
+      properties:
+        available: { type: boolean, description: This server can send texts and save cards. }
+        enabled: { type: boolean }
+        capCents: { type: integer, description: The most that texts may cost in a calendar month. }
+        card:
+          nullable: true
+          allOf: [{ $ref: '#/components/schemas/SmsCard' }]
+        paymentFailed: { type: boolean, description: A payment for texts failed, so texts are stopped. }
+        priceCents: { type: integer, description: What each text costs. }
+        textsThisMonth: { type: integer }
+        centsThisMonth: { type: integer }
+    SmsCardInput:
+      type: object
+      required: [capCents, returnUrl]
+      properties:
+        capCents: { type: integer, minimum: 100, maximum: 100000 }
+        returnUrl: { type: string }
+    SmsCardConfirmInput:
+      type: object
+      required: [sessionId]
+      properties:
+        sessionId: { type: string }
+    SmsUpdateInput:
+      type: object
+      required: [enabled, capCents]
+      properties:
+        enabled: { type: boolean }
+        capCents: { type: integer, minimum: 100, maximum: 100000 }
+    ShortLink:
+      type: object
+      required: [token]
+      properties:
+        token: { type: string }
 
     WebhookAck:
       type: object

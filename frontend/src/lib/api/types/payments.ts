@@ -89,3 +89,25 @@ export type BetaInfo = { beta: boolean };
 
 /** `POST /billing/checkout` */
 export type BillingCheckoutInput = { plan: PaidPlan; returnUrl: string };
+
+/** `GET /sms`: text reminders, the card that pays for them and this month's texts (docs/specs/sms.md). */
+export type SmsSettings = {
+  /** This server can send texts and save cards. */
+  available: boolean;
+  enabled: boolean;
+  /** The most that texts may cost in a calendar month. */
+  capCents: number;
+  card: { brand: string | null; last4: string | null } | null;
+  /** A payment for texts failed, so texts are stopped until the card is fixed. */
+  paymentFailed: boolean;
+  /** What each text costs. */
+  priceCents: number;
+  textsThisMonth: number;
+  centsThisMonth: number;
+};
+
+/** `POST /sms/card`: Checkout in setup mode for the card. The cap applies once the card is saved. */
+export type SmsCardInput = { capCents: number; returnUrl: string };
+
+/** `PATCH /sms` */
+export type SmsUpdateInput = { enabled: boolean; capCents: number };

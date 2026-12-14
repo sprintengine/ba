@@ -16,6 +16,8 @@ export type RunSummary = {
   coverage?: string | null;
   /** Whether paid plans were simulated, and what happened to them. */
   plans?: string | null;
+  /** Which businesses switched text reminders on. */
+  texts?: string | null;
   violations: Violation[];
   passed: boolean;
 };
@@ -36,7 +38,7 @@ export function renderReport(summary: RunSummary, stats: Stats): string {
       `${summary.checks} invariant checks, ${summary.harnessErrors} harness errors.`,
   );
   out.push("");
-  for (const line of [summary.coverage, summary.plans]) {
+  for (const line of [summary.coverage, summary.plans, summary.texts]) {
     if (!line) continue;
     out.push(line);
     out.push("");

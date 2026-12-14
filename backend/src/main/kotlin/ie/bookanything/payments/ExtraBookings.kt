@@ -72,6 +72,8 @@ class StripeExtraBookingCharger(private val gateway: StripeGateway) : ExtraBooki
                 .setCustomer(customerId)
                 .setCurrency("eur")
                 .setAmount(cents)
+                // The beta coupon is 50% off the plan only (docs/specs/pricing.md P17), not off what is used.
+                .setDiscountable(false)
                 .setDescription(
                     "Extra bookings in ${month.format(MONTH)}: ${"%,d".format(Locale.ROOT, extra)}, at EUR 2 for each " +
                         "${ExtraBookings.BLOCK} or part of ${ExtraBookings.BLOCK}",

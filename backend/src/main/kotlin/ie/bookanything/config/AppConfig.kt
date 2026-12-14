@@ -144,6 +144,9 @@ data class AppConfig(
         if (isProduction && tokenSecret == DEV_TOKEN_SECRET) {
             throw ConfigException("TOKEN_SECRET must be set in production.")
         }
+        if (sms.simulated && !env.allowsSimulationAuth) {
+            throw ConfigException("SMS_SIMULATED is refused in production: texts would be charged for but never sent.")
+        }
         if (ai.fakeScript != null && isProduction) {
             throw ConfigException("AI_FAKE_SCRIPT is refused unless APP_ENV=development.")
         }

@@ -38,6 +38,7 @@ export const PLANS: Plan[] = [
       "Connect your own assistant, included (our built-in one runs on paid credits)",
       "Plug booking into your own site",
       "0% platform fee on payments (Stripe's card fees apply)",
+      "Text reminders at 9c each (add a card)",
     ],
   },
   {
@@ -48,11 +49,7 @@ export const PLANS: Plan[] = [
     summary: "1,000 bookings a month",
     cta: { label: "Start with Growing", href: "/sign-up" },
     intro: "Everything in Free, plus",
-    features: [
-      "1,000 bookings a month",
-      'No "Powered by bookanything" badge',
-      "SMS reminders, charged at cost",
-    ],
+    features: ["1,000 bookings a month", 'No "Powered by bookanything" badge'],
   },
   {
     key: "business",
@@ -122,9 +119,9 @@ export const PLAN_COMPARISON: ComparisonGroup[] = [
     rows: [
       { label: "Email confirmations and reminders", values: [true, true, true] },
       {
-        label: "SMS reminders",
-        values: [false, "At cost", "At cost"],
-        hint: "Billed at what the SMS provider charges us.",
+        label: "Text reminders",
+        values: ["9c each", "9c each", "9c each"],
+        hint: "Add a card to switch them on. They're billed monthly, up to a cap that you set.",
       },
     ],
   },

@@ -12,6 +12,7 @@ import type { ActionScope, Sim } from "../runtime";
 import { BLOCKING, selfTransitions, type SimBooking, type SimBusiness } from "../shadow";
 import { addDays, localParts, zonedInstant } from "../time";
 import { checkPlanLimitRefusal } from "./limits";
+import { simPhone } from "../texts";
 import {
   activeServices,
   checkNewBooking,
@@ -93,7 +94,7 @@ function bookingBody(
     groupId: null,
     resourceId: null,
     start: pick.slot.start,
-    customer: { name: customer.name, email: customer.email, phone: null },
+    customer: { name: customer.name, email: customer.email, phone: simPhone(customer.email) },
     answers: {},
     customerNotes: null,
     returnUrl: sim.options.appUrl,
@@ -656,7 +657,7 @@ export async function probeInvalid(sim: Sim, a: ActionScope): Promise<string> {
     groupId: null,
     resourceId: null,
     start: start.toISOString(),
-    customer: { name: customer.name, email: customer.email, phone: null },
+    customer: { name: customer.name, email: customer.email, phone: simPhone(customer.email) },
     answers: {},
     customerNotes: null,
     returnUrl: sim.options.appUrl,

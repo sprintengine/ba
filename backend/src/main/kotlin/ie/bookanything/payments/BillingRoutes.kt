@@ -61,13 +61,13 @@ val PLAN_PRICES = listOf(
         Plan.FREE.wire, Plan.FREE.displayName, Plan.FREE.monthlyPriceCents, "EUR", "month",
         listOf(
             bookingsAMonth(Plan.FREE), "Unlimited staff and team members", "Online payments with 0% platform fee",
-            "bookanything badge on your booking page",
+            "bookanything badge on your booking page", "Text reminders at 9c each (add a card)",
         ),
     ),
     PlanPrice(
         Plan.PRO.wire, Plan.PRO.displayName, Plan.PRO.monthlyPriceCents, "EUR", "month",
         listOf(
-            bookingsAMonth(Plan.PRO), "Extra bookings EUR 2 for each ${ExtraBookings.BLOCK}", "SMS reminders at cost",
+            bookingsAMonth(Plan.PRO), "Extra bookings EUR 2 for each ${ExtraBookings.BLOCK}",
             "Remove the bookanything badge",
         ),
     ),

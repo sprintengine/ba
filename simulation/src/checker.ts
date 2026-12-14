@@ -9,6 +9,7 @@ import { bookingsApi } from "@shared/api/bookings";
 import type { Booking, BookingStatus } from "@shared/api/types";
 import pg from "pg";
 import { checkPlanSync } from "./billing";
+import { TEXT_CENTS, textCountProblem } from "./texts";
 import { attempt, runAs } from "./http";
 import type { Sim } from "./runtime";
 import { compareWithServer } from "./consistency";
@@ -258,6 +259,32 @@ export class Checker {
       );
     }
     if (billing.ok) await checkPlanSync(sim, b, billing.value);
+    // Texts: what the owner sees this month matches what was recorded, read on either side of the owner's read.
+    if (b.texts) {
+      const before = await this.textsThisMonth(b);
+      const read = await attempt(billingApi.sms(b.id));
+      const after = await this.textsThisMonth(b);
+      const problem = read.ok
+        ? textCountProblem(
+            read.value,
+            before ?? read.value.textsThisMonth,
+            after ?? read.value.textsThisMonth,
+          )
+        : null;
+      if (problem) sim.violate("texts-count", problem, { businessId: b.id }, `${b.id}|${problem}`);
+    }
+  }
+
+  /** The texts that the business's records hold for this month in its time zone, or null without SQL checks. */
+  private async textsThisMonth(b: SimBusiness): Promise<number | null> {
+    if (!this.pool) return null;
+    const [row] = await this.query<{ n: string }>(
+      `SELECT count(*) AS n FROM sms_messages
+        WHERE business_id = $1 AND status = 'accepted'
+          AND created_at >= date_trunc('month', now() AT TIME ZONE $2) AT TIME ZONE $2`,
+      [b.id, b.timeZone],
+    );
+    return Number(row?.n ?? 0);
   }
 
   private async query<T extends pg.QueryResultRow>(sql: string, params: unknown[] = []): Promise<T[]> {
@@ -431,6 +458,39 @@ export class Checker {
             bookingId: r.id,
           },
         );
+      }
+      // Texts go only to businesses that switched them on, and never past the month's cap (9 cents each).
+      const texts = await this.query<{
+        business_id: string;
+        month: string;
+        n: string;
+        cap_cents: number | null;
+        on: boolean;
+      }>(
+        `SELECT m.business_id, to_char(m.created_at AT TIME ZONE b.timezone, 'YYYY-MM') AS month, count(*) AS n,
+                s.cap_cents, coalesce(s.enabled AND s.payment_method_id IS NOT NULL, false) AS on
+           FROM sms_messages m JOIN businesses b ON b.id = m.business_id
+           LEFT JOIN sms_settings s ON s.business_id = m.business_id
+          WHERE m.status = 'accepted' AND m.business_id = ANY($1)
+          GROUP BY 1, 2, 4, 5`,
+        [ids],
+      );
+      const switchedOn = new Set(sim.world.businesses.filter((b) => b.texts).map((b) => b.id));
+      for (const t of texts) {
+        if (!t.on || !switchedOn.has(t.business_id))
+          sim.violate(
+            "texts-only-when-on",
+            `${t.n} texts in ${t.month} from a business that didn't switch texts on`,
+            { businessId: t.business_id },
+            `${t.business_id}|${t.month}`,
+          );
+        if (t.cap_cents !== null && Number(t.n) * TEXT_CENTS > t.cap_cents)
+          sim.violate(
+            "texts-cap",
+            `${t.n} texts in ${t.month}, past a cap of ${t.cap_cents} cents`,
+            { businessId: t.business_id },
+            `${t.business_id}|${t.month}`,
+          );
       }
       // The job queue as a whole, since the run started.
       const jobs = await this.query<{

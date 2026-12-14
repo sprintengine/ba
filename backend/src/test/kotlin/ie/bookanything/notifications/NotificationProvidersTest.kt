@@ -109,7 +109,7 @@ class NotificationProvidersTest {
     }
 
     @Test
-    fun `booking emails never include answers and reminders send sms on paid plans`() {
+    fun `booking emails never include answers and reminders send a text once texts are on`() {
         val sent = CopyOnWriteArrayList<SmsMessage>()
         val sms = object : SmsSender {
             override val enabled = true
@@ -120,6 +120,10 @@ class NotificationProvidersTest {
             val clinic = Fixtures.clinic(api)
             Fixtures.sql(
                 "UPDATE businesses SET plan = 'pro', contact_email = 'front.desk@clinic.example' WHERE id = ?", UUID.fromString(clinic.id),
+            )
+            Fixtures.sql(
+                "INSERT INTO sms_settings (business_id, enabled, payment_method_id, updated_at) VALUES (?, true, 'pm_test', now())",
+                UUID.fromString(clinic.id),
             )
             val body = Fixtures.bookingBody(clinic, "Consult", "2026-10-06T09:00:00+01:00", email = "sms.guest@example.test")
                 .replace("\"phone\":null", "\"phone\":\"+353870000001\"")
@@ -139,7 +143,7 @@ class NotificationProvidersTest {
             worker.drain()
             assertTrue(env.email.sent.any { it.to == "sms.guest@example.test" && it.template == "booking_reminder" })
             val reminder = sent.single { it.to == "+353870000001" }
-            assertTrue(reminder.body.contains("Test Clinic") && reminder.body.contains("/manage/"))
+            assertTrue(reminder.body.contains("Test Clinic") && reminder.body.contains("localhost:3000/m/"), reminder.body)
         }
     }
 

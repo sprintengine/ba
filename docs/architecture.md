@@ -810,7 +810,8 @@ type BusinessSetup = {
   Payment events are only accepted from the connected account that owns the
   business (`event.account`), for exactly the payment's amount and currency.
   Billing events (`customer.subscription.*`, subscription checkouts,
-  `invoice.payment_failed`) are only accepted from the platform account (no
+  `invoice.payment_failed`, `invoice.paid`, setup sessions for the card that pays for
+  text reminders) are only accepted from the platform account (no
   `event.account`); `account.updated` only from the account it describes.
   `account.application.deauthorized` → the account is disconnected (above).
 - **Refund policy** on cancellation:
@@ -1194,7 +1195,7 @@ Clarifications made while implementing; the backend follows these.
   (exactly-once effects). Handled: `checkout.session.completed|async_payment_succeeded|
   async_payment_failed|expired`, `charge.refunded`, `account.updated`,
   `account.application.deauthorized`, `refund.updated|failed`, `charge.refund.updated`,
-  `customer.subscription.created|updated|deleted`, `invoice.payment_failed`.
+  `customer.subscription.created|updated|deleted`, `invoice.payment_failed`, `invoice.paid`.
   Other types are stored and marked processed.
 - **Refunds**: the booking's refunded total is recomputed from succeeded refund
   rows. If the provider is unreachable the cancellation still commits, the refund
@@ -1213,6 +1214,13 @@ Clarifications made while implementing; the backend follows these.
   other subscriptions don't change the plan, and a subscription that isn't for
   a plan is ignored. `invoice.payment_failed` sets `plan_status=past_due` when
   the invoice is the current subscription's.
+- **Text reminders** (docs/specs/sms.md): the owner adds a card through Checkout
+  in setup mode, and `checkout.session.completed` for that session queues an
+  `sms_card` job that saves it. Each month's texts are billed after the month
+  ends, from the texts that Twilio accepted: one invoice item on the plan's next
+  invoice, or, without a plan, an invoice of its own that is finalized and paid
+  at once. `invoice.payment_failed` for that invoice stops texts and emails the
+  owners. `invoice.paid` for it starts texts again.
 - **Emails**: the cancellation and declined emails state the refund (or that it
   is being processed, that the business will arrange it when it failed, or that
   no refund applies); a separate `payment_refunded` email is sent only for
