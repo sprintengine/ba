@@ -5,6 +5,7 @@
 import { writeFileSync, appendFileSync, mkdirSync } from "node:fs";
 import { dirname } from "node:path";
 import { publicApi } from "@shared/api/public";
+import * as agent from "./actions/agent";
 import * as customer from "./actions/customer";
 import { changePlan, upgrade } from "./billing";
 import { switchOnTexts } from "./texts";
@@ -123,6 +124,23 @@ export const KINDS: Kind[] = [
   staffAction("book_other", 0.7, staff.staffBookOther),
   staffAction("time_off", 0.7, staff.staffTimeOff),
   staffAction("outcome", 1, staff.staffOutcome),
+  {
+    name: "agent.after_first_booking",
+    weight: 1,
+    // Once for each business that an agent set up, after its first booking.
+    run: (sim, rng) => {
+      const b = rng.maybePick(
+        sim.world.businesses.filter(
+          (x) => !x.dormant && x.agent?.afterBooking === "waiting" && sim.world.bookingsOf(x.id).length > 0,
+        ),
+      );
+      if (!b?.agent) return null;
+      b.agent.afterBooking = "running";
+      return sim.act("agent.after_first_booking", owner.ownerOf(b), b.id, (a) =>
+        agent.afterFirstBooking(sim, a, b),
+      );
+    },
+  },
 ];
 
 /** How long a business stays in play after it fills up for the month. */
@@ -219,7 +237,43 @@ async function openRegularBusiness(sim: Sim, n: number): Promise<SimBusiness | n
   return b;
 }
 
-/** The businesses, then the Free plan scenario on a business of its own. */
+/**
+ * Opens a business that its owner, a person with no business yet, sets up through an AI agent on the business MCP
+ * (`a<n>`; `actions/agent.ts`), and records it in the log like the others. Null when the setup failed (a violation or
+ * a harness error was recorded).
+ */
+async function openAgentBusiness(sim: Sim, n: number): Promise<SimBusiness | null> {
+  const key = `a${n}`;
+  const ownerId = identity(sim.tag, "agentowner", n, sim.auth.namespace);
+  let created: SimBusiness | null = null;
+  await sim.act(
+    "setup.agent_business",
+    { name: `owner-${key}`, identity: ownerId },
+    undefined,
+    async (a) => {
+      created = await agent.setUpThroughAgent(sim, a, key, n, ownerId);
+      return created ? "created" : "failed";
+    },
+    { setup: true, stream: `setup.agent:${key}` },
+  );
+  const b = created as SimBusiness | null;
+  if (!b) return null;
+  sim.log.write({
+    type: "note",
+    note: "business",
+    key,
+    id: b.id,
+    slug: b.slug,
+    owner: ownerId,
+    timeZone: b.timeZone,
+    agent: true,
+  });
+  if (sim.options.payments === "stripe-checkout") await setUpPayments(sim, b);
+  sim.world.addBusiness(b);
+  return b;
+}
+
+/** The businesses, one set up through an agent, then the Free plan scenario on a business of its own. */
 async function setUp(sim: Sim) {
   for (let i = 1; i <= sim.options.customers; i++)
     sim.customers.push(identity(sim.tag, "customer", i, sim.auth.namespace));
@@ -230,6 +284,7 @@ async function setUp(sim: Sim) {
     if (!(await openRegularBusiness(sim, n)))
       throw new Error("Could not create the simulated businesses (see the harness error above).");
   }
+  await openAgentBusiness(sim, 1);
   if (sim.options.planLimit) {
     const b = await openBusiness(sim, 0, true);
     if (b) {
@@ -243,10 +298,16 @@ async function setUp(sim: Sim) {
 
 /**
  * Keeps bookings flowing in long runs: a business full for the month retires after [RETIRE_AFTER_MS] (bots leave it,
- * the SQL checks still cover it), and while fewer than `--businesses` can still take bookings a new one opens.
- * Returns the opening in progress, if one started.
+ * the SQL checks still cover it), and while fewer than `--businesses` can still take bookings a new one opens. Once no
+ * business that an agent set up can take bookings, another owner sets one up through an agent. Returns the opening in
+ * progress, if one started.
  */
-function rotate(sim: Sim, nextKey: () => number, opening: boolean): Promise<SimBusiness | null> | null {
+function rotate(
+  sim: Sim,
+  nextKey: () => number,
+  agentKeys: { n: number },
+  opening: boolean,
+): Promise<SimBusiness | null> | null {
   const now = Date.now();
   for (const b of sim.world.businesses) {
     if (
@@ -262,8 +323,14 @@ function rotate(sim: Sim, nextKey: () => number, opening: boolean): Promise<SimB
   const taking = sim.world.businesses.filter(
     (b) => !b.limitScenario && !b.dormant && b.cappedMonth !== todayIn(b, now).slice(0, 7),
   );
-  if (opening || taking.length >= sim.options.businesses) return null;
-  return openRegularBusiness(sim, nextKey());
+  if (opening) return null;
+  if (taking.filter((b) => !b.agent).length < sim.options.businesses)
+    return openRegularBusiness(sim, nextKey());
+  // Only while every earlier agent setup worked, so that a setup that fails isn't retried every second.
+  const agentBusinesses = sim.world.businesses.filter((b) => b.agent).length;
+  if (!taking.some((b) => b.agent) && agentBusinesses === agentKeys.n)
+    return openAgentBusiness(sim, ++agentKeys.n);
+  return null;
 }
 
 export async function run(sim: Sim): Promise<boolean> {
@@ -318,6 +385,7 @@ export async function run(sim: Sim): Promise<boolean> {
     let nextCheck = Date.now() + options.checkEveryMs;
     let nextRotation = Date.now() + 1_000;
     let businessKeys = options.businesses;
+    const agentKeys = { n: 1 };
     let opening: Promise<unknown> | null = null;
     let nextProgress = Date.now() + 30_000;
     let nextStart = Date.now();
@@ -330,7 +398,7 @@ export async function run(sim: Sim): Promise<boolean> {
       }
       if (Date.now() >= nextRotation) {
         nextRotation = Date.now() + 1_000;
-        const started = rotate(sim, () => ++businessKeys, opening !== null);
+        const started = rotate(sim, () => ++businessKeys, agentKeys, opening !== null);
         if (started) {
           const tracked: Promise<unknown> = started
             .then((b) => {

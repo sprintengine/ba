@@ -25,6 +25,19 @@ describe("/SKILL.md", () => {
     expect(body).toContain("codex mcp add bookanything --url https://bookanything.ie/mcp/business");
   });
 
+  it("A13 walks the agent through the whole setup: connect, create, check the draft, then the two links", () => {
+    const body = skill.skillMarkdown("https://bookanything.ie");
+    const steps = ["## 1. Connect", "## 2. Create the business", "## 3. Check the draft", "## 4. Payments"];
+    const positions = steps.map((step) => body.indexOf(step));
+    expect(positions.every((p) => p >= 0)).toBe(true);
+    expect([...positions].sort((a, b) => a - b)).toEqual(positions);
+    for (const tool of ["create_business", "confirm_action", "start_payments_setup", "get_booking_page"]) {
+      expect(body).toContain(`\`${tool}\``);
+    }
+    expect(body).toContain("https://bookanything.ie/dashboard/<slug>/settings/billing");
+    expect(body).not.toMatch(/You can't do this step for them/);
+  });
+
   it("is not found while the business MCP is switched off", () => {
     vi.stubEnv("NEXT_PUBLIC_BUSINESS_MCP_ENABLED", "false");
     expect(skill.GET().status).toBe(404);

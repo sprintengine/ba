@@ -145,3 +145,98 @@ test("an unregistered redirect is refused on the consent page without redirectin
   await expect(page).toHaveURL(/\/oauth\/authorize/);
   await expect(page.getByRole("button", { name: /^Allow/ })).toHaveCount(0);
 });
+
+test("someone with no business signs in on the consent page, connects an agent, and it creates their business", async ({
+  page,
+  baseURL,
+}, testInfo) => {
+  await requireLiveBackend(page, testInfo);
+  const origin = baseURL!;
+  const stamp = `${testInfo.project.name.replace(/\W/g, "")}${Date.now()}`;
+  const person = {
+    sub: `dev_newowner_${stamp}`,
+    email: `newowner-${stamp}@bookanything.test`,
+    name: "Nora New",
+  };
+  const registered = await page.request.post("/api/v1/oauth/register", {
+    data: {
+      client_name: `Setup Agent ${stamp}`,
+      redirect_uris: [REDIRECT],
+      token_endpoint_auth_method: "none",
+    },
+  });
+  expect(registered.status()).toBe(201);
+  const clientId = (await registered.json()).client_id as string;
+
+  let callback: URL | null = null;
+  await page.route(`${REDIRECT}**`, async (route) => {
+    callback = new URL(route.request().url());
+    await route.fulfill({ status: 200, contentType: "text/html", body: "<h1>Connected</h1>" });
+  });
+
+  const { verifier, challenge } = pkce();
+  const authorize = new URL("/oauth/authorize", origin);
+  Object.entries({
+    response_type: "code",
+    client_id: clientId,
+    redirect_uri: REDIRECT,
+    code_challenge: challenge,
+    code_challenge_method: "S256",
+    scope: "business:read business:write",
+    state: "setup-state",
+    resource: `${origin}/mcp/business`,
+  }).forEach(([k, v]) => authorize.searchParams.set(k, v));
+
+  // Signed out, the consent page sends the person to the normal sign-in, which brings them back (A2).
+  await page.goto(authorize.toString());
+  await expect(page).toHaveURL(/\/sign-in\?redirect_url=%2Foauth%2Fauthorize/, { timeout: 20_000 });
+
+  // Signed in with no business: the page says the app can create one, and Allow works (A1).
+  await signInAs(page, person);
+  await page.goto(authorize.toString());
+  await expect(page.getByText(/don't have a business on bookanything yet/i)).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByText(/It can create a business for you/i)).toBeVisible();
+  await expect(page.getByText(/There's no business to connect/i)).toHaveCount(0);
+  await page.getByRole("button", { name: /^Allow/ }).click();
+  await expect(page.getByRole("heading", { name: "Connected" })).toBeVisible({ timeout: 15_000 });
+
+  const cb = callback as URL | null;
+  expect(cb?.searchParams.get("state")).toBe("setup-state");
+  const tokenRes = await page.request.post("/api/v1/oauth/token", {
+    form: {
+      grant_type: "authorization_code",
+      code: cb!.searchParams.get("code")!,
+      client_id: clientId,
+      redirect_uri: REDIRECT,
+      code_verifier: verifier,
+      resource: `${origin}/mcp/business`,
+    },
+  });
+  expect(tokenRes.status()).toBe(200);
+  const accessToken = (await tokenRes.json()).access_token as string;
+  const call = async (name: string, args: object = {}) => {
+    const res = await page.request.post("/mcp/business", {
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        Accept: "application/json, text/event-stream",
+        "MCP-Protocol-Version": "2025-11-25",
+      },
+      data: { jsonrpc: "2.0", id: 1, method: "tools/call", params: { name, arguments: args } },
+    });
+    const body = await res.json();
+    expect(body.result.isError ?? false, JSON.stringify(body.result.content)).toBe(false);
+    return body.result.structuredContent;
+  };
+
+  // The agent creates the business, and the same connection reaches it (A3, A4).
+  expect((await call("list_my_businesses")).businesses).toEqual([]);
+  const created = await call("create_business", {
+    name: `Nora's Salon ${stamp}`,
+    description: "A small hair salon. Cuts and colours, Tuesday to Saturday.",
+  });
+  const mine = (await call("list_my_businesses")).businesses;
+  expect(mine.map((b: { slug: string }) => b.slug)).toEqual([created.business]);
+  expect(mine[0].role).toBe("owner");
+  const bookingPage = await call("get_booking_page", { business: created.business });
+  expect(bookingPage.data.url).toBe(`${origin}/${created.business}`);
+});

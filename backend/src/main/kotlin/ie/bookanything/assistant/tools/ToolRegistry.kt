@@ -31,11 +31,13 @@ class ToolRegistry(tools: List<AssistantTool<*>>) {
             listOf(
                 // Read
                 GetSchedule, FindBookings, FindCustomers, CheckAvailability, GetOverview, ListServices, ListResources, GetPolicies,
-                GetStats, GetBooking, GetCustomer, ListTimeOff, ListDeals,
+                GetStats, GetBooking, GetCustomer, ListTimeOff, ListDeals, GetBookingPage, StartPaymentsSetup,
                 // Write (proposal first)
                 CreateBooking, RescheduleBooking, CancelBookings, SendPaymentLink, BlockTime, CloseDate, UpdateOpeningHours, UpdateService,
                 UpdateMemory, ApproveBookings, DeclineBooking, SetBookingOutcome, MarkPaidInPerson, UpdateBookingNotes, CreateCustomer,
                 UpdateCustomer, RemoveTimeOff, PauseOrResumeDeal,
+                // Setup (section 20.7: apply on the app's confirm until the first booking)
+                UpdateBusinessDetails, CreateService, ArchiveService, AddStaff, RemoveStaff, CreateResource, InviteMember, UpdatePolicies,
             ),
         )
     }

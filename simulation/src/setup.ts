@@ -5,7 +5,7 @@
 import { onboardingApi } from "@shared/api/onboarding";
 import { resourcesApi } from "@shared/api/resources";
 import { servicesApi } from "@shared/api/services";
-import type { BusinessSetup, Policies } from "@shared/api/types";
+import type { Business, BusinessSetup, Policies } from "@shared/api/types";
 import { DEV_NAMESPACE, type IdentityNamespace, type SimIdentity } from "./auth";
 import type { RuleLike } from "./oracle";
 import type { Rng } from "./rng";
@@ -289,6 +289,19 @@ export async function createBusiness(
       throw error;
     }
   }
+  return loadBusiness(business, key, owner, limitScenario);
+}
+
+/**
+ * The shadow of a business that exists on the server: its services, and its resources with their weekly hours, as its
+ * owner sees them now. Runs as the owner.
+ */
+export async function loadBusiness(
+  business: Pick<Business, "id" | "slug" | "name" | "timezone" | "policies">,
+  key: string,
+  owner: SimIdentity,
+  limitScenario: boolean,
+): Promise<SimBusiness> {
   const [resources, services] = await Promise.all([
     resourcesApi.list(business.id),
     servicesApi.list(business.id),

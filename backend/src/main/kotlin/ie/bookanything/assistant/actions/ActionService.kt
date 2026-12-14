@@ -17,6 +17,7 @@ import ie.bookanything.assistant.tools.WriteTool
 import ie.bookanything.audit.Actor
 import ie.bookanything.audit.Audit
 import ie.bookanything.auth.BusinessAccess
+import ie.bookanything.business.BusinessRepository
 import ie.bookanything.db.Db
 import ie.bookanything.db.savepoint
 import ie.bookanything.http.ApiException
@@ -96,9 +97,16 @@ class ActionService(
         )
     }
 
-    /** Whether the business's rules say the member must approve [tool] with [input] from an AI app (section 20.8). */
-    fun needsApproval(access: BusinessAccess, tool: WriteTool<*>, input: JsonObject): Boolean =
-        access.business.aiAgents.needsApproval(tool.changeKind, ToolInputs.countAny(tool, input))
+    /**
+     * Whether the business's rules say the member must approve [tool] with [input] from an AI app (section 20.8). A
+     * setup change doesn't need it while the business has never taken a booking: there are no customers yet for a wrong
+     * change to affect, and setting up would otherwise mean approving a dozen proposals one by one.
+     */
+    fun needsApproval(conn: Connection, access: BusinessAccess, tool: WriteTool<*>, input: JsonObject): Boolean {
+        if (tool.alwaysNeedsApproval) return true
+        if (tool.setup && !BusinessRepository.hasTakenBooking(conn, access.businessId)) return false
+        return access.business.aiAgents.needsApproval(tool.changeKind, ToolInputs.countAny(tool, input))
+    }
 
     fun confirm(conn: Connection, access: BusinessAccess, id: UUID, origin: ActionOrigin = ActionOrigin.Chat): ActionDto =
         decideConfirm(conn, access, id, origin).toDto(access.business.zone, clock.instant())
@@ -117,7 +125,7 @@ class ActionService(
         requirePending(row, now, origin)
         val tool = registry.find(row.tool) as? WriteTool<*> ?: throw Errors.conflict("This proposal can no longer be carried out.")
         access.requireRole(tool.minRole)
-        if (origin is ActionOrigin.App && (row.needsApproval || needsApproval(access, tool, row.input))) {
+        if (origin is ActionOrigin.App && (row.needsApproval || needsApproval(conn, access, tool, row.input))) {
             // Waits for the member: the rules may have tightened since it was proposed.
             if (!row.needsApproval) {
                 ActionRepository.requireApproval(conn, access.businessId, row.id, now.plus(APPROVAL_TTL))

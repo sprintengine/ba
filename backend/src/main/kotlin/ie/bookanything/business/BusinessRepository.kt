@@ -24,6 +24,10 @@ import java.time.ZoneId
 import java.util.UUID
 
 object BusinessRepository {
+    /** Whether the business has ever taken a booking, in any status (until then, AI apps' setup changes apply on confirm). */
+    fun hasTakenBooking(conn: Connection, businessId: UUID): Boolean =
+        conn.exists("SELECT 1 FROM bookings WHERE business_id = ?", businessId)
+
     /**
      * Serialises a business's new bookings, which all count towards its plan's monthly limit, until the transaction ends
      * (transaction-scoped advisory lock). So two can't both see the last place free on Free, and two can't both miss

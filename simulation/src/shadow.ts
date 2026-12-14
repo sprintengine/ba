@@ -6,6 +6,7 @@
 import type { Booking, BookingStatus, Plan, Policies, Service } from "@shared/api/types";
 import type { SimIdentity } from "./auth";
 import { focus } from "./http";
+import type { AgentState } from "./mcp";
 import type { OverrideLike, ResourceCalendar, RuleLike } from "./oracle";
 
 export type SimResource = {
@@ -94,6 +95,8 @@ export type SimBusiness = {
   plan: SimPlan;
   /** Switched text reminders on with a card (`texts.ts`). */
   texts: boolean;
+  /** Set when an owner set it up through an AI agent on the business MCP (`actions/agent.ts`). */
+  agent?: AgentState;
 };
 
 export type ExpectedRefund = { amounts: number[]; at: number; by: "customer" | "business"; override: string };

@@ -34,6 +34,8 @@ export const INVARIANTS = {
   "texts-cap": "No business sends more texts in a calendar month than its cap pays for, at 9 cents each.",
   "texts-count":
     "The texts that the owner sees this month, and their cost, match the texts that were recorded.",
+  "agent-setup":
+    "A business that an agent set up through the MCP takes bookings once it has a service and hours, and its setup changes are confirmed by the app before its first booking and wait for approval after it.",
 } as const;
 
 export type InvariantId = keyof typeof INVARIANTS;

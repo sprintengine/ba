@@ -1585,7 +1585,8 @@ their own resources (and tools above their role are neither offered nor run).
 
 | Read (staff unless noted) | Write: proposal first |
 |---|---|
-| `get_schedule`, `find_bookings`, `find_customers`, `check_availability`, `business_overview`, `list_services`, `list_resources`, `get_policies`, `get_stats` (admin) | `create_booking`, `reschedule_booking`, `cancel_bookings` (bulk, refund per booking), `send_payment_link`, `block_time`, `close_date` (admin), `update_opening_hours`, `update_service` (admin), `update_memory` (admin) |
+| `get_schedule`, `find_bookings`, `find_customers`, `check_availability`, `business_overview`, `list_services`, `list_resources`, `get_policies`, `get_stats` (admin), `get_booking_page`, `start_payments_setup` (owner) | `create_booking`, `reschedule_booking`, `cancel_bookings` (bulk, refund per booking), `send_payment_link`, `block_time`, `close_date` (admin), `update_opening_hours`, `update_service` (admin), `update_memory` (admin) |
+| | Setup (admin, `docs/specs/agent-setup.md`): `update_business_details`, `create_service`, `archive_service`, `add_staff`, `remove_staff`, `create_resource`, `invite_member`, `update_policies` |
 
 **Write tools never execute in the turn.** They validate and return a **proposal** (title, summary, before/after
 changes, every affected item of a bulk change, warnings), stored as a pending action. The chat shows it as a card;
@@ -1926,7 +1927,12 @@ their role allows. Bo (§17) stays the in-dashboard assistant; the business serv
   metadata and its scopes are not served or advertised, authorization for it is `invalid_target`, its tokens stop working, and
   the dashboard hides Settings › AI agents (`Business.aiAgentsAvailable`).
 - **Consent**: the consent page lists every business the user is an active member of, with their role and whether they may use
-  agents there, and says changes wait for their approval. Someone who belongs to none is told so on our page (409 `POLICY_VIOLATION`; nothing is redirected to the app).
+  agents there, and says changes wait for their approval. Someone who belongs to none can connect too: the page says the
+  app can create a business for them (`docs/specs/agent-setup.md` A1).
+- **Creating a business**: `create_business` (offered to everyone, a person with no business too) creates a business
+  with the user as its owner, on the Free plan, exactly as the sign-up form does: the description and website are
+  drafted by `BusinessDraftGenerator` and installed by `SetupInstaller`, and the contact details it is given go through
+  `BusinessSettings.apply`. It acts at once, without a proposal, at most 3 per user a day, audited as `ai` via the app.
 - **Which business**: one grant reaches all of the user's businesses. `list_my_businesses` lists them (slug, role, timezone,
   today's date there, `aiAgentsAllowed`); every other tool takes `business` (slug or id; optional with a single business).
   Each call resolves the membership afresh (`Memberships.require`): role, staff scope (own resources) and suspension apply at
@@ -1947,10 +1953,14 @@ their role allows. Bo (§17) stays the in-dashboard assistant; the business serv
   (`member` | `app`); `cancel_action` drops it. Only the grant that proposed (or the member, §20.8) can decide a proposal; Bo's
   dashboard confirm route refuses it, and an app can't decide Bo's. `confirm_action` is annotated `destructiveHint` and
   `openWorldHint` (§20.5).
+- **Setup tools** (for Bo too; `docs/specs/agent-setup.md` A7): `update_business_details`, `create_service`,
+  `archive_service`, `add_staff`, `remove_staff`, `create_resource`, `invite_member`, `update_policies`,
+  `start_payments_setup` (owners; the link to the payments page) and `get_booking_page`.
 - **Tools added with it** (for Bo too): `get_booking` (detail, payments, history), `approve_bookings`, `decline_booking`,
   `set_booking_outcome` (completed / no-show), `mark_paid_in_person`, `update_booking_notes`, `get_customer`, `create_customer`,
   `update_customer`, `list_time_off`, `remove_time_off`, and for admins `list_deals`, `pause_or_resume_deal`. Out of scope, as
-  for Bo (§17.4): billing and payouts, deleting the business, team roles and invitations, customer erasure and export, the site.
+  for Bo (§17.4): billing and payouts, deleting the business, team roles (inviting is in, through `invite_member`), customer
+  erasure and export, the site.
 - **Limits**: 3000/min per IP before authentication; 120 requests/min per grant; 60 proposals per 10 minutes per grant;
   60 confirmations per 10 minutes per user (across their apps).
 
@@ -1964,7 +1974,12 @@ only valid at the MCP, §20.4).
   (`businesses.ai_agents_auto_approve`, owner only, none by default) and it changes a single item. Each write tool declares its
   `changeKind` (`AgentChangeKind`: `records` notes and customer records; `bookings` new bookings, moves, approving requests,
   outcomes, payments in person, payment links; `cancellations` cancelling and declining; `time_off`; `settings` opening hours,
-  services, deals) and `count(input)` (the bookings a bulk tool changes): a change to several is never auto-approved.
+  services, deals, the business's details, staff, policies and invitations) and `count(input)` (the bookings a bulk tool
+  changes): a change to several is never auto-approved.
+- **Setup before the first booking** (`WriteTool.setup`): while the business has no booking at all
+  (`BusinessRepository.hasTakenBooking`), a setup change (details, services, staff, resources, hours, policies) needs
+  no approval and goes ahead when the app confirms it, even when it changes several items. Checked again on confirm, like the rest. `invite_member` is
+  not a setup change, and it always needs approval (`WriteTool.alwaysNeedsApproval`), even when settings are auto-approved.
 - **Flow**: the proposal comes back `awaiting_approval` with `approvalUrl` (`${APP}/dashboard/{slug}/approvals/{id}`), and the
   agent is told to give the member the link. There they see the proposal card (Bo's, §17) with the app's name, and Approve runs
   it (`POST …/agent-requests/{id}/approve`, origin `Approval`: the member's own app proposals only, the app still connected, the

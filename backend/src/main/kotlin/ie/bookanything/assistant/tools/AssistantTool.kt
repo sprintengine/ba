@@ -6,8 +6,10 @@ import ie.bookanything.auth.Role
 import ie.bookanything.booking.BookingEngine
 import ie.bookanything.booking.StaffBookingCommands
 import ie.bookanything.business.AgentChangeKind
+import ie.bookanything.config.AppUrls
 import ie.bookanything.db.Db
 import ie.bookanything.payments.PaymentProvider
+import ie.bookanything.team.TeamCommands
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
@@ -49,6 +51,16 @@ interface WriteTool<I : Any> : AssistantTool<I> {
     /** How many bookings [input] changes: a change to several bookings always needs approval from an AI app. */
     fun count(input: I): Int = 1
 
+    /**
+     * A setup change (the business's details, services, staff, hours and policies). Until the business takes its first
+     * booking, an AI app's setup change goes ahead when the app confirms it, without the member's approval on
+     * bookanything (section 20.8).
+     */
+    val setup: Boolean get() = false
+
+    /** Whether an AI app's proposal always waits for the member's approval, whatever the business's rules say. */
+    val alwaysNeedsApproval: Boolean get() = false
+
     fun propose(ctx: ToolContext, input: I): Proposal
 
     fun execute(ctx: ToolContext, run: Execution, input: I): ActionResult
@@ -65,6 +77,8 @@ class ToolContext(
     val engine: BookingEngine,
     val staff: StaffBookingCommands,
     val payments: PaymentProvider,
+    val team: TeamCommands,
+    val urls: AppUrls,
 ) {
     val business get() = access.business
     val now: Instant get() = clock.instant()
