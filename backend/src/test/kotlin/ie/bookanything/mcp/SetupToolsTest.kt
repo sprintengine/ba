@@ -298,6 +298,42 @@ class SetupToolsTest {
     }
 
     @Test
+    fun `add_staff joins the staff requirement, not a room listed first, and gives a room-only service one`() = withApp { api ->
+        val clinic = Fixtures.clinic(api)
+        val owner = connect(api, clinic.owner)
+        val room = clinic.resource("Room")
+        val alex = clinic.resource("Alex")
+        suspend fun service(name: String, vararg requirements: Pair<String, String>): String {
+            val created = api.post(
+                "${clinic.base}/services",
+                jsonOf(
+                    "name" to name, "durationMinutes" to 30, "priceCents" to 0, "paymentMode" to "free",
+                    "requirements" to requirements.mapIndexed { i, (label, id) ->
+                        mapOf("label" to label, "resourceIds" to listOf(id), "sortOrder" to i)
+                    },
+                ),
+                clinic.owner.token,
+            )
+            assertStatus(HttpStatusCode.Created, created)
+            return created.obj().s("id")
+        }
+        val roomFirst = service("Room first", "Room" to room, "Therapist" to alex)
+        val roomOnly = service("Room only", "Room" to room)
+
+        owner.apply(
+            "add_staff", "name" to "Sam", "serviceIds" to listOf(roomFirst, roomOnly),
+            "hours" to listOf(mapOf("dayOfWeek" to 3, "intervals" to listOf(mapOf("start" to "09:00", "end" to "12:00")))),
+        )
+        val sam = resources(api, clinic).single { it.s("name") == "Sam" }.s("id")
+        fun pools(id: String, all: List<JsonObject>) = all.single { it.s("id") == id }["requirements"]!!.a
+            .sortedBy { it.o["sortOrder"]!!.jsonPrimitive.content.toInt() }
+            .map { r -> r.o["resourceIds"]!!.a.map { it.jsonPrimitive.content }.toSet() }
+        val all = services(api, clinic)
+        assertEquals(listOf(setOf(room), setOf(alex, sam)), pools(roomFirst, all))
+        assertEquals(listOf(setOf(room), setOf(sam)), pools(roomOnly, all))
+    }
+
+    @Test
     fun `the tools tell the agent what would go wrong, and a new member of staff becomes bookable`() = withApp { api ->
         val clinic = Fixtures.clinic(api)
         val owner = connect(api, clinic.owner)

@@ -124,18 +124,25 @@ object AddStaff : WriteTool<AddStaffInput> {
     override fun execute(ctx: ToolContext, run: Execution, input: AddStaffInput): ActionResult {
         val services = services(ctx, run.conn, input)
         val id = createWithHours(ctx, run, resourceInput(input), weeklyRules(input.hours))
-        services.forEach { addToService(ctx, run, it, id) }
+        val people = ResourceRepository.list(run.conn, ctx.access.businessId).filter { it.kind == "person" }.map { it.id }.toSet()
+        services.forEach { addToService(ctx, run, it, id, people) }
         return ActionResult("Added ${input.name.trim()} (resource id $id).", listOf(ActionLink("Open resources", "resources")))
     }
 
-    /** Adds [resourceId] to the pool of [service]'s staff requirement (its first one), or gives it one. */
-    private fun addToService(ctx: ToolContext, run: Execution, service: ServiceDto, resourceId: UUID) {
+    /**
+     * Adds [resourceId] to the pool of [service]'s staff requirement: the first one whose pool holds only [people]. A
+     * service with none gets a new one, and its room and equipment requirements stay as they are.
+     */
+    private fun addToService(ctx: ToolContext, run: Execution, service: ServiceDto, resourceId: UUID, people: Set<String>) {
         val current = service.toInput()
-        val first = current.requirements.firstOrNull()
-        val requirements = if (first == null) {
-            listOf(ServiceRequirementInput(label = ctx.business.vocabulary.resource, resourceIds = listOf(resourceId.toString())))
+        val id = resourceId.toString()
+        val staff = current.requirements.indexOfFirst { r -> r.resourceIds.isNotEmpty() && r.resourceIds.all { it in people } }
+        val requirements = if (staff < 0) {
+            val sortOrder = (current.requirements.maxOfOrNull { it.sortOrder } ?: -1) + 1
+            val label = ctx.business.vocabulary.resource
+            current.requirements + ServiceRequirementInput(label = label, resourceIds = listOf(id), sortOrder = sortOrder)
         } else {
-            listOf(first.copy(resourceIds = (first.resourceIds + resourceId.toString()).distinct())) + current.requirements.drop(1)
+            current.requirements.mapIndexed { i, r -> if (i == staff) r.copy(resourceIds = (r.resourceIds + id).distinct()) else r }
         }
         ServiceCommands.update(run.conn, ctx.access, UUID.fromString(service.id), current.copy(requirements = requirements), run.actor)
     }
