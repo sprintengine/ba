@@ -78,7 +78,7 @@ describe("manage hero text", () => {
       manageBooking.pastBody("Lumen Physiotherapy"),
     );
     expect(manageHeroText("past", managedBooking(), { ...opts, knowsBusiness: false })).toBeNull();
-    expect(manageHeroText("expired", managedBooking(), opts)).toMatch(/haven't been charged/);
+    expect(manageHeroText("expired", managedBooking(), opts)).toBe(manageBooking.notPaidInTimeBody);
     expect(manageHeroText("confirming_payment", managedBooking(), opts)).toMatch(/few seconds/);
   });
 });
