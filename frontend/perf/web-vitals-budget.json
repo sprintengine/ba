@@ -22,8 +22,8 @@
         "tbt": 450,
         "ttfb": 300,
         "cls": 0.02,
-        "jsBytes": 444416,
-        "requests": 42
+        "jsBytes": 361472,
+        "requests": 53
       },
       "recorded": {
         "lcp": 620,
@@ -31,10 +31,10 @@
         "cls": 0,
         "tbt": 186,
         "ttfb": 5,
-        "requests": 38,
-        "jsRequests": 25,
-        "jsBytes": 431377,
-        "totalBytes": 779410
+        "requests": 48,
+        "jsRequests": 38,
+        "jsBytes": 350389,
+        "totalBytes": 500102
       }
     },
     "pricing": {
@@ -114,8 +114,8 @@
         "tbt": 400,
         "ttfb": 300,
         "cls": 0.03,
-        "jsBytes": 525312,
-        "requests": 62
+        "jsBytes": 495616,
+        "requests": 75
       },
       "recorded": {
         "lcp": 1800,
@@ -123,10 +123,10 @@
         "cls": 0.008,
         "tbt": 122,
         "ttfb": 5,
-        "requests": 56,
-        "jsRequests": 40,
-        "jsBytes": 509873,
-        "totalBytes": 591604
+        "requests": 68,
+        "jsRequests": 48,
+        "jsBytes": 481086,
+        "totalBytes": 565581
       }
     }
   }
