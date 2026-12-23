@@ -10,6 +10,7 @@ import { errorMessage, isApiError } from "@shared/api/client";
 import { useCustomerGroups } from "@shared/api/hooks/use-business";
 import type { Customer, CustomerInput } from "@shared/api/types";
 import { useCurrentBusiness } from "@shared/business/business-context";
+import { customerForm as copy } from "@shared/copy/dashboard";
 import {
   customerSchema,
   customerToValues,
@@ -65,7 +66,7 @@ export function CustomerForm({
         render={({ field }) => (
           <TextField
             testID="customer-name"
-            label="Name"
+            label={copy.name}
             value={field.value}
             onChangeText={field.onChange}
             onBlur={field.onBlur}
@@ -82,7 +83,7 @@ export function CustomerForm({
         render={({ field }) => (
           <TextField
             testID="customer-email"
-            label="Email (optional)"
+            label={`${copy.email} (optional)`}
             value={field.value}
             onChangeText={field.onChange}
             onBlur={field.onBlur}
@@ -100,7 +101,7 @@ export function CustomerForm({
         render={({ field }) => (
           <TextField
             testID="customer-phone"
-            label="Phone (optional)"
+            label={`${copy.phone} (optional)`}
             value={field.value}
             onChangeText={field.onChange}
             onBlur={field.onBlur}
@@ -117,15 +118,15 @@ export function CustomerForm({
           render={({ field }) => (
             <Select
               testID="customer-group"
-              label="Group"
+              label={copy.group}
               value={field.value}
               onChange={field.onChange}
               error={errors.groupId?.message}
               options={[
-                { value: "none", label: "No group" },
+                { value: "none", label: copy.noGroup },
                 ...activeGroups.map((g) => ({
                   value: g.id,
-                  label: g.restricted ? `${g.name} (restricted)` : g.name,
+                  label: g.restricted ? copy.ownTimesOnly(g.name) : g.name,
                   description: g.description ?? undefined,
                 })),
               ]}
@@ -139,8 +140,8 @@ export function CustomerForm({
         render={({ field }) => (
           <TextField
             testID="customer-notes"
-            label="Notes (optional)"
-            hint="Private to your team."
+            label={`${copy.notes} (optional)`}
+            hint={copy.notesHelp}
             value={field.value}
             onChangeText={field.onChange}
             onBlur={field.onBlur}

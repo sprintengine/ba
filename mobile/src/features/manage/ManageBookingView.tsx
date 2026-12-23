@@ -35,6 +35,12 @@ import {
 import { formatCountdown } from "@shared/booking/copy";
 import { CONFIRM_POLL_LIMIT_MS, manageHero, manageHeroText, type ManageHero } from "@shared/booking/manage";
 import {
+  businessSite,
+  depositBadge,
+  manageBooking as copy,
+  addToCalendar as calendarCopy,
+} from "@shared/copy/booking";
+import {
   formatDuration,
   formatMoney,
   formatPrice,
@@ -66,6 +72,7 @@ import {
 import { radius, space } from "~/ui/tokens";
 import { openCheckout } from "~/features/booking/checkout";
 import { DealBadge, DealPrice } from "~/features/booking/deals";
+import { cityTime } from "~/features/booking/time/TimezoneNote";
 import { addToCalendar } from "./calendar";
 import { CancelSheet } from "./CancelSheet";
 import { CHECKING_MS, contextFromOutcome, heroContext, POLL_MS, type ViewContext } from "./manage-context";
@@ -113,12 +120,7 @@ export function ManageBookingView({ token, context }: { token: string; context: 
     return booking.error.isNotFound ? (
       <ScreenScroll>
         <View style={styles.notFound} testID="manage-not-found">
-          <Hero
-            icon={LinkIcon}
-            tone="neutral"
-            title="This link isn't valid anymore"
-            body="Manage links stop working after the appointment, or the link may be incomplete. Check the latest email from the business, or contact them directly."
-          />
+          <Hero icon={LinkIcon} tone="neutral" title={copy.notFound.title} body={copy.notFound.body} />
           <Button
             variant="secondary"
             label="See your bookings"
@@ -226,14 +228,17 @@ function Loaded({
       {isLoaded && !isSignedIn ? (
         <Card testID="create-account">
           <Text variant="headline">
-            Keep all your {vocab(business.data?.vocabulary, "bookings")} in one place
+            {copy.createAccount.title(vocab(business.data?.vocabulary, "bookings"))}
           </Text>
           <Text variant="callout" tone="muted" style={styles.gapTop}>
-            Create a free account with {b.customer.email ?? "your email"} to see and manage everything you
-            book.
+            {copy.createAccount.body(b.customer.email ?? copy.createAccount.yourEmail)}
           </Text>
           <View style={styles.gapTop}>
-            <Button variant="secondary" label="Create account" onPress={() => router.push("/sign-in")} />
+            <Button
+              variant="secondary"
+              label={copy.createAccount.action}
+              onPress={() => router.push("/sign-in")}
+            />
           </View>
         </Card>
       ) : null}
@@ -250,7 +255,7 @@ function Loaded({
         visible={sheet === "cancel"}
         onClose={() => setSheet(null)}
         cancel={(reason) => cancel.mutateAsync({ reason })}
-        successMessage={`Your ${noun} was cancelled`}
+        successMessage={copy.cancelledToast(noun)}
       />
     </ScreenScroll>
   );
@@ -291,8 +296,8 @@ export function ManageHeroBanner({
   const body =
     hero.kind === "awaiting_payment"
       ? remaining === null || remaining <= 0
-        ? `Complete payment to confirm your ${noun}.`
-        : `Your time is held for ${formatCountdown(remaining)}. Complete payment to confirm your ${noun}.`
+        ? copy.payToFinishBody(noun)
+        : `${copy.payToFinishBody(noun)} ${copy.keepingTime} ${copy.timeLeft} ${formatCountdown(remaining)}`
       : manageHeroText(hero.kind, b, { noun, knowsBusiness });
   let action: ReactNode = null;
   switch (hero.kind) {
@@ -303,7 +308,7 @@ export function ManageHeroBanner({
           variant="primary"
           icon={CreditCard}
           loading={paying}
-          label={`Pay ${formatMoney(amountDueCents(b), b.currency)}`}
+          label={copy.pay(formatMoney(amountDueCents(b), b.currency))}
           onPress={onPay}
         />
       );
@@ -313,7 +318,7 @@ export function ManageHeroBanner({
         <Button
           variant="secondary"
           icon={Undo2}
-          label="Book another time"
+          label={copy.bookAnother}
           onPress={() => bookAgain(b.business.slug)}
         />
       );
@@ -323,7 +328,7 @@ export function ManageHeroBanner({
       action = (
         <Button
           variant={hero.kind === "expired" ? "primary" : "secondary"}
-          label="Book again"
+          label={copy.bookAgain}
           onPress={() => bookAgain(b.business.slug)}
         />
       );
@@ -429,12 +434,12 @@ export function ManageBookingCard({
       <ListRow
         icon={Clock}
         title={`${formatRelativeDay(b.start, tz)} · ${formatTimeRange(b.start, b.end, tz)}`}
-        subtitle={`${formatDuration(bookingMinutes(b))} · ${tz}`}
+        subtitle={`${formatDuration(bookingMinutes(b))} · ${cityTime(tz)}`}
       />
       {b.resources.length > 0 ? (
         <>
           <Divider inset={space[12]} />
-          <ListRow icon={UserRound} title={b.resources.map((r) => r.name).join(" · ")} subtitle="With" />
+          <ListRow icon={UserRound} title={b.resources.map((r) => r.name).join(" · ")} subtitle={copy.with} />
         </>
       ) : null}
       <Divider inset={space[12]} />
@@ -445,14 +450,14 @@ export function ManageBookingCard({
           <ListRow
             icon={MapPin}
             title={address}
-            subtitle="Directions"
+            subtitle={businessSite.directions}
             accessibilityHint="Opens maps"
             onPress={() => void openMaps(`${b.business.name}, ${address}`)}
           />
         </>
       ) : null}
       <Divider inset={space[12]} />
-      <ListRow icon={LinkIcon} title={b.reference} subtitle="Reference" />
+      <ListRow icon={LinkIcon} title={b.reference} subtitle={copy.reference} />
       {active ? (
         <>
           <Divider />
@@ -463,11 +468,11 @@ export function ManageBookingCard({
                 variant="secondary"
                 size="sm"
                 icon={CalendarPlus}
-                label="Add to calendar"
+                label={calendarCopy.button}
                 onPress={() =>
                   void addToCalendar(b, manageUrl).then((r) => {
                     if (r === "saved") toast.show("Added to your calendar");
-                    if (r === "failed") toast.show("We couldn't open your calendar.", "danger");
+                    if (r === "failed") toast.show("We couldn't open your calendar. Try again.", "danger");
                   })
                 }
               />
@@ -478,7 +483,7 @@ export function ManageBookingCard({
                 variant="secondary"
                 size="sm"
                 icon={CalendarClock}
-                label="Reschedule"
+                label={copy.changeTime}
                 onPress={onReschedule}
               />
             ) : null}
@@ -488,14 +493,14 @@ export function ManageBookingCard({
                 variant="ghost"
                 size="sm"
                 icon={CalendarX2}
-                label={`Cancel ${noun}`}
+                label={copy.cancel(noun)}
                 onPress={onCancel}
               />
             ) : null}
           </View>
           {!b.canCancel && !b.canReschedule ? (
             <Text variant="callout" tone="muted" style={styles.contact}>
-              Need to change something? Contact {b.business.name} directly
+              Need to change something? Contact {b.business.name}
               {b.business.contactPhone ? (
                 <>
                   {" on "}
@@ -525,7 +530,7 @@ export function ManageBookingCard({
 export function customerPaymentBadge(
   b: Pick<ManagedBooking, "paymentStatus" | "depositCents" | "priceCents" | "amountPaidCents">,
 ) {
-  if (balanceDueCents(b) !== null) return { label: "Deposit paid", tone: "success" as const };
+  if (balanceDueCents(b) !== null) return { label: depositBadge.label, tone: "success" as const };
   return PAYMENT_STATUS[b.paymentStatus];
 }
 
@@ -535,10 +540,10 @@ function PriceRow({ booking: b, active }: { booking: ManagedBooking; active: boo
   const balance = active ? balanceDueCents(b) : null;
   const extras = [
     b.amountPaidCents > 0
-      ? `${formatMoney(b.amountPaidCents, b.currency)} ${deposit ? "deposit paid" : "paid"}`
+      ? (deposit ? copy.depositPaid : copy.paid)(formatMoney(b.amountPaidCents, b.currency))
       : null,
-    balance !== null ? `${formatMoney(balance, b.currency)} due at your appointment` : null,
-    b.amountRefundedCents > 0 ? `${formatMoney(b.amountRefundedCents, b.currency)} refunded` : null,
+    balance !== null ? copy.leftToPay(formatMoney(balance, b.currency)) : null,
+    b.amountRefundedCents > 0 ? copy.refundedAmount(formatMoney(b.amountRefundedCents, b.currency)) : null,
   ].filter(Boolean);
   const dealt = b.originalPriceCents != null && b.originalPriceCents > b.priceCents;
   return (
@@ -546,7 +551,7 @@ function PriceRow({ booking: b, active }: { booking: ManagedBooking; active: boo
       <Icon icon={CreditCard} color="mutedForeground" />
       <View style={styles.flex}>
         <Text variant="footnote" tone="muted">
-          Price
+          {copy.price}
         </Text>
         {dealt && b.originalPriceCents != null ? (
           <DealPrice
@@ -582,9 +587,9 @@ function PriceRow({ booking: b, active }: { booking: ManagedBooking; active: boo
 function SaveLinkCard({ url, noun }: { url: string; noun: string }) {
   return (
     <Card testID="save-link">
-      <Text variant="headline">This is your {noun} link</Text>
+      <Text variant="headline">{copy.saveLink.title}</Text>
       <Text variant="callout" tone="muted" style={styles.gapTop}>
-        Keep it to reschedule or cancel later. It's also in your confirmation email.
+        {copy.saveLink.body(noun)}
       </Text>
       <View style={styles.gapTop}>
         <Button

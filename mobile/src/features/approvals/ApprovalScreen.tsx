@@ -1,6 +1,7 @@
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { StyleSheet, View } from "react-native";
 import { useMyAgentRequest } from "@shared/api/hooks/use-notifications";
+import { approvals } from "@shared/copy/account";
 import { usePullToRefresh, useRefetchOnFocus } from "~/api/use-refresh";
 import { Button, ErrorState, Screen, ScreenScroll, Skeleton, Text } from "~/ui";
 import { space } from "~/ui/tokens";
@@ -17,16 +18,16 @@ export function ApprovalScreen() {
   const refetch = request.refetch;
   const { refreshing, onRefresh } = usePullToRefresh(refetch);
   useRefetchOnFocus(refetch);
-  const app = request.data?.app ?? "Your AI assistant";
-  const where = request.data ? ` with ${request.data.business.name}` : "";
+  const app = request.data?.app ?? approvals.yourApp;
+  const where = request.data ? request.data.business.name : null;
   return (
     <Screen testID="approval">
-      <Stack.Screen options={{ title: "Approve a request" }} />
+      <Stack.Screen options={{ title: approvals.customer.one }} />
       <ScreenScroll refreshing={refreshing} onRefresh={() => void onRefresh()}>
         <Text variant="body" tone="muted">
           {request.data?.needsApproval === false
-            ? `${app} wants to do this${where}.`
-            : `${app} wants to do this${where}. Nothing happens until you approve it.`}
+            ? approvals.customer.wants(app, where)
+            : approvals.customer.wantsFirst(app, where)}
         </Text>
         {request.isError && !request.data ? (
           <View>

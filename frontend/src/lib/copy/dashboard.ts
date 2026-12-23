@@ -636,7 +636,7 @@ export const newBooking = {
   },
 
   customer: {
-    find: (customer: string) => `Find a ${customer}`,
+    find: (customer: string) => `Find ${customer}`,
     findPlaceholder: "Search by name, email or phone",
     searchPlaceholder: "Name, email or phone…",
     searching: "Searching…",
@@ -745,7 +745,7 @@ export const customersList = {
     noEmail: "No email",
   },
   addDialog: {
-    title: (customer: string) => `Add a ${customer}`,
+    title: (customer: string) => `Add ${customer}`,
     body: "For people who book by phone or in person.",
     done: (name: string) => `${name} added`,
   },

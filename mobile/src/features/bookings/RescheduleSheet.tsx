@@ -4,6 +4,7 @@ import { errorMessage, isApiError } from "@shared/api/client";
 import { useRescheduleBooking } from "@shared/api/hooks/use-bookings";
 import type { Booking, Slot } from "@shared/api/types";
 import { useBusinessContext, usePermissions } from "@shared/business/business-context";
+import { moveBooking as copy, timePicker } from "@shared/copy/dashboard";
 import { toPlainDate, todayInTz, zonedToIso } from "@shared/format";
 import { useVocabulary } from "@shared/vocabulary";
 import { Button, SegmentedControl, Sheet, Switch, Text, useToast } from "~/ui";
@@ -25,7 +26,7 @@ export function RescheduleSheet({
   onClose: () => void;
 }) {
   return (
-    <Sheet visible={visible} onClose={onClose} title="Reschedule" testID="reschedule-sheet">
+    <Sheet visible={visible} onClose={onClose} title={copy.title} testID="reschedule-sheet">
       {visible ? <RescheduleForm booking={booking} onClose={onClose} /> : null}
     </Sheet>
   );
@@ -69,12 +70,12 @@ function RescheduleForm({ booking, onClose }: { booking: Booking; onClose: () =>
         },
       });
       haptics.success();
-      toast.show(`Moved to ${fmt.date(start, "dayMonth")}, ${fmt.time(start)}`);
+      toast.show(copy.done(`${fmt.date(start, "dayMonth")}, ${fmt.time(start)}`));
       onClose();
     } catch (err) {
       haptics.error();
       if (isApiError(err) && err.code === "SLOT_UNAVAILABLE") {
-        toast.show("That time was just taken. Pick another one.", "danger");
+        toast.show(copy.taken, "danger");
         setSlot(null);
       } else {
         toast.show(errorMessage(err), "danger");
@@ -86,11 +87,11 @@ function RescheduleForm({ booking, onClose }: { booking: Booking; onClose: () =>
     <View style={styles.root}>
       <Text tone="muted">
         {booking.customer.name} · {booking.service.name}
-        {booking.option ? ` (${booking.option.name})` : ""} · currently {fmt.date(booking.start, "dayMonth")},{" "}
-        {fmt.time(booking.start)}
+        {booking.option ? ` (${booking.option.name})` : ""} ·{" "}
+        {copy.now(`${fmt.date(booking.start, "dayMonth")}, ${fmt.time(booking.start)}`)}
       </Text>
       <DateField
-        label="Date"
+        label={copy.date}
         value={date}
         today={today}
         min={today}
@@ -100,13 +101,13 @@ function RescheduleForm({ booking, onClose }: { booking: Booking; onClose: () =>
       {booking.resources.length > 0 ? (
         <View style={styles.field}>
           <Text variant="callout" weight="medium">
-            With
+            {copy.with}
           </Text>
-          <ChipRow accessibilityLabel="With">
+          <ChipRow accessibilityLabel={copy.with}>
             {primary ? (
               <Chip
                 role="radio"
-                label={`${primary.name} (same as now)`}
+                label={copy.sameAsNow(primary.name)}
                 selected={keep === primary.id}
                 onPress={() => {
                   setKeep(primary.id);
@@ -116,7 +117,7 @@ function RescheduleForm({ booking, onClose }: { booking: Booking; onClose: () =>
             ) : null}
             <Chip
               role="radio"
-              label={`Any available ${v("resource")}`}
+              label={copy.anyone(v("resource"))}
               selected={keep === "any"}
               onPress={() => {
                 setKeep("any");
@@ -127,12 +128,12 @@ function RescheduleForm({ booking, onClose }: { booking: Booking; onClose: () =>
         </View>
       ) : null}
       <SegmentedControl
-        accessibilityLabel="How to pick the time"
+        accessibilityLabel={timePicker.mode}
         value={mode}
         onChange={setMode}
         segments={[
-          { value: "slots", label: "Free times" },
-          { value: "exact", label: "Exact time" },
+          { value: "slots", label: timePicker.freeTimes },
+          { value: "exact", label: timePicker.exactTime },
         ]}
       />
       {mode === "slots" ? (
@@ -150,21 +151,21 @@ function RescheduleForm({ booking, onClose }: { booking: Booking; onClose: () =>
         />
       ) : (
         <TimeField
-          label="Start time"
+          label={timePicker.exactLabel}
           value={exact}
           onChange={setExact}
-          hint="We still check the time is free. Use this for times between the usual slots."
+          hint={timePicker.exactHelp}
         />
       )}
       <Switch
-        label={`Email the ${v("customer")}`}
-        description="Sends the new date and time."
+        label={copy.email(v("customer"))}
+        description={copy.emailHelp}
         value={notify}
         onValueChange={setNotify}
       />
       <Button
         testID="confirm-reschedule"
-        label={start ? `Move to ${fmt.time(start)}` : "Pick a time"}
+        label={start ? copy.confirm(fmt.time(start)) : copy.pickTime}
         fullWidth
         disabled={!start}
         loading={reschedule.isPending}

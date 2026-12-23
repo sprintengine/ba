@@ -1,6 +1,7 @@
 import { memo } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import type { Customer } from "@shared/api/types";
+import { bookingDetail, customersList } from "@shared/copy/dashboard";
 import { Badge, Text, useTheme } from "~/ui";
 import { MIN_TOUCH, space } from "~/ui/tokens";
 import type { Fmt } from "~/features/bookings/fmt";
@@ -26,11 +27,13 @@ export const CustomerRow = memo(function CustomerRow({
   selected,
 }: CustomerRowProps) {
   const { colors } = useTheme();
-  const contact = c.email ?? c.phone ?? "No contact details";
-  const last = c.lastBookingAt ? `Last ${fmt.date(c.lastBookingAt, "medium")}` : null;
+  const contact = c.email ?? c.phone ?? bookingDetail.summary.noContact;
+  const last = c.lastBookingAt
+    ? `${customersList.table.lastVisit}: ${fmt.date(c.lastBookingAt, "medium")}`
+    : null;
   const label = [
     c.name,
-    c.hasAccount ? "Has an account" : null,
+    c.hasAccount ? customersList.table.hasAccount : null,
     contact,
     groupName,
     countLabel(c.bookingCount),
@@ -56,7 +59,7 @@ export const CustomerRow = memo(function CustomerRow({
           <Text weight="medium" numberOfLines={1} style={styles.shrink}>
             {c.name}
           </Text>
-          {c.hasAccount ? <Badge label="Account" tone="brand" /> : null}
+          {c.hasAccount ? <Badge label={customersList.table.hasAccount} tone="brand" /> : null}
         </View>
         <Text variant="callout" tone={c.email || c.phone ? "muted" : "subtle"} numberOfLines={1}>
           {contact}

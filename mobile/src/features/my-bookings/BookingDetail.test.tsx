@@ -1,6 +1,7 @@
 import { fireEvent, screen } from "@testing-library/react-native";
 import { Linking } from "react-native";
 import { customerBooking, customerBookingSparse } from "@shared/api/__tests__/fixtures/bookings";
+import * as dashboardCopy from "@shared/copy/dashboard";
 import { renderWithProviders } from "~/test/render";
 import { BookingDetail } from "./BookingDetail";
 
@@ -17,7 +18,7 @@ describe("BookingDetail", () => {
     expect(screen.getByText("Partly refunded")).toBeOnTheScreen();
     expect(screen.getByText("Reference BA-7K3F9Q")).toBeOnTheScreen();
     expect(screen.getByText(/Tuesday,? 6 October 2026/)).toBeOnTheScreen();
-    expect(screen.getByText("13:00–14:00 (1 h) · Europe/Dublin")).toBeOnTheScreen();
+    expect(screen.getByText("13:00–14:00 (1 h) · Dublin time")).toBeOnTheScreen();
     expect(screen.getByText("Alex Morgan")).toBeOnTheScreen();
     expect(screen.getByLabelText("Price: €56")).toBeOnTheScreen();
     expect(screen.getByLabelText("Deposit: €20")).toBeOnTheScreen();
@@ -31,13 +32,13 @@ describe("BookingDetail", () => {
     expect(Linking.openURL).toHaveBeenLastCalledWith("tel:+35315550101");
     fireEvent.press(screen.getByRole("button", { name: /^hello@lumen-physio\.test/ }));
     expect(Linking.openURL).toHaveBeenLastCalledWith("mailto:hello@lumen-physio.test");
-    fireEvent.press(screen.getByRole("button", { name: /Lantern Quay.*Directions/ }));
+    fireEvent.press(screen.getByRole("button", { name: /Lantern Quay.*Get directions/ }));
     expect(Linking.openURL).toHaveBeenLastCalledWith(expect.stringContaining("Lantern%20Quay"));
   });
 
   it("leaves out what the business didn't give", () => {
     renderWithProviders(<BookingDetail booking={customerBookingSparse} />);
-    expect(screen.queryByText(/Directions/)).toBeNull();
+    expect(screen.queryByText(/Get directions/)).toBeNull();
     expect(screen.queryByText(/^Call /)).toBeNull();
     expect(screen.queryByLabelText(/^Deposit/)).toBeNull();
   });
@@ -46,7 +47,9 @@ describe("BookingDetail", () => {
     renderWithProviders(
       <BookingDetail booking={{ ...customerBooking, status: "held", paymentStatus: "pending" }} />,
     );
-    expect(screen.getByText(/^Held until .*Pay to confirm it\.$/)).toBeOnTheScreen();
-    expect(screen.getByText("Awaiting payment")).toBeOnTheScreen();
+    expect(
+      screen.getByText(/^We're keeping this time for you until .*\. Pay by then to confirm it\.$/),
+    ).toBeOnTheScreen();
+    expect(screen.getByText(dashboardCopy.bookingStatus.held.label)).toBeOnTheScreen();
   });
 });

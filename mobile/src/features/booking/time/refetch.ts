@@ -1,5 +1,6 @@
 /** Release schedules (architecture §21): when a closed day opens, look again. Pure helpers and the timer hook. */
 import { useEffect, useRef, useState } from "react";
+import { dayNotOpenYet } from "@shared/copy/booking";
 import type { PlainDate } from "@shared/format";
 
 /** Releases closer than this show a countdown and are refetched when they open. */
@@ -51,7 +52,7 @@ export function nextOpening(locks: Map<PlainDate, { opensAt: string | null }>): 
 
 /** "1 h 14 min", "9 min", "under a minute". */
 export function formatOpensIn(ms: number): string {
-  if (ms < 60_000) return "under a minute";
+  if (ms < 60_000) return dayNotOpenYet.underAMinute;
   const minutes = Math.ceil(ms / 60_000);
   const h = Math.floor(minutes / 60);
   const m = minutes % 60;

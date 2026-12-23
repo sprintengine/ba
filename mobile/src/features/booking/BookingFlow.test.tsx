@@ -4,6 +4,7 @@ import { bookingResult, bookingResultSparse, managedBooking } from "@shared/api/
 import type { CreatePublicBooking, PublicBusiness, PublicService } from "@shared/api/types";
 import type { AuthState } from "@shared/auth/types";
 import { EMPTY_SELECTION } from "@shared/booking/selection";
+import * as bookingCopy from "@shared/copy/booking";
 import { apiError, mockApi } from "~/test/api-mock";
 import { availabilityWith, business, freeService, paidService, tomorrow } from "~/test/customer";
 import { runBeforeSignOut } from "~/auth/before-sign-out";
@@ -86,7 +87,7 @@ describe("BookingFlow", () => {
     fireEvent.press(screen.getByTestId("details-review"));
 
     expect(await screen.findByTestId("review-step")).toBeOnTheScreen();
-    expect(screen.getByText("Review and confirm")).toBeOnTheScreen();
+    expect(screen.getByText(bookingCopy.reviewStep.title)).toBeOnTheScreen();
     expect(screen.getByText("Free cancellation up to 24 hours before.")).toBeOnTheScreen();
     fireEvent.press(screen.getByTestId("booking-submit"));
 
@@ -128,9 +129,7 @@ describe("BookingFlow", () => {
     fireEvent.press(screen.getByTestId("details-review"));
     fireEvent.press(await screen.findByTestId("booking-submit"));
 
-    expect(await screen.findByTestId("time-conflict")).toHaveTextContent(
-      "Someone just booked that time. We've refreshed the times so you can pick another.",
-    );
+    expect(await screen.findByTestId("time-conflict")).toHaveTextContent(bookingCopy.timeStep.justTaken);
     taken = false;
     fireEvent.press(await screen.findByTestId("slot-11:30"));
     fireEvent.press(await screen.findByTestId("details-review"));
@@ -176,7 +175,7 @@ describe("BookingFlow", () => {
     expect(await screen.findByTestId("review-step")).toBeOnTheScreen();
     // €95 option + €10 add-on; €20 deposit now; pay at the venue is offered.
     expect(screen.getByLabelText("Total: €105")).toBeOnTheScreen();
-    expect(screen.getByLabelText("Deposit due now: €20")).toBeOnTheScreen();
+    expect(screen.getByLabelText(`${bookingCopy.bookingSummary.depositNow}: €20`)).toBeOnTheScreen();
     expect(screen.getByTestId("pay-at-venue")).toBeOnTheScreen();
     const submit = screen.getByTestId("booking-submit");
     expect(submit).toHaveAccessibleName("Continue to payment · €20");
@@ -204,7 +203,9 @@ describe("BookingFlow", () => {
     await chooseTimeAndDetails();
     fireEvent.press(screen.getByTestId("details-review"));
     fireEvent.press(await screen.findByTestId("pay-at-venue"));
-    expect(screen.getByTestId("booking-submit")).toHaveAccessibleName("Confirm appointment · €95 at venue");
+    expect(screen.getByTestId("booking-submit")).toHaveAccessibleName(
+      bookingCopy.reviewStep.confirmInPerson("appointment", "€95"),
+    );
     fireEvent.press(screen.getByTestId("booking-submit"));
     await waitFor(() => expect(posted).toHaveLength(1));
     expect(posted[0]!.body).toMatchObject({
@@ -217,7 +218,7 @@ describe("BookingFlow", () => {
     setup({ biz: { ...business, policies: { ...business.policies, nextAvailableOnly: true } } });
     fireEvent.press(screen.getByTestId(`service-${freeService.id}`));
     expect(await screen.findByTestId("next-slot")).toBeOnTheScreen();
-    expect(screen.getByText("NEXT AVAILABLE")).toBeOnTheScreen();
+    expect(screen.getByText(bookingCopy.nextTime.next.toUpperCase())).toBeOnTheScreen();
     fireEvent.press(screen.getByTestId("next-slot-choose"));
     expect(await screen.findByTestId("details-step")).toBeOnTheScreen();
   });
@@ -227,7 +228,7 @@ describe("BookingFlow", () => {
     setup({ biz: { ...business, customerGroups: [group] }, services: [] });
     expect(screen.getByText("Which best describes you?")).toBeOnTheScreen();
     fireEvent.press(screen.getByTestId(`group-${group.id}`));
-    expect(await screen.findByText("Nothing to book online just yet")).toBeOnTheScreen();
+    expect(await screen.findByText(bookingCopy.serviceStep.empty.title)).toBeOnTheScreen();
   });
 
   it("says when there are no times at all", async () => {
@@ -239,7 +240,9 @@ describe("BookingFlow", () => {
   it("on large screens shows the summary beside the steps", async () => {
     jest.spyOn(layout, "useLayout").mockReturnValue({ isWide: true, width: 1180, height: 820 });
     setup();
-    expect(screen.getByTestId("booking-summary")).toHaveTextContent(/Choose a service to get started\./);
+    expect(screen.getByTestId("booking-summary")).toHaveTextContent(bookingCopy.bookingSummary.start, {
+      exact: false,
+    });
     fireEvent.press(screen.getByTestId(`service-${freeService.id}`));
     await act(async () => undefined);
     expect(screen.getByTestId("booking-summary")).toHaveTextContent(/Free consultation/);

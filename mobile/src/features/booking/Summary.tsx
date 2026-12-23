@@ -7,6 +7,7 @@ import { cancellationSummary, paymentModeCopy } from "@shared/booking/copy";
 import type { Quote } from "@shared/booking/quote";
 import { chosenExtras, resourceChoiceName, type Selection } from "@shared/booking/selection";
 import type { StepId } from "@shared/booking/steps";
+import { bookingSummary, serviceStep } from "@shared/copy/booking";
 import { formatDate, formatPrice, formatTime, zonedToIso } from "@shared/format";
 import { Card, Divider, Icon, type IconComponent, Sheet, Text, useTheme } from "~/ui";
 import { MIN_TOUCH, radius, space } from "~/ui/tokens";
@@ -61,7 +62,7 @@ export function BookingSummaryCard(props: SummaryProps) {
     <Card padding={0} testID="booking-summary">
       <View style={styles.cardHeader}>
         <Text variant="footnote" tone="subtle">
-          Your {bookingNoun}
+          {bookingSummary.title(bookingNoun)}
         </Text>
         <Text variant="headline" numberOfLines={1}>
           {business.name}
@@ -71,16 +72,16 @@ export function BookingSummaryCard(props: SummaryProps) {
       {rows.length === 0 ? (
         <View style={styles.intro}>
           <Text variant="callout" tone="muted">
-            Choose a service to get started.
+            {bookingSummary.start}
           </Text>
-          <Assurance icon={Zap}>Live availability, confirmed by email</Assurance>
+          <Assurance icon={Zap}>{serviceStep.emailed}</Assurance>
           <Assurance icon={Shield}>
             {business.policies.allowCustomerCancel
-              ? `Change or cancel online${business.policies.cancellationNoticeHours > 0 ? ` up to ${business.policies.cancellationNoticeHours}h before` : ""}`
-              : `Your details are only shared with ${business.name}`}
+              ? serviceStep.canCancel
+              : serviceStep.detailsShared(business.name)}
           </Assurance>
           {business.paymentsEnabled && takesOnlinePayment ? (
-            <Assurance icon={Lock}>Secure payments, straight to {business.name}</Assurance>
+            <Assurance icon={Lock}>{serviceStep.payOnline}</Assurance>
           ) : null}
         </View>
       ) : (
@@ -104,7 +105,7 @@ export function BookingSummaryCard(props: SummaryProps) {
                 </View>
                 {editable ? (
                   <Text variant="footnote" tone="muted">
-                    Change
+                    {bookingSummary.change}
                   </Text>
                 ) : null}
               </>
@@ -113,7 +114,7 @@ export function BookingSummaryCard(props: SummaryProps) {
               <Pressable
                 key={r.step}
                 accessibilityRole="button"
-                accessibilityLabel={`${r.label}${r.hint ? `, ${r.hint}` : ""}. Change`}
+                accessibilityLabel={`${r.label}${r.hint ? `, ${r.hint}` : ""}. ${bookingSummary.change}`}
                 onPress={() => onEdit(r.step)}
                 style={({ pressed }) => [styles.row, pressed ? { backgroundColor: colors.muted } : null]}
               >
@@ -204,7 +205,7 @@ export function SummaryBar({
             <Pressable
               testID="summary-open"
               accessibilityRole="button"
-              accessibilityLabel={`Show ${bookingNoun} summary: ${service.name}${when ? `, ${when}` : ""}, ${formatPrice(quote.totalCents, business.currency, { locale: business.locale })}`}
+              accessibilityLabel={`${bookingSummary.show(bookingNoun)}: ${service.name}${when ? `, ${when}` : ""}, ${formatPrice(quote.totalCents, business.currency, { locale: business.locale })}`}
               onPress={() => setOpen(true)}
               style={styles.barSummary}
             >
@@ -226,7 +227,7 @@ export function SummaryBar({
           {action}
         </>
       )}
-      <Sheet visible={open} onClose={() => setOpen(false)} title={`Your ${bookingNoun}`}>
+      <Sheet visible={open} onClose={() => setOpen(false)} title={bookingSummary.title(bookingNoun)}>
         <BookingSummaryCard
           {...props}
           onEdit={

@@ -1,6 +1,7 @@
 import { fireEvent, screen } from "@testing-library/react-native";
 import { Linking } from "react-native";
 import { publicOffer } from "@shared/api/__tests__/fixtures/offers";
+import * as bookingCopy from "@shared/copy/booking";
 import { apiError, mockApi } from "~/test/api-mock";
 import { business, freeService, paidService } from "~/test/customer";
 import { renderScreen } from "~/test/render";
@@ -36,16 +37,16 @@ describe("BusinessScreen", () => {
     expect(screen.getByText("Physiotherapy for sports injuries.")).toBeOnTheScreen();
     expect(await screen.findByTestId(`service-${freeService.id}`)).toBeOnTheScreen();
     expect(screen.getByTestId(`service-${paidService.id}`)).toHaveAccessibleName(
-      /^Initial assessment, €95, 1 h 30 min, €20 deposit or pay at venue/,
+      /^Initial assessment, €95, 1 h 30 min, €20 deposit or pay in person/,
     );
     expect(screen.getByTestId(`service-extras-${paidService.id}`)).toHaveTextContent(/\+ Taping/);
-    expect(await screen.findByText("Current deal")).toBeOnTheScreen();
+    expect(await screen.findByText("Current offer")).toBeOnTheScreen();
     expect(screen.getByTestId("business-policies")).toHaveTextContent(
       /Cancel up to 24 hours before for a full refund\./,
     );
     fireEvent.press(screen.getByRole("button", { name: /^\+353 1 555 0101/ }));
     expect(Linking.openURL).toHaveBeenLastCalledWith("tel:+35315550101");
-    fireEvent.press(screen.getByRole("button", { name: /Lantern Quay.*Directions/ }));
+    fireEvent.press(screen.getByRole("button", { name: /Lantern Quay.*Get directions/ }));
     expect(Linking.openURL).toHaveBeenLastCalledWith(expect.stringContaining("Lantern%20Quay"));
   });
 
@@ -66,7 +67,7 @@ describe("BusinessScreen", () => {
   it("says when there's nothing to book online", async () => {
     setup({ services: [] });
     renderScreen(<BusinessScreen />);
-    expect(await screen.findByText("Nothing to book online just yet")).toBeOnTheScreen();
+    expect(await screen.findByText(bookingCopy.serviceStep.empty.title)).toBeOnTheScreen();
   });
 
   it("shows the API's error for the services with a retry", async () => {
@@ -115,11 +116,11 @@ describe("business page wording", () => {
     );
     expect(lines).toEqual([
       "Free cancellation up to 24 hours before.",
-      "To move a booking, contact Lumen Physiotherapy.",
+      "To change the time, contact Lumen Physiotherapy.",
       "Book at least 1 h ahead.",
       "Book up to 60 days ahead.",
-      "You're offered the next available time, one at a time.",
-      "Some services are requests: Lumen Physiotherapy confirms each one.",
+      "We show you one free time at a time, starting with the earliest.",
+      "Some services need approval. Lumen Physiotherapy checks each request.",
     ]);
     expect(websiteHost("https://lumen-physio.test/")).toBe("lumen-physio.test");
     expect(websiteHost(null)).toBeNull();

@@ -182,10 +182,10 @@ export function DateField({
           />
         ))}
         <Chip
-          label={monthOpen ? "Hide month" : "Other date…"}
+          label={monthOpen ? "Hide calendar" : "Other date…"}
           selected={false}
           onPress={() => setMonthOpen((o) => !o)}
-          accessibilityHint="Shows a month to pick from"
+          accessibilityHint="Shows a calendar to pick from"
         />
       </ChipRow>
       {monthOpen ? (

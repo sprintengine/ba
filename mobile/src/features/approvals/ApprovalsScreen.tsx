@@ -5,6 +5,7 @@ import { StyleSheet, View } from "react-native";
 import { Bot, Plug } from "lucide-react-native";
 import { useMyAgentRequests } from "@shared/api/hooks/use-notifications";
 import type { CustomerAgentRequest } from "@shared/api/types";
+import { approvals as copy, connectedApps } from "@shared/copy/account";
 import { usePullToRefresh, useRefetchOnFocus } from "~/api/use-refresh";
 import { Button, EmptyState, ErrorState, Screen, Skeleton, Text, useLayout } from "~/ui";
 import { layout, space } from "~/ui/tokens";
@@ -18,11 +19,11 @@ export function approvalRows(items: CustomerAgentRequest[]): Row[] {
   const decided = items.filter((r) => r.action.status !== "pending");
   const rows: Row[] = [];
   if (waiting.length > 0) {
-    rows.push({ kind: "heading", title: "Waiting for you" });
+    rows.push({ kind: "heading", title: copy.waiting });
     rows.push(...waiting.map((request) => ({ kind: "request" as const, request })));
   }
   if (decided.length > 0) {
-    rows.push({ kind: "heading", title: "This week" });
+    rows.push({ kind: "heading", title: copy.thisWeek });
     rows.push(...decided.map((request) => ({ kind: "request" as const, request })));
   }
   return rows;
@@ -56,13 +57,13 @@ export function ApprovalsScreen() {
   const header = (
     <View style={styles.header}>
       <Text variant="callout" tone="muted">
-        What your AI assistants asked to book, move or cancel for you, and whether it went ahead.
+        {copy.customer.intro}
       </Text>
       <Button
         variant="ghost"
         size="sm"
         icon={Plug}
-        label="Connected apps"
+        label={connectedApps.title}
         onPress={() => router.push("/my/connected-apps")}
       />
     </View>
@@ -84,10 +85,10 @@ export function ApprovalsScreen() {
     <EmptyState
       testID="approvals-empty"
       icon={Bot}
-      title="Nothing to approve"
-      description="When your AI assistant (Claude, ChatGPT and others) prepares a booking, a move or a cancellation for you, it appears here for you to approve."
+      title={copy.emptyTitle}
+      description={copy.customer.empty}
       action={{
-        label: "Use bookanything in your AI assistant",
+        label: copy.customer.connect,
         onPress: () => router.push({ pathname: "/connect-ai", params: { server: "customer" } }),
       }}
     />
@@ -95,7 +96,7 @@ export function ApprovalsScreen() {
 
   return (
     <Screen testID="approvals">
-      <Stack.Screen options={{ title: "Approvals", headerLargeTitle: !isWide }} />
+      <Stack.Screen options={{ title: copy.title, headerLargeTitle: !isWide }} />
       <FlashList
         testID="approvals-list"
         data={requests.data && !requests.isError ? approvalRows(requests.data) : []}

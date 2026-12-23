@@ -81,7 +81,7 @@ describe("DateField", () => {
   it("picks another date from a month, which then leads the chips", () => {
     renderWithProviders(<DateHarness />);
     fireEvent.press(screen.getByText("Other date…"));
-    expect(screen.getByText("Hide month")).toBeOnTheScreen();
+    expect(screen.getByText("Hide calendar")).toBeOnTheScreen();
     fireEvent.press(screen.getByRole("button", { name: "Next month" }));
     fireEvent.press(screen.getByTestId("day-2026-11-20"));
     expect(screen.getByTestId("picked")).toHaveTextContent("2026-11-20");
@@ -95,7 +95,7 @@ describe("DateField", () => {
   it("hides the month again, or when a chip is chosen", () => {
     renderWithProviders(<DateHarness />);
     fireEvent.press(screen.getByText("Other date…"));
-    fireEvent.press(screen.getByText("Hide month"));
+    fireEvent.press(screen.getByText("Hide calendar"));
     expect(screen.queryByTestId("day-2026-10-15")).toBeNull();
     fireEvent.press(screen.getByText("Other date…"));
     fireEvent.press(screen.getByTestId("date-2026-10-17"));

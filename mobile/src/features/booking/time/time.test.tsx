@@ -1,6 +1,7 @@
 import { act, fireEvent, screen } from "@testing-library/react-native";
 import type { AvailabilityWindows } from "@shared/api/hooks/use-public";
 import type { NextSlot } from "@shared/api/hooks/use-next-slot";
+import * as bookingCopy from "@shared/copy/booking";
 import { addDaysToPlainDate } from "@shared/format";
 import { slotAt, tomorrow, TZ } from "~/test/customer";
 import { renderWithProviders } from "~/test/render";
@@ -65,7 +66,7 @@ describe("SlotPicker", () => {
       }),
     );
     expect(screen.getByTestId("week-strip")).toBeOnTheScreen();
-    expect(screen.getByText("Highlighted times have a deal")).toBeOnTheScreen();
+    expect(screen.getByText(bookingCopy.timeStep.deals)).toBeOnTheScreen();
     expect(screen.getByTestId("slot-09:00")).toHaveAccessibleName("09:00, 20% off, was €50, now €40");
     expect(screen.getByTestId("slot-10:00")).toHaveAccessibleName("10:00, 2 places left");
     fireEvent.press(screen.getByTestId("slot-10:00"));
@@ -83,8 +84,10 @@ describe("SlotPicker", () => {
         locks: new Map([[day, { opensAt: null }]]),
       }),
     );
-    expect(screen.getByTestId("locked-day")).toHaveTextContent(/Not open for online booking yet/);
-    fireEvent.press(screen.getByRole("button", { name: /^Next available:/ }));
+    expect(screen.getByTestId("locked-day")).toHaveTextContent(bookingCopy.dayNotOpenYet.closed, {
+      exact: false,
+    });
+    fireEvent.press(screen.getByRole("button", { name: /^Next free day:/ }));
     expect(onDateChange).toHaveBeenCalledWith(next, "user");
   });
 
@@ -95,7 +98,7 @@ describe("SlotPicker", () => {
 
   it("shows the error with a retry", () => {
     picker(windows({ isError: true, error: { message: "Down", status: 500 } as never }));
-    expect(screen.getByText("We couldn't load available times")).toBeOnTheScreen();
+    expect(screen.getByText(bookingCopy.timeStep.timesFailed)).toBeOnTheScreen();
   });
 
   it("switches the week strip to the month and back", () => {
@@ -143,7 +146,7 @@ describe("NextSlotPicker", () => {
   it("offers the next time, a later one, and back to the earliest", () => {
     const slot = slotAt(day, "09:00");
     const h = render({ ...base, slot }, true);
-    expect(screen.getByText("NEXT AVAILABLE AFTER THAT")).toBeOnTheScreen();
+    expect(screen.getByText(bookingCopy.nextTime.nextAfter.toUpperCase())).toBeOnTheScreen();
     fireEvent.press(screen.getByTestId("next-slot-later"));
     expect(h.onLater).toHaveBeenCalledWith(slot);
     fireEvent.press(screen.getByRole("button", { name: "Back to the earliest time" }));
@@ -152,17 +155,17 @@ describe("NextSlotPicker", () => {
 
   it("says when more times open, and when there are none", () => {
     render({ ...base, none: true, opensAt: `${day}T17:00:00+01:00` });
-    expect(screen.getByText(/^More times open /)).toBeOnTheScreen();
+    expect(screen.getByText(/^You can book more times /)).toBeOnTheScreen();
   });
 
   it("says when there are no later times", () => {
     render({ ...base, none: true }, true);
-    expect(screen.getByText("No later times available")).toBeOnTheScreen();
+    expect(screen.getByText(bookingCopy.nextTime.noLater)).toBeOnTheScreen();
   });
 
   it("loads", () => {
     render(base);
-    expect(screen.getByLabelText("Finding the next available time")).toBeOnTheScreen();
+    expect(screen.getByLabelText(bookingCopy.nextTime.loading)).toBeOnTheScreen();
   });
 });
 

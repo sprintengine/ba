@@ -16,6 +16,17 @@ import { extrasStepDescription, submitLabel } from "@shared/booking/copy";
 import { servicesForGroup } from "@shared/booking/services";
 import { isStepComplete, nextStep } from "@shared/booking/steps";
 import type { FlowState } from "@shared/booking/url";
+import {
+  bookingSteps,
+  bookingSummary,
+  detailsStep,
+  groupStep,
+  nextTime,
+  resourceStep,
+  reviewStep,
+  serviceStep,
+  timeStep,
+} from "@shared/copy/booking";
 import { formatDuration, toPlainDate, toTimeOfDay } from "@shared/format";
 import { ManageBookingView } from "~/features/manage/ManageBookingView";
 import { contextFromOutcome } from "~/features/manage/manage-context";
@@ -54,7 +65,7 @@ export function BookingFlow({
       <>
         <Stack.Screen
           options={{
-            title: `Your ${flow.noun("booking")}`,
+            title: bookingSummary.title(flow.noun("booking")),
             headerBackVisible: false,
             gestureEnabled: false,
             headerLeft: () => (
@@ -128,7 +139,7 @@ function FlowSteps({ flow }: { flow: BookingFlowModel }) {
               <IconButton
                 testID="header-step-back"
                 icon={ChevronLeft}
-                accessibilityLabel="Back"
+                accessibilityLabel={bookingSteps.back}
                 onPress={goBack}
               />
             )
@@ -257,8 +268,8 @@ function stepView(flow: BookingFlowModel): StepView {
   switch (flow.step) {
     case "group":
       return {
-        title: "Which best describes you?",
-        description: "We'll show you the options and times that apply.",
+        title: groupStep.title,
+        description: groupStep.body,
         content: (
           <GroupStep
             groups={business.customerGroups}
@@ -294,10 +305,10 @@ function stepView(flow: BookingFlowModel): StepView {
       const requirement = service.selectableRequirement;
       const noun = requirement?.label.trim() || capitalise(flow.noun("resource"));
       return {
-        title: `Choose your ${noun.toLowerCase()}`,
+        title: resourceStep.title(noun.toLowerCase()),
         description: business.policies.nextAvailableOnly
-          ? "Or choose “Any” for the earliest time with anyone."
-          : "Or choose “Any” to see every available time.",
+          ? resourceStep.anyForSoonest
+          : resourceStep.anyForAll,
         content: requirement ? (
           <ResourceStep
             requirement={requirement}
@@ -310,19 +321,18 @@ function stepView(flow: BookingFlowModel): StepView {
     }
     case "time":
       return {
-        title: "Pick a time",
+        title: timeStep.title,
         description: `${service.name} · ${formatDuration(quote.durationMinutes)}`,
         content: <TimeStep flow={flow} />,
       };
     case "details":
       return {
-        title: "Your details",
-        description: `So ${business.name} knows who's coming.`,
+        title: detailsStep.title,
         content: <DetailsStep details={flow.details} businessName={business.name} />,
       };
     default:
       return {
-        title: service.requiresApproval ? "Review your request" : "Review and confirm",
+        title: service.requiresApproval ? reviewStep.titleRequest : reviewStep.title,
         content: (
           <ReviewStep
             business={business}
@@ -344,7 +354,7 @@ function stepView(flow: BookingFlowModel): StepView {
 
 function serviceView(flow: BookingFlowModel): StepView {
   return {
-    title: "Choose a service",
+    title: serviceStep.title,
     content: (
       <ServiceStep
         services={servicesForGroup(flow.services, flow.sel.groupId)}
@@ -378,7 +388,7 @@ function TimeStep({ flow }: { flow: BookingFlowModel }) {
         next={time.next}
         stepped={time.after.value !== null}
         selected={!!time.chosenSlot}
-        chooseLabel={time.chosenSlot ? "Continue with this time" : "Book this time"}
+        chooseLabel={time.chosenSlot ? nextTime.continue : nextTime.book}
         onChoose={(slot) => pick(toPlainDate(slot.start, tz), toTimeOfDay(slot.start, tz))}
         onLater={(slot) => {
           time.setConflict(null);
@@ -419,7 +429,7 @@ function stepAction(flow: BookingFlowModel): ReactNode {
         variant="primary"
         size="lg"
         icon={ArrowRight}
-        label="Continue"
+        label={bookingSteps.continue}
         disabled={!isStepComplete(step, flow.sel, flow.ctx)}
         onPress={() => flow.goTo(nextStep(step, steps))}
       />
@@ -432,7 +442,7 @@ function stepAction(flow: BookingFlowModel): ReactNode {
         variant="primary"
         size="lg"
         icon={ArrowRight}
-        label="Review"
+        label={bookingSteps.review}
         onPress={() =>
           void flow.details.form.handleSubmit(() => {
             flow.details.setComplete(true);
@@ -471,7 +481,7 @@ function stepAction(flow: BookingFlowModel): ReactNode {
       variant="secondary"
       size="lg"
       icon={ArrowRight}
-      label="Continue"
+      label={bookingSteps.continue}
       onPress={() => flow.goTo(nextStep(step, steps))}
     />
   );

@@ -5,6 +5,7 @@ import { errorMessage } from "@shared/api/client";
 import { useApproveBooking, useSetBookingStatus } from "@shared/api/hooks/use-bookings";
 import type { Booking, TerminalBookingStatus } from "@shared/api/types";
 import { useCurrentBusiness } from "@shared/business/business-context";
+import { bookingActions as copy } from "@shared/copy/dashboard";
 import { bookingActionLayout, bookingCapabilities } from "@shared/dashboard/booking-capabilities";
 import { useNow } from "@shared/hooks/use-now";
 import { useVocabulary } from "@shared/vocabulary";
@@ -16,8 +17,8 @@ import { haptics } from "./haptics";
 import { RescheduleSheet } from "./RescheduleSheet";
 
 const MARKED: Record<TerminalBookingStatus, string> = {
-  completed: "Marked as completed",
-  no_show: "Marked as no-show",
+  completed: copy.markedCompleted,
+  no_show: copy.markedNoShow,
 };
 
 /** Approve a pending booking: optimistic in the cache (the hook), a toast and a haptic either way. */
@@ -31,7 +32,7 @@ export function useApprove(onApproved?: () => void) {
       try {
         await mutation.mutateAsync(id);
         haptics.success();
-        toast.show(`${v("booking", { title: true })} approved`);
+        toast.show(copy.approved(v("booking", { title: true })));
         onApproved?.();
       } catch (err) {
         haptics.error();
@@ -75,22 +76,20 @@ export function BookingActionBar({ booking: b }: { booking: Booking }) {
   return (
     <View style={styles.root} testID="booking-actions">
       {show.idle ? (
-        <Text tone="muted">
-          {show.idle.closed ? `This ${v("booking")} is closed.` : "No actions available yet."}
-        </Text>
+        <Text tone="muted">{show.idle.closed ? copy.closed(v("booking")) : copy.nothingYet}</Text>
       ) : null}
       {show.approveDecline ? (
         <>
           <Button
             testID="approve-booking"
-            label="Approve"
+            label={copy.approve}
             icon={Check}
             loading={approval.isApproving(b.id)}
             onPress={() => void approval.approve(b.id)}
           />
           <Button
             testID="decline-booking"
-            label="Decline"
+            label={copy.decline}
             variant="secondary"
             onPress={() => setSheet("decline")}
           />
@@ -100,7 +99,7 @@ export function BookingActionBar({ booking: b }: { booking: Booking }) {
         <>
           <Button
             testID="mark-completed"
-            label="Completed"
+            label={copy.markCompleted}
             icon={Check}
             loading={marking("completed")}
             disabled={busy}
@@ -108,7 +107,7 @@ export function BookingActionBar({ booking: b }: { booking: Booking }) {
           />
           <Button
             testID="mark-no-show"
-            label="No-show"
+            label={copy.markNoShow}
             icon={UserX}
             variant="secondary"
             loading={marking("no_show")}
@@ -120,7 +119,7 @@ export function BookingActionBar({ booking: b }: { booking: Booking }) {
       {show.correctOutcome ? (
         <Button
           testID="correct-outcome"
-          label={show.correctOutcome === "no_show" ? "Mark no-show instead" : "Mark completed instead"}
+          label={show.correctOutcome === "no_show" ? copy.changeToNoShow : copy.changeToCompleted}
           icon={show.correctOutcome === "no_show" ? UserX : Check}
           variant="secondary"
           loading={marking(show.correctOutcome)}
@@ -131,7 +130,7 @@ export function BookingActionBar({ booking: b }: { booking: Booking }) {
       {can.reschedule ? (
         <Button
           testID="reschedule-booking"
-          label="Reschedule"
+          label={copy.move}
           icon={CalendarClock}
           variant="secondary"
           onPress={() => setSheet("reschedule")}
@@ -140,7 +139,7 @@ export function BookingActionBar({ booking: b }: { booking: Booking }) {
       {can.cancel ? (
         <Button
           testID="cancel-booking"
-          label={`Cancel ${v("booking")}`}
+          label={copy.cancel(v("booking"))}
           icon={X}
           variant="ghost"
           onPress={() => setSheet("cancel")}

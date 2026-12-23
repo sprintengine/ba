@@ -3,6 +3,7 @@ import * as WebBrowser from "expo-web-browser";
 import { customerBooking } from "@shared/api/__tests__/fixtures/bookings";
 import { me as meFixture } from "@shared/api/__tests__/fixtures/business";
 import type { CustomerBooking, MyBookings } from "@shared/api/types";
+import * as bookingCopy from "@shared/copy/booking";
 import { apiError, calls, mockApi } from "~/test/api-mock";
 import { availabilityWith, slotAt, tomorrow } from "~/test/customer";
 import { renderScreen } from "~/test/render";
@@ -71,7 +72,7 @@ describe("BookingDetail actions", () => {
       return undefined;
     });
     renderScreen(<BookingDetail booking={held} />);
-    expect(screen.getByText(/^Held for \d+:\d\d\. Pay now to confirm it\.$/)).toBeOnTheScreen();
+    expect(screen.getByText(/^Time left to pay: \d+:\d\d$/)).toBeOnTheScreen();
     expect(screen.queryByTestId("booking-calendar")).toBeNull();
     fireEvent.press(screen.getByTestId("booking-pay"));
     await waitFor(() =>
@@ -126,7 +127,9 @@ describe("My bookings list extras", () => {
       return undefined;
     });
     renderScreen(<MyBookingsList onOpen={jest.fn()} />);
-    expect(await screen.findByText("You're invited to join Gleam Car Wash")).toBeOnTheScreen();
+    expect(
+      await screen.findByText(bookingCopy.myBookings.invitation.title("Gleam Car Wash")),
+    ).toBeOnTheScreen();
     expect(await screen.findByText("Book again with")).toBeOnTheScreen();
     expect(screen.getByRole("button", { name: "Lumen Physiotherapy" })).toBeOnTheScreen();
   });

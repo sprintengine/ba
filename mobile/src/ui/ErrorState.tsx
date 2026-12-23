@@ -1,5 +1,6 @@
 import { CloudOff, TriangleAlert } from "lucide-react-native";
 import { errorMessage, isApiError } from "@shared/api/client";
+import { errorState } from "@shared/copy/shared";
 import { EmptyState } from "./EmptyState";
 
 export type ErrorStateProps = {
@@ -10,7 +11,7 @@ export type ErrorStateProps = {
 };
 
 /**
- * A failed load, with the API's own message and a retry. "Can't reach bookanything" when offline or the backend is
+ * A failed load, with the API's own message and a retry. "We can't connect right now" when offline or the backend is
  * down (the website's ErrorState copy).
  */
 export function ErrorState({ error, title, onRetry }: ErrorStateProps) {
@@ -19,9 +20,9 @@ export function ErrorState({ error, title, onRetry }: ErrorStateProps) {
     <EmptyState
       testID="error-state"
       icon={unavailable ? CloudOff : TriangleAlert}
-      title={title ?? (unavailable ? "Can't reach bookanything" : "Something went wrong")}
-      description={errorMessage(error)}
-      action={onRetry ? { label: "Try again", onPress: onRetry } : undefined}
+      title={unavailable ? errorState.offline.title : (title ?? errorState.title)}
+      description={unavailable ? errorState.offline.body : errorMessage(error)}
+      action={onRetry ? { label: errorState.tryAgain, onPress: onRetry } : undefined}
     />
   );
 }

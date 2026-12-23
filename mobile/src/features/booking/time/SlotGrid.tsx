@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, View } from "react-native";
 import { Moon, Sun, Sunrise, Tag } from "lucide-react-native";
 import type { Slot } from "@shared/api/types";
 import { groupByDayPeriod, type DayPeriod } from "@shared/booking/periods";
+import { timeStep } from "@shared/copy/booking";
 import { formatPrice, formatTime, toTimeOfDay } from "@shared/format";
 import { wasNowText } from "@shared/offers/display";
 import { Icon, Skeleton, Text, useTheme } from "~/ui";
@@ -49,14 +50,14 @@ export function SlotGrid({
     <View
       style={styles.root}
       onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
-      accessibilityLabel="Available times"
+      accessibilityLabel={timeStep.times}
       testID="slot-grid"
     >
       {hasDeals ? (
         <View style={styles.legend}>
           <Icon icon={Tag} size={14} color="brand" />
           <Text variant="footnote" tone="muted">
-            Highlighted times have a deal
+            {timeStep.deals}
           </Text>
         </View>
       ) : null}
@@ -115,7 +116,7 @@ const SlotButton = memo(function SlotButton({
     time,
     deal ? deal.label : null,
     deal && currency ? wasNowText(deal.originalPriceCents, deal.priceCents, currency, locale) : null,
-    fewSeats ? `${slot.seatsLeft} ${slot.seatsLeft === 1 ? "place" : "places"} left` : null,
+    fewSeats ? timeStep.placesLeft(slot.seatsLeft ?? 0) : null,
   ]
     .filter(Boolean)
     .join(", ");
@@ -162,7 +163,7 @@ const SlotButton = memo(function SlotButton({
       ) : null}
       {fewSeats ? (
         <Text variant="caption" tone={selected ? "primaryForeground" : "muted"} maxFontSizeMultiplier={1.6}>
-          {slot.seatsLeft} {slot.seatsLeft === 1 ? "place" : "places"} left
+          {timeStep.placesLeft(slot.seatsLeft ?? 0)}
         </Text>
       ) : null}
     </Pressable>
@@ -175,7 +176,7 @@ export function SlotsSkeleton() {
     <View
       style={styles.root}
       accessible
-      accessibilityLabel="Loading available times"
+      accessibilityLabel={timeStep.loadingTimes}
       accessibilityRole="progressbar"
     >
       <Skeleton width="50%" height={18} />

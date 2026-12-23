@@ -3,11 +3,14 @@ import { Controller, useFormContext, useFormState } from "react-hook-form";
 import { Banknote, CircleSlash, CreditCard } from "lucide-react-native";
 import type { Service } from "@shared/api/types";
 import { useCurrentBusiness } from "@shared/business/business-context";
+import { newBooking } from "@shared/copy/dashboard";
 import { isPricedService, type NewBookingValues as Values } from "@shared/dashboard/new-booking";
 import { useVocabulary } from "@shared/vocabulary";
 import { Switch, Text, TextField } from "~/ui";
 import { space } from "~/ui/tokens";
 import { ChoiceRow } from "../fields";
+
+const copy = newBooking.payment;
 
 /** Last step: how it's paid (online only when priced and payments are connected), the email, internal notes. */
 export function PaymentStep({ service }: { service: Service | undefined }) {
@@ -23,15 +26,15 @@ export function PaymentStep({ service }: { service: Service | undefined }) {
         control={form.control}
         name="paymentMode"
         render={({ field }) => (
-          <View style={styles.list} accessibilityRole="radiogroup" accessibilityLabel="Payment">
+          <View style={styles.list} accessibilityRole="radiogroup" accessibilityLabel={copy.label}>
             <Text variant="callout" weight="medium">
-              Payment
+              {copy.label}
             </Text>
             <ChoiceRow
               testID="payment-collect_online"
               icon={CreditCard}
-              title="Online"
-              detail={business.paymentsEnabled ? "Held until paid" : "Connect payments first"}
+              title={copy.online.title}
+              detail={business.paymentsEnabled ? copy.online.body : copy.online.notConnected}
               disabled={unpriced || !business.paymentsEnabled}
               selected={field.value === "collect_online"}
               onPress={() => field.onChange("collect_online")}
@@ -39,8 +42,8 @@ export function PaymentStep({ service }: { service: Service | undefined }) {
             <ChoiceRow
               testID="payment-at_venue"
               icon={Banknote}
-              title="At venue"
-              detail="Pay on the day"
+              title={copy.inPerson.title}
+              detail={copy.inPerson.body}
               disabled={unpriced}
               selected={field.value === "at_venue"}
               onPress={() => field.onChange("at_venue")}
@@ -48,8 +51,8 @@ export function PaymentStep({ service }: { service: Service | undefined }) {
             <ChoiceRow
               testID="payment-none"
               icon={CircleSlash}
-              title="Free"
-              detail="Nothing to pay"
+              title={copy.free.title}
+              detail={copy.free.body}
               selected={field.value === "none"}
               onPress={() => field.onChange("none")}
             />
@@ -67,8 +70,8 @@ export function PaymentStep({ service }: { service: Service | undefined }) {
         render={({ field }) => (
           <Switch
             testID="notify-customer"
-            label={`Email the ${v("customer")}`}
-            description="Confirmation with a link to manage it."
+            label={copy.email(v("customer"))}
+            description={copy.emailHelp}
             value={field.value}
             onValueChange={field.onChange}
           />
@@ -79,8 +82,8 @@ export function PaymentStep({ service }: { service: Service | undefined }) {
         name="internalNotes"
         render={({ field }) => (
           <TextField
-            label="Internal notes (optional)"
-            placeholder="Only your team sees these."
+            label={`${newBooking.notes.label} (optional)`}
+            placeholder={newBooking.notes.onlyTeam}
             value={field.value}
             onChangeText={field.onChange}
             onBlur={field.onBlur}

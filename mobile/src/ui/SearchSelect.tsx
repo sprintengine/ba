@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Modal, Platform, Pressable, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Check, ChevronDown, X } from "lucide-react-native";
+import { controls } from "@shared/copy/shared";
 import { Icon } from "./Icon";
 import { IconButton } from "./IconButton";
 import { ListRow } from "./ListRow";
@@ -36,7 +37,7 @@ export function SearchSelect({
   value,
   options,
   onChange,
-  placeholder = "Choose…",
+  placeholder = controls.choose,
   searchPlaceholder = "Search",
   custom,
   hint,
@@ -69,7 +70,7 @@ export function SearchSelect({
         testID={testID}
         accessibilityRole="button"
         accessibilityLabel={`${label}: ${shown}`}
-        accessibilityHint="Opens a searchable list"
+        accessibilityHint="Opens a list that you can search"
         onPress={() => setOpen(true)}
         style={[
           styles.field,
@@ -114,7 +115,7 @@ export function SearchSelect({
             <Text variant="title3" style={styles.title}>
               {label}
             </Text>
-            <IconButton icon={X} accessibilityLabel="Close" onPress={close} />
+            <IconButton icon={X} accessibilityLabel={controls.close} onPress={close} />
           </View>
           <View style={styles.search}>
             <TextField

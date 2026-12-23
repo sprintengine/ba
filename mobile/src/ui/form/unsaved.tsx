@@ -1,5 +1,5 @@
 /**
- * "Discard changes?" before unsaved edits are lost: going back (the back button, the iOS swipe, Android's back), or
+ * "Leave without saving?" before unsaved edits are lost: going back (the back button, the iOS swipe, Android's back), or
  * switching the detail of a split view (`UnsavedChangesScope`). The website's `useDiscardChanges` and its SaveBar's
  * Discard, with the native confirmation.
  */
@@ -16,9 +16,10 @@ import {
 import { Alert } from "react-native";
 import { useNavigation } from "expo-router";
 import { usePreventRemove } from "expo-router/react-navigation";
+import { discardChanges } from "@shared/copy/shared";
 
-const TITLE = "Discard changes?";
-const MESSAGE = "What you changed here hasn't been saved.";
+const TITLE = discardChanges.title;
+const MESSAGE = discardChanges.body;
 
 /** Asks whether to throw away unsaved changes; resolves true to discard. */
 export function confirmDiscard(): Promise<boolean> {
@@ -27,8 +28,8 @@ export function confirmDiscard(): Promise<boolean> {
       TITLE,
       MESSAGE,
       [
-        { text: "Keep editing", style: "cancel", onPress: () => resolve(false) },
-        { text: "Discard", style: "destructive", onPress: () => resolve(true) },
+        { text: discardChanges.stay, style: "cancel", onPress: () => resolve(false) },
+        { text: discardChanges.leave, style: "destructive", onPress: () => resolve(true) },
       ],
       { cancelable: true, onDismiss: () => resolve(false) },
     );

@@ -164,7 +164,7 @@ export function PoliciesSettings() {
           </SettingFormRow>
         </SettingGroup>
 
-        <SettingGroup title={copy.paying.title} description={copy.paying.body(v("customer"))}>
+        <SettingGroup title={copy.paying.title} description={copy.paying.body(v("customers"))}>
           <SettingFormRow<Policies, "holdMinutes">
             name="holdMinutes"
             label={copy.paying.keep}

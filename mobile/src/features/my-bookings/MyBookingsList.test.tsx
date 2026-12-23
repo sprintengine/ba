@@ -1,6 +1,7 @@
 import { act, fireEvent, screen, waitFor } from "@testing-library/react-native";
 import { customerBooking } from "@shared/api/__tests__/fixtures/bookings";
 import type { MyBookings } from "@shared/api/types";
+import * as sharedCopy from "@shared/copy/shared";
 import { apiError, calls, mockApi, pending } from "~/test/api-mock";
 import { renderScreen } from "~/test/render";
 import { MyBookingsList } from "./MyBookingsList";
@@ -83,7 +84,7 @@ describe("MyBookingsList", () => {
   it("says when bookanything can't be reached", async () => {
     mockApi(() => Promise.reject(new TypeError("Network request failed")));
     renderScreen(<MyBookingsList onOpen={jest.fn()} />);
-    expect(await screen.findByText("Can't reach bookanything")).toBeOnTheScreen();
+    expect(await screen.findByText(sharedCopy.errorState.offline.title)).toBeOnTheScreen();
   });
 
   it("refetches on pull to refresh", async () => {

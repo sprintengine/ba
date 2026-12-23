@@ -1,6 +1,7 @@
 import { StyleSheet, View } from "react-native";
 import { ChartColumn, CalendarX2, Receipt, TrendingUp, UserPlus, UserX } from "lucide-react-native";
 import type { ReportSummary } from "@shared/api/types";
+import { reports } from "@shared/copy/dashboard";
 import { percentOf } from "@shared/dashboard/reports";
 import { useVocabulary } from "@shared/vocabulary";
 import { Card, Icon, Skeleton, Text, useLayout, type IconComponent } from "~/ui";
@@ -25,44 +26,49 @@ export function ReportTotals({
   const { isWide } = useLayout();
   const share = (n: number) => {
     const pct = t ? percentOf(n, t.bookings) : null;
-    return pct === null ? undefined : `${pct}% of ${v("bookings")}`;
+    return pct === null ? undefined : reports.totals.share(pct, v("bookings"));
   };
   const tiles: Tile[] = [
     {
       key: "bookings",
       label: v("bookings", { title: true }),
       value: String(t?.bookings ?? 0),
-      hint: t ? `${t.confirmed} confirmed` : undefined,
+      hint: t ? reports.totals.confirmed(t.confirmed) : undefined,
       icon: ChartColumn,
     },
     {
       key: "revenue",
-      label: "Revenue",
+      label: reports.totals.revenue,
       value: fmt.money(t?.revenueCents ?? 0),
-      hint: t && days > 0 ? `${fmt.money(Math.round(t.revenueCents / days))} a day` : undefined,
+      hint: t && days > 0 ? reports.totals.perDay(fmt.money(Math.round(t.revenueCents / days))) : undefined,
       icon: TrendingUp,
     },
     {
       key: "cancelled",
-      label: "Cancelled",
+      label: reports.totals.cancelled,
       value: String(t?.cancelled ?? 0),
       hint: share(t?.cancelled ?? 0),
       icon: CalendarX2,
     },
     {
       key: "no-shows",
-      label: "No-shows",
+      label: reports.totals.noShows,
       value: String(t?.noShows ?? 0),
       hint: share(t?.noShows ?? 0),
       icon: UserX,
     },
     {
       key: "new-customers",
-      label: `New ${v("customers")}`,
+      label: reports.totals.newCustomers(v("customers")),
       value: String(t?.newCustomers ?? 0),
       icon: UserPlus,
     },
-    { key: "refunded", label: "Refunded", value: fmt.money(t?.refundedCents ?? 0), icon: Receipt },
+    {
+      key: "refunded",
+      label: reports.totals.refunded,
+      value: fmt.money(t?.refundedCents ?? 0),
+      icon: Receipt,
+    },
   ];
   const columns = isWide ? 3 : 2;
   const rows: Tile[][] = [];

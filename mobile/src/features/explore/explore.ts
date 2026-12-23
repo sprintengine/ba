@@ -14,6 +14,7 @@ import {
   Store,
 } from "lucide-react-native";
 import type { MarketplaceMeta } from "@shared/api/types";
+import { exploreLocation, exploreResults as copy } from "@shared/copy/explore";
 import { effectiveRadiusKm, hasRefinements, type ExploreFilters } from "@shared/explore/filters";
 import type { IconComponent } from "~/ui";
 
@@ -40,7 +41,7 @@ export function categoryIcon(key: string | null | undefined): IconComponent {
 function cityName(filters: ExploreFilters, meta: MarketplaceMeta | undefined, centerLabel: string | null) {
   const location = filters.location;
   if (location.kind !== "city") return null;
-  return meta?.cities.find((c) => c.slug === location.slug)?.name ?? centerLabel ?? "your area";
+  return meta?.cities.find((c) => c.slug === location.slug)?.name ?? centerLabel ?? copy.yourArea;
 }
 
 /** "Physiotherapists in Galway · within 20 km", "Businesses near you · within 25 km", "Businesses across Ireland". */
@@ -49,11 +50,11 @@ export function describeScope(
   meta: MarketplaceMeta | undefined,
   centerLabel: string | null,
 ): string {
-  const subject = meta?.categories.find((c) => c.key === filters.category)?.plural ?? "Businesses";
+  const subject = meta?.categories.find((c) => c.key === filters.category)?.plural ?? copy.businesses;
   const radius = effectiveRadiusKm(filters);
   switch (filters.location.kind) {
     case "anywhere":
-      return `${subject} across Ireland`;
+      return copy.acrossIreland(subject);
     case "near":
       return `${subject} near you · within ${radius} km`;
     case "city":
@@ -68,25 +69,26 @@ export function emptyDescription(
 ): string {
   const refined = hasRefinements(filters);
   const radius = effectiveRadiusKm(filters);
-  const what = refined ? "matches your search" : "is listed yet";
+
   switch (filters.location.kind) {
     case "anywhere":
-      return refined
-        ? "No listed business matches your search."
-        : "No businesses are listed yet. Check back soon.";
+      return refined ? copy.emptySearch : copy.emptyEverywhere;
     case "near":
-      return `Nothing within ${radius} km of you ${what}.`;
-    case "city":
-      return `Nothing within ${radius} km of ${cityName(filters, meta, centerLabel)} ${what}.`;
+      return refined ? copy.emptySearchNearYou(radius ?? 0) : copy.emptyNearYou(radius ?? 0);
+    case "city": {
+      const city = cityName(filters, meta, centerLabel) ?? copy.yourArea;
+      return refined ? copy.emptySearchNearCity(radius ?? 0, city) : copy.emptyNearCity(radius ?? 0, city);
+    }
   }
 }
 
 /** What the location button says. */
 export function locationLabel(filters: ExploreFilters, meta: MarketplaceMeta | undefined): string {
   const location = filters.location;
-  if (location.kind === "near") return "Near you";
-  if (location.kind === "city") return meta?.cities.find((c) => c.slug === location.slug)?.name ?? "City";
-  return "All of Ireland";
+  if (location.kind === "near") return exploreLocation.near;
+  if (location.kind === "city")
+    return meta?.cities.find((c) => c.slug === location.slug)?.name ?? exploreLocation.label;
+  return exploreLocation.everywhere;
 }
 
 /** Euro text ("12.50") → cents; empty → null; anything else → undefined (invalid). */

@@ -1,6 +1,7 @@
 /** Form helpers for the staff forms (react-hook-form with the website's zod schemas, as the website does). */
 import type { FieldPath, FieldValues, UseFormReturn } from "react-hook-form";
 import { isApiError } from "@shared/api/client";
+import { requestErrors } from "@shared/copy/shared";
 
 /**
  * Put an API error's field errors on the form's fields (the website's `applyApiErrors`): `customer.email` errors land
@@ -8,7 +9,7 @@ import { isApiError } from "@shared/api/client";
  */
 export function applyApiErrors<T extends FieldValues>(form: UseFormReturn<T>, error: unknown): void {
   if (!isApiError(error)) {
-    form.setError("root", { message: "Something went wrong. Please try again." });
+    form.setError("root", { message: requestErrors.unknown });
     return;
   }
   const known = new Set(Object.keys(form.getValues()));

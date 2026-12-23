@@ -192,8 +192,8 @@ export const bookingRules = {
   },
   paying: {
     title: "Time to pay",
-    body: (customer: string) =>
-      `When a ${customer} pays online, we keep the time for them while they pay. If they don't pay, other people can book it.`,
+    body: (customers: string) =>
+      `When ${customers} pay online, we keep the time for them while they pay. If they don't pay, other people can book it.`,
     keep: "Keep the time for",
     keepHelp: "Give people long enough to pay, but not so long that others miss out.",
     keepHelpStripe: "Stripe needs at least 30 minutes.",

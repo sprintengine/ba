@@ -4,6 +4,7 @@ import { errorMessage } from "@shared/api/client";
 import { useMarkPaidInPerson, useSendPaymentLink } from "@shared/api/hooks/use-bookings";
 import type { BookingDetail } from "@shared/api/types";
 import { useCurrentBusiness } from "@shared/business/business-context";
+import { bookingDetail } from "@shared/copy/dashboard";
 import { canMarkPaidInPerson } from "@shared/dashboard/booking-capabilities";
 import { amountDue } from "@shared/dashboard/booking-copy";
 import { useVocabulary } from "@shared/vocabulary";
@@ -14,11 +15,8 @@ import { useFmt } from "./fmt";
 import { haptics } from "./haptics";
 import { SectionTitle } from "./parts";
 
-function providerLabel(provider: string) {
-  if (provider === "dev") return "test payment";
-  if (provider === "in_person") return "in person";
-  return provider;
-}
+const copy = bookingDetail.payment;
+const linkCopy = bookingDetail.paymentLink;
 
 /** Price (with any deal), deposit, paid, refunded, what's still due, then each payment; mark paid in person. */
 export function PaymentSection({ booking: b }: { booking: BookingDetail }) {
@@ -30,41 +28,37 @@ export function PaymentSection({ booking: b }: { booking: BookingDetail }) {
   const money = (cents: number) => fmt.money(cents, { currency: b.currency });
   const rows: [string, string, boolean?][] = [];
   if (b.offer && b.originalPriceCents != null && b.originalPriceCents > b.priceCents) {
-    rows.push([`Deal: ${b.offer.label}`, `was ${fmt.price(b.originalPriceCents, b.currency)}`]);
+    rows.push([`Offer: ${b.offer.label}`, `was ${fmt.price(b.originalPriceCents, b.currency)}`]);
   }
-  rows.push(["Price", fmt.price(b.priceCents, b.currency)]);
-  if (b.depositCents !== null && b.depositCents > 0) rows.push(["Deposit", money(b.depositCents)]);
-  if (b.amountPaidCents > 0) rows.push(["Paid", money(b.amountPaidCents)]);
-  if (b.amountRefundedCents > 0) rows.push(["Refunded", `−${money(b.amountRefundedCents)}`]);
+  rows.push([copy.price, fmt.price(b.priceCents, b.currency)]);
+  if (b.depositCents !== null && b.depositCents > 0) rows.push([copy.deposit, money(b.depositCents)]);
+  if (b.amountPaidCents > 0) rows.push([copy.paid, money(b.amountPaidCents)]);
+  if (b.amountRefundedCents > 0) rows.push([copy.refunded, `−${money(b.amountRefundedCents)}`]);
   if (due > 0 && b.paymentStatus !== "not_required") {
-    rows.push([b.paymentStatus === "pay_at_venue" ? "Due at venue" : "Outstanding", money(due), true]);
+    rows.push([b.paymentStatus === "pay_at_venue" ? copy.dueInPerson : copy.due, money(due), true]);
   }
 
   const confirmPaid = () => {
     const amount = money(due);
-    Alert.alert(
-      `Mark ${amount} as paid in person?`,
-      "Records that this was paid at the venue. It counts in your reports and can't be refunded online.",
-      [
-        { text: "Cancel", style: "cancel" },
-        {
-          text: "Mark as paid",
-          onPress: () =>
-            void mark.mutateAsync(b.id).then(
-              () => {
-                haptics.success();
-                toast.show(`${amount} marked as paid in person`);
-              },
-              (err: unknown) => toast.show(errorMessage(err), "danger"),
-            ),
-        },
-      ],
-    );
+    Alert.alert(copy.markPaidTitle(amount), copy.markPaidBody, [
+      { text: "Cancel", style: "cancel" },
+      {
+        text: copy.markPaidConfirm,
+        onPress: () =>
+          void mark.mutateAsync(b.id).then(
+            () => {
+              haptics.success();
+              toast.show(copy.markedPaid(amount));
+            },
+            (err: unknown) => toast.show(errorMessage(err), "danger"),
+          ),
+      },
+    ]);
   };
 
   return (
     <View testID="payment-section">
-      <SectionTitle title="Payment" />
+      <SectionTitle title={copy.title} />
       <Card padding={0}>
         {rows.map(([label, value, strong], i) => (
           <View key={label}>
@@ -84,7 +78,7 @@ export function PaymentSection({ booking: b }: { booking: BookingDetail }) {
         <View style={styles.action}>
           <Button
             testID="mark-paid"
-            label="Mark as paid in person"
+            label={copy.markPaid}
             icon={HandCoins}
             variant="secondary"
             size="sm"
@@ -98,7 +92,8 @@ export function PaymentSection({ booking: b }: { booking: BookingDetail }) {
           {b.payments.map((p) => (
             <View key={p.id} style={styles.payment} accessible>
               <Text variant="footnote" tone="muted" style={styles.flex}>
-                {p.kind === "refund" ? "Refund" : "Charge"} · {providerLabel(p.provider)} · {p.status}
+                {p.kind === "refund" ? copy.refund : copy.charge} · {copy.providers[p.provider] ?? p.provider}{" "}
+                · {copy.states[p.status] ?? p.status}
               </Text>
               <Text variant="footnote" tone="muted" numeric>
                 {p.kind === "refund" ? "−" : ""}
@@ -122,10 +117,10 @@ export function PaymentLinkCard({ booking, checkoutUrl }: { booking: BookingDeta
     <Card testID="payment-link">
       <View style={styles.title}>
         <Icon icon={Link2} size={18} color="subtleForeground" />
-        <Text weight="semibold">Payment link</Text>
+        <Text weight="semibold">{linkCopy.title}</Text>
       </View>
       <Text variant="callout" tone="muted">
-        The {v("customer")} pays online with this link to confirm the {v("booking")}.
+        {linkCopy.body(v("customer"), v("booking"))}
       </Text>
       <Text variant="footnote" tone="subtle" selectable numberOfLines={2} style={styles.url}>
         {checkoutUrl}
@@ -143,21 +138,21 @@ export function PaymentLinkCard({ booking, checkoutUrl }: { booking: BookingDeta
         {booking.customer.email ? (
           <Button
             testID="resend-payment-link"
-            label="Resend payment link"
+            label={linkCopy.resend}
             icon={Mail}
             variant="ghost"
             size="sm"
             loading={send.isPending}
             onPress={() =>
               void send.mutateAsync(booking.id).then(
-                (sent) => toast.show(`Payment link sent to ${sent.sentTo}`),
+                (sent) => toast.show(linkCopy.sent(sent.sentTo)),
                 (err: unknown) => toast.show(errorMessage(err), "danger"),
               )
             }
           />
         ) : (
           <Text variant="footnote" tone="subtle">
-            No email address on file, so share the link directly.
+            We don't have an email address. Share the link yourself.
           </Text>
         )}
       </View>

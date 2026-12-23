@@ -1,8 +1,11 @@
 import { StyleSheet, View } from "react-native";
 import { MailOpen } from "lucide-react-native";
+import { myBookings } from "@shared/copy/booking";
 import { useSignedInMe } from "~/shell/session";
 import { Icon, Text, useTheme } from "~/ui";
 import { borderWidth, radius, space } from "~/ui/tokens";
+
+const copy = myBookings.invitation;
 
 /**
  * Team invitations still pending on My bookings (the website's InvitationBanner). Invitations for the person's email
@@ -28,11 +31,10 @@ export function InvitationBanners() {
           </View>
           <View style={styles.text}>
             <Text variant="callout" weight="semibold" style={{ color: colors.brandSoftForeground }}>
-              You're invited to join {inv.businessName}
+              {copy.title(inv.businessName)}
             </Text>
             <Text variant="footnote" style={{ color: colors.brandSoftForeground }}>
-              As {inv.role === "admin" ? "an admin" : `a ${inv.role}`}, but their team is full on its current
-              plan. You'll join automatically once they free up a seat or upgrade.
+              {copy.body(inv.role === "admin" ? copy.admin : copy.staff)}
             </Text>
           </View>
         </View>

@@ -12,6 +12,7 @@ import { CalendarPlus, ChevronLeft, ChevronRight, CircleSlash } from "lucide-rea
 import { useResources } from "@shared/api/hooks/use-resources";
 import type { Booking } from "@shared/api/types";
 import { useCurrentBusiness } from "@shared/business/business-context";
+import { calendar as copy } from "@shared/copy/dashboard";
 import { bookingCapabilities } from "@shared/dashboard/booking-capabilities";
 import { calendarStep } from "@shared/dashboard/calendar";
 import {
@@ -26,6 +27,7 @@ import {
 } from "@shared/format";
 import { useNow } from "@shared/hooks/use-now";
 import { useVocabulary } from "@shared/vocabulary";
+import { cityTime } from "~/features/booking/time/TimezoneNote";
 import {
   EmptyState,
   ErrorState,
@@ -130,13 +132,13 @@ export function CalendarScreen() {
   );
 
   useKeyCommands({
-    n: { title: `New ${v("booking")}`, run: newBooking },
-    t: { title: "Today", run: () => setDate(today) },
-    left: { title: view === "day" ? "Previous day" : "Previous week", run: () => go(-1) },
-    right: { title: view === "day" ? "Next day" : "Next week", run: () => go(1) },
-    "1": { title: "Day", run: () => setMode("day") },
-    "2": { title: "Week", run: () => setMode("week") },
-    "3": { title: "List", run: () => setMode("agenda") },
+    n: { title: copy.toolbar.newBooking(v("booking")), run: newBooking },
+    t: { title: copy.toolbar.today, run: () => setDate(today) },
+    left: { title: view === "day" ? copy.toolbar.previousDay : copy.toolbar.previousWeek, run: () => go(-1) },
+    right: { title: view === "day" ? copy.toolbar.nextDay : copy.toolbar.nextWeek, run: () => go(1) },
+    "1": { title: copy.toolbar.day, run: () => setMode("day") },
+    "2": { title: copy.toolbar.week, run: () => setMode("week") },
+    "3": { title: copy.toolbar.list, run: () => setMode("agenda") },
   });
 
   const title =
@@ -157,33 +159,33 @@ export function CalendarScreen() {
         <IconButton
           testID="calendar-prev"
           icon={ChevronLeft}
-          accessibilityLabel={view === "day" ? "Previous day" : "Previous week"}
+          accessibilityLabel={view === "day" ? copy.toolbar.previousDay : copy.toolbar.previousWeek}
           onPress={() => go(-1)}
         />
         <IconButton
           testID="calendar-next"
           icon={ChevronRight}
-          accessibilityLabel={view === "day" ? "Next day" : "Next week"}
+          accessibilityLabel={view === "day" ? copy.toolbar.nextDay : copy.toolbar.nextWeek}
           onPress={() => go(1)}
         />
         <Chip
           testID="calendar-today"
-          label="Today"
+          label={copy.toolbar.today}
           disabled={date === today}
           onPress={() => setDate(today)}
         />
       </View>
       <SegmentedControl
-        accessibilityLabel="Calendar view"
+        accessibilityLabel={copy.toolbar.view}
         value={mode}
         onChange={(m) => {
           haptics.select();
           setMode(m);
         }}
         segments={[
-          { value: "day", label: "Day" },
-          { value: "week", label: "Week" },
-          { value: "agenda", label: "List" },
+          { value: "day", label: copy.toolbar.day },
+          { value: "week", label: copy.toolbar.week },
+          { value: "agenda", label: copy.toolbar.list },
         ]}
       />
       {sortedResources.length > 1 || mode !== "agenda" ? (
@@ -204,9 +206,9 @@ export function CalendarScreen() {
                   <Chip
                     key="resource"
                     testID="calendar-resource"
-                    label={data.selected?.name ?? `All ${v("resources")}`}
+                    label={data.selected?.name ?? copy.picker.all(v("resources"))}
                     selected={!!data.selected}
-                    accessibilityLabel={`Show: ${data.selected?.name ?? `All ${v("resources")}`}`}
+                    accessibilityLabel={`Show: ${data.selected?.name ?? copy.picker.all(v("resources"))}`}
                     onPress={() => setPicking("resource")}
                   />,
                 ]
@@ -215,9 +217,9 @@ export function CalendarScreen() {
             testID="calendar-cancelled"
             role="checkbox"
             icon={CircleSlash}
-            label="Cancelled"
+            label={copy.toolbar.showCancelled}
             selected={showCancelled}
-            accessibilityHint="Shows cancelled bookings too"
+
             onPress={() => setShowCancelled((s) => !s)}
           />
         </ChipRow>
@@ -230,9 +232,13 @@ export function CalendarScreen() {
     <Screen testID="calendar-screen">
       <Stack.Screen
         options={{
-          title: "Calendar",
+          title: copy.title,
           headerRight: () => (
-            <HeaderNew label={`New ${v("booking")}`} onPress={newBooking} testID="new-booking" />
+            <HeaderNew
+              label={copy.toolbar.newBooking(v("booking"))}
+              onPress={newBooking}
+              testID="new-booking"
+            />
           ),
         }}
       />
@@ -252,8 +258,8 @@ export function CalendarScreen() {
           ) : !data.resourcesQ.isPending && data.resources.length === 0 ? (
             <EmptyState
               icon={CalendarPlus}
-              title={`No ${v("resources")} yet`}
-              description={`The calendar shows one column per ${v("resource")}. Add your first one to start taking ${v("bookings")}.`}
+              title={copy.empty.title(v("resources"))}
+              description={copy.empty.body(v("resource"), v("bookings"))}
             />
           ) : (
             <Grid
@@ -279,8 +285,10 @@ export function CalendarScreen() {
             style={styles.footer}
             accessibilityLiveRegion="polite"
           >
-            {data.bookingsQ.isFetching ? "Updating…" : `${data.count} ${v("booking", { count: data.count })}`}{" "}
-            · {business.timezone.replace(/_/g, " ")} · Tap a free time to book
+            {data.bookingsQ.isFetching
+              ? copy.footer.updating
+              : `${data.count} ${v("booking", { count: data.count })}`}{" "}
+            · {cityTime(business.timezone)} · {copy.footer.tapToBook}
           </Text>
         </>
       )}
@@ -288,7 +296,7 @@ export function CalendarScreen() {
       <Sheet
         visible={picking === "date"}
         onClose={() => setPicking(null)}
-        title="Go to date"
+        title="Choose a date"
         testID="date-sheet"
       >
         <MonthGrid
@@ -308,7 +316,7 @@ export function CalendarScreen() {
       >
         <Chip
           role="radio"
-          label={`All ${v("resources")}`}
+          label={copy.picker.all(v("resources"))}
           selected={resourceId === "all"}
           onPress={() => {
             setResourceChoice("all");
@@ -439,7 +447,7 @@ function Grid({
       <ScrollView
         ref={scroller}
         testID="calendar-grid"
-        accessibilityLabel="Calendar"
+        accessibilityLabel={copy.title}
         refreshControl={
           <RefreshControl
             refreshing={refreshing}

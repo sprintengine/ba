@@ -7,6 +7,7 @@ import { useCustomerGroups } from "@shared/api/hooks/use-business";
 import { useCustomer, useExportCustomer, useUpdateCustomer } from "@shared/api/hooks/use-customers";
 import type { CustomerDetail as Detail } from "@shared/api/types";
 import { useCurrentBusiness, usePermissions } from "@shared/business/business-context";
+import { customerDetail as copy } from "@shared/copy/dashboard";
 import { useNow } from "@shared/hooks/use-now";
 import { useVocabulary } from "@shared/vocabulary";
 import { usePullToRefresh } from "~/api/use-refresh";
@@ -59,8 +60,8 @@ export function CustomerPanel({ customerId, onErased }: { customerId: string; on
         <EmptyState
           testID="customer-unavailable"
           icon={ShieldAlert}
-          title={`This ${v("customer")} isn't available`}
-          description={`They may have been erased, or they only have ${v("bookings")} on calendars you can't see.`}
+          title={copy.noAccess.title(v("customer"))}
+          description={copy.noAccess.body(v("bookings"))}
         />
       );
     }
@@ -144,13 +145,13 @@ export function CustomerDetail({
             </Text>
             <View style={styles.badges}>
               {group ? <Badge label={group.name} tone="brand" /> : null}
-              {c.hasAccount ? <Badge label="Has an account" /> : null}
+              {c.hasAccount ? <Badge label={copy.hasAccount} /> : null}
             </View>
           </View>
         </View>
         <Button
           testID="customer-new-booking"
-          label={`New ${v("booking")}`}
+          label={copy.newBooking(v("booking"))}
           icon={CalendarPlus}
           onPress={() =>
             openNewBooking({ customer: { id: c.id, name: c.name, email: c.email, phone: c.phone } })
@@ -162,7 +163,7 @@ export function CustomerDetail({
 
       <View style={styles.stats}>
         <Stat label={v("bookings", { title: true })} value={String(c.bookingCount)} />
-        <Stat label="Upcoming" value={String(upcoming.length)} />
+        <Stat label={copy.bookings.upcoming} value={String(upcoming.length)} />
         <Stat label={`${v("customer", { title: true })} since`} value={fmt.date(c.createdAt, "monthYear")} />
       </View>
 
@@ -172,7 +173,7 @@ export function CustomerDetail({
           {c.bookings.length === 0 ? (
             <View style={styles.padded}>
               <Text variant="callout" tone="muted">
-                {`No ${v("bookings")} yet. Book something for ${c.name.split(" ")[0]}.`}
+                {`${copy.bookings.emptyTitle(v("bookings"))}. ${copy.bookings.emptyBody(c.name.split(" ")[0] ?? c.name)}`}
               </Text>
             </View>
           ) : (
@@ -187,17 +188,17 @@ export function CustomerDetail({
       </View>
 
       <View>
-        <SectionTitle title="Details" />
+        <SectionTitle title={copy.details.title} />
         <Card>
           <CustomerForm
             key={`${c.id}-${c.name}-${c.email ?? ""}-${c.phone ?? ""}-${c.groupId ?? ""}-${c.notes ?? ""}`}
             testID="customer-details-form"
             initial={c}
-            submitLabel="Save changes"
+            submitLabel={copy.details.save}
             onSubmit={async (input) => {
               await update.mutateAsync({ id: c.id, input });
               haptics.success();
-              toast.show("Saved", "success");
+              toast.show(copy.details.saved, "success");
             }}
           />
         </Card>
@@ -205,15 +206,15 @@ export function CustomerDetail({
 
       {perms.manageCustomerData ? (
         <View>
-          <SectionTitle title="Privacy" />
+          <SectionTitle title="Their personal details" />
           <Card padding={0}>
             <ExportRow customer={c} />
             <Divider inset={space[12]} />
             <ListRow
               testID="erase-customer"
               icon={Trash2}
-              title="Erase personal data"
-              subtitle="Respond to a request to be forgotten"
+              title={copy.erase(v("customer"))}
+              subtitle="For when they ask you to delete their details"
               destructive
               onPress={() => setErasing(true)}
             />
@@ -277,7 +278,7 @@ function ExportRow({ customer: c }: { customer: Detail }) {
     try {
       const data = await exportData.mutateAsync(c.id);
       await Share.share({
-        title: `${c.name}: data export`,
+        title: `${c.name}: their details`,
         message: JSON.stringify(data, null, 2),
       });
     } catch (err) {
@@ -289,8 +290,8 @@ function ExportRow({ customer: c }: { customer: Detail }) {
     <ListRow
       testID="export-customer"
       icon={Share2}
-      title={exportData.isPending ? "Preparing their data…" : "Share their data"}
-      subtitle="Everything held about them, as JSON"
+      title={exportData.isPending ? "Getting their details…" : "Share their details"}
+      subtitle="A copy of everything you have about them"
       onPress={exportData.isPending ? undefined : () => void share()}
     />
   );

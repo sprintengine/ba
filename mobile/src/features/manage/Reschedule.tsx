@@ -17,6 +17,7 @@ import type { CustomerBooking } from "@shared/api/types";
 import { isSlotUnavailable } from "@shared/booking/errors";
 import { nextSlotWindows } from "@shared/booking/next-slot";
 import { pickerWindows } from "@shared/booking/windows";
+import { changeTime as copy, nextTime } from "@shared/copy/booking";
 import {
   addDaysToPlainDate,
   formatDate,
@@ -168,11 +169,11 @@ function RescheduleSheet({
     setError(null);
     try {
       await reschedule(start);
-      toast.show(`Moved to ${formatDate(start, tz, "dayMonth")}, ${formatTime(start, tz)}`);
+      toast.show(copy.moved(formatDate(start, tz, "dayMonth"), formatTime(start, tz)));
       onClose();
     } catch (err) {
       if (isSlotUnavailable(err)) {
-        setError("That time was just taken. We've refreshed the available times.");
+        setError(copy.justTaken);
         state.setTime(null);
         availability.refetch();
         next.refetch();
@@ -186,7 +187,7 @@ function RescheduleSheet({
     <Sheet
       visible={visible}
       onClose={close}
-      title={`Reschedule ${booking.service.name}`}
+      title={copy.dialogTitle(booking.service.name)}
       testID="reschedule-sheet"
       footer={
         <View style={styles.footer}>
@@ -199,18 +200,21 @@ function RescheduleSheet({
             loading={pending}
             label={
               newStart && state.date && !same
-                ? `Move to ${formatDate(state.date, tz, "dayMonth")}, ${formatTime(newStart, tz)}`
-                : "Choose a new time"
+                ? copy.moveTo(formatDate(state.date, tz, "dayMonth"), formatTime(newStart, tz))
+                : copy.chooseNew
             }
             onPress={() => newStart && void confirm(newStart)}
           />
-          <Button variant="ghost" fullWidth label="Keep current time" disabled={pending} onPress={close} />
+          <Button variant="ghost" fullWidth label={copy.keep} disabled={pending} onPress={close} />
         </View>
       }
     >
       <Text variant="callout" tone="muted">
-        With {booking.business.name} · currently {formatDate(booking.start, tz, "dayMonth")} at{" "}
-        {formatTime(booking.start, tz)}
+        {copy.dialogBody(
+          booking.business.name,
+          formatDate(booking.start, tz, "dayMonth"),
+          formatTime(booking.start, tz),
+        )}
       </Text>
       {error ? (
         <Callout tone="warning" alert testID="reschedule-error">
@@ -227,7 +231,7 @@ function RescheduleSheet({
             state.date === toPlainDate(next.slot.start, tz) &&
             state.time === toTimeOfDay(next.slot.start, tz)
           }
-          chooseLabel="Choose this time"
+          chooseLabel={nextTime.choose}
           onChoose={(slot) => {
             state.setDate(toPlainDate(slot.start, tz));
             state.setTime(toTimeOfDay(slot.start, tz));

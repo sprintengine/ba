@@ -1,6 +1,7 @@
 import { StyleSheet, View } from "react-native";
 import { useFormContext, useFormState, useWatch } from "react-hook-form";
 import type { Resource, Service } from "@shared/api/types";
+import { newBooking, timePicker } from "@shared/copy/dashboard";
 import type { NewBookingValues as Values } from "@shared/dashboard/new-booking";
 import { useVocabulary } from "@shared/vocabulary";
 import { SegmentedControl, Text } from "~/ui";
@@ -41,7 +42,7 @@ export function WhenStep({
   return (
     <View style={styles.root}>
       <DateField
-        label="Date"
+        label={newBooking.when.date}
         testID="new-booking-date"
         value={date}
         today={today}
@@ -55,12 +56,12 @@ export function WhenStep({
       {pool.length > 1 ? (
         <View style={styles.field}>
           <Text variant="callout" weight="medium">
-            With
+            {newBooking.when.with}
           </Text>
-          <ChipRow accessibilityLabel="With">
+          <ChipRow accessibilityLabel={newBooking.when.with}>
             <Chip
               role="radio"
-              label={`Any ${v("resource")}`}
+              label={newBooking.when.anyone(v("resource"))}
               selected={!withValid || withResource === "any"}
               onPress={() => {
                 form.setValue("withResource", "any");
@@ -84,18 +85,18 @@ export function WhenStep({
         </View>
       ) : null}
       <SegmentedControl
-        accessibilityLabel="How to pick the time"
+        accessibilityLabel={timePicker.mode}
         value={timeMode}
         onChange={(m) => form.setValue("timeMode", m)}
         segments={[
-          { value: "slots", label: "Free times" },
-          { value: "exact", label: "Exact time" },
+          { value: "slots", label: timePicker.freeTimes },
+          { value: "exact", label: timePicker.exactTime },
         ]}
       />
       {timeMode === "slots" ? (
         needsOption ? (
           <Text variant="callout" tone="subtle">
-            Choose an option to see free times.
+            {newBooking.when.optionFirst}
           </Text>
         ) : (
           <View style={styles.field}>
@@ -123,9 +124,9 @@ export function WhenStep({
       ) : (
         <TimeField
           testID="new-booking-exact-time"
-          label="Start time"
+          label={newBooking.when.startTime}
           value={exactTime}
-          hint="Any time you like. We still check nobody is double-booked."
+          hint={timePicker.exactHelp}
           error={errors.exactTime?.message}
           onChange={(t) => form.setValue("exactTime", t, { shouldValidate: !!errors.exactTime })}
         />

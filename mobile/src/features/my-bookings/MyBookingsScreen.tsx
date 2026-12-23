@@ -3,6 +3,7 @@ import { useCallback, useState } from "react";
 import { CalendarCheck2 } from "lucide-react-native";
 import { useMyBookings } from "@shared/api/hooks/use-me";
 import type { CustomerBooking } from "@shared/api/types";
+import { myBookings } from "@shared/copy/booking";
 import { EmptyState, Screen, SplitView, useLayout } from "~/ui";
 import { BookingDetail } from "./BookingDetail";
 import { MyBookingsList } from "./MyBookingsList";
@@ -25,7 +26,7 @@ export function MyBookingsScreen() {
     [isWide],
   );
 
-  const title = <Stack.Screen options={{ title: "My bookings", headerLargeTitle: !isWide }} />;
+  const title = <Stack.Screen options={{ title: myBookings.title, headerLargeTitle: !isWide }} />;
   if (!isWide) {
     return (
       <Screen testID="my-bookings">
@@ -46,7 +47,11 @@ export function MyBookingsScreen() {
           selected ? (
             <BookingDetail booking={selected} />
           ) : (
-            <EmptyState icon={CalendarCheck2} title="Choose a booking" description="Its details show here." />
+            <EmptyState
+              icon={CalendarCheck2}
+              title="Choose a booking"
+              description="You'll see its details here."
+            />
           )
         }
       />

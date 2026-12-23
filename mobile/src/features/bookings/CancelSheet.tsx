@@ -5,6 +5,7 @@ import { errorMessage } from "@shared/api/client";
 import { useCancelBooking } from "@shared/api/hooks/use-bookings";
 import type { Booking } from "@shared/api/types";
 import { useCurrentBusiness } from "@shared/business/business-context";
+import { cancelBooking as copy } from "@shared/copy/dashboard";
 import { refundableOnline, refundPreview, type RefundChoice } from "@shared/dashboard/booking-copy";
 import { useVocabulary } from "@shared/vocabulary";
 import { Button, Sheet, Switch, Text, TextField, useTheme, useToast } from "~/ui";
@@ -45,8 +46,8 @@ export function CancelSheet({
       haptics.warning();
       toast.show(
         preview.amountCents > 0 && paid
-          ? `${v("booking", { title: true })} cancelled. ${fmt.money(preview.amountCents)} refund on its way.`
-          : `${v("booking", { title: true })} cancelled`,
+          ? `${copy.done(v("booking", { title: true }))}. ${copy.refundOnItsWay(fmt.money(preview.amountCents))}`
+          : copy.done(v("booking", { title: true })),
       );
       onClose();
     } catch (err) {
@@ -59,14 +60,14 @@ export function CancelSheet({
     <Sheet
       visible={visible}
       onClose={() => !cancel.isPending && onClose()}
-      title={`Cancel this ${v("booking")}?`}
+      title={copy.title(v("booking"))}
       testID="cancel-sheet"
       footer={
         <View style={styles.actions}>
-          <Button label={`Keep ${v("booking")}`} variant="secondary" onPress={onClose} />
+          <Button label={copy.keep(v("booking"))} variant="secondary" onPress={onClose} />
           <Button
             testID="confirm-cancel"
-            label={`Cancel ${v("booking")}`}
+            label={copy.confirm(v("booking"))}
             variant="destructive"
             loading={cancel.isPending}
             onPress={() => void submit()}
@@ -76,18 +77,18 @@ export function CancelSheet({
     >
       <Text tone="muted">
         {booking.customer.name} · {booking.service.name} · {fmt.date(booking.start, "dayMonth")},{" "}
-        {fmt.time(booking.start)}. The time becomes free for others straight away.
+        {fmt.time(booking.start)}. {copy.body}
       </Text>
       {paid ? (
-        <View style={styles.list} accessibilityRole="radiogroup" accessibilityLabel="Refund">
+        <View style={styles.list} accessibilityRole="radiogroup" accessibilityLabel={copy.refund}>
           <Text variant="callout" weight="medium">
-            Refund
+            {copy.refund}
           </Text>
           <ChoiceRow
             testID="refund-policy"
             icon={HandCoins}
-            title="Follow your policy"
-            detail="Business cancellations are refunded in full."
+            title={copy.policy.title}
+            detail={copy.policy.body}
             aside={money("policy")}
             selected={refund === "policy"}
             onPress={() => setRefund("policy")}
@@ -95,7 +96,7 @@ export function CancelSheet({
           <ChoiceRow
             testID="refund-full"
             icon={Undo2}
-            title="Full refund"
+            title={copy.full.title}
             aside={money("full")}
             selected={refund === "full"}
             onPress={() => setRefund("full")}
@@ -103,8 +104,8 @@ export function CancelSheet({
           <ChoiceRow
             testID="refund-none"
             icon={Ban}
-            title="No refund"
-            detail="Keep what was paid."
+            title={copy.none.title}
+            detail={copy.none.body}
             aside={fmt.money(0)}
             selected={refund === "none"}
             onPress={() => setRefund("none")}
@@ -117,19 +118,17 @@ export function CancelSheet({
         </Text>
       </View>
       <TextField
-        label="Reason (optional)"
-        hint={notify ? `Included in the email to the ${v("customer")}.` : "Kept in the history."}
+        label={`${copy.reason} (optional)`}
+        hint={notify ? copy.reasonHelp(v("customer")) : copy.reasonHelpNoEmail}
         value={reason}
         onChangeText={setReason}
         multiline
-        placeholder="e.g. We have to close early today"
+        placeholder={copy.reasonPlaceholder}
       />
       <Switch
         testID="cancel-notify"
-        label={`Email the ${v("customer")}`}
-        description={
-          paid ? "Sends a cancellation email with the refund details." : "Sends a cancellation email."
-        }
+        label={copy.email(v("customer"))}
+        description={paid ? copy.emailHelpRefund : copy.emailHelp}
         value={notify}
         onValueChange={setNotify}
       />

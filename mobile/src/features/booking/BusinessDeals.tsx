@@ -3,6 +3,7 @@ import { StyleSheet, View } from "react-native";
 import { ArrowRight, Tag } from "lucide-react-native";
 import { usePublicOffers } from "@shared/api/hooks/use-offers";
 import type { PublicBusiness, PublicService } from "@shared/api/types";
+import { publicOffers } from "@shared/copy/services";
 import { formatDate } from "@shared/format";
 import { Button, Card, Icon, Text } from "~/ui";
 import { space } from "~/ui/tokens";
@@ -33,7 +34,7 @@ export function BusinessDeals({
       <View style={styles.heading}>
         <Icon icon={Tag} size={16} color="brand" />
         <Text variant="headline" accessibilityRole="header">
-          {list.length === 1 ? "Current deal" : "Current deals"}
+          {publicOffers.title(list.length)}
         </Text>
       </View>
       {list.map((o) => {
@@ -43,7 +44,7 @@ export function BusinessDeals({
           only,
           o.summary,
           o.validUntil
-            ? `until ${formatDate(o.validUntil, business.timezone, "short", business.locale)}`
+            ? publicOffers.until(formatDate(o.validUntil, business.timezone, "short", business.locale))
             : null,
         ].filter(Boolean);
         return (
@@ -70,8 +71,8 @@ export function BusinessDeals({
                   variant="ghost"
                   size="sm"
                   icon={ArrowRight}
-                  label={`Book ${only ?? "now"}`}
-                  accessibilityLabel={`Book ${only ?? "now"} with ${o.name}`}
+                  label={only ? publicOffers.book(only) : publicOffers.bookNow}
+                  accessibilityLabel={`${only ? publicOffers.book(only) : publicOffers.bookNow}${publicOffers.withOffer(o.name)}`}
                   onPress={() =>
                     onBook
                       ? onBook(single)

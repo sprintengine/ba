@@ -5,6 +5,7 @@
 import * as Haptics from "expo-haptics";
 import { Alert } from "react-native";
 import { errorMessage } from "@shared/api/client";
+import { controls } from "@shared/copy/shared";
 import { useToast } from "../Toast";
 
 export function hapticSuccess() {
@@ -65,7 +66,7 @@ export function confirmAction({
   title,
   message,
   confirmLabel,
-  cancelLabel = "Cancel",
+  cancelLabel = controls.cancel,
   destructive,
 }: ConfirmOptions): Promise<boolean> {
   return new Promise((resolve) => {

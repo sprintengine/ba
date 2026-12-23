@@ -107,7 +107,7 @@ export function AgendaList({
           <EmptyState
             icon={CalendarDays}
             title={`No ${v("bookings")} from ${fmt.date(from, "dayMonth")}`}
-            description="New ones show up here as they come in."
+            description="New ones show up here."
           />
         )
       }

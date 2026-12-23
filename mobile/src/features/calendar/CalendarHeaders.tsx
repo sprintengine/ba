@@ -1,5 +1,6 @@
 import { memo } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
+import { calendar } from "@shared/copy/dashboard";
 import type { PlainDate } from "@shared/format";
 import { Skeleton, Text, useTheme } from "~/ui";
 import { MIN_TOUCH, radius, space } from "~/ui/tokens";
@@ -7,6 +8,8 @@ import type { Fmt } from "~/features/bookings/fmt";
 import { ColorDot } from "~/features/bookings/parts";
 import { GUTTER } from "./TimeGrid";
 import type { CalendarColumn } from "./useCalendarData";
+
+const { column } = calendar;
 
 const shown = (c: CalendarColumn) => c.bookings.filter((b) => b.status !== "cancelled").length;
 
@@ -41,8 +44,12 @@ export const CalendarHeaderRow = memo(function CalendarHeaderRow({
                 accessible
                 accessibilityRole="header"
                 accessibilityLabel={`${c.resource.name}, ${
-                  !c.resource.isActive ? "inactive, " : c.open.length === 0 ? "not working, " : ""
-                }${shown(c)} booked`}
+                  !c.resource.isActive
+                    ? `${column.inactive}, `
+                    : c.open.length === 0
+                      ? `${column.notWorking}, `
+                      : ""
+                }${column.booked(shown(c))}`}
                 style={[styles.cell, { borderLeftColor: colors.border }]}
               >
                 <View style={styles.line}>
@@ -53,10 +60,10 @@ export const CalendarHeaderRow = memo(function CalendarHeaderRow({
                 </View>
                 <Text variant="caption" tone="muted" numeric numberOfLines={1}>
                   {!c.resource.isActive
-                    ? `Inactive · ${shown(c)} booked`
+                    ? `${column.inactive} · ${column.booked(shown(c))}`
                     : c.open.length === 0
-                      ? "Not working"
-                      : `${shown(c)} booked`}
+                      ? column.notWorking
+                      : column.booked(shown(c))}
                 </Text>
               </View>
             ) : (

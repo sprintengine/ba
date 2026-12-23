@@ -6,6 +6,7 @@ import { Clock, RotateCw, SearchX } from "lucide-react-native";
 import { errorMessage, isApiError } from "@shared/api/client";
 import { searchCenter, useMarketplaceMeta, useMarketplaceSearch } from "@shared/api/hooks/use-marketplace";
 import type { Listing, MarketplaceSearchResult } from "@shared/api/types";
+import { exploreResults as copy } from "@shared/copy/explore";
 import {
   clearRefinements,
   DEFAULT_FILTERS,
@@ -117,8 +118,7 @@ export function ExploreScreen({ preset = {} }: { preset?: ExplorePreset }) {
       </View>
       {search.isFetched && items.length > 0 ? (
         <Text variant="footnote" tone="subtle" accessibilityLiveRegion="polite" style={styles.srOnly}>
-          {items.length === 1 ? "1 result" : `${items.length} results`}
-          {search.hasNextPage ? ", more available" : ""}
+          {search.hasNextPage ? copy.countMore(copy.count(items.length)) : copy.count(items.length)}
         </Text>
       ) : null}
     </View>
@@ -126,22 +126,17 @@ export function ExploreScreen({ preset = {} }: { preset?: ExplorePreset }) {
 
   const suggestions: { label: string; onPress: () => void }[] = [];
   if (hasRefinements(filters))
-    suggestions.push({ label: "Clear filters", onPress: () => setChosen(clearRefinements(filters)) });
+    suggestions.push({ label: copy.clearFilters, onPress: () => setChosen(clearRefinements(filters)) });
   if (wider !== null)
-    suggestions.push({ label: `Widen to ${wider} km`, onPress: () => change({ radiusKm: wider }) });
+    suggestions.push({ label: copy.widen(wider), onPress: () => change({ radiusKm: wider }) });
   if (filters.location.kind !== "anywhere")
     suggestions.push({
-      label: "Search all of Ireland",
+      label: copy.searchIreland,
       onPress: () => change({ location: { kind: "anywhere" }, radiusKm: null }),
     });
 
   const empty = search.isPending ? (
-    <View
-      style={styles.loading}
-      accessible
-      accessibilityLabel="Loading results"
-      accessibilityRole="progressbar"
-    >
+    <View style={styles.loading} accessible accessibilityLabel={copy.loading} accessibilityRole="progressbar">
       {[0, 1, 2].map((i) => (
         <ListingCardSkeleton key={i} />
       ))}
@@ -156,7 +151,7 @@ export function ExploreScreen({ preset = {} }: { preset?: ExplorePreset }) {
     <View testID="explore-empty">
       <EmptyState
         icon={SearchX}
-        title="Nothing matches yet"
+        title={copy.empty}
         description={emptyDescription(filters, meta.data, centerLabel)}
       />
       <View style={styles.suggestions}>
@@ -226,7 +221,7 @@ function Footer({
     return (
       <View style={styles.footer} accessibilityRole="alert">
         <Text variant="callout" tone="muted" align="center">
-          {errorMessage(error, "We couldn't load more results.")}
+          {errorMessage(error, copy.moreFailed)}
         </Text>
         <Button variant="secondary" icon={RotateCw} label="Try again" onPress={onRetry} />
       </View>
@@ -254,8 +249,8 @@ function ResultsError({
     return (
       <EmptyState
         icon={Clock}
-        title="Lots of searches in a short time"
-        description="Give it a few seconds, then try again. Your filters are saved."
+        title={copy.tooMany}
+        description={copy.tooManyBody}
         action={{ label: "Try again", icon: RotateCw, onPress: onRetry }}
       />
     );
@@ -264,13 +259,13 @@ function ResultsError({
     return (
       <EmptyState
         icon={SearchX}
-        title="Those filters don't work together"
+        title={copy.badFilters}
         description={errorMessage(error)}
-        action={{ label: "Reset filters", onPress: onReset, variant: "primary" }}
+        action={{ label: copy.resetFilters, onPress: onReset, variant: "primary" }}
       />
     );
   }
-  return <ErrorState error={error} title="We couldn't load results" onRetry={onRetry} />;
+  return <ErrorState error={error} title={copy.failed} onRetry={onRetry} />;
 }
 
 const styles = StyleSheet.create({

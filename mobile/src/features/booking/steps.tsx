@@ -4,6 +4,7 @@ import { ChevronLeft, Sparkles, Users } from "lucide-react-native";
 import type { PublicBusiness, PublicService } from "@shared/api/types";
 import { ANY_RESOURCE } from "@shared/booking/selection";
 import { groupByCategory } from "@shared/booking/services";
+import { bookingSteps, extrasStep, groupStep, prices, resourceStep, serviceStep } from "@shared/copy/booking";
 import { formatDuration, formatMoney, formatPrice } from "@shared/format";
 import { Button, EmptyState, Text, useTheme } from "~/ui";
 import { radius, space } from "~/ui/tokens";
@@ -34,13 +35,12 @@ export function StepHeader({
             variant="ghost"
             size="sm"
             icon={ChevronLeft}
-            label="Back"
+            label={bookingSteps.back}
             onPress={onBack}
           />
         ) : null}
         <Text variant="footnote" tone="subtle" numeric accessibilityLiveRegion="polite">
-          Step {index + 1}
-          {total !== null ? ` of ${total}` : ""}
+          {total === null ? bookingSteps.step(index + 1) : bookingSteps.stepOf(index + 1, total)}
         </Text>
       </View>
       <Text variant="title2" testID="step-title">
@@ -62,7 +62,7 @@ export function StepProgress({ index, total }: { index: number; total: number })
     <View
       style={styles.progress}
       accessibilityRole="progressbar"
-      accessibilityLabel="Booking progress"
+      accessibilityLabel={bookingSteps.progress}
       accessibilityValue={{ min: 1, max: total, now: index + 1 }}
     >
       {Array.from({ length: total }, (_, i) => (
@@ -85,7 +85,7 @@ export function GroupStep({
   onSelect: (groupId: string) => void;
 }) {
   return (
-    <View style={styles.list} accessibilityRole="radiogroup" accessibilityLabel="Who is booking">
+    <View style={styles.list} accessibilityRole="radiogroup" accessibilityLabel={groupStep.label}>
       {groups.map((g) => (
         <ChoiceCard
           key={g.id}
@@ -116,11 +116,7 @@ export function ServiceStep({
 }) {
   if (services.length === 0) {
     return (
-      <EmptyState
-        icon={Sparkles}
-        title="Nothing to book online just yet"
-        description="This business hasn't published any services for online booking. Please get in touch with them directly."
-      />
+      <EmptyState icon={Sparkles} title={serviceStep.empty.title} description={serviceStep.empty.body} />
     );
   }
   return (
@@ -170,9 +166,9 @@ export function ExtrasStep({
   return (
     <View style={styles.sections}>
       {options.length > 0 ? (
-        <View style={styles.list} accessibilityRole="radiogroup" accessibilityLabel="Option">
+        <View style={styles.list} accessibilityRole="radiogroup" accessibilityLabel={extrasStep.optionLabel}>
           <Text variant="headline" accessibilityRole="header">
-            Choose an option
+            {extrasStep.optionTitle}
           </Text>
           {options.map((o) => (
             <ChoiceCard
@@ -188,13 +184,13 @@ export function ExtrasStep({
         </View>
       ) : null}
       {addons.length > 0 ? (
-        <View style={styles.list} accessibilityLabel="Extras">
+        <View style={styles.list} accessibilityLabel={extrasStep.extrasLabel}>
           <View>
             <Text variant="headline" accessibilityRole="header">
-              Add extras
+              {extrasStep.extrasTitle}
             </Text>
             <Text variant="callout" tone="muted">
-              Optional. Pick as many as you like.
+              {extrasStep.extrasBody}
             </Text>
           </View>
           {addons.map((a) => (
@@ -204,7 +200,7 @@ export function ExtrasStep({
               testID={`addon-${a.id}`}
               title={a.name}
               aside={
-                a.priceCents > 0 ? formatMoney(a.priceCents, currency, { locale, signed: true }) : "Free"
+                a.priceCents > 0 ? formatMoney(a.priceCents, currency, { locale, signed: true }) : prices.free
               }
               description={[a.description, a.extraMinutes > 0 ? `+${formatDuration(a.extraMinutes)}` : null]
                 .filter(Boolean)
@@ -236,8 +232,8 @@ export function ResourceStep({
       <ChoiceCard
         testID="resource-any"
         icon={Sparkles}
-        title={`Any ${noun.toLowerCase()}`}
-        description="See the most times. We'll match you with whoever is free."
+        title={resourceStep.any(noun.toLowerCase())}
+        description={resourceStep.anyBody}
         selected={value === ANY_RESOURCE}
         onPress={() => onSelect(ANY_RESOURCE)}
       />

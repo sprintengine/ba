@@ -10,6 +10,7 @@ import {
   type TimeOffValues,
 } from "@shared/availability/time-off";
 import { useCurrentBusiness, usePermissions } from "@shared/business/business-context";
+import { timeOff } from "@shared/copy/services";
 import { todayInTz } from "@shared/format";
 import { useVocabulary } from "@shared/vocabulary";
 import { Button, Sheet, Text, TextField, useToast } from "~/ui";
@@ -39,7 +40,7 @@ export function BlockTimeSheet({
   resourceId?: string;
 }) {
   return (
-    <Sheet visible={visible} onClose={onClose} title="Block time" testID="block-time-sheet">
+    <Sheet visible={visible} onClose={onClose} title="Add time off" testID="block-time-sheet">
       {visible ? <BlockTimeForm onClose={onClose} date={date} resourceId={resourceId} /> : null}
     </Sheet>
   );
@@ -90,7 +91,7 @@ function BlockTimeForm({
       if (whoId === BUSINESS) await createClosure.mutateAsync(input);
       else await createOverride.mutateAsync(input);
       haptics.success();
-      toast.show(whoId === BUSINESS ? "Closure added" : "Time blocked");
+      toast.show(whoId === BUSINESS ? timeOff.closures.added : "Time off added");
       onClose();
     } catch (err) {
       haptics.error();
@@ -101,7 +102,7 @@ function BlockTimeForm({
   return (
     <View style={styles.root}>
       <Text variant="callout" tone="muted">
-        {`Existing ${v("bookings")} aren't changed — move or cancel them separately.`}
+        {`This doesn't change ${v("bookings")} that you already have. Move or cancel those yourself.`}
       </Text>
       {resources.length > 1 || perms.manageClosures ? (
         <View style={styles.field}>
@@ -132,25 +133,25 @@ function BlockTimeForm({
         </View>
       ) : null}
       <DateField
-        label="Date"
+        label={timeOff.form.date}
         value={values.date ?? today}
         today={today}
         min={today}
         locale={fmt.locale}
         onChange={(d) => set({ date: d })}
       />
-      <View style={styles.field} accessibilityRole="radiogroup" accessibilityLabel="Type">
+      <View style={styles.field} accessibilityRole="radiogroup" accessibilityLabel={timeOff.form.kind}>
         <ChoiceRow
           testID="block-all-day"
           icon={CalendarOff}
-          title={whoId === BUSINESS ? "All day" : "Day off"}
+          title={whoId === BUSINESS ? timeOff.allDay : timeOff.kinds.off}
           selected={values.kind === "off"}
           onPress={() => set({ kind: "off" })}
         />
         <ChoiceRow
           testID="block-partial"
           icon={Clock}
-          title="Part of the day"
+          title={timeOff.kinds.partial}
           selected={values.kind === "partial"}
           onPress={() => set({ kind: "partial" })}
         />
@@ -171,9 +172,9 @@ function BlockTimeForm({
         </View>
       ) : null}
       <TextField
-        label="Note (optional)"
-        hint="Only your team sees this."
-        placeholder="e.g. Training day"
+        label={`${timeOff.form.note} (optional)`}
+        hint={timeOff.form.noteHelp}
+        placeholder={timeOff.form.notePlaceholder}
         value={values.reason}
         onChangeText={(t) => set({ reason: t })}
       />
@@ -184,7 +185,7 @@ function BlockTimeForm({
       ) : null}
       <Button
         testID="save-block-time"
-        label="Save"
+        label={timeOff.form.save}
         fullWidth
         loading={pending}
         // Until the resources load, "who" would default to the whole business (a closure) for admins.

@@ -144,7 +144,7 @@ describe("CustomerDetail", () => {
     fireEvent.press(await screen.findByTestId("export-customer"));
     await waitFor(() => expect(share).toHaveBeenCalled());
     expect(share.mock.calls[0]![0]).toEqual({
-      title: "Rowan Example: data export",
+      title: "Rowan Example: their details",
       message: JSON.stringify({ customer: { name: "Rowan" } }, null, 2),
     });
     expect(calls(fetch)).toContain(`GET ${B}/customers/${customer.id}/export`);

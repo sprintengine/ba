@@ -222,7 +222,7 @@ describe("CustomersList", () => {
       const [headerButton] = screen.getAllByRole("button", { name: "Add patient" });
       await user.click(must(headerButton, "add button"));
 
-      const dialog = await screen.findByRole("dialog", { name: "Add a patient" });
+      const dialog = await screen.findByRole("dialog", { name: "Add patient" });
       await expectNoAxeViolations(document.body);
       await user.click(within(dialog).getByRole("button", { name: "Add patient" }));
       const name = within(dialog).getByRole("textbox", { name: "Name" });

@@ -4,6 +4,7 @@ import { CalendarSearch } from "lucide-react-native";
 import { usePublicBusiness, usePublicServices } from "@shared/api/hooks/use-public";
 import type { ApiError } from "@shared/api/client";
 import { parseFlowParams } from "@shared/booking/url";
+import { bookingPage } from "@shared/copy/booking";
 import { BrandScope, EmptyState, ErrorState, Screen, Skeleton } from "~/ui";
 import { space } from "~/ui/tokens";
 import { BookingFlow } from "./BookingFlow";
@@ -28,7 +29,7 @@ export function BookScreen() {
         <Stack.Screen options={{ title: business.data?.name ?? "Book" }} />
         <ErrorState
           error={services.error}
-          title="We couldn't load the services"
+          title={bookingPage.servicesFailed}
           onRetry={() => void services.refetch()}
         />
       </Screen>
@@ -62,9 +63,9 @@ export function BusinessFailed({
       {error.isNotFound ? (
         <EmptyState
           icon={CalendarSearch}
-          title="This booking page doesn't exist"
-          description={`There's no business at bookanything.ie/${slug}. Check the link you were given.`}
-          action={{ label: "Explore businesses", onPress: () => router.navigate("/explore") }}
+          title={bookingPage.notFound.title}
+          description={bookingPage.notFound.body(slug)}
+          action={{ label: "Find a business", onPress: () => router.navigate("/explore") }}
         />
       ) : (
         <ErrorState error={error} onRetry={onRetry} />

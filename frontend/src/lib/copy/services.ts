@@ -318,7 +318,7 @@ export const staffPage = {
 
 /** The form for one person, room or piece of equipment. */
 export const staffForm = {
-  addTitle: (resource: string) => `Add a ${resource}`,
+  addTitle: (resource: string) => `Add ${resource}`,
   editTitle: (name: string) => `Edit ${name}`,
   body: "Add a person, room or piece of equipment that your services need.",
   add: "Add",

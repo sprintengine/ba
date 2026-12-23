@@ -2,6 +2,7 @@ import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { useFormContext, useFormState, useWatch } from "react-hook-form";
 import type { Service } from "@shared/api/types";
+import { newBooking } from "@shared/copy/dashboard";
 import { defaultPaymentMode, type NewBookingValues as Values } from "@shared/dashboard/new-booking";
 import { formatDuration } from "@shared/format";
 import { Checkbox, Text } from "~/ui";
@@ -10,11 +11,13 @@ import { ChoiceRow } from "../fields";
 import { useFmt } from "../fmt";
 import { Chip, ColorDot } from "../parts";
 
+const copy = newBooking.service;
+
 /** Services by category (in their order), for the list of choices. */
 export function servicesByCategory(services: readonly Service[]): [string, Service[]][] {
   const map = new Map<string, Service[]>();
   for (const s of [...services].sort((a, b) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name))) {
-    const key = s.category?.trim() || "Services";
+    const key = s.category?.trim() || copy.otherServices;
     map.set(key, [...(map.get(key) ?? []), s]);
   }
   return [...map.entries()];
@@ -52,7 +55,7 @@ export function ServiceStep({ services, service }: { services: Service[]; servic
             <ChoiceRow
               testID="service-chosen"
               title={service.name}
-              detail={`${formatDuration(service.durationMinutes)}${service.isPublic ? "" : " · private"}`}
+              detail={`${formatDuration(service.durationMinutes)}${service.isPublic ? "" : ` · ${copy.private}`}`}
               leading={<ColorDot color={service.color} />}
               selected
               onPress={() => setChoosing(true)}
@@ -61,7 +64,7 @@ export function ServiceStep({ services, service }: { services: Service[]; servic
           <Chip label="Change" onPress={() => setChoosing(true)} accessibilityLabel="Change service" />
         </View>
       ) : (
-        <View accessibilityRole="radiogroup" accessibilityLabel="Service" style={styles.list}>
+        <View accessibilityRole="radiogroup" accessibilityLabel={copy.label} style={styles.list}>
           {groups.map(([category, list]) => (
             <View key={category} style={styles.list}>
               {groups.length > 1 ? (
@@ -74,7 +77,7 @@ export function ServiceStep({ services, service }: { services: Service[]; servic
                   key={s.id}
                   testID={`service-${s.id}`}
                   title={s.name}
-                  detail={`${formatDuration(s.durationMinutes)}${s.isPublic ? "" : " · private"}`}
+                  detail={`${formatDuration(s.durationMinutes)}${s.isPublic ? "" : ` · ${copy.private}`}`}
                   leading={<ColorDot color={s.color} />}
                   selected={s.id === service?.id}
                   onPress={() => choose(s)}
@@ -91,9 +94,9 @@ export function ServiceStep({ services, service }: { services: Service[]; servic
       ) : null}
 
       {service && service.options.length > 0 ? (
-        <View style={styles.list} accessibilityRole="radiogroup" accessibilityLabel="Option">
+        <View style={styles.list} accessibilityRole="radiogroup" accessibilityLabel={copy.option}>
           <Text variant="callout" weight="medium">
-            Option
+            {copy.option}
           </Text>
           {service.options.map((o) => (
             <ChoiceRow
@@ -121,7 +124,7 @@ export function ServiceStep({ services, service }: { services: Service[]; servic
       {service && service.addons.length > 0 ? (
         <View style={styles.list}>
           <Text variant="callout" weight="medium">
-            Add-ons{" "}
+            {copy.addons}{" "}
             <Text variant="callout" tone="subtle">
               (optional)
             </Text>
@@ -134,7 +137,7 @@ export function ServiceStep({ services, service }: { services: Service[]; servic
                 key={a.id}
                 testID={`addon-${a.id}`}
                 label={`${a.name}${extra}`}
-                description={a.priceCents ? fmt.money(a.priceCents, { signed: true }) : "Free"}
+                description={a.priceCents ? fmt.money(a.priceCents, { signed: true }) : copy.free}
                 checked={checked}
                 onChange={(c) => {
                   form.setValue("addonIds", c ? [...addonIds, a.id] : addonIds.filter((x) => x !== a.id));

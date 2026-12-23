@@ -59,6 +59,6 @@ describe("My bookings screens", () => {
     renderScreen(<MyBookingsScreen />, { routes: { "my/bookings/[id]": () => <MyBookingScreen /> } });
     await screen.findByTestId("booking-BA-FIRST1");
     testRouter.push("/my/bookings/nope");
-    expect(await screen.findByText("We couldn't find that booking")).toBeOnTheScreen();
+    expect(await screen.findByText("We can't find that booking")).toBeOnTheScreen();
   });
 });

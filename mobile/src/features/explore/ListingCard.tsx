@@ -2,6 +2,7 @@ import { memo } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { MapPin, Tag } from "lucide-react-native";
 import type { Listing, NextSlot } from "@shared/api/types";
+import { exploreResults as copy } from "@shared/copy/explore";
 import { formatDistance, formatPriceFrom, formatSlotLabel } from "@shared/explore/format";
 import { wasNowText } from "@shared/offers/display";
 import { BusinessAvatar, Icon, Skeleton, Text, useTheme } from "~/ui";
@@ -33,10 +34,10 @@ export const ListingCard = memo(function ListingCard({
     category.label,
     place,
     price,
-    listing.deals.length > 0 ? `Deals: ${listing.deals.map((d) => d.label).join(", ")}` : null,
+    listing.deals.length > 0 ? `${copy.deals}: ${listing.deals.map((d) => d.label).join(", ")}` : null,
     listing.nextSlots.length > 0
-      ? `Next free times: ${listing.nextSlots.map((s) => slotWords(s, business.timezone, currency)).join("; ")}`
-      : "No free times in the next few days",
+      ? `${copy.nextTimes}: ${listing.nextSlots.map((s) => slotWords(s, business.timezone, currency)).join("; ")}`
+      : copy.noTimes,
   ]
     .filter(Boolean)
     .join(". ");
@@ -99,7 +100,7 @@ export const ListingCard = memo(function ListingCard({
           <View style={[styles.dealsBadge, { backgroundColor: colors.successSoft }]}>
             <Icon icon={Tag} size={12} color="successSoftForeground" />
             <Text variant="caption" style={{ color: colors.successSoftForeground, letterSpacing: 0 }}>
-              Deals
+              {copy.deals}
             </Text>
           </View>
           {listing.deals.slice(0, MAX_DEALS_SHOWN).map((deal) => (
@@ -112,7 +113,7 @@ export const ListingCard = memo(function ListingCard({
           ))}
           {listing.deals.length > MAX_DEALS_SHOWN ? (
             <Text variant="footnote" tone="subtle">
-              +{listing.deals.length - MAX_DEALS_SHOWN} more
+              {copy.moreDeals(listing.deals.length - MAX_DEALS_SHOWN)}
             </Text>
           ) : null}
         </View>
@@ -120,7 +121,7 @@ export const ListingCard = memo(function ListingCard({
 
       <View style={styles.slots}>
         <Text variant="footnote" tone="subtle">
-          {listing.nextSlots.length > 0 ? "Next free times" : "No free times in the next few days"}
+          {listing.nextSlots.length > 0 ? copy.nextTimes : copy.noTimes}
         </Text>
         {listing.nextSlots.length > 0 ? (
           <View style={styles.chips}>

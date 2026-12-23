@@ -1,5 +1,6 @@
 import type { FieldPath, FieldValues, UseFormReturn } from "react-hook-form";
 import { isApiError } from "@shared/api/client";
+import { requestErrors } from "@shared/copy/shared";
 
 /**
  * The website's `applyApiErrors` (components/ui/form.tsx) for the app's forms: `ApiError.fields` become field errors
@@ -10,7 +11,7 @@ import { isApiError } from "@shared/api/client";
  */
 export function applyApiErrors<T extends FieldValues>(form: UseFormReturn<T>, error: unknown): boolean {
   if (!isApiError(error)) {
-    form.setError("root", { message: "Something went wrong. Please try again." });
+    form.setError("root", { message: requestErrors.unknown });
     return false;
   }
   const known = new Set(Object.keys(form.getValues()));

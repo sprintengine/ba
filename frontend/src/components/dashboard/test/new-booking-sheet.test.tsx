@@ -237,7 +237,7 @@ describe("NewBookingSheet", () => {
     );
 
     // 3. Find a customer.
-    await user.click(screen.getByRole("combobox", { name: /find a patient/i }));
+    await user.click(screen.getByRole("combobox", { name: /find patient/i }));
     await user.type(await screen.findByPlaceholderText("Name, email or phone…"), "Riley");
     // The search is debounced: wait for its results before choosing one.
     await waitFor(() =>
@@ -247,7 +247,7 @@ describe("NewBookingSheet", () => {
     );
     await user.click(await screen.findByRole("option", { name: /Riley Quinn/ }));
     await waitFor(() =>
-      expect(screen.getByRole("combobox", { name: /find a patient/i })).toHaveTextContent("Riley Quinn"),
+      expect(screen.getByRole("combobox", { name: /find patient/i })).toHaveTextContent("Riley Quinn"),
     );
 
     // 4. Questions: the service's and general ones, active only, in order.
@@ -333,7 +333,7 @@ describe("NewBookingSheet", () => {
   it("asks for an option when booking a service with options at an exact time", async () => {
     const calls = api(undefined, [massage]);
     renderSheet({ ...prefill, serviceId: "s2" });
-    await screen.findByRole("combobox", { name: /find a patient/i });
+    await screen.findByRole("combobox", { name: /find patient/i });
     await submit();
     expect(await screen.findByText("Choose an option")).toBeInTheDocument();
     expect(createBody(calls)).toBeUndefined();
@@ -346,7 +346,7 @@ describe("NewBookingSheet", () => {
     await screen.findByRole("radio", { name: "10:00" });
     await submit();
     expect(await screen.findByText("Pick a time")).toBeInTheDocument();
-    const who = screen.getByRole("combobox", { name: /find a patient/i });
+    const who = screen.getByRole("combobox", { name: /find patient/i });
     expect(who).toHaveAttribute("aria-invalid", "true");
     expect(who).toHaveAccessibleDescription(/Choose who this is for/);
     await user.click(screen.getByRole("radio", { name: "Exact time" }));
@@ -370,7 +370,7 @@ describe("NewBookingSheet", () => {
       json({ error: { code: "PLAN_LIMIT_REACHED", message: "Your plan's monthly limit is used." } }, 402),
     );
     renderSheet();
-    await screen.findByRole("combobox", { name: /find a patient/i });
+    await screen.findByRole("combobox", { name: /find patient/i });
     await submit();
     expect(await screen.findByRole("alert")).toHaveTextContent(
       words.errors.planLimit("Your plan's monthly limit is used.", "appointments"),
@@ -380,7 +380,7 @@ describe("NewBookingSheet", () => {
   it("explains online payments aren't set up under the payment choice", async () => {
     api(() => json({ error: { code: "PAYMENTS_NOT_CONFIGURED", message: "No payments" } }, 409));
     renderSheet();
-    await screen.findByRole("combobox", { name: /find a patient/i });
+    await screen.findByRole("combobox", { name: /find patient/i });
     await submit();
     expect(await screen.findByText(words.errors.paymentsNotConnected)).toBeInTheDocument();
   });
@@ -389,8 +389,8 @@ describe("NewBookingSheet", () => {
     const calls = api(() => booking());
     const user = userEvent.setup();
     renderSheet({ ...prefill, customer: undefined });
-    await screen.findByRole("combobox", { name: /find a patient/i });
-    await user.click(screen.getByRole("combobox", { name: /find a patient/i }));
+    await screen.findByRole("combobox", { name: /find patient/i });
+    await user.click(screen.getByRole("combobox", { name: /find patient/i }));
     await user.click(await screen.findByRole("button", { name: /new patient/i }));
     await user.type(screen.getByRole("textbox", { name: /email/i }), "not-an-email");
     await user.type(screen.getByRole("textbox", { name: /phone/i }), "call me");
@@ -413,16 +413,16 @@ describe("NewBookingSheet", () => {
     api();
     const user = userEvent.setup();
     renderSheet({ ...prefill, customer: undefined });
-    await screen.findByRole("combobox", { name: /find a patient/i });
-    await user.click(screen.getByRole("combobox", { name: /find a patient/i }));
+    await screen.findByRole("combobox", { name: /find patient/i });
+    await user.click(screen.getByRole("combobox", { name: /find patient/i }));
     await user.type(await screen.findByPlaceholderText("Name, email or phone…"), "sam@example.test");
     await user.click(await screen.findByRole("button", { name: /new patient: “sam@example.test”/i }));
     expect(screen.getByRole("textbox", { name: /email/i })).toHaveValue("sam@example.test");
     expect(screen.getByRole("textbox", { name: /name/i })).toHaveValue("");
     await user.click(screen.getByRole("button", { name: words.customer.searchExisting("patients") }));
-    expect(screen.getByRole("combobox", { name: /find a patient/i })).toBeInTheDocument();
+    expect(screen.getByRole("combobox", { name: /find patient/i })).toBeInTheDocument();
 
-    await user.click(screen.getByRole("combobox", { name: /find a patient/i }));
+    await user.click(screen.getByRole("combobox", { name: /find patient/i }));
     await user.type(await screen.findByPlaceholderText("Name, email or phone…"), "Sam Lee");
     await user.click(await screen.findByRole("button", { name: /new patient: “Sam Lee”/i }));
     expect(screen.getByRole("textbox", { name: /name/i })).toHaveValue("Sam Lee");
@@ -443,8 +443,8 @@ describe("NewBookingSheet", () => {
     );
     const user = userEvent.setup();
     renderSheet({ ...prefill, customer: undefined });
-    await screen.findByRole("combobox", { name: /find a patient/i });
-    await user.click(screen.getByRole("combobox", { name: /find a patient/i }));
+    await screen.findByRole("combobox", { name: /find patient/i });
+    await user.click(screen.getByRole("combobox", { name: /find patient/i }));
     await user.click(await screen.findByRole("button", { name: /new patient/i }));
     await user.type(screen.getByRole("textbox", { name: /name/i }), "  Sam Lee ");
     await user.type(screen.getByRole("textbox", { name: /email/i }), "sam@example.test");
@@ -483,7 +483,7 @@ describe("NewBookingSheet", () => {
     const writeText = vi.fn(async () => {});
     Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
     const { onOpenChange } = renderSheet(prefill, { onCreated });
-    await screen.findByRole("combobox", { name: /find a patient/i });
+    await screen.findByRole("combobox", { name: /find patient/i });
     await user.click(screen.getByRole("button", { name: /^Payment/ }));
     await user.click(screen.getByRole("radio", { name: /Online/ }));
     await submit();
@@ -513,7 +513,7 @@ describe("NewBookingSheet", () => {
       configurable: true,
     });
     const { onOpenChange } = renderSheet();
-    await screen.findByRole("combobox", { name: /find a patient/i });
+    await screen.findByRole("combobox", { name: /find patient/i });
     await user.click(screen.getByRole("button", { name: /^Payment/ }));
     await user.click(screen.getByRole("switch", { name: "Email the patient" }));
     await submit();
@@ -528,7 +528,7 @@ describe("NewBookingSheet", () => {
   it("says how long a held booking without a link is kept", async () => {
     api(() => ({ ...booking({ status: "held", paymentStatus: "pending" }), checkoutUrl: null }));
     renderSheet();
-    await screen.findByRole("combobox", { name: /find a patient/i });
+    await screen.findByRole("combobox", { name: /find patient/i });
     await submit();
     await waitFor(() =>
       expect(toast.success).toHaveBeenCalledWith("Appointment created", {

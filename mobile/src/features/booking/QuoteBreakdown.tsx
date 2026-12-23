@@ -1,5 +1,6 @@
 import { StyleSheet, View } from "react-native";
 import type { Quote } from "@shared/booking/quote";
+import { bookingSummary } from "@shared/copy/booking";
 import { formatDuration, formatMoney, formatPrice } from "@shared/format";
 import { wasNowText } from "@shared/offers/display";
 import { Divider, Text } from "~/ui";
@@ -38,7 +39,7 @@ export function QuoteBreakdown({
         <View
           style={styles.row}
           accessible
-          accessibilityLabel={`${quote.deal.label}, ${quote.deal.name}: saving ${money(quote.deal.discountCents)}`}
+          accessibilityLabel={`${quote.deal.label}, ${quote.deal.name}: you save ${money(quote.deal.discountCents)}`}
         >
           <View style={styles.dealName}>
             <DealBadge label={quote.deal.label} />
@@ -55,14 +56,14 @@ export function QuoteBreakdown({
       <View
         style={styles.row}
         accessible
-        accessibilityLabel={`Total${summary ? `, ${formatDuration(quote.durationMinutes)}` : ""}: ${
+        accessibilityLabel={`${bookingSummary.total}${summary ? `, ${formatDuration(quote.durationMinutes)}` : ""}: ${
           quote.deal
             ? wasNowText(quote.deal.originalTotalCents, quote.totalCents, currency, locale)
             : formatPrice(quote.totalCents, currency, { locale })
         }`}
       >
         <Text variant="callout" weight="semibold">
-          Total
+          {bookingSummary.total}
           {summary ? (
             <Text variant="callout" tone="muted">
               {" "}
@@ -85,11 +86,11 @@ export function QuoteBreakdown({
       </View>
       {quote.mode === "deposit" ? (
         summary ? (
-          <Row label="Due now" value={money(quote.dueNowCents)} strong />
+          <Row label={bookingSummary.dueNow} value={money(quote.dueNowCents)} strong />
         ) : (
           <>
-            <Row label="Deposit due now" value={money(quote.dueNowCents)} strong />
-            <Row label="At your appointment" value={money(quote.dueLaterCents)} />
+            <Row label={bookingSummary.depositNow} value={money(quote.dueNowCents)} strong />
+            <Row label={bookingSummary.later} value={money(quote.dueLaterCents)} />
           </>
         )
       ) : null}

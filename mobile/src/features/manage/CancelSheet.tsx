@@ -3,6 +3,7 @@ import { StyleSheet, View } from "react-native";
 import { errorMessage } from "@shared/api/client";
 import type { CustomerBooking } from "@shared/api/types";
 import { refundCopy } from "@shared/booking/copy";
+import { cancelBooking as copy } from "@shared/copy/booking";
 import { formatDateTime } from "@shared/format";
 import { Button, Sheet, Text, TextField, useTheme, useToast } from "~/ui";
 import { borderWidth, radius, space } from "~/ui/tokens";
@@ -14,7 +15,7 @@ import { Callout } from "~/features/booking/Callout";
  */
 export function CancelSheet({
   booking,
-  bookingNoun = "booking",
+  bookingNoun = copy.booking,
   visible,
   onClose,
   cancel,
@@ -59,7 +60,7 @@ export function CancelSheet({
     <Sheet
       visible={visible}
       onClose={close}
-      title={`Cancel your ${bookingNoun}?`}
+      title={copy.title(bookingNoun)}
       testID="cancel-sheet"
       footer={
         <View style={styles.footer}>
@@ -69,13 +70,13 @@ export function CancelSheet({
             size="lg"
             fullWidth
             loading={pending}
-            label={`Cancel ${bookingNoun}`}
+            label={copy.confirm(bookingNoun)}
             onPress={() => void confirm()}
           />
           <Button
             variant="ghost"
             fullWidth
-            label={`Keep ${bookingNoun}`}
+            label={copy.keep(bookingNoun)}
             disabled={pending}
             onPress={close}
           />
@@ -83,8 +84,11 @@ export function CancelSheet({
       }
     >
       <Text variant="body" tone="muted">
-        {booking.service.name} on {formatDateTime(booking.start, booking.timezone)} with{" "}
-        {booking.business.name}. This can't be undone.
+        {copy.body(
+          booking.service.name,
+          formatDateTime(booking.start, booking.timezone),
+          booking.business.name,
+        )}
       </Text>
       <View
         testID="refund-preview"
@@ -100,13 +104,13 @@ export function CancelSheet({
       </View>
       <TextField
         testID="cancel-reason"
-        label="Reason (optional)"
-        hint={`Shared with ${booking.business.name}.`}
+        label={`${copy.reason} (optional)`}
+        hint={copy.reasonHelp(booking.business.name)}
         value={reason}
         onChangeText={setReason}
         maxLength={500}
         multiline
-        placeholder="Something came up…"
+        placeholder={copy.reasonExample}
       />
       {error ? (
         <Callout tone="danger" alert testID="cancel-error">

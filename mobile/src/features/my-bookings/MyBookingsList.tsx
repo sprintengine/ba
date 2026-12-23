@@ -7,6 +7,7 @@ import { useMyBookings } from "@shared/api/hooks/use-me";
 import type { CustomerBooking } from "@shared/api/types";
 import { usePullToRefresh, useRefetchOnFocus } from "~/api/use-refresh";
 import { businessesIn } from "@shared/booking/booking";
+import { myBookings as copy } from "@shared/copy/booking";
 import { Button, EmptyState, ErrorState, SegmentedControl, Skeleton, Text } from "~/ui";
 import { layout, radius, space } from "~/ui/tokens";
 import { BookingCard } from "./BookingCard";
@@ -51,11 +52,11 @@ export function MyBookingsList({ onOpen, selectedId }: MyBookingsListProps) {
     <View style={styles.header}>
       <InvitationBanners />
       <SegmentedControl
-        accessibilityLabel="Bookings"
+        accessibilityLabel={copy.tabs}
         value={tab}
         onChange={setTab}
         segments={[
-          { value: "upcoming", label: "Upcoming", count: bookings.data?.upcoming.length },
+          { value: "upcoming", label: copy.upcoming, count: bookings.data?.upcoming.length },
           { value: "past", label: "Past", count: bookings.data?.past.length },
         ]}
       />
@@ -86,12 +87,7 @@ function Gap() {
 
 function Loading() {
   return (
-    <View
-      style={styles.loading}
-      accessible
-      accessibilityLabel="Loading bookings"
-      accessibilityRole="progressbar"
-    >
+    <View style={styles.loading} accessible accessibilityLabel={copy.loading} accessibilityRole="progressbar">
       {[0, 1, 2].map((i) => (
         <Skeleton key={i} height={132} radius="2xl" />
       ))}
@@ -106,12 +102,12 @@ function Empty({ tab, past }: { tab: BookingsTab; past: CustomerBooking[] }) {
       <View testID="my-bookings-empty">
         <EmptyState
           icon={CalendarHeart}
-          title="Nothing coming up"
-          description="Anything you book with a business on bookanything shows up here, wherever you booked it."
+          title={copy.noneUpcoming.title}
+          description={copy.noneUpcoming.body}
         />
         <View style={styles.again}>
           <Text variant="footnote" tone="subtle">
-            Book again with
+            {copy.noneUpcoming.bookAgain}
           </Text>
           {previous.map((b) => (
             <Button
@@ -123,7 +119,7 @@ function Empty({ tab, past }: { tab: BookingsTab; past: CustomerBooking[] }) {
           ))}
           <Button
             variant="ghost"
-            label="Find somewhere to book"
+            label={copy.noneUpcoming.explore}
             onPress={() => router.navigate("/explore")}
           />
         </View>
@@ -134,17 +130,12 @@ function Empty({ tab, past }: { tab: BookingsTab; past: CustomerBooking[] }) {
     <EmptyState
       testID="my-bookings-empty"
       icon={CalendarHeart}
-      title="Nothing coming up"
-      description="Anything you book with a business on bookanything shows up here, wherever you booked it."
-      action={{ label: "Find somewhere to book", onPress: () => router.navigate("/explore") }}
+      title={copy.noneUpcoming.title}
+      description={copy.noneUpcoming.body}
+      action={{ label: copy.noneUpcoming.explore, onPress: () => router.navigate("/explore") }}
     />
   ) : (
-    <EmptyState
-      testID="my-bookings-empty"
-      icon={CalendarHeart}
-      title="No past bookings yet"
-      description="Bookings you've had will be listed here."
-    />
+    <EmptyState testID="my-bookings-empty" icon={CalendarHeart} title={copy.nonePast} />
   );
 }
 
