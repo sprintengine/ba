@@ -1,4 +1,5 @@
 import type { MarketplaceCategory, MarketplaceCity, MarketplaceMeta } from "@/lib/api/types";
+import { explorePage as copy } from "@/lib/copy/explore";
 
 export type ExploreRoute = { city?: MarketplaceCity | null; category?: MarketplaceCategory | null };
 
@@ -25,38 +26,39 @@ export function resolveExploreRoute(
 export type ExploreSeo = { title: string; heading: string; description: string; canonical: string };
 
 const SUFFIX = " | bookanything";
-const PITCH = "See next free times, prices and deals, and book online.";
 
 /** Title, H1, description and canonical path for an explore page. */
 export function exploreSeo({ city, category }: ExploreRoute = {}): ExploreSeo {
   if (city && category) {
-    const heading = `${category.plural} in ${city.name}`;
+    const heading = copy.categoryTitle(category.plural, city.name);
     return {
       title: heading + SUFFIX,
       heading,
-      description: `Find ${category.plural.toLowerCase()} in ${placeName(city)}. ${PITCH}`,
+      description: withPitch(copy.categoryBody(category.plural.toLowerCase(), placeName(city))),
       canonical: `/explore/${city.slug}/${category.key}`,
     };
   }
   if (city) {
-    const heading = `Book local businesses in ${city.name}`;
+    const heading = copy.cityTitle(city.name);
     return {
       title: heading + SUFFIX,
       heading,
-      description: `Physios, salons, barbers, car washes and more in ${placeName(city)}. ${PITCH}`,
+      description: withPitch(copy.cityBody(placeName(city))),
       canonical: `/explore/${city.slug}`,
     };
   }
-  const heading = "Explore businesses near you";
+  const heading = copy.title;
   return {
     title: heading + SUFFIX,
     heading,
-    description: `Find something to book near you, from physios and salons to car washes and music lessons. ${PITCH}`,
+    description: withPitch(copy.body),
     canonical: "/explore",
   };
 }
 
+const withPitch = (sentence: string) => `${sentence} ${copy.pitch}`;
+
 /** "Galway" or "Bray, Co. Wicklow". */
 function placeName(city: MarketplaceCity): string {
-  return city.county && city.county !== city.name ? `${city.name}, Co. ${city.county}` : city.name;
+  return city.county && city.county !== city.name ? copy.county(city.name, city.county) : city.name;
 }

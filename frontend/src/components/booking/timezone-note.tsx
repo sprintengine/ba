@@ -4,8 +4,9 @@ import { useEffect, useState } from "react";
 import { Globe } from "lucide-react";
 import { timeZoneLabel } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { timeStep } from "@/lib/copy/booking";
 
-/** "Times in Dublin time (IST)", noting when that differs from the visitor's device. */
+/** "Times are in Dublin time (IST).", noting when that differs from the visitor's device. */
 export function TimezoneNote({ timeZone, className }: { timeZone: string; className?: string }) {
   const [differs, setDiffers] = useState(false);
   useEffect(() => {
@@ -17,8 +18,8 @@ export function TimezoneNote({ timeZone, className }: { timeZone: string; classN
     <p className={cn("flex items-start gap-1.5 text-sm text-muted-foreground", className)}>
       <Globe className="mt-0.5 size-3.5 shrink-0 text-subtle-foreground" aria-hidden />
       <span>
-        Times in {city} time ({timeZoneLabel(timeZone)})
-        {differs && <span> · different from your device</span>}
+        {timeStep.timeZone(city, timeZoneLabel(timeZone))}
+        {differs && <span> {timeStep.timeZoneDiffers}</span>}
       </span>
     </p>
   );

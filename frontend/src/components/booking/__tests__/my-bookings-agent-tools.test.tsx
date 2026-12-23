@@ -6,6 +6,7 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { cancelBooking, changeTime, myBookings, timeStep } from "@/lib/copy/booking";
 import type { CustomerBooking, Me } from "@/lib/api/types";
 import { must } from "@/test/must";
 import { fakeModelContext, removeModelContext } from "@/test/model-context";
@@ -122,7 +123,7 @@ describe("My bookings WebMCP tools", () => {
 
     const shown = await agent.call("cancel_booking", { bookingId: "b1" });
     expect(shown).toEqual({ shown: expect.stringContaining("Nothing is cancelled until they do") });
-    const dialog = await screen.findByRole("alertdialog", { name: "Cancel your booking?" });
+    const dialog = await screen.findByRole("alertdialog", { name: cancelBooking.title("booking") });
     expect(posts(requests)).toEqual([]);
 
     // The customer keeps it: nothing happens, and the dialog can be opened again later.
@@ -131,7 +132,7 @@ describe("My bookings WebMCP tools", () => {
     expect(posts(requests)).toEqual([]);
 
     await agent.call("cancel_booking", { bookingId: "b1" });
-    const again = await screen.findByRole("alertdialog", { name: "Cancel your booking?" });
+    const again = await screen.findByRole("alertdialog", { name: cancelBooking.title("booking") });
     expect(again).not.toBe(dialog);
     await user.click(within(again).getByRole("button", { name: "Cancel booking" }));
     await waitFor(() => expect(posts(requests).map((r) => r.path)).toEqual(["/v1/me/bookings/b1/cancel"]));
@@ -149,9 +150,9 @@ describe("My bookings WebMCP tools", () => {
     );
     await screen.findByRole("heading", { name: /Initial assessment/ });
     await agent.call("reschedule_booking", { bookingId: "b1" });
-    const dialog = await screen.findByRole("dialog", { name: "Reschedule Initial assessment" });
+    const dialog = await screen.findByRole("dialog", { name: changeTime.dialogTitle("Initial assessment") });
     expect(posts(requests)).toEqual([]);
-    const times = await within(dialog).findByRole("group", { name: "Available times" });
+    const times = await within(dialog).findByRole("group", { name: timeStep.times });
     await user.click(within(times).getByRole("button", { name: "15:00" }));
     await user.click(within(dialog).getByRole("button", { name: /^Move to .*, 15:00$/ }));
     await waitFor(() =>
@@ -167,10 +168,12 @@ describe("My bookings WebMCP tools", () => {
     });
     const b = customerBooking({ id: "b1", canCancel: true });
     await renderPage([b]);
-    await screen.findByText("No past bookings yet");
+    await screen.findByText(myBookings.nonePast);
     expect(await agent.call("cancel_booking", { bookingId: "b1" })).toHaveProperty("shown");
     expect(nav.search).not.toContain("tab=past");
-    expect(await screen.findByRole("alertdialog", { name: "Cancel your booking?" })).toBeInTheDocument();
+    expect(
+      await screen.findByRole("alertdialog", { name: cancelBooking.title("booking") }),
+    ).toBeInTheDocument();
     // Behind the modal dialog, so hidden from the accessibility tree.
     expect(screen.getByRole("tab", { name: /Upcoming/, hidden: true })).toHaveAttribute(
       "aria-selected",

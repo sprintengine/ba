@@ -6,6 +6,7 @@ import type { Slot } from "@/lib/api/types";
 import { groupByDayPeriod, type PeriodGroup } from "@/lib/booking/periods";
 import { formatTime, toTimeOfDay } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { timeStep } from "@/lib/copy/booking";
 import { Skeleton } from "@/components/ui/skeleton";
 import { DealPrice } from "@/components/offers/deal-price";
 
@@ -44,11 +45,11 @@ export function SlotGrid({
   );
 
   return (
-    <div className="@container flex animate-fade-in flex-col gap-4" role="group" aria-label="Available times">
+    <div className="@container flex animate-fade-in flex-col gap-4" role="group" aria-label={timeStep.times}>
       {hasDeals && (
         <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
           <Tag className="size-3.5 text-brand" aria-hidden />
-          Highlighted times have a deal
+          {timeStep.deals}
         </p>
       )}
       {grouped.map((g) => (
@@ -115,7 +116,7 @@ export function SlotGrid({
                         selected ? "text-primary-foreground/80" : "text-muted-foreground",
                       )}
                     >
-                      {slot.seatsLeft} {slot.seatsLeft === 1 ? "place" : "places"} left
+                      {timeStep.placesLeft(slot.seatsLeft ?? 0)}
                     </span>
                   )}
                 </button>
@@ -134,7 +135,7 @@ export function SlotsSkeleton() {
       className="@container flex flex-col gap-4"
       role="status"
       aria-busy
-      aria-label="Loading available times"
+      aria-label={timeStep.loadingTimes}
     >
       <Skeleton className="h-5 w-48" />
       <div className="grid grid-cols-3 gap-2 @sm:grid-cols-4 @xl:grid-cols-5">

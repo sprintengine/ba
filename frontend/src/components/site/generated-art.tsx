@@ -1,5 +1,6 @@
 import type { GeneratedPattern } from "@/lib/api/types";
 import { cn } from "@/lib/utils";
+import { stylePicker } from "@/lib/copy/booking";
 
 /**
  * Built-in generated backgrounds (§15.7): drawn from the theme's brand and highlight tokens, so
@@ -238,11 +239,4 @@ const ART: Record<GeneratedPattern, (props: ArtProps) => React.ReactNode> = {
   rays: Rays,
 };
 
-export const PATTERN_LABELS: Record<GeneratedPattern, string> = {
-  aurora: "Aurora",
-  mesh: "Mesh",
-  waves: "Waves",
-  grid: "Grid",
-  dots: "Dots",
-  rays: "Rays",
-};
+export const PATTERN_LABELS: Record<GeneratedPattern, string> = stylePicker.patterns;

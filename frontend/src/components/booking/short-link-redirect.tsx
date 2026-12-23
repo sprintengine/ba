@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { publicApi } from "@/lib/api/public";
 import { errorMessage, isApiError } from "@/lib/api/client";
+import { shortLink as copy } from "@/lib/copy/booking";
 import { DeadEndMark } from "@/components/brand/logo";
 import { FullPageLoader } from "@/components/common/feedback";
 import { MinimalShell } from "@/components/shells/minimal-shell";
@@ -21,11 +22,7 @@ export function ShortLinkRedirect({ code }: { code: string }) {
       ({ token }) => live && router.replace(`/manage/${encodeURIComponent(token)}`),
       (err: unknown) => {
         if (!live) return;
-        setFailure(
-          isApiError(err) && err.status === 404
-            ? "This link doesn't lead to a booking. Use the link in your confirmation email instead."
-            : errorMessage(err),
-        );
+        setFailure(isApiError(err) && err.status === 404 ? copy.body : errorMessage(err));
       },
     );
     return () => {
@@ -33,18 +30,18 @@ export function ShortLinkRedirect({ code }: { code: string }) {
     };
   }, [code, router]);
 
-  if (!failure) return <FullPageLoader label="Opening your booking" />;
+  if (!failure) return <FullPageLoader label={copy.opening} />;
   return (
     <MinimalShell width="wide">
       <EmptyState
         size="lg"
         headingLevel={1}
         icon={<DeadEndMark />}
-        title="Link not found"
+        title={copy.title}
         description={failure}
         action={
           <Button asChild variant="secondary">
-            <Link href="/">Back to home</Link>
+            <Link href="/">{copy.home}</Link>
           </Button>
         }
       />

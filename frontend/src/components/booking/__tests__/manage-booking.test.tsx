@@ -1,6 +1,7 @@
 import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { cancelBooking, changeTime, manageBooking, timeStep } from "@/lib/copy/booking";
 import type { ManagedBooking } from "@/lib/api/types";
 import { business, managedBooking } from "@/lib/booking/__tests__/fixtures";
 import { expectNoAxeViolations } from "@/test/axe";
@@ -80,9 +81,9 @@ describe("ManageBookingPage loading and errors", () => {
   it("explains an invalid link and offers to sign in", async () => {
     const { container } = renderPage(apiError(404, "NOT_FOUND", "Not found."));
     expect(
-      await screen.findByRole("heading", { level: 1, name: "This booking link isn't valid" }),
+      await screen.findByRole("heading", { level: 1, name: manageBooking.notFound.title }),
     ).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Sign in to see your bookings" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: manageBooking.notFound.signIn })).toHaveAttribute(
       "href",
       "/my/bookings",
     );
@@ -112,18 +113,20 @@ describe("ManageBookingPage headline", () => {
     nav.search = "booked=1";
     const user = userEvent.setup();
     renderPage(managedBooking());
-    expect(await screen.findByRole("heading", { level: 1, name: "You're booked" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 1, name: manageBooking.booked })).toBeInTheDocument();
     expect(
       screen.getByText(
         /We've emailed the details to alex.morgan@example.com\. See you on Thursday,? 8 October\./,
       ),
     ).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Reschedule/ })).toBeInTheDocument();
-    expect(await screen.findByRole("button", { name: /Cancel appointment/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: manageBooking.changeTime })).toBeInTheDocument();
+    expect(
+      await screen.findByRole("button", { name: new RegExp(manageBooking.cancel("appointment")) }),
+    ).toBeInTheDocument();
 
-    expect(screen.getByText("This page is your appointment link")).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Copy link" }));
-    expect(await screen.findByRole("button", { name: "Copied" })).toBeInTheDocument();
+    expect(screen.getByText(manageBooking.saveLink.title)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: manageBooking.saveLink.copy }));
+    expect(await screen.findByRole("button", { name: manageBooking.saveLink.copied })).toBeInTheDocument();
     expect(await navigator.clipboard.readText()).toBe(`${window.location.origin}/manage/tok`);
     await expectNoAxeViolations(document.body);
   });
@@ -133,10 +136,8 @@ describe("ManageBookingPage headline", () => {
     const user = userEvent.setup();
     vi.spyOn(navigator.clipboard, "writeText").mockRejectedValue(new Error("denied"));
     renderPage(managedBooking());
-    await user.click(await screen.findByRole("button", { name: "Copy link" }));
-    expect(
-      await screen.findByText("Couldn't copy. Select the address bar and copy the link instead."),
-    ).toBeInTheDocument();
+    await user.click(await screen.findByRole("button", { name: manageBooking.saveLink.copy }));
+    expect(await screen.findByText(manageBooking.saveLink.failed)).toBeInTheDocument();
   });
 
   it("has a page heading on a plain revisit, when there is nothing to announce", async () => {
@@ -162,11 +163,11 @@ describe("ManageBookingPage headline", () => {
         : undefined,
     );
     expect(
-      await screen.findByRole("heading", { level: 1, name: "Complete your payment" }),
+      await screen.findByRole("heading", { level: 1, name: manageBooking.payToFinish }),
     ).toBeInTheDocument();
     await bookingCard();
-    expect(screen.getByText(/Your time is held for/)).toHaveTextContent(
-      /^Your time is held for 14:30\. Complete payment to confirm your appointment\.$/,
+    expect(screen.getByText(new RegExp(manageBooking.keepingTime))).toHaveTextContent(
+      `${manageBooking.keepingTime} ${manageBooking.payToFinishBody("appointment")} ${manageBooking.timeLeft} 14:30`,
     );
     // Not in calendars until it's paid.
     expect(screen.queryByRole("button", { name: /Add to calendar/ })).not.toBeInTheDocument();
@@ -189,7 +190,7 @@ describe("ManageBookingPage headline", () => {
         ? apiError(409, "PAYMENTS_NOT_CONFIGURED", "Online payment is off.")
         : undefined,
     );
-    expect(await screen.findByRole("heading", { name: "Payment not completed" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: manageBooking.notPaid })).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Pay €70" }));
     expect(await screen.findByText("Online payment is off.")).toBeInTheDocument();
   });
@@ -203,7 +204,7 @@ describe("ManageBookingPage headline", () => {
         holdExpiresAt: "2026-10-01T08:00:00Z",
       }),
     );
-    expect(await screen.findByRole("heading", { name: "Your hold has run out" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: manageBooking.timeToPayOver })).toBeInTheDocument();
     // The hero's and the header's.
     for (const link of screen.getAllByRole("link", { name: "Book again" }))
       expect(link).toHaveAttribute("href", "/lumen-physio");
@@ -221,10 +222,10 @@ describe("ManageBookingPage headline", () => {
     });
     renderPage(managedBooking(), (req) => (req.path === "/v1/public/manage/tok" ? current : undefined));
     await act(() => vi.advanceTimersByTimeAsync(10));
-    expect(screen.getByRole("heading", { name: "Confirming your payment…" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: manageBooking.checkingPayment })).toBeInTheDocument();
     current = managedBooking();
     await act(() => vi.advanceTimersByTimeAsync(2000));
-    expect(screen.getByRole("heading", { name: "You're booked and paid" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: manageBooking.bookedAndPaid })).toBeInTheDocument();
   });
 
   it("confirms the payment it came back from at once", async () => {
@@ -238,7 +239,7 @@ describe("ManageBookingPage headline", () => {
       }
       return undefined;
     });
-    expect(await screen.findByRole("heading", { name: "You're booked and paid" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: manageBooking.bookedAndPaid })).toBeInTheDocument();
     expect(confirms).toEqual([{ sessionId: "cs_test_1" }]);
   });
 
@@ -258,12 +259,10 @@ describe("ManageBookingPage headline", () => {
       return req.path === "/v1/public/manage/tok" ? held : undefined;
     });
     await act(() => vi.advanceTimersByTimeAsync(10));
-    expect(screen.getByRole("heading", { name: "Confirming your payment…" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: manageBooking.checkingPayment })).toBeInTheDocument();
     await act(() => vi.advanceTimersByTimeAsync(65_000));
-    expect(screen.getByRole("heading", { name: "Still confirming your payment" })).toBeInTheDocument();
-    expect(
-      screen.getByText(/There's no need to pay again: we'll email alex.morgan@example.com/),
-    ).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: manageBooking.stillChecking })).toBeInTheDocument();
+    expect(screen.getByText(manageBooking.stillCheckingBody("alex.morgan@example.com"))).toBeInTheDocument();
     const after = reads;
     await act(() => vi.advanceTimersByTimeAsync(20_000));
     expect(reads).toBe(after);
@@ -271,9 +270,9 @@ describe("ManageBookingPage headline", () => {
 
   it("explains a request waiting for approval", async () => {
     renderPage(managedBooking({ status: "pending_approval", paymentStatus: "not_required" }));
-    expect(await screen.findByRole("heading", { name: "Request received" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: manageBooking.requested })).toBeInTheDocument();
     expect(
-      screen.getByText(/Lumen Physiotherapy reviews each request\. We'll email alex.morgan@example.com/),
+      screen.getByText(manageBooking.requestedBody("Lumen Physiotherapy", "alex.morgan@example.com")),
     ).toBeInTheDocument();
   });
 
@@ -287,9 +286,12 @@ describe("ManageBookingPage headline", () => {
         canReschedule: false,
       }),
     );
-    expect(await screen.findByRole("heading", { name: "Cancelled" })).toBeInTheDocument();
-    expect(screen.getByText(/€70 is on its way back to your card/)).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Book another time" })).toHaveAttribute("href", "/lumen-physio");
+    expect(await screen.findByRole("heading", { name: manageBooking.cancelled })).toBeInTheDocument();
+    expect(screen.getByText(manageBooking.refunded("€70"))).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: manageBooking.bookAnother })).toHaveAttribute(
+      "href",
+      "/lumen-physio",
+    );
     const card = within(await bookingCard());
     expect(card.getByText("Price").nextElementSibling).toHaveTextContent("€70 · €70 paid · €70 refunded");
     expect(card.queryByRole("button")).not.toBeInTheDocument();
@@ -298,8 +300,8 @@ describe("ManageBookingPage headline", () => {
 
   it("thanks the customer after the appointment", async () => {
     renderPage(managedBooking({ status: "completed", canCancel: false, canReschedule: false }));
-    expect(await screen.findByRole("heading", { name: "This has passed" })).toBeInTheDocument();
-    expect(await screen.findByText("Thanks for booking with Lumen Physiotherapy.")).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: manageBooking.past })).toBeInTheDocument();
+    expect(await screen.findByText(manageBooking.pastBody("Lumen Physiotherapy"))).toBeInTheDocument();
   });
 
   it("shows an expired hold without a stale payment badge", async () => {
@@ -307,7 +309,7 @@ describe("ManageBookingPage headline", () => {
     renderPage(
       managedBooking({ status: "expired", paymentStatus: "pending", amountPaidCents: 0, canCancel: false }),
     );
-    expect(await screen.findByRole("heading", { name: "This hold expired" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: manageBooking.notPaidInTime })).toBeInTheDocument();
     expect(screen.getByText("Expired")).toBeInTheDocument();
     expect(screen.queryByText("Payment pending")).not.toBeInTheDocument();
   });
@@ -351,16 +353,14 @@ describe("the booking card", () => {
     const card = within(await bookingCard());
     expect(card.getByText("Deposit paid")).toBeInTheDocument();
     expect(card.getByText("Price").nextElementSibling).toHaveTextContent(
-      "€70 · €20 deposit paid · €50 due at your appointment",
+      `€70 · ${manageBooking.depositPaid("€20")} · ${manageBooking.leftToPay("€50")}`,
     );
   });
 
   it("points to the business when the booking can't be changed online", async () => {
     renderPage(managedBooking({ canCancel: false, canReschedule: false }));
     expect(
-      await screen.findByText(
-        "Need to change something? Contact Lumen Physiotherapy directly on +353 1 555 0101.",
-      ),
+      await screen.findByText(manageBooking.contactPhone("Lumen Physiotherapy", "+353 1 555 0101")),
     ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Add to calendar/ })).toBeInTheDocument();
   });
@@ -368,7 +368,7 @@ describe("the booking card", () => {
   it("invites signed-out guests to create an account", async () => {
     auth.isSignedIn = false;
     renderPage(managedBooking());
-    expect(await screen.findByText("Keep all your appointments in one place")).toBeInTheDocument();
+    expect(await screen.findByText(manageBooking.createAccount.title("appointments"))).toBeInTheDocument();
     expect(screen.getByText(/Create a free account with alex.morgan@example.com/)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /Create account/ })).toHaveAttribute(
       "href",
@@ -386,21 +386,25 @@ describe("cancelling", () => {
         ? { ...b, status: "cancelled", canCancel: false }
         : undefined,
     );
-    await user.click(await screen.findByRole("button", { name: /Cancel appointment/ }));
-    const dialog = await screen.findByRole("alertdialog", { name: "Cancel your appointment?" });
+    await user.click(
+      await screen.findByRole("button", { name: new RegExp(manageBooking.cancel("appointment")) }),
+    );
+    const dialog = await screen.findByRole("alertdialog", { name: cancelBooking.title("appointment") });
     expect(dialog).toHaveTextContent("You'll get a full refund of €70.");
     await expectNoAxeViolations(document.body);
-    await user.click(within(dialog).getByRole("button", { name: /Cancel appointment/ }));
+    await user.click(
+      within(dialog).getByRole("button", { name: new RegExp(manageBooking.cancel("appointment")) }),
+    );
     await waitFor(() => expect(calls(requests)).toContain("POST /v1/public/manage/tok/cancel"));
     expect(must(requests.find((r) => r.path.endsWith("/cancel"))).body).toEqual({ reason: null });
-    expect(await screen.findByRole("heading", { name: "Cancelled" })).toBeInTheDocument();
-    expect(await screen.findByText("Your appointment was cancelled")).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: manageBooking.cancelled })).toBeInTheDocument();
+    expect(await screen.findByText(manageBooking.cancelledToast("appointment"))).toBeInTheDocument();
   });
 
   it("keeps the booking with Escape", async () => {
     const user = userEvent.setup();
     renderPage(managedBooking());
-    const open = await screen.findByRole("button", { name: /Cancel appointment/ });
+    const open = await screen.findByRole("button", { name: new RegExp(manageBooking.cancel("appointment")) });
     await user.click(open);
     await screen.findByRole("alertdialog");
     await user.keyboard("{Escape}");
@@ -422,10 +426,10 @@ describe("rescheduling", () => {
         ? { ...b, start: "2026-10-01T14:00:00Z", end: "2026-10-01T15:00:00Z" }
         : availability(req),
     );
-    await user.click(await screen.findByRole("button", { name: /Reschedule/ }));
-    expect(await screen.findByRole("heading", { level: 1, name: "Choose a new time" })).toBeInTheDocument();
-    expect(screen.getByText(/Currently Thursday,? 8 October at 10:00/)).toBeInTheDocument();
-    const times = await screen.findByRole("group", { name: "Available times" });
+    await user.click(await screen.findByRole("button", { name: manageBooking.changeTime }));
+    expect(await screen.findByRole("heading", { level: 1, name: changeTime.chooseNew })).toBeInTheDocument();
+    expect(screen.getByText(/current time is Thursday,? 8 October at 10:00/)).toBeInTheDocument();
+    const times = await screen.findByRole("group", { name: timeStep.times });
     await user.click(within(times).getByRole("button", { name: "15:00" }));
     await expectNoAxeViolations(document.body);
     await user.click(screen.getByRole("button", { name: /^Move to .*, 15:00$/ }));
@@ -445,11 +449,11 @@ describe("rescheduling", () => {
   it("goes back to the booking without changing it", async () => {
     const user = userEvent.setup();
     renderPage(managedBooking(), availability);
-    await user.click(await screen.findByRole("button", { name: /Reschedule/ }));
+    await user.click(await screen.findByRole("button", { name: manageBooking.changeTime }));
     await user.click(await screen.findByRole("button", { name: "Back to your appointment" }));
     expect(await screen.findByText("BA-7K3F9Q")).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: /Reschedule/ }));
-    await user.click(await screen.findByRole("button", { name: "Keep current time" }));
+    await user.click(screen.getByRole("button", { name: manageBooking.changeTime }));
+    await user.click(await screen.findByRole("button", { name: changeTime.keep }));
     expect(await screen.findByText("BA-7K3F9Q")).toBeInTheDocument();
   });
 });

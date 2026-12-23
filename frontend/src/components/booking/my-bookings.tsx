@@ -8,6 +8,7 @@ import type { CustomerBooking } from "@/lib/api/types";
 import { businessesIn, sortByStart } from "@/lib/booking/booking";
 import { formatRelativeDay, toTimeOfDay } from "@/lib/format";
 import { useUrlParams } from "@/lib/hooks/use-url-params";
+import { myBookings as copy } from "@/lib/copy/booking";
 import { ErrorState } from "@/components/common/feedback";
 import { BusinessTile } from "@/components/shells/business-tile";
 import { ActionButton } from "@/components/ui/action-button";
@@ -51,12 +52,12 @@ export function MyBookingsPage() {
   return (
     <>
       <PageHeader
-        title="My bookings"
+        title={copy.title}
         actions={
           <ActionButton
             href="/my/connected-apps"
             icon={<Plug />}
-            label="Connected apps"
+            label={copy.connectedApps}
             variant="ghost"
             collapse={false}
             // On a phone it would take a line of its own; the account menu has it.
@@ -72,12 +73,12 @@ export function MyBookingsPage() {
         </div>
       )}
       <Tabs value={tab} onValueChange={setTab}>
-        <TabsList aria-label="Bookings">
+        <TabsList aria-label={copy.tabs}>
           <TabsTrigger value="upcoming">
-            Upcoming {bookings.data && <Count n={bookings.data.upcoming.length} />}
+            {copy.upcoming} {bookings.data && <Count n={bookings.data.upcoming.length} />}
           </TabsTrigger>
           <TabsTrigger value="past">
-            Past and cancelled {bookings.data && <Count n={bookings.data.past.length} />}
+            {copy.past} {bookings.data && <Count n={bookings.data.past.length} />}
           </TabsTrigger>
         </TabsList>
         {/* The tab's panel (its trigger's aria-controls points here). */}
@@ -85,7 +86,7 @@ export function MyBookingsPage() {
           {bookings.isError ? (
             <ErrorState headingLevel={2} error={bookings.error} onRetry={() => bookings.refetch()} />
           ) : !bookings.data ? (
-            <div className="flex flex-col gap-3" role="status" aria-busy aria-label="Loading bookings">
+            <div className="flex flex-col gap-3" role="status" aria-busy aria-label={copy.loading}>
               {Array.from({ length: 3 }, (_, i) => (
                 <Skeleton key={i} className="h-36 rounded-2xl" />
               ))}
@@ -150,16 +151,12 @@ function BookingList({
       <EmptyState
         headingLevel={2}
         icon={<CalendarHeart />}
-        title={tab === "upcoming" ? "Nothing coming up" : "No past bookings yet"}
-        description={
-          tab === "upcoming"
-            ? "Anything you book with a business on bookanything shows up here, wherever you booked it."
-            : "Bookings you've had will be listed here."
-        }
+        title={tab === "upcoming" ? copy.noneUpcoming.title : copy.nonePast}
+        description={tab === "upcoming" ? copy.noneUpcoming.body : undefined}
         action={
           tab === "upcoming" && previous.length > 0 ? (
             <div className="flex flex-col items-center gap-3">
-              <p className="text-xs text-subtle-foreground">Book again with</p>
+              <p className="text-xs text-subtle-foreground">{copy.noneUpcoming.bookAgain}</p>
               <div className="flex flex-wrap justify-center gap-2">
                 {previous.map((b) => (
                   <Button key={b.slug} asChild variant="secondary">
@@ -178,7 +175,7 @@ function BookingList({
             </div>
           ) : tab === "upcoming" ? (
             <Button asChild variant="secondary">
-              <Link href="/explore">Find somewhere to book</Link>
+              <Link href="/explore">{copy.noneUpcoming.explore}</Link>
             </Button>
           ) : undefined
         }
@@ -195,8 +192,8 @@ function BookingList({
   return (
     <div className="flex flex-col gap-8">
       {next && (
-        <section aria-label="Your next booking">
-          <h2 className="pb-2 text-sm font-semibold">Next, {relativeDay(next).toLowerCase()}</h2>
+        <section aria-label={copy.nextLabel}>
+          <h2 className="pb-2 text-sm font-semibold">{copy.next(relativeDay(next).toLowerCase())}</h2>
           <MyBookingCard
             booking={next}
             past={false}
@@ -225,7 +222,7 @@ function BookingList({
       ))}
       {shown.length < sorted.length && (
         <Button variant="secondary" className="self-center" onClick={() => setLimit(limit + PAGE_SIZE)}>
-          Show more ({sorted.length - shown.length} left)
+          {copy.showMore(sorted.length - shown.length)}
         </Button>
       )}
     </div>

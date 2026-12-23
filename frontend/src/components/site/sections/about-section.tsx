@@ -3,6 +3,7 @@
 import { Check } from "lucide-react";
 import { paragraphs } from "@/lib/site/plan";
 import { cn } from "@/lib/utils";
+import { siteHints } from "@/lib/copy/booking";
 import { EmptyHint, SectionShell, SiteContainer } from "../primitives";
 import { SiteMedia } from "../site-media";
 import { useSiteRender } from "../site-render-context";
@@ -28,7 +29,7 @@ export function AboutSection({ section, anchor }: SectionProps<"about">) {
           <h2 className={cn("site-heading", TYPE[plan.theme].title)}>{c.heading}</h2>
           <div className="flex flex-col gap-6">
             {body.length === 0 ? (
-              <EmptyHint title="Tell your story">Write a few lines about your business.</EmptyHint>
+              <EmptyHint title={siteHints.about.title}>{siteHints.about.body}</EmptyHint>
             ) : (
               <div
                 className={cn("flex flex-col gap-4 text-pretty text-muted-foreground", TYPE[plan.theme].lead)}

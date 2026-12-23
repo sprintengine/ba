@@ -6,6 +6,7 @@ import { LogoMark } from "@/components/brand/logo";
 import { groupedHours } from "@/lib/site/plan";
 import { touchHitArea } from "@/components/ui/touch";
 import { cn } from "@/lib/utils";
+import { businessSite as copy } from "@/lib/copy/booking";
 import { BookButton, SiteContainer } from "./primitives";
 import { useSiteRender } from "./site-render-context";
 
@@ -29,7 +30,7 @@ export function SiteFooter() {
             <p className="max-w-sm text-sm text-pretty text-muted-foreground">{business.description}</p>
           )}
           <BookButton size="md" className="w-fit" arrow>
-            Book online
+            {copy.bookOnline}
           </BookButton>
         </div>
         <ul className="flex flex-col gap-2.5 text-sm text-muted-foreground pointer-coarse:gap-0">
@@ -87,14 +88,14 @@ export function SiteFooter() {
             )}
           >
             <LogoMark className="h-3.5 w-auto" aria-hidden title="" />
-            Powered by bookanything
+            {copy.madeWith}
           </a>
         ) : (
           <Link
             href="/my/bookings"
             className="inline-flex items-center hover:text-foreground pointer-coarse:min-h-11"
           >
-            Manage my bookings
+            {copy.myBookings}
           </Link>
         )}
       </SiteContainer>
@@ -109,7 +110,7 @@ export function MobileBookBar() {
     <div className="sticky bottom-0 z-20 border-t border-border bg-surface/90 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur-xl @3xl:hidden">
       <div className="flex items-center gap-3">
         <p className="min-w-0 flex-1 truncate text-sm font-medium">{business.name}</p>
-        <BookButton size="lg">Book now</BookButton>
+        <BookButton size="lg">{copy.bookNow}</BookButton>
       </div>
     </div>
   );

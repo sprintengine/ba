@@ -4,6 +4,8 @@ import { useRef, useState } from "react";
 import { CalendarDays, ChevronLeft, ChevronRight, Lock } from "lucide-react";
 import { addDaysToPlainDate, formatDate, isoWeekDates, startOfIsoWeek, type PlainDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { timeStep } from "@/lib/copy/booking";
+import { calendarPicker } from "@/lib/copy/shared";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
 
@@ -88,7 +90,7 @@ export function WeekStrip({
             onClick={() => setShowMonth((v) => !v)}
             aria-expanded={showMonth}
           >
-            <CalendarDays /> {showMonth ? "Week" : "Month"}
+            <CalendarDays /> {showMonth ? timeStep.week : timeStep.month}
           </Button>
           {!showMonth && (
             <>
@@ -96,7 +98,7 @@ export function WeekStrip({
                 variant="ghost"
                 size="lg"
                 className="w-11 px-0"
-                aria-label="Previous week"
+                aria-label={timeStep.previousWeek}
                 disabled={!canPrev}
                 onClick={() => go(-1)}
               >
@@ -106,7 +108,7 @@ export function WeekStrip({
                 variant="ghost"
                 size="lg"
                 className="w-11 px-0"
-                aria-label="Next week"
+                aria-label={timeStep.nextWeek}
                 disabled={!canNext}
                 onClick={() => go(1)}
               >
@@ -133,14 +135,14 @@ export function WeekStrip({
           hasMarker={hasMarker}
           isDateDisabled={isDateDisabled}
           isDateLocked={isDateLocked}
-          aria-label="Choose a date"
+          aria-label={timeStep.chooseDate}
         />
       ) : (
         <div
           key={anchor}
           className="grid animate-fade-in touch-pan-y grid-cols-7 gap-0.5 min-[375px]:gap-1"
           role="group"
-          aria-label="Choose a date"
+          aria-label={timeStep.chooseDate}
           {...swipe}
         >
           {dates.map((d) => {
@@ -148,6 +150,7 @@ export function WeekStrip({
             const disabled = outOfRange || isDateDisabled(d);
             const selected = d === date;
             const pending = !outOfRange && !loaded(d);
+            const day = formatDate(d, "UTC", "full", locale);
             const locked = !disabled && !hasMarker(d) && (isDateLocked?.(d) ?? false);
             return (
               <button
@@ -155,7 +158,7 @@ export function WeekStrip({
                 type="button"
                 disabled={disabled}
                 aria-pressed={selected}
-                aria-label={`${formatDate(d, "UTC", "full", locale)}${locked ? ", not open for booking yet" : ""}`}
+                aria-label={locked ? calendarPicker.lockedDay(day) : day}
                 onClick={() => onDateChange(d)}
                 className={cn(
                   "relative flex h-[4.25rem] flex-col items-center justify-center gap-1 rounded-xl border text-center transition-[background-color,border-color,color] duration-150 outline-none",

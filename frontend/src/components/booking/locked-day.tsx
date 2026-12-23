@@ -5,6 +5,7 @@ import { ChevronRight, Clock, Lock } from "lucide-react";
 import { formatDate, formatRelativeDay, type PlainDate } from "@/lib/format";
 import { useCountdown } from "@/lib/hooks/use-now";
 import { opensLabel } from "@/lib/releases/text";
+import { dayNotOpenYet as copy, timeStep } from "@/lib/copy/booking";
 import { Button } from "@/components/ui/button";
 
 /** Releases closer than this show a countdown and are refetched when they open. */
@@ -53,7 +54,7 @@ export function useRefetchAt(opensAt: string | null, refetch: () => void) {
 /** "1 h 14 min", "9 min", "under a minute". */
 export function formatCountdown(ms: number): string {
   const minutes = Math.ceil(ms / 60_000);
-  if (ms < 60_000) return "under a minute";
+  if (ms < 60_000) return copy.underAMinute;
   const h = Math.floor(minutes / 60);
   const m = minutes % 60;
   return h === 0 ? `${m} min` : m === 0 ? `${h} h` : `${h} h ${m} min`;
@@ -88,12 +89,10 @@ export function LockedDay({
       </span>
       <div>
         <p className="font-semibold">
-          {opensAt ? `Opens ${opensLabel(opensAt, timeZone, locale)}` : "Not open for online booking yet"}
+          {opensAt ? copy.opens(opensLabel(opensAt, timeZone, locale)) : copy.closed}
         </p>
         <p className="mt-1 text-sm text-muted-foreground">
-          {opensAt
-            ? `Times for ${day} aren't open for online booking yet. Come back then to book.`
-            : `${day} hasn't been opened for online booking yet. Please check back later or contact the business.`}
+          {opensAt ? copy.opensBody(day) : copy.closedBody(day)}
         </p>
       </div>
       {left !== null && left > 0 && left <= WATCH_MS && (
@@ -101,17 +100,17 @@ export function LockedDay({
           className="tnum flex items-center gap-2 rounded-lg bg-muted px-3 py-2 text-sm font-medium"
           aria-live="off"
         >
-          <Clock className="size-4 text-muted-foreground" /> Opens in {formatCountdown(left)}
+          <Clock className="size-4 text-muted-foreground" /> {copy.opensIn(formatCountdown(left))}
         </p>
       )}
       {left === 0 && (
         <p className="text-sm text-muted-foreground" aria-live="polite">
-          Opening now…
+          {copy.openingNow}
         </p>
       )}
       {nextAvailable && (
         <Button variant="soft" size="sm" onClick={() => onNextAvailable(nextAvailable)}>
-          Next available: {formatRelativeDay(nextAvailable, timeZone, locale)}
+          {timeStep.nextFree(formatRelativeDay(nextAvailable, timeZone, locale))}
           <ChevronRight />
         </Button>
       )}

@@ -12,6 +12,7 @@ import { RadioCard, RadioCards } from "@/components/ui/radio-group";
 import { durationLabel, priceSummary } from "@/lib/booking/quote";
 import { ANY_RESOURCE } from "@/lib/booking/selection";
 import { groupByCategory } from "@/lib/booking/services";
+import { bookingSteps, extrasStep, groupStep, prices, resourceStep, serviceStep } from "@/lib/copy/booking";
 
 // ---------------------------------------------------------------------------
 // Step chrome
@@ -23,7 +24,7 @@ export function StepHeader({
   title,
   description,
   onBack,
-  backLabel = "Back",
+  backLabel = bookingSteps.back,
   headingRef,
 }: {
   index: number;
@@ -54,8 +55,7 @@ export function StepHeader({
         )}
         {/* The bar says this to the eye: one signal on screen, the words for a screen reader. */}
         <span className="sr-only" aria-live="polite">
-          Step {index + 1}
-          {total !== null && ` of ${total}`}
+          {total === null ? bookingSteps.step(index + 1) : bookingSteps.stepOf(index + 1, total)}
         </span>
       </div>
       <div className="flex flex-col gap-1">
@@ -86,7 +86,7 @@ export function GroupStep({
   onSelect: (groupId: string) => void;
 }) {
   return (
-    <RadioCards value={value ?? ""} onValueChange={onSelect} aria-label="Who is booking" className="gap-3">
+    <RadioCards value={value ?? ""} onValueChange={onSelect} aria-label={groupStep.label} className="gap-3">
       {groups.map((g) => (
         <RadioCard
           key={g.id}
@@ -120,11 +120,7 @@ export function ServiceStep({
 }) {
   if (services.length === 0) {
     return (
-      <EmptyState
-        icon={<Sparkles />}
-        title="Nothing to book online just yet"
-        description="This business hasn't published any services for online booking. Please get in touch with them directly."
-      />
+      <EmptyState icon={<Sparkles />} title={serviceStep.empty.title} description={serviceStep.empty.body} />
     );
   }
   const groups = groupByCategory(services);
@@ -173,10 +169,10 @@ function ServiceCard({
       {durationLabel(s)}
     </span>,
   );
-  if (s.options.length > 1) meta.push(<span key="o">{s.options.length} options</span>);
-  if (s.capacity > 1) meta.push(<span key="c">Group · up to {s.capacity}</span>);
-  if (s.locationType === "online") meta.push(<span key="l">Online</span>);
-  if (s.locationType === "customer") meta.push(<span key="l">At your address</span>);
+  if (s.options.length > 1) meta.push(<span key="o">{serviceStep.options(s.options.length)}</span>);
+  if (s.capacity > 1) meta.push(<span key="c">{serviceStep.groupSize(s.capacity)}</span>);
+  if (s.locationType === "online") meta.push(<span key="l">{serviceStep.online}</span>);
+  if (s.locationType === "customer") meta.push(<span key="l">{serviceStep.atYourAddress}</span>);
 
   return (
     <button
@@ -194,9 +190,9 @@ function ServiceCard({
           <span className="text-[0.9375rem] leading-6 font-semibold tracking-tight">{s.name}</span>
           <span className="tnum shrink-0 text-[0.9375rem] leading-6 font-semibold">
             {price.kind === "from" && (
-              <span className="mr-1 text-xs font-normal text-muted-foreground">from</span>
+              <span className="mr-1 text-xs font-normal text-muted-foreground">{prices.from}</span>
             )}
-            {price.kind === "free" ? "Free" : formatMoney(price.cents, currency, { locale })}
+            {price.kind === "free" ? prices.free : formatMoney(price.cents, currency, { locale })}
           </span>
         </span>
         {s.description && <span className="text-sm text-muted-foreground">{s.description}</span>}
@@ -227,14 +223,14 @@ function PaymentBadge({
   currency: string;
   locale: string;
 }) {
-  if (s.requiresApproval) return <Badge tone="info">Request to book</Badge>;
+  if (s.requiresApproval) return <Badge tone="info">{serviceStep.requestToBook}</Badge>;
   if (priceSummary(s).kind === "free") return null;
-  if (s.paymentMode === "at_venue") return <Badge tone="neutral">Pay at venue</Badge>;
+  if (s.paymentMode === "at_venue") return <Badge tone="neutral">{serviceStep.payInPerson}</Badge>;
   if (s.paymentMode === "deposit" && s.depositCents) {
-    const deposit = `${formatMoney(s.depositCents, currency, { locale })} deposit`;
-    return <Badge tone="neutral">{s.allowPayAtVenue ? `${deposit} or pay at venue` : deposit}</Badge>;
+    const deposit = s.allowPayAtVenue ? serviceStep.depositOrInPerson : serviceStep.deposit;
+    return <Badge tone="neutral">{deposit(formatMoney(s.depositCents, currency, { locale }))}</Badge>;
   }
-  if (s.allowPayAtVenue) return <Badge tone="neutral">Pay online or at venue</Badge>;
+  if (s.allowPayAtVenue) return <Badge tone="neutral">{serviceStep.onlineOrInPerson}</Badge>;
   return null;
 }
 
@@ -265,8 +261,8 @@ export function ExtrasStep({
     <div className="flex flex-col gap-8">
       {options.length > 0 && (
         <section className="flex flex-col gap-3">
-          <h3 className="text-sm font-semibold">Choose an option</h3>
-          <RadioCards value={optionId ?? ""} onValueChange={onOption} aria-label="Option">
+          <h3 className="text-sm font-semibold">{extrasStep.optionTitle}</h3>
+          <RadioCards value={optionId ?? ""} onValueChange={onOption} aria-label={extrasStep.optionLabel}>
             {options.map((o) => (
               <RadioCard
                 key={o.id}
@@ -289,10 +285,10 @@ export function ExtrasStep({
       {addons.length > 0 && (
         <section className="flex flex-col gap-3">
           <div>
-            <h3 className="text-sm font-semibold">Add extras</h3>
-            <p className="text-sm text-muted-foreground">Optional. Pick as many as you like.</p>
+            <h3 className="text-sm font-semibold">{extrasStep.extrasTitle}</h3>
+            <p className="text-sm text-muted-foreground">{extrasStep.extrasBody}</p>
           </div>
-          <div role="group" aria-label="Extras">
+          <div role="group" aria-label={extrasStep.extrasLabel}>
             <ul className="flex flex-col gap-2.5">
               {addons.map((a) => {
                 const checked = addonIds.includes(a.id);
@@ -330,7 +326,7 @@ export function ExtrasStep({
                           <span className="tnum text-sm font-medium">
                             {a.priceCents > 0
                               ? formatMoney(a.priceCents, currency, { locale, signed: true })
-                              : "Free"}
+                              : prices.free}
                           </span>
                         </span>
                         {a.description && (
@@ -374,8 +370,8 @@ export function ResourceStep({
       <RadioCard
         value={ANY_RESOURCE}
         icon={<Sparkles />}
-        title={`Any ${noun.toLowerCase()}`}
-        description="See the most times. We'll match you with whoever is free."
+        title={resourceStep.any(noun.toLowerCase())}
+        description={resourceStep.anyBody}
         className="p-5 sm:col-span-2"
       />
       {requirement.resources.map((r) => (

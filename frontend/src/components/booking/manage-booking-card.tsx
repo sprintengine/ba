@@ -11,6 +11,7 @@ import {
   formatTimeRange,
   toPlainDate,
 } from "@/lib/format";
+import { manageBooking as copy } from "@/lib/copy/booking";
 import { Button } from "@/components/ui/button";
 import { DealBadge, DealPrice } from "@/components/offers/deal-price";
 import { BookingStatusBadge } from "@/components/ui/status-badge";
@@ -39,7 +40,7 @@ export function ManageBookingCard({
   const address = formatAddress(b.business.address);
   return (
     <section
-      aria-label={`Your ${noun}`}
+      aria-label={copy.title(noun)}
       className="overflow-hidden rounded-2xl border border-border bg-surface shadow-xs dark:bg-surface-raised"
     >
       <div className="flex flex-col gap-4 p-5 sm:flex-row sm:items-start sm:justify-between sm:p-6">
@@ -59,7 +60,7 @@ export function ManageBookingCard({
         <DateTile date={toPlainDate(b.start, tz)} timeZone={tz} size="lg" muted={!active} />
       </div>
       <dl className="grid gap-px border-t border-border-subtle bg-border-subtle sm:grid-cols-2 sm:[&>*:last-child:nth-child(odd)]:col-span-2">
-        <Item icon={<Clock />} label="When">
+        <Item icon={<Clock />} label={copy.when}>
           <span className="tnum">
             {formatRelativeDay(b.start, tz)} · {formatTimeRange(b.start, b.end, tz)}
           </span>{" "}
@@ -68,15 +69,15 @@ export function ManageBookingCard({
           </span>
         </Item>
         {b.resources.length > 0 && (
-          <Item icon={<UserRound />} label="With">
+          <Item icon={<UserRound />} label={copy.with}>
             {b.resources.map((r) => r.name).join(" · ")}
           </Item>
         )}
-        <Item icon={<CreditCard />} label="Price">
+        <Item icon={<CreditCard />} label={copy.price}>
           <PriceDetails booking={b} active={active} />
         </Item>
         {address && (
-          <Item icon={<MapPin />} label="Where">
+          <Item icon={<MapPin />} label={copy.where}>
             <a
               href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${b.business.name}, ${address}`)}`}
               target="_blank"
@@ -87,7 +88,7 @@ export function ManageBookingCard({
             </a>
           </Item>
         )}
-        <Item icon={<LinkIcon />} label="Reference">
+        <Item icon={<LinkIcon />} label={copy.reference}>
           <span className="font-mono text-[0.8125rem] tracking-wide">{b.reference}</span>
         </Item>
       </dl>
@@ -123,19 +124,20 @@ function Actions({
         {b.status !== "held" && <AddToCalendar booking={b} manageUrl={manageUrl} />}
         {b.canReschedule && (
           <Button variant="secondary" onClick={onReschedule}>
-            <CalendarClock /> Reschedule
+            <CalendarClock /> {copy.changeTime}
           </Button>
         )}
         {b.canCancel && (
           <Button variant="danger-ghost" className="sm:ml-auto" onClick={onCancel}>
-            <CalendarX2 /> Cancel {noun}
+            <CalendarX2 /> {copy.cancel(noun)}
           </Button>
         )}
       </div>
       {!b.canCancel && !b.canReschedule && (
         <p className="border-t border-border-subtle px-5 py-3 text-sm text-muted-foreground sm:px-6">
-          Need to change something? Contact {b.business.name} directly
-          {b.business.contactPhone ? ` on ${b.business.contactPhone}` : ""}.
+          {b.business.contactPhone
+            ? copy.contactPhone(b.business.name, b.business.contactPhone)
+            : copy.contact(b.business.name)}
         </p>
       )}
     </>
@@ -164,19 +166,16 @@ function PriceDetails({ booking: b, active }: { booking: ManagedBooking; active:
       {b.amountPaidCents > 0 && (
         <span className="text-muted-foreground">
           {" "}
-          · {formatMoney(b.amountPaidCents, b.currency)} {deposit ? "deposit paid" : "paid"}
+          · {(deposit ? copy.depositPaid : copy.paid)(formatMoney(b.amountPaidCents, b.currency))}
         </span>
       )}
       {balance !== null && (
-        <span className="text-muted-foreground">
-          {" "}
-          · {formatMoney(balance, b.currency)} due at your appointment
-        </span>
+        <span className="text-muted-foreground"> · {copy.leftToPay(formatMoney(balance, b.currency))}</span>
       )}
       {b.amountRefundedCents > 0 && (
         <span className="text-muted-foreground">
           {" "}
-          · {formatMoney(b.amountRefundedCents, b.currency)} refunded
+          · {copy.refundedAmount(formatMoney(b.amountRefundedCents, b.currency))}
         </span>
       )}
       {b.offer && (

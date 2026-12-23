@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { manageBooking } from "@/lib/copy/booking";
 import { ManageBookingPage } from "@/components/booking/manage-booking";
 
 export const metadata: Metadata = {
-  title: "Manage your booking",
+  title: manageBooking.pageTitle,
   // Personal, token-based page: keep it out of search engines.
   robots: { index: false, follow: false },
 };

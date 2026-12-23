@@ -1,4 +1,5 @@
 import { Container } from "@/components/marketing/section";
+import { explorePage } from "@/lib/copy/explore";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ListingCardSkeleton } from "./listing-card";
 
@@ -36,7 +37,7 @@ export function ExploreLayout({
 /** Suspense fallback while the client explorer reads the URL. */
 export function ExploreFallback() {
   return (
-    <div role="status" aria-label="Loading" className="flex flex-col gap-5">
+    <div role="status" aria-label={explorePage.loading} className="flex flex-col gap-5">
       <Skeleton className="h-9 rounded-lg" />
       <div className="grid gap-8 lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-10">
         <Skeleton className="hidden h-64 rounded-xl lg:block" />

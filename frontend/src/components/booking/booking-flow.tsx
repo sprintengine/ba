@@ -6,6 +6,7 @@ import type { StepId } from "@/lib/booking/steps";
 import { useVocabulary } from "@/lib/vocabulary";
 import { Spinner } from "@/components/ui/spinner";
 import { cn } from "@/lib/utils";
+import { bookingSteps, bookingSummary } from "@/lib/copy/booking";
 import { BookingPromises, BookingSummaryCard, MobileSummaryBar } from "./booking-summary";
 import { TICKET_NOTCHES, TICKET_PANEL } from "./ticket";
 import { FlowStep, flowStepAction } from "./flow-step";
@@ -62,8 +63,10 @@ export function BookingFlow({
                 <BookingSummaryCard {...summaryProps} />
               ) : (
                 <div className="flex flex-col gap-1">
-                  <p className="text-base font-semibold tracking-tight">Your {v("booking")}</p>
-                  <p className="text-sm text-subtle-foreground">Choose a service to start</p>
+                  <p className="text-base font-semibold tracking-tight">
+                    {bookingSummary.title(v("booking"))}
+                  </p>
+                  <p className="text-sm text-subtle-foreground">{bookingSummary.start}</p>
                 </div>
               )}
             </div>
@@ -75,7 +78,7 @@ export function BookingFlow({
             <StepProgress
               index={flow.stepIndex}
               total={flow.stepTotal.total}
-              labels={flow.steps.map((s) => STEP_LABEL[s])}
+              labels={flow.steps.map((s) => bookingSteps.names[s])}
             />
           )}
           <FlowStep flow={flow} />
@@ -92,17 +95,6 @@ export function BookingFlow({
     </div>
   );
 }
-
-/** The names on the progress bar: a word each, so they fit under a segment on a phone. */
-const STEP_LABEL: Record<StepId, string> = {
-  group: "You",
-  service: "Service",
-  extras: "Extras",
-  resource: "Who",
-  time: "Time",
-  details: "Details",
-  review: "Confirm",
-};
 
 /** Scrolls the returned element's top into view when `key` changes (not on mount), if it is above the fold. */
 function useScrollToTopOnChange(key: string) {
@@ -125,10 +117,10 @@ function RedirectOverlay() {
       role="status"
       className="fixed inset-0 z-50 flex animate-fade-in flex-col items-center justify-center gap-4 bg-background/85 backdrop-blur-sm"
     >
-      <Spinner className="size-6" label="Redirecting" />
+      <Spinner className="size-6" label={bookingSteps.goingToPay.label} />
       <div className="text-center">
-        <p className="font-medium">Taking you to secure payment…</p>
-        <p className="mt-1 text-sm text-muted-foreground">Your time is held while you pay.</p>
+        <p className="font-medium">{bookingSteps.goingToPay.title}</p>
+        <p className="mt-1 text-sm text-muted-foreground">{bookingSteps.goingToPay.body}</p>
       </div>
     </div>
   );

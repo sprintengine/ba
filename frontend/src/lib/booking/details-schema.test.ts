@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { detailsStep } from "@/lib/copy/booking";
 import {
   answersPayload,
   answerIssues,
@@ -78,17 +79,21 @@ describe("answers", () => {
   });
 
   it("checks each kind's format and the length limits", () => {
-    expect(answerIssues(q({ kind: "text" }), "x".repeat(501))).toEqual(["Keep it under 500 characters"]);
+    expect(answerIssues(q({ kind: "text" }), "x".repeat(501))).toEqual([
+      detailsStep.errors.answerTooLong("500"),
+    ]);
     expect(answerIssues(q({ kind: "text" }), "x".repeat(2001))).toEqual([
-      "Keep it under 2000 characters",
-      "Keep it under 500 characters",
+      detailsStep.errors.answerTooLong("2,000"),
+      detailsStep.errors.answerTooLong("500"),
     ]);
     expect(answerIssues(q({ kind: "textarea" }), "x".repeat(1500))).toEqual([]);
     expect(answerIssues(q({ kind: "number" }), "-1.5")).toEqual([]);
-    expect(answerIssues(q({ kind: "number" }), "1e3")).toEqual(["Enter a number"]);
-    expect(answerIssues(q({ kind: "email" }), "a@b")).toEqual(["Enter a valid email address"]);
+    expect(answerIssues(q({ kind: "number" }), "1e3")).toEqual([detailsStep.errors.number]);
+    expect(answerIssues(q({ kind: "email" }), "a@b")).toEqual([detailsStep.errors.emailWrong]);
     expect(answerIssues(q({ kind: "phone" }), "+353 1 555 0101")).toEqual([]);
-    expect(answerIssues(q({ kind: "select", options: ["A"] }), "B")).toEqual(["Choose one of the options"]);
+    expect(answerIssues(q({ kind: "select", options: ["A"] }), "B")).toEqual([
+      detailsStep.errors.notAnOption,
+    ]);
   });
 
   it("asks for a missing required answer in the question's terms", () => {
@@ -99,8 +104,8 @@ describe("answers", () => {
       const r = schema(kind).safeParse({ ...EMPTY_DETAILS, name: "A", email: "a@b.co", answers });
       return r.success ? null : r.error.issues[0]?.message;
     };
-    expect(message("checkbox")).toBe("Please confirm to continue");
-    expect(message("select")).toBe("Choose an option");
-    expect(message("text")).toBe("Please answer this question");
+    expect(message("checkbox")).toBe(detailsStep.errors.tick);
+    expect(message("select")).toBe(detailsStep.errors.choose);
+    expect(message("text")).toBe(detailsStep.errors.answer);
   });
 });

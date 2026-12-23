@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { CircleAlert, CreditCard, Lock, Shield, Store } from "lucide-react";
 import type { PublicBusiness, PublicService } from "@/lib/api/types";
 import { bookingEnd } from "@/lib/booking/booking";
@@ -13,6 +12,8 @@ import type { StepId } from "@/lib/booking/steps";
 import { formatDate, formatDuration, formatTimeRange, timeZoneLabel, zonedToIso } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { useVocabulary } from "@/lib/vocabulary";
+import { detailsStep, reviewStep as copy } from "@/lib/copy/booking";
+import { RichText } from "@/components/common/rich-text";
 import { Badge } from "@/components/ui/badge";
 import { RadioCard, RadioCards } from "@/components/ui/radio-group";
 import { QuoteBreakdown } from "./quote-breakdown";
@@ -47,23 +48,20 @@ export function ReviewStep({
       <div className="flex flex-col divide-y divide-border-subtle rounded-xl border border-border bg-surface px-4 shadow-xs sm:px-5 dark:bg-surface-raised">
         {/* The whole booking in one place, in the same order on every screen, with the final action under it. */}
         <WhenSection business={business} selection={selection} quote={quote} onEdit={() => onEdit("time")} />
-        <Section title="What" onEdit={() => onEdit("service")}>
+        <Section title={copy.what} onEdit={() => onEdit("service")}>
           <WhatSummary business={business} service={service} selection={selection} />
         </Section>
-        <Section title="Your details" onEdit={() => onEdit("details")}>
+        <Section title={copy.details} onEdit={() => onEdit("details")}>
           <DetailsSummary details={details} questions={questions} />
         </Section>
-        <Section title="Payment">
+        <Section title={copy.payment}>
           {payment.offered && <HowToPay payment={payment} />}
           <PaymentSummary business={business} service={service} quote={quote} />
         </Section>
       </div>
       <p className="text-xs text-muted-foreground">
-        Your details are shared with {business.name} to manage your {v("booking")}. See our{" "}
-        <Link href="/legal/privacy" className="underline underline-offset-2 hover:text-foreground">
-          privacy notice
-        </Link>
-        .
+        {copy.shared(business.name, v("booking"))}{" "}
+        <RichText text={copy.privacy} linkClassName="underline underline-offset-2 hover:text-foreground" />
       </p>
     </div>
   );
@@ -104,7 +102,7 @@ function WhenSection({
   const tz = business.timezone;
   const start = zonedToIso(selection.date, selection.time, tz);
   return (
-    <Section title="When" onEdit={onEdit}>
+    <Section title={copy.when} onEdit={onEdit}>
       <p className="text-base font-semibold tracking-tight">
         {formatDate(selection.date, tz, "long", business.locale)}
       </p>
@@ -129,7 +127,7 @@ function WhatSummary({
   const { option, addons } = chosenExtras(service, selection);
   const resource = resourceChoiceName(selection, service, v("resource"));
   // "With Alex", but "Any therapist" as it is.
-  const withWhom = resource && (selection.resource === ANY_RESOURCE ? resource : `With ${resource}`);
+  const withWhom = resource && (selection.resource === ANY_RESOURCE ? resource : copy.withPerson(resource));
   const group = business.customerGroups.find((g) => g.id === selection.groupId);
   return (
     <>
@@ -166,16 +164,16 @@ function DetailsSummary({ details, questions }: { details: DetailsValues; questi
                 {q.label}
                 {q.sensitive && (
                   <Badge tone="neutral" className="h-4.5 px-1.5 text-2xs">
-                    <Lock /> Private
+                    <Lock /> {detailsStep.private}
                   </Badge>
                 )}
               </dt>
-              <dd className="break-words whitespace-pre-line">{q.kind === "checkbox" ? "Yes" : value}</dd>
+              <dd className="break-words whitespace-pre-line">{q.kind === "checkbox" ? copy.yes : value}</dd>
             </div>
           ))}
           {notes && (
             <div className="flex flex-col gap-0.5">
-              <dt className="text-xs text-muted-foreground">Notes</dt>
+              <dt className="text-xs text-muted-foreground">{copy.notes}</dt>
               <dd className="break-words whitespace-pre-line">{notes}</dd>
             </div>
           )}
@@ -189,7 +187,7 @@ function DetailsSummary({ details, questions }: { details: DetailsValues; questi
 function HowToPay({ payment }: { payment: PaymentChoice }) {
   return (
     <RadioCards
-      aria-label="How to pay"
+      aria-label={copy.howToPay}
       value={payment.atVenue ? "at_venue" : "online"}
       onValueChange={(v) => payment.setAtVenue(v === "at_venue")}
       columns={2}
@@ -198,15 +196,15 @@ function HowToPay({ payment }: { payment: PaymentChoice }) {
       <RadioCard
         value="online"
         icon={<CreditCard />}
-        title="Pay online now"
-        description="Card, Apple Pay or Google Pay."
+        title={copy.payOnline}
+        description={copy.payOnlineBody}
         className="p-3"
       />
       <RadioCard
         value="at_venue"
         icon={<Store />}
-        title="Pay at the venue"
-        description="Nothing to pay now."
+        title={copy.payInPerson}
+        description={copy.payInPersonBody}
         className="p-3"
       />
     </RadioCards>
@@ -241,7 +239,7 @@ function PaymentSummary({
         {service.requiresApproval && (
           <p className="flex gap-2">
             <CircleAlert className="mt-0.5 size-4 shrink-0 text-subtle-foreground" aria-hidden />
-            {business.name} reviews each request. You&apos;ll get an email once it&apos;s confirmed.
+            {copy.request(business.name)}
           </p>
         )}
       </div>
@@ -268,10 +266,10 @@ function Section({
           <button
             type="button"
             onClick={onEdit}
-            aria-label={`Change ${title.toLowerCase()}`}
+            aria-label={copy.changeLabel(title.toLowerCase())}
             className="-my-3.5 -mr-2 inline-flex h-11 items-center rounded-md px-2 text-xs font-medium text-brand underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
           >
-            Change
+            {copy.change}
           </button>
         )}
       </div>

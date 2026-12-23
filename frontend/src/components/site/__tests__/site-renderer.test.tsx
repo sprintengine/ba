@@ -1,6 +1,7 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { businessSite, siteHints, timeStep } from "@/lib/copy/booking";
 import { must } from "@/test/must";
 import type { SectionContentMap, SitePlan, SiteSectionType } from "@/lib/api/types";
 import { THEME_FONT_CLASSES } from "@/lib/site/fonts";
@@ -159,7 +160,7 @@ describe("section blocks", () => {
       );
       expect(screen.getByRole("heading", { level: 1, name: "Hello" })).toBeInTheDocument();
       expect(within(main()).getByRole("link", { name: /Book now/ })).toBeInTheDocument();
-      expect(within(main()).queryByRole("link", { name: "View services" })).not.toBeInTheDocument();
+      expect(within(main()).queryByRole("link", { name: businessSite.viewServices })).not.toBeInTheDocument();
       expect(container.querySelector("[data-pattern]")).toBeInTheDocument();
     });
 
@@ -331,7 +332,7 @@ describe("section blocks", () => {
       const { container } = renderSite(empty);
       expect(container.querySelector("main [data-section-id]")).toBeNull();
       renderSite(empty, { mode: "preview" });
-      expect(screen.getByText("No testimonials yet")).toBeInTheDocument();
+      expect(screen.getByText(siteHints.testimonials.title)).toBeInTheDocument();
     });
   });
 
@@ -378,7 +379,7 @@ describe("section blocks", () => {
 
   describe("cta", () => {
     it("renders the band with a Book link", () => {
-      renderSite(only("cta", { headline: "Ready?", body: null, buttonLabel: "Pick a time" }));
+      renderSite(only("cta", { headline: "Ready?", body: null, buttonLabel: timeStep.title }));
       expect(screen.getByRole("heading", { name: "Ready?" })).toBeInTheDocument();
       expect(screen.getByRole("link", { name: /Pick a time/ })).toHaveAttribute(
         "href",

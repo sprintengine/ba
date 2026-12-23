@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { explorePage } from "@/lib/copy/explore";
 import type { MarketplaceMeta } from "@/lib/api/types";
 import { exploreSeo, resolveExploreRoute } from "./seo";
 
@@ -42,7 +43,7 @@ describe("exploreSeo", () => {
     expect(exploreSeo({ city: galway, category: physio })).toEqual({
       title: "Physiotherapists in Galway | bookanything",
       heading: "Physiotherapists in Galway",
-      description: "Find physiotherapists in Galway. See next free times, prices and deals, and book online.",
+      description: `${explorePage.categoryBody("physiotherapists", "Galway")} ${explorePage.pitch}`,
       canonical: "/explore/galway/physio",
     });
   });
@@ -56,7 +57,7 @@ describe("exploreSeo", () => {
 
   it("titles the explore page", () => {
     expect(exploreSeo()).toMatchObject({
-      title: "Explore businesses near you | bookanything",
+      title: `${explorePage.title} | bookanything`,
       canonical: "/explore",
     });
   });

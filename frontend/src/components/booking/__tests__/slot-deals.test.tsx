@@ -1,5 +1,6 @@
 import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
+import { timeStep } from "@/lib/copy/booking";
 import type { AvailabilityWindows } from "@/lib/api/hooks";
 import type { Slot } from "@/lib/api/types";
 import { quote, withSlotOffer } from "@/lib/booking/quote";
@@ -60,7 +61,7 @@ function renderPicker(selectedTime: string | null = null) {
       availability={availability}
     />,
   );
-  return within(screen.getByRole("group", { name: "Available times" }));
+  return within(screen.getByRole("group", { name: timeStep.times }));
 }
 
 describe("slot picker deals", () => {
@@ -71,7 +72,7 @@ describe("slot picker deals", () => {
     expect(discounted.querySelector("s")).toHaveTextContent("€50");
     expect(discounted).toHaveTextContent("€40");
     expect(within(discounted).getByText("was €50, now €40")).toHaveClass("sr-only");
-    expect(times.getByText("Highlighted times have a deal")).toBeInTheDocument();
+    expect(times.getByText(timeStep.deals)).toBeInTheDocument();
   });
 
   it("keeps plain times unchanged", () => {

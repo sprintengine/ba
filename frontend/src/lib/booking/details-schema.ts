@@ -8,6 +8,7 @@
 import type { FieldErrors, Resolver } from "react-hook-form";
 import type { PublicService } from "@/lib/api/types";
 import { PHONE_PATTERN } from "@/lib/validation/limits";
+import { detailsStep } from "@/lib/copy/booking";
 
 export type Question = PublicService["questions"][number];
 
@@ -23,6 +24,8 @@ export type DetailsValues = {
 
 export const EMPTY_DETAILS: DetailsValues = { name: "", email: "", phone: "", notes: "", answers: {} };
 
+const { errors } = detailsStep;
+
 const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
 export function sortedQuestions(service: PublicService | null): Question[] {
@@ -36,15 +39,15 @@ export function isAnswered(q: Pick<Question, "kind">, raw: string | undefined): 
 }
 
 function missingAnswerMessage(q: Question): string {
-  if (q.kind === "checkbox") return "Please confirm to continue";
-  if (q.kind === "select") return "Choose an option";
-  return "Please answer this question";
+  if (q.kind === "checkbox") return errors.tick;
+  if (q.kind === "select") return errors.choose;
+  return errors.answer;
 }
 
 /** What is wrong with a given (non-blank) answer, mirroring the backend's limits; empty when it is fine. */
 export function answerIssues(q: Pick<Question, "kind" | "options">, value: string): string[] {
   const issues: string[] = [];
-  if (value.length > 2000) issues.push("Keep it under 2000 characters");
+  if (value.length > 2000) issues.push(errors.answerTooLong("2,000"));
   const format = formatIssue(q, value);
   if (format) issues.push(format);
   return issues;
@@ -53,18 +56,18 @@ export function answerIssues(q: Pick<Question, "kind" | "options">, value: strin
 function formatIssue(q: Pick<Question, "kind" | "options">, v: string): string | null {
   switch (q.kind) {
     case "text":
-      return v.length > 500 ? "Keep it under 500 characters" : null;
+      return v.length > 500 ? errors.answerTooLong("500") : null;
     case "checkbox":
     case "textarea":
       return null; // Required-ness and the 2000-character limit are checked by the caller.
     case "select":
-      return q.options.includes(v) ? null : "Choose one of the options";
+      return q.options.includes(v) ? null : errors.notAnOption;
     case "number":
-      return /^-?\d+(\.\d+)?$/.test(v) ? null : "Enter a number";
+      return /^-?\d+(\.\d+)?$/.test(v) ? null : errors.number;
     case "email":
-      return EMAIL.test(v) ? null : "Enter a valid email address";
+      return EMAIL.test(v) ? null : errors.emailWrong;
     case "phone":
-      return PHONE_PATTERN.test(v) ? null : "Enter a valid phone number";
+      return PHONE_PATTERN.test(v) ? null : errors.phoneWrong;
   }
 }
 
@@ -88,14 +91,14 @@ export function buildDetailsSchema(opts: { requirePhone: boolean; questions: Que
       const notes = text(values.notes);
       const answers = (values as Partial<DetailsValues>).answers ?? {};
 
-      if (!name) add(["name"], "Enter your name");
-      else if (name.length > 120) add(["name"], "Keep it under 120 characters");
-      if (!email) add(["email"], "Enter your email");
-      else if (!EMAIL.test(email)) add(["email"], "Enter a valid email address");
+      if (!name) add(["name"], errors.name);
+      else if (name.length > 120) add(["name"], errors.nameTooLong);
+      if (!email) add(["email"], errors.email);
+      else if (!EMAIL.test(email)) add(["email"], errors.emailWrong);
       if (!phone) {
-        if (opts.requirePhone) add(["phone"], "Enter a phone number");
-      } else if (!PHONE_PATTERN.test(phone)) add(["phone"], "Enter a valid phone number");
-      if (notes.length > 2000) add(["notes"], "Keep it under 2000 characters");
+        if (opts.requirePhone) add(["phone"], errors.phone);
+      } else if (!PHONE_PATTERN.test(phone)) add(["phone"], errors.phoneWrong);
+      if (notes.length > 2000) add(["notes"], errors.notesTooLong);
       for (const q of opts.questions) {
         const raw = answers[q.id];
         if (!isAnswered(q, raw)) {
@@ -116,14 +119,14 @@ export function detailsResolver(schema: DetailsSchema): Resolver<DetailsValues> 
   return (values) => {
     const r = schema.safeParse(values);
     if (r.success) return { values: r.data, errors: {} };
-    const errors: Record<string, unknown> = {};
+    const byField: Record<string, unknown> = {};
     for (const { path, message } of r.error.issues) {
       const [field, id] = path as [keyof DetailsValues, string | undefined];
       const error = { type: "custom", message };
-      if (id === undefined) errors[field] ??= error;
-      else ((errors.answers ??= {}) as Record<string, unknown>)[id] ??= error;
+      if (id === undefined) byField[field] ??= error;
+      else ((byField.answers ??= {}) as Record<string, unknown>)[id] ??= error;
     }
-    return { values: {}, errors: errors as FieldErrors<DetailsValues> };
+    return { values: {}, errors: byField as FieldErrors<DetailsValues> };
   };
 }
 

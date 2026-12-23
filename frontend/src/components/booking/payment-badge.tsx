@@ -1,5 +1,6 @@
 import type { CustomerBooking } from "@/lib/api/types";
 import { balanceDueCents } from "@/lib/booking/booking";
+import { depositBadge } from "@/lib/copy/booking";
 import { Badge } from "@/components/ui/badge";
 import { PaymentStatusBadge } from "@/components/ui/status-badge";
 
@@ -14,8 +15,8 @@ export function CustomerPaymentBadge({
 }) {
   if (balanceDueCents(booking) !== null) {
     return (
-      <Badge tone="success" title="The deposit is paid; the rest is due at your appointment.">
-        Deposit paid
+      <Badge tone="success" title={depositBadge.help}>
+        {depositBadge.label}
       </Badge>
     );
   }

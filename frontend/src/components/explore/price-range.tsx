@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useDebouncedValue } from "@/lib/hooks/use-debounced-value";
+import { exploreFilters as copy } from "@/lib/copy/explore";
 import { Field } from "@/components/ui/field";
 import { MoneyInput } from "@/components/ui/money-input";
 
@@ -37,18 +38,18 @@ export function PriceRange({
 
   return (
     <div className="grid grid-cols-2 gap-3">
-      <Field label="Min price">
+      <Field label={copy.minPrice}>
         <MoneyInput
           currency={currency}
-          placeholder="Any"
+          placeholder={copy.anyPrice}
           value={draft.min}
           onValueChange={(cents) => setDraft((d) => ({ ...d, min: cents }))}
         />
       </Field>
-      <Field label="Max price" error={invalid ? "Must be at least the min" : undefined}>
+      <Field label={copy.maxPrice} error={invalid ? copy.maxTooLow : undefined}>
         <MoneyInput
           currency={currency}
-          placeholder="Any"
+          placeholder={copy.anyPrice}
           value={draft.max}
           onValueChange={(cents) => setDraft((d) => ({ ...d, max: cents }))}
         />

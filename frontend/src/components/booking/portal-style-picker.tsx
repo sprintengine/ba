@@ -4,6 +4,7 @@ import { Check } from "lucide-react";
 import type { SiteThemeKey } from "@/lib/api/types";
 import { SITE_THEME_KEYS, SITE_THEMES } from "@/lib/site/themes";
 import { cn } from "@/lib/utils";
+import { stylePicker } from "@/lib/copy/booking";
 import { SiteScope } from "@/components/site/site-scope";
 
 /**
@@ -24,7 +25,11 @@ export function PortalStylePicker({
   disabled?: boolean;
 }) {
   return (
-    <div role="radiogroup" aria-label="Booking page style" className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+    <div
+      role="radiogroup"
+      aria-label={stylePicker.bookingPage}
+      className="grid grid-cols-2 gap-3 sm:grid-cols-3"
+    >
       {SITE_THEME_KEYS.map((key) => {
         const theme = SITE_THEMES[key];
         const selected = key === value;
@@ -51,9 +56,9 @@ export function PortalStylePicker({
               <div aria-hidden className="flex flex-col gap-2">
                 <p className="site-heading truncate text-base text-foreground">{businessName}</p>
                 <div className="flex items-center justify-between gap-2 rounded-lg border border-border bg-surface px-2.5 py-2">
-                  <span className="truncate text-xs text-muted-foreground">Today · 10:30</span>
+                  <span className="truncate text-xs text-muted-foreground">{stylePicker.exampleTime}</span>
                   <span className="shrink-0 rounded-[var(--radius-button)] bg-brand px-2 py-0.5 text-[11px] font-semibold text-brand-foreground">
-                    Book
+                    {stylePicker.exampleBook}
                   </span>
                 </div>
               </div>

@@ -21,6 +21,7 @@ import { CategoryChips } from "./category-chips";
 import { ExploreResults, type EmptySuggestion } from "./explore-results";
 import { FiltersPanel } from "./filters-panel";
 import { useMounted } from "@/lib/hooks/use-mounted";
+import { exploreFilters, exploreResults } from "@/lib/copy/explore";
 import { LocationPicker } from "./location-picker";
 import { MobileFilters } from "./mobile-filters";
 import { SearchBox } from "./search-box";
@@ -70,12 +71,15 @@ export function ExplorePage({ preset = {} }: { preset?: ExplorePreset }) {
 
   const suggestions: EmptySuggestion[] = [];
   if (hasRefinements(filters))
-    suggestions.push({ label: "Clear filters", onSelect: () => navigate(clearRefinements(filters)) });
+    suggestions.push({
+      label: exploreResults.clearFilters,
+      onSelect: () => navigate(clearRefinements(filters)),
+    });
   if (wider !== null)
-    suggestions.push({ label: `Widen to ${wider} km`, onSelect: () => change({ radiusKm: wider }) });
+    suggestions.push({ label: exploreResults.widen(wider), onSelect: () => change({ radiusKm: wider }) });
   if (filters.location.kind !== "anywhere") {
     suggestions.push({
-      label: "Search all of Ireland",
+      label: exploreResults.searchIreland,
       onSelect: () => change({ location: { kind: "anywhere" }, radiusKm: null }),
     });
   }
@@ -108,12 +112,12 @@ export function ExplorePage({ preset = {} }: { preset?: ExplorePreset }) {
         {/* A bar with room for it, one Filters button without: the free times are what people came for. */}
         <aside aria-labelledby="explore-filters-title" className="hidden items-start gap-6 xl:flex">
           <h2 id="explore-filters-title" className="sr-only">
-            Filters
+            {exploreFilters.title}
           </h2>
           <FiltersPanel filters={filters} onChange={change} bar />
           {panelCount > 0 && (
             <Button variant="link" size="sm" onClick={() => change(PANEL_DEFAULTS)} className="ml-auto">
-              Clear
+              {exploreFilters.clear}
             </Button>
           )}
         </aside>
@@ -144,8 +148,8 @@ export function ExplorePage({ preset = {} }: { preset?: ExplorePreset }) {
 
 function cityName(filters: ExploreFilters, meta: MarketplaceMeta | undefined, centerLabel: string | null) {
   const location = filters.location;
-  if (location.kind !== "city") return null;
-  return meta?.cities.find((c) => c.slug === location.slug)?.name ?? centerLabel ?? "your area";
+  if (location.kind !== "city") return exploreResults.yourArea;
+  return meta?.cities.find((c) => c.slug === location.slug)?.name ?? centerLabel ?? exploreResults.yourArea;
 }
 
 /** Under a heading that names the place and trade: "Within 20 km of Galway", "Within 25 km of you", "Businesses across Ireland". */
@@ -154,15 +158,17 @@ function describeScope(
   meta: MarketplaceMeta | undefined,
   centerLabel: string | null,
 ): string {
-  const subject = meta?.categories.find((c) => c.key === filters.category)?.plural ?? "Businesses";
-  const radius = effectiveRadiusKm(filters);
+  const city = cityName(filters, meta, centerLabel);
+  const subject =
+    meta?.categories.find((c) => c.key === filters.category)?.plural ?? exploreResults.businesses;
+  const radius = effectiveRadiusKm(filters) ?? 0;
   switch (filters.location.kind) {
     case "anywhere":
-      return `${subject} across Ireland`;
+      return exploreResults.acrossIreland(subject);
     case "near":
-      return `Within ${radius} km of you`;
+      return exploreResults.nearYou(radius);
     case "city":
-      return `Within ${radius} km of ${cityName(filters, meta, centerLabel)}`;
+      return exploreResults.nearCity(radius, city);
   }
 }
 
@@ -172,16 +178,14 @@ function emptyDescription(
   centerLabel: string | null,
 ): string {
   const refined = hasRefinements(filters);
-  const radius = effectiveRadiusKm(filters);
-  const what = refined ? "matches your search" : "is listed yet";
+  const radius = effectiveRadiusKm(filters) ?? 0;
+  const city = cityName(filters, meta, centerLabel);
   switch (filters.location.kind) {
     case "anywhere":
-      return refined
-        ? "No listed business matches your search."
-        : "No businesses are listed yet. Check back soon.";
+      return refined ? exploreResults.emptySearch : exploreResults.emptyEverywhere;
     case "near":
-      return `Nothing within ${radius} km of you ${what}.`;
+      return (refined ? exploreResults.emptySearchNearYou : exploreResults.emptyNearYou)(radius);
     case "city":
-      return `Nothing within ${radius} km of ${cityName(filters, meta, centerLabel)} ${what}.`;
+      return (refined ? exploreResults.emptySearchNearCity : exploreResults.emptyNearCity)(radius, city);
   }
 }

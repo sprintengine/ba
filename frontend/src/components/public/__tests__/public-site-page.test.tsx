@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { bookingPage } from "@/lib/copy/booking";
 import type { PublicBusiness } from "@/lib/api/types";
 import { expectNoAxeViolations } from "@/test/axe";
 import { SAMPLE_BUSINESS, SAMPLE_CONTEXT, SAMPLE_SERVICES, samplePlan } from "@/components/site/sample-site";
@@ -135,7 +136,7 @@ describe("PublicSitePage", () => {
     );
     renderPage(null);
     expect(
-      await screen.findByRole("heading", { level: 1, name: "This booking page doesn't exist" }),
+      await screen.findByRole("heading", { level: 1, name: bookingPage.notFound.title }),
     ).toBeInTheDocument();
   });
 

@@ -4,12 +4,14 @@
  * picker can reuse it.
  */
 
+import { timeStep } from "@/lib/copy/booking";
+
 export type DayPeriod = "morning" | "afternoon" | "evening";
 
 export const DAY_PERIODS: readonly { key: DayPeriod; label: string }[] = [
-  { key: "morning", label: "Morning" },
-  { key: "afternoon", label: "Afternoon" },
-  { key: "evening", label: "Evening" },
+  { key: "morning", label: timeStep.morning },
+  { key: "afternoon", label: timeStep.afternoon },
+  { key: "evening", label: timeStep.evening },
 ];
 
 /** Before 12:00 is morning, before 17:00 afternoon, the rest evening. */

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { manageBooking } from "@/lib/copy/booking";
 import { afterEach, beforeEach, vi } from "vitest";
 import { managedBooking } from "./__tests__/fixtures";
 import { manageContextFrom, manageHero, manageHeroText, checkoutSessionFrom } from "./manage";
@@ -6,7 +7,7 @@ import { manageContextFrom, manageHero, manageHeroText, checkoutSessionFrom } fr
 describe("manage page states", () => {
   it("celebrates a fresh or paid booking, stays quiet on a revisit", () => {
     const b = managedBooking();
-    expect(manageHero(b, "booked", null)).toMatchObject({ kind: "confirmed", title: "You're booked" });
+    expect(manageHero(b, "booked", null)).toMatchObject({ kind: "confirmed", title: manageBooking.booked });
     expect(manageHero(b, "paid", null)).toMatchObject({ kind: "confirmed" });
     expect(manageHero(b, null, null)).toEqual({ kind: "none" });
   });
@@ -16,11 +17,11 @@ describe("manage page states", () => {
     expect(manageHero(held, "paid", 60_000).kind).toBe("confirming_payment");
     expect(manageHero(held, "payment_cancelled", 60_000)).toMatchObject({
       kind: "awaiting_payment",
-      title: "Payment not completed",
+      title: manageBooking.notPaid,
     });
     expect(manageHero(held, null, 60_000)).toMatchObject({
       kind: "awaiting_payment",
-      title: "Complete your payment",
+      title: manageBooking.payToFinish,
     });
     expect(manageHero(held, null, 0).kind).toBe("expired");
   });
@@ -30,7 +31,7 @@ describe("manage page states", () => {
       "pending_approval",
     );
     expect(manageHero(managedBooking({ status: "pending_approval" }), "paid", null)).toMatchObject({
-      title: "Payment received and request sent",
+      title: manageBooking.requestedAndPaid,
     });
     expect(manageHero(managedBooking({ status: "cancelled" }), null, null).kind).toBe("cancelled");
     expect(manageHero(managedBooking({ status: "expired" }), null, null).kind).toBe("expired");
@@ -60,7 +61,7 @@ describe("manage hero text", () => {
     );
     const noEmail = managedBooking({ customer: { name: "A", email: null, phone: null } });
     expect(manageHeroText("confirmed", noEmail, opts)).toBe("See you on Thursday, 8 October.");
-    expect(manageHeroText("pending_approval", noEmail, opts)).toMatch(/We'll email you as soon/);
+    expect(manageHeroText("pending_approval", noEmail, opts)).toMatch(/We'll email you when they reply/);
   });
 
   it("explains refunds after a cancellation", () => {
@@ -68,16 +69,16 @@ describe("manage hero text", () => {
       /^€70 is on its way back to your card/,
     );
     expect(manageHeroText("cancelled", managedBooking(), opts)).toBe(
-      "This appointment was cancelled and the time released.",
+      manageBooking.cancelledBody("appointment"),
     );
   });
 
   it("thanks past customers once the business is known", () => {
     expect(manageHeroText("past", managedBooking(), opts)).toBe(
-      "Thanks for booking with Lumen Physiotherapy.",
+      manageBooking.pastBody("Lumen Physiotherapy"),
     );
     expect(manageHeroText("past", managedBooking(), { ...opts, knowsBusiness: false })).toBeNull();
-    expect(manageHeroText("expired", managedBooking(), opts)).toMatch(/Nothing was charged/);
+    expect(manageHeroText("expired", managedBooking(), opts)).toMatch(/haven't been charged/);
     expect(manageHeroText("confirming_payment", managedBooking(), opts)).toMatch(/few seconds/);
   });
 });
@@ -96,7 +97,7 @@ describe("back from Checkout", () => {
     expect(manageHero(held, "paid", 60_000).kind).toBe("confirming_payment");
     expect(manageHero(held, "paid", 60_000, true)).toEqual({
       kind: "still_confirming",
-      title: "Still confirming your payment",
+      title: manageBooking.stillChecking,
       tone: "info",
     });
     // Only for a payment being confirmed.

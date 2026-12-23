@@ -4,6 +4,7 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { usePathname } from "next/navigation";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { exploreFilters, exploreResults } from "@/lib/copy/explore";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { expectNoAxeViolations } from "@/test/axe";
 import { must } from "@/test/must";
@@ -53,7 +54,7 @@ describe("Explore states are axe-clean", () => {
   it("with no results, an error, and while categories load", async () => {
     mockMarketplace({ search: () => page([]) });
     const empty = renderExplore("/explore/galway");
-    expect(await screen.findByText("Nothing matches yet")).toBeInTheDocument();
+    expect(await screen.findByText(exploreResults.empty)).toBeInTheDocument();
     await expectNoAxeViolations(empty.container);
     empty.unmount();
 
@@ -94,12 +95,12 @@ describe("Price range", () => {
     renderExplore();
     await screen.findByRole("link", { name: "Lumen Physiotherapy" });
 
-    const min = sidebar().getByRole("textbox", { name: "Min price" });
-    const max = sidebar().getByRole("textbox", { name: "Max price" });
+    const min = sidebar().getByRole("textbox", { name: exploreFilters.minPrice });
+    const max = sidebar().getByRole("textbox", { name: exploreFilters.maxPrice });
     await user.type(min, "50");
     await user.type(max, "20");
     expect(max).toHaveAttribute("aria-invalid", "true");
-    expect(max).toHaveAccessibleDescription("Must be at least the min");
+    expect(max).toHaveAccessibleDescription(exploreFilters.maxTooLow);
 
     await user.clear(max);
     await user.type(max, "80");
@@ -149,20 +150,20 @@ describe("Mobile filters", () => {
     renderExplore("/explore?deals=true&available=week");
     await screen.findByRole("link", { name: "Lumen Physiotherapy" });
 
-    const trigger = screen.getByRole("button", { name: "Filters (2 active)" });
+    const trigger = screen.getByRole("button", { name: exploreFilters.active(2) });
     await user.click(trigger);
     const drawer = await screen.findByRole("dialog", { name: "Filters" });
-    expect(drawer).toHaveAccessibleDescription("Results update as you change them.");
-    expect(within(drawer).getByRole("switch", { name: "Has deals" })).toBeChecked();
+    expect(drawer).toHaveAccessibleDescription(exploreFilters.body);
+    expect(within(drawer).getByRole("switch", { name: exploreFilters.deals })).toBeChecked();
     expect(within(drawer).getByRole("radio", { name: "This week" })).toHaveAttribute("aria-checked", "true");
     await expectNoAxeViolations(document.body);
 
     // The keyboard inside the drawer: vaul's pointer handlers need pointer capture, which jsdom lacks.
-    within(drawer).getByRole("button", { name: "Clear filters" }).focus();
+    within(drawer).getByRole("button", { name: exploreFilters.clearAll }).focus();
     await user.keyboard("{Enter}");
     expect(urlPath()).toBe("/explore");
-    expect(within(drawer).queryByRole("button", { name: "Clear filters" })).not.toBeInTheDocument();
-    within(drawer).getByRole("button", { name: "Show results" }).focus();
+    expect(within(drawer).queryByRole("button", { name: exploreFilters.clearAll })).not.toBeInTheDocument();
+    within(drawer).getByRole("button", { name: exploreFilters.showResults }).focus();
     await user.keyboard("{Enter}");
     await waitFor(() => expect(screen.queryByRole("dialog", { name: "Filters" })).not.toBeInTheDocument());
     expect(screen.getByRole("button", { name: /^Filters$/ })).toBeInTheDocument();

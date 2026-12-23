@@ -1,6 +1,7 @@
 /** "Add to calendar": an .ics file (Apple/Outlook/most apps) and a Google Calendar link. */
 import type { CustomerBooking } from "@/lib/api/types";
 import { downloadBlob } from "@/lib/download";
+import { addToCalendar } from "@/lib/copy/booking";
 import { formatAddress } from "./booking";
 
 export type CalendarEvent = {
@@ -26,9 +27,9 @@ export function bookingCalendarEvent(booking: CustomerBooking, manageUrl?: strin
     end: booking.end,
     location: location || null,
     description: [
-      `Reference ${booking.reference}`,
-      people.length ? `With ${people.join(", ")}` : null,
-      manageUrl ? `Manage: ${manageUrl}` : null,
+      addToCalendar.reference(booking.reference),
+      people.length ? addToCalendar.with(people.join(", ")) : null,
+      manageUrl ? addToCalendar.manage(manageUrl) : null,
     ]
       .filter(Boolean)
       .join("\n"),

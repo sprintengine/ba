@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 import { useAuth } from "@/lib/auth/context";
 import { usePublicBusiness, usePublicServices, useSiteState } from "@/lib/api/hooks";
 import type { PublicBusiness, PublicOffer, PublicService, SitePlan } from "@/lib/api/types";
+import { bookingPage } from "@/lib/copy/booking";
 import { ErrorState } from "@/components/common/feedback";
 import { SiteDeals } from "@/components/offers/deals-strip";
 import { PublicBookingShell } from "@/components/shells/public-booking-shell";
@@ -68,7 +69,7 @@ export function PublicSitePage({
           className="py-24"
           error={services.error}
           onRetry={() => services.refetch()}
-          title="We couldn't load this page"
+          title={bookingPage.siteFailed}
           headingLevel={1}
         />
       </PublicBookingShell>
@@ -97,7 +98,7 @@ function useDraftPlan(businessId: string, enabled: boolean): SitePlan | null {
 
 function SiteSkeleton() {
   return (
-    <div className="flex min-h-dvh flex-col" role="status" aria-busy aria-label="Loading">
+    <div className="flex min-h-dvh flex-col" role="status" aria-busy aria-label={bookingPage.loading}>
       <div className="mx-auto flex h-16 w-full max-w-6xl items-center gap-3 px-5">
         <Skeleton className="size-9 rounded-lg" />
         <Skeleton className="h-5 w-40" />

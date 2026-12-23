@@ -6,6 +6,7 @@ import { errorMessage } from "@/lib/api/client";
 import type { CustomerBooking } from "@/lib/api/types";
 import { refundCopy } from "@/lib/booking/copy";
 import { formatDateTime } from "@/lib/format";
+import { cancelBooking as copy } from "@/lib/copy/booking";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Field } from "@/components/ui/field";
 import { Textarea } from "@/components/ui/textarea";
@@ -17,7 +18,7 @@ import { toast } from "@/components/ui/toast";
  */
 export function CancelBookingDialog({
   booking,
-  bookingNoun = "booking",
+  bookingNoun = copy.booking,
   open,
   onOpenChange,
   cancel,
@@ -65,10 +66,14 @@ export function CancelBookingDialog({
       onOpenChange={(o) => {
         if (!pending) onOpenChange(o);
       }}
-      title={`Cancel your ${bookingNoun}?`}
-      description={`${booking.service.name} on ${formatDateTime(booking.start, booking.timezone)} with ${booking.business.name}. This can't be undone.`}
-      confirmLabel={`Cancel ${bookingNoun}`}
-      cancelLabel={`Keep ${bookingNoun}`}
+      title={copy.title(bookingNoun)}
+      description={copy.body(
+        booking.service.name,
+        formatDateTime(booking.start, booking.timezone),
+        booking.business.name,
+      )}
+      confirmLabel={copy.confirm(bookingNoun)}
+      cancelLabel={copy.keep(bookingNoun)}
       destructive
       loading={pending}
       onConfirm={confirm}
@@ -84,13 +89,13 @@ export function CancelBookingDialog({
         >
           {refundCopy(booking)}
         </div>
-        <Field label="Reason" optional help={`Shared with ${booking.business.name}.`}>
+        <Field label={copy.reason} optional help={copy.reasonHelp(booking.business.name)}>
           <Textarea
             value={reason}
             onChange={(e) => setReason(e.target.value)}
             rows={2}
             maxLength={500}
-            placeholder="Something came up…"
+            placeholder={copy.reasonExample}
           />
         </Field>
         {error && (

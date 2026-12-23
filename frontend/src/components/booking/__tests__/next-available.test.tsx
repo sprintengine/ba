@@ -6,6 +6,7 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { changeTime, detailsStep, nextTime, timeStep } from "@/lib/copy/booking";
 import { useManagedAvailabilityWindows, useManagedNextSlot } from "@/lib/api/hooks";
 import type { PublicBusiness } from "@/lib/api/types";
 import { business, consult, managedBooking } from "@/lib/booking/__tests__/fixtures";
@@ -67,7 +68,8 @@ function renderFlow(url = "/lumen-physio?service=s3&step=time") {
   });
 }
 
-const offered = () => screen.findByRole("region", { name: /Next available|Your chosen time/ });
+const offered = () =>
+  screen.findByRole("region", { name: new RegExp(`${nextTime.next}|${nextTime.chosen}`) });
 
 describe("next available time only: booking", () => {
   it("offers one time instead of a calendar, steps to later ones and back, then books the one shown", async () => {
@@ -76,37 +78,35 @@ describe("next available time only: booking", () => {
     const { container } = renderFlow();
 
     const card = await offered();
-    expect(screen.queryByRole("grid", { name: "Choose a date" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("grid", { name: timeStep.chooseDate })).not.toBeInTheDocument();
     expect(within(card).getByText(`Today · ${long("2026-10-01")}`)).toBeInTheDocument();
     expect(within(card).getByText(/^10:00/)).toBeInTheDocument();
     expect(must(availability()[0], "first request").query.get("after")).toBeNull();
     await expectNoAxeViolations(container);
 
-    await user.click(screen.getByRole("button", { name: /Show a later time/ }));
-    expect(await screen.findByRole("region", { name: "Next available after that" })).toHaveTextContent(
-      /14:00/,
-    );
+    await user.click(screen.getByRole("button", { name: nextTime.later }));
+    expect(await screen.findByRole("region", { name: nextTime.nextAfter })).toHaveTextContent(/14:00/);
     expect(availability().at(-1)?.query.get("after")).toBe(slotAt("2026-10-01", "10:00").start);
 
-    await user.click(screen.getByRole("button", { name: /Show a later time/ }));
+    await user.click(screen.getByRole("button", { name: nextTime.later }));
     await waitFor(() => expect(screen.getByText(`Tomorrow · ${long("2026-10-02")}`)).toBeInTheDocument());
 
-    await user.click(screen.getByRole("button", { name: /Back to the earliest time/ }));
-    expect(await screen.findByRole("region", { name: "Next available" })).toHaveTextContent(
+    await user.click(screen.getByRole("button", { name: nextTime.earliest }));
+    expect(await screen.findByRole("region", { name: nextTime.next })).toHaveTextContent(
       `Today · ${long("2026-10-01")}`,
     );
 
-    await user.click(screen.getByRole("button", { name: /Show a later time/ }));
-    await screen.findByRole("region", { name: "Next available after that" });
-    await user.click(screen.getByRole("button", { name: "Book this time" }));
-    expect(await screen.findByRole("heading", { name: "Your details" })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: nextTime.later }));
+    await screen.findByRole("region", { name: nextTime.nextAfter });
+    await user.click(screen.getByRole("button", { name: nextTime.book }));
+    expect(await screen.findByRole("heading", { name: detailsStep.title })).toBeInTheDocument();
     expect(urlParams().get("date")).toBe("2026-10-01");
     expect(urlParams().get("time")).toBe("14:00");
 
     // Back on the time step, the chosen time is still the one offered.
     await user.click(screen.getByRole("button", { name: /Back/ }));
-    const chosen = await screen.findByRole("region", { name: "Your chosen time" });
-    expect(within(chosen).getByRole("button", { name: "Continue with this time" })).toHaveAttribute(
+    const chosen = await screen.findByRole("region", { name: nextTime.chosen });
+    expect(within(chosen).getByRole("button", { name: nextTime.continue })).toHaveAttribute(
       "aria-pressed",
       "true",
     );
@@ -126,7 +126,7 @@ describe("next available time only: booking", () => {
   it("says so when nothing is free up to the last bookable date", async () => {
     const availability = api(() => []);
     renderFlow();
-    expect(await screen.findByText("No times available right now")).toBeInTheDocument();
+    expect(await screen.findByText(timeStep.noneAtAll.title)).toBeInTheDocument();
     // Today + 60 days (the business's max advance) is 30 November: two months searched, nothing more.
     expect(availability().map((r) => r.query.get("to"))).toEqual(["2026-10-31", "2026-11-30"]);
   });
@@ -135,12 +135,12 @@ describe("next available time only: booking", () => {
     const availability = api();
     const user = userEvent.setup();
     renderFlow("/lumen-physio?service=s3&date=2026-10-02&time=14:00&step=details");
-    await screen.findByRole("heading", { name: "Your details" });
+    await screen.findByRole("heading", { name: detailsStep.title });
     // 14:00 in Dublin is 13:00 UTC: the search starts a minute before it.
     await waitFor(() => expect(availability()[0]?.query.get("after")).toBe("2026-10-02T12:59:00.000Z"));
 
     await user.click(screen.getByRole("button", { name: /Back/ }));
-    const chosen = await screen.findByRole("region", { name: "Your chosen time" });
+    const chosen = await screen.findByRole("region", { name: nextTime.chosen });
     expect(chosen).toHaveTextContent(long("2026-10-02"));
     expect(chosen).toHaveTextContent("14:00");
   });
@@ -174,19 +174,17 @@ describe("next available time only: rescheduling", () => {
     const card = await offered();
     expect(card).toHaveTextContent(`Today · ${long("2026-10-01")}`);
     expect(card).toHaveTextContent("10:00");
-    expect(screen.queryByRole("grid", { name: "Choose a date" })).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Choose a new time" })).toBeDisabled();
+    expect(screen.queryByRole("grid", { name: timeStep.chooseDate })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: changeTime.chooseNew })).toBeDisabled();
 
-    await user.click(screen.getByRole("button", { name: "Choose this time" }));
+    await user.click(screen.getByRole("button", { name: nextTime.choose }));
     expect(screen.getByRole("button", { name: /^Move to Thu,? 1 Oct, 10:00$/ })).toBeEnabled();
 
     // Stepping on drops the choice: only the time on screen can be chosen.
-    await user.click(screen.getByRole("button", { name: /Show a later time/ }));
-    expect(await screen.findByRole("region", { name: "Next available after that" })).toHaveTextContent(
-      /14:00/,
-    );
-    expect(screen.getByRole("button", { name: "Choose a new time" })).toBeDisabled();
-    await user.click(screen.getByRole("button", { name: "Choose this time" }));
+    await user.click(screen.getByRole("button", { name: nextTime.later }));
+    expect(await screen.findByRole("region", { name: nextTime.nextAfter })).toHaveTextContent(/14:00/);
+    expect(screen.getByRole("button", { name: changeTime.chooseNew })).toBeDisabled();
+    await user.click(screen.getByRole("button", { name: nextTime.choose }));
     await user.click(screen.getByRole("button", { name: /^Move to Thu,? 1 Oct, 14:00$/ }));
     expect(reschedule).toHaveBeenCalledWith(slotAt("2026-10-01", "14:00").start);
     await expectNoAxeViolations(container);

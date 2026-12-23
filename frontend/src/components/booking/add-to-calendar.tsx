@@ -3,6 +3,7 @@
 import { CalendarPlus, ChevronDown, Download } from "lucide-react";
 import type { CustomerBooking } from "@/lib/api/types";
 import { bookingCalendarEvent, downloadIcs, googleCalendarUrl } from "@/lib/booking/calendar-links";
+import { addToCalendar as copy } from "@/lib/copy/booking";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -30,18 +31,18 @@ export function AddToCalendar({
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button variant={variant} size={size} className={className}>
-          Add to calendar
+          {copy.button}
           <ChevronDown aria-hidden />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start">
         <DropdownMenuItem asChild>
           <a href={googleCalendarUrl(event)} target="_blank" rel="noopener noreferrer">
-            <CalendarPlus /> Google Calendar
+            <CalendarPlus /> {copy.google}
           </a>
         </DropdownMenuItem>
         <DropdownMenuItem onSelect={() => downloadIcs(event, `${booking.reference}.ics`)}>
-          <Download /> Apple, Outlook & others (.ics)
+          <Download /> {copy.others}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

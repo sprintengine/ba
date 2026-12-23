@@ -19,6 +19,7 @@ import {
   type PlainDate,
 } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { changeTime, nextTime } from "@/lib/copy/booking";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/toast";
 import { NextSlotPicker } from "./next-slot-picker";
@@ -96,11 +97,11 @@ export function ReschedulePanel({
     setError(null);
     try {
       await reschedule(start);
-      toast.success(`Moved to ${formatDate(start, tz, "dayMonth")}, ${formatTime(start, tz)}`);
+      toast.success(changeTime.moved(formatDate(start, tz, "dayMonth"), formatTime(start, tz)));
       onDone();
     } catch (err) {
       if (isSlotUnavailable(err)) {
-        setError("That time was just taken. We've refreshed the available times.");
+        setError(changeTime.justTaken);
         state.setTime(null);
         availability.refetch();
         next.refetch();
@@ -114,8 +115,7 @@ export function ReschedulePanel({
     <div className="flex flex-col gap-5">
       {!inDialog && (
         <p className="text-sm text-muted-foreground">
-          Currently {formatDate(current, tz, "long")} at {formatTime(booking.start, tz)}. Pick a new time
-          below.
+          {changeTime.current(formatDate(current, tz, "long"), formatTime(booking.start, tz))}
         </p>
       )}
       {error && (
@@ -137,7 +137,7 @@ export function ReschedulePanel({
             state.date === toPlainDate(next.slot.start, tz) &&
             state.time === toTimeOfDay(next.slot.start, tz)
           }
-          chooseLabel="Choose this time"
+          chooseLabel={nextTime.choose}
           onChoose={(slot) => {
             state.setDate(toPlainDate(slot.start, tz));
             state.setTime(toTimeOfDay(slot.start, tz));
@@ -185,7 +185,7 @@ export function ReschedulePanel({
         )}
       >
         <Button variant="ghost" onClick={onCancel} disabled={pending}>
-          Keep current time
+          {changeTime.keep}
         </Button>
         <Button
           variant="primary"
@@ -194,8 +194,8 @@ export function ReschedulePanel({
           onClick={() => newStart && void confirm(newStart)}
         >
           {newStart && state.date && !same
-            ? `Move to ${formatDate(state.date, tz, "dayMonth")}, ${formatTime(newStart, tz)}`
-            : "Choose a new time"}
+            ? changeTime.moveTo(formatDate(state.date, tz, "dayMonth"), formatTime(newStart, tz))
+            : changeTime.chooseNew}
         </Button>
       </div>
     </div>

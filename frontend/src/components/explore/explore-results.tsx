@@ -5,6 +5,8 @@ import { Clock, RotateCw, SearchX } from "lucide-react";
 import type { useMarketplaceSearch } from "@/lib/api/hooks/use-marketplace";
 import { errorMessage, isApiError } from "@/lib/api/client";
 import { cn } from "@/lib/utils";
+import { exploreResults as copy } from "@/lib/copy/explore";
+import { errorState } from "@/lib/copy/shared";
 import { ErrorState } from "@/components/common/feedback";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -33,7 +35,7 @@ export function ExploreResults({
 
   if (search.isPending) {
     return (
-      <div role="status" aria-label="Loading results" className={GRID}>
+      <div role="status" aria-label={copy.loading} className={GRID}>
         {Array.from({ length: 6 }, (_, i) => (
           <ListingCardSkeleton key={i} />
         ))}
@@ -49,7 +51,7 @@ export function ExploreResults({
     return (
       <EmptyState
         icon={<SearchX />}
-        title="Nothing matches yet"
+        title={copy.empty}
         description={emptyDescription}
         action={suggestions.map((s, i) => (
           <Button key={s.label} variant={i === 0 ? "primary" : "secondary"} onClick={s.onSelect}>
@@ -65,8 +67,7 @@ export function ExploreResults({
   return (
     <div className="flex flex-col gap-6">
       <p aria-live="polite" className="sr-only">
-        {items.length === 1 ? "1 result" : `${items.length} results`}
-        {search.hasNextPage ? ", more available" : ""}
+        {search.hasNextPage ? copy.countMore(copy.count(items.length)) : copy.count(items.length)}
       </p>
       <ul
         aria-busy={refreshing || undefined}
@@ -83,9 +84,9 @@ export function ExploreResults({
           role="alert"
           className="flex flex-col items-center gap-3 text-center text-sm text-muted-foreground"
         >
-          <p>{errorMessage(search.error, "We couldn't load more results.")}</p>
+          <p>{errorMessage(search.error, copy.moreFailed)}</p>
           <Button variant="secondary" onClick={() => search.fetchNextPage()}>
-            <RotateCw /> Try again
+            <RotateCw /> {errorState.tryAgain}
           </Button>
         </div>
       ) : (
@@ -97,7 +98,7 @@ export function ExploreResults({
               loading={search.isFetchingNextPage}
               onClick={() => search.fetchNextPage()}
             >
-              Show more
+              {copy.showMore}
             </Button>
           </div>
         )
@@ -119,11 +120,11 @@ function ResultsError({
     return (
       <EmptyState
         icon={<Clock />}
-        title="Lots of searches in a short time"
-        description="Give it a few seconds, then try again. Your filters are saved."
+        title={copy.tooMany}
+        description={copy.tooManyBody}
         action={
           <Button variant="secondary" onClick={onRetry}>
-            <RotateCw /> Try again
+            <RotateCw /> {errorState.tryAgain}
           </Button>
         }
       />
@@ -133,15 +134,15 @@ function ResultsError({
     return (
       <EmptyState
         icon={<SearchX />}
-        title="Those filters don't work together"
+        title={copy.badFilters}
         description={errorMessage(error)}
         action={
           <Button variant="primary" onClick={onReset}>
-            Reset filters
+            {copy.resetFilters}
           </Button>
         }
       />
     );
   }
-  return <ErrorState error={error} title="We couldn't load results" onRetry={onRetry} />;
+  return <ErrorState error={error} title={copy.failed} onRetry={onRetry} />;
 }

@@ -1,6 +1,8 @@
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { publicOffers } from "@/lib/copy/services";
+import { bookingPage, serviceStep } from "@/lib/copy/booking";
 import { assessment, business, consult } from "@/lib/booking/__tests__/fixtures";
 import { expectNoAxeViolations } from "@/test/axe";
 import { must } from "@/test/must";
@@ -77,7 +79,7 @@ describe("PublicBookingPage", () => {
     );
     expect(intro.getByText("Physiotherapy for sports injuries.")).toBeInTheDocument();
     expect(intro.getByText("Unit 4, Lantern Quay, Dublin")).toBeInTheDocument();
-    expect(await screen.findByRole("heading", { name: "Choose a service" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: serviceStep.title })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Initial assessment/ })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Sign in" })).toHaveAttribute(
       "href",
@@ -108,7 +110,7 @@ describe("PublicBookingPage", () => {
         initialOffers={[]}
       />,
     );
-    expect(screen.getByRole("heading", { name: "Choose a service" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: serviceStep.title })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Initial assessment/ })).toBeInTheDocument();
     expect(requests.filter((r) => r.path.startsWith(BUSINESS))).toEqual([]);
   });
@@ -134,7 +136,7 @@ describe("PublicBookingPage", () => {
         initialOffers={[deal]}
       />,
     );
-    const deals = screen.getByRole("region", { name: "Current deal" });
+    const deals = screen.getByRole("region", { name: publicOffers.title(1) });
     expect(within(deals).getByText("€15 off")).toBeInTheDocument();
     expect(within(deals).getByRole("link", { name: /Book Initial assessment/ })).toHaveAttribute(
       "href",
@@ -150,7 +152,7 @@ describe("PublicBookingPage", () => {
         initialOffers={[deal]}
       />,
     );
-    expect(screen.queryByRole("region", { name: "Current deal" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: publicOffers.title(1) })).not.toBeInTheDocument();
   });
 
   it("keeps the introduction while the services load", () => {
@@ -164,7 +166,7 @@ describe("PublicBookingPage", () => {
       (req) => (req.path === BUSINESS ? apiError(404, "NOT_FOUND", "Business not found.") : undefined),
       false,
     );
-    expect(await screen.findByText("This booking page doesn't exist")).toBeInTheDocument();
+    expect(await screen.findByText(bookingPage.notFound.title)).toBeInTheDocument();
     expect(
       screen.getByText("There's no business at bookanything.ie/lumen-physio. Check the link you were given."),
     ).toBeInTheDocument();
@@ -197,6 +199,6 @@ describe("PublicBookingPage", () => {
     expect(screen.getByText("Services are unavailable.")).toBeInTheDocument();
     fail = false;
     await user.click(screen.getByRole("button", { name: "Try again" }));
-    expect(await screen.findByRole("heading", { name: "Choose a service" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: serviceStep.title })).toBeInTheDocument();
   });
 });

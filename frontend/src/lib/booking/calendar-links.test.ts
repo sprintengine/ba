@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { addToCalendar } from "@/lib/copy/booking";
 import { managedBooking } from "./__tests__/fixtures";
 import {
   bookingCalendarEvent,
@@ -56,7 +57,7 @@ describe("bookingCalendarEvent", () => {
       url: "https://bookanything.ie/manage/tok",
     });
     expect(event.description).toContain(`Reference ${b.reference}`);
-    expect(event.description).toContain("Manage: https://bookanything.ie/manage/tok");
+    expect(event.description).toContain(addToCalendar.manage("https://bookanything.ie/manage/tok"));
     expect(bookingCalendarEvent(b).url).toBeNull();
   });
 });

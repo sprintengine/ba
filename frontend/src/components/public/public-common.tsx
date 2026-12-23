@@ -6,6 +6,7 @@ import Link from "next/link";
 import { CalendarCheck2, CircleUserRound } from "lucide-react";
 import type { ApiError } from "@/lib/api/client";
 import { useAuth } from "@/lib/auth/context";
+import { bookingPage } from "@/lib/copy/booking";
 import { ErrorState } from "@/components/common/feedback";
 import { PublicBookingShell } from "@/components/shells/public-booking-shell";
 import { ActionButton } from "@/components/ui/action-button";
@@ -23,7 +24,7 @@ export function PublicAccountLink({ returnPath }: { returnPath: string }) {
     <ActionButton
       href="/my/bookings"
       icon={<CalendarCheck2 />}
-      label="My bookings"
+      label={bookingPage.myBookings}
       collapse={false}
       variant="ghost"
       size="sm"
@@ -32,7 +33,7 @@ export function PublicAccountLink({ returnPath }: { returnPath: string }) {
     <ActionButton
       href={`/sign-in?redirect_url=${encodeURIComponent(returnPath)}`}
       icon={<CircleUserRound />}
-      label="Sign in"
+      label={bookingPage.signIn}
       collapse={false}
       variant="ghost"
       size="sm"
@@ -69,11 +70,11 @@ export function BusinessNotFound({ slug }: { slug: string }) {
       size="lg"
       headingLevel={1}
       icon={<DeadEndMark />}
-      title="This booking page doesn't exist"
-      description={`There's no business at bookanything.ie/${slug}. Check the link you were given.`}
+      title={bookingPage.notFound.title}
+      description={bookingPage.notFound.body(slug)}
       action={
         <Button asChild variant="secondary">
-          <Link href="/">Go to bookanything</Link>
+          <Link href="/">{bookingPage.notFound.action}</Link>
         </Button>
       }
     />

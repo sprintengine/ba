@@ -4,6 +4,7 @@
  */
 import type { AvailabilityQuery, PublicService, ServiceAddon, ServiceOption, Slot } from "@/lib/api/types";
 import { toTimeOfDay, type PlainDate } from "@/lib/format/datetime";
+import { resourceStep } from "@/lib/copy/booking";
 import { findService, servicesForGroup } from "./services";
 
 /** The "no preference" resource choice. */
@@ -133,6 +134,6 @@ export function resourceChoiceName(
   resourceNoun: string,
 ): string | undefined {
   const req = service?.selectableRequirement;
-  if (sel.resource === ANY_RESOURCE) return `Any ${(req?.label || resourceNoun).toLowerCase()}`;
+  if (sel.resource === ANY_RESOURCE) return resourceStep.any((req?.label || resourceNoun).toLowerCase());
   return req?.resources.find((r) => r.id === sel.resource)?.name;
 }
