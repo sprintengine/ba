@@ -421,9 +421,6 @@ Decisions for the product owner (behaviour the tests pin as it is today):
   `Content-Disposition: inline` (set them on the CDN).
 
 Frontend
-- Wording differs between onboarding, the dashboard and the marketing pages for payment modes, question kinds,
-  resource kinds and duration ranges, and the dashboard's currency list lacks CZK. The shared lists in `lib/catalog`
-  and `lib/booking/quote` hold one wording each; unifying the visible text needs a product decision.
 - Deliberate near-duplicates with different semantics: the dashboard's `amountDue` (price minus paid) vs
   `amountDueCents` (deposit or price minus paid); category grouping ("Services" first vs "Other" last); the public
   flow treats a 409 `CONFLICT` as a taken slot, the dashboard only `SLOT_UNAVAILABLE`.
