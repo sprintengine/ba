@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useMediaQuery } from "@/components/ui/use-media-query";
+import { heroTour } from "@/lib/copy/marketing";
 import { cn } from "@/lib/utils";
 import { BrowserWindow } from "./browser-window";
 import s from "./hero-stage.module.css";
@@ -72,11 +73,7 @@ export function HeroStage() {
 
   const Stage = loaded?.wide === wide ? loaded.Stage : null;
   return (
-    <div
-      role="group"
-      aria-label="A sample of the app: a client books on a phone, and the booking lands on the calendar"
-      className={s.panel}
-    >
+    <div role="group" aria-label={heroTour.label} className={s.panel}>
       {Stage ? <Stage frameClass={FRAME} /> : <Poster />}
     </div>
   );

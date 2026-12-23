@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { heroTour } from "@/lib/copy/marketing";
 import { useReducedMotion } from "@/lib/hooks/use-reduced-motion";
 import { cn } from "@/lib/utils";
 import { BrowserWindow } from "../browser-window";
@@ -124,11 +125,7 @@ export function TourStage({ frameClass }: { frameClass: string }) {
 
   return (
     <div ref={scene} className="absolute inset-0">
-      <BrowserWindow
-        address={PATHS[screen]}
-        note="Sample business, made-up clients"
-        className={cn(s.window, frameClass)}
-      >
+      <BrowserWindow address={PATHS[screen]} note={heroTour.windowNote} className={cn(s.window, frameClass)}>
         <div ref={viewport} className={cn(s.content, "overflow-hidden")}>
           <div ref={app} className="absolute top-0 left-0 origin-top-left">
             <TourApp
@@ -145,13 +142,13 @@ export function TourStage({ frameClass }: { frameClass: string }) {
                 <CalendarNotice
                   title={
                     notice === "moved"
-                      ? "Moved to Aoife"
-                      : `New booking, paid €${String(BOOKED_SERVICE.priceCents / 100)}`
+                      ? heroTour.moved("Aoife")
+                      : heroTour.booked(`€${String(BOOKED_SERVICE.priceCents / 100)}`)
                   }
                   detail={
                     notice === "moved"
-                      ? `${CLIENT.name} has been told`
-                      : `${CLIENT.name}, ${demo.time ?? BOOKED_AT}`
+                      ? heroTour.movedDetail(CLIENT.name)
+                      : heroTour.bookedDetail(CLIENT.name, demo.time ?? BOOKED_AT)
                   }
                   className="bottom-12"
                   style={{ right: "calc(var(--tour-covered, 0px) + 0.75rem)" }}

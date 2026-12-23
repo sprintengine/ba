@@ -6,6 +6,7 @@ import { ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { saveDescription } from "@/components/onboarding/draft-storage";
+import { describeForm } from "@/lib/copy/marketing";
 import { cn } from "@/lib/utils";
 
 /** A box to describe your business: its words carry through sign-up into the draft. */
@@ -22,8 +23,8 @@ export function DescribeForm({ cta, className }: { cta: string; className?: stri
       }}
     >
       <Input
-        aria-label="Describe your business"
-        placeholder="Describe yours, or paste a link"
+        aria-label={describeForm.label}
+        placeholder={describeForm.placeholder}
         value={own}
         maxLength={2000}
         onChange={(e) => setOwn(e.target.value)}

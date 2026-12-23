@@ -2,6 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { useState } from "react";
+import { ai } from "@/lib/copy/marketing";
 import { useMounted } from "@/lib/hooks/use-mounted";
 import { useReducedMotion } from "@/lib/hooks/use-reduced-motion";
 import { cn } from "@/lib/utils";
@@ -19,8 +20,8 @@ import {
 export type AiSide = "owner" | "customer";
 
 const TABS: { key: AiSide; label: string }[] = [
-  { key: "owner", label: "For your business" },
-  { key: "customer", label: "For your customers" },
+  { key: "owner", label: ai.tabs.owner },
+  { key: "customer", label: ai.tabs.customer },
 ];
 
 /** What the stage takes up until its chunk arrives: the same frames, so nothing moves when it does. */
@@ -30,7 +31,7 @@ function Poster() {
       {/* The conversation is there from the first paint; only its live pieces wait for the chunk. */}
       <div className={cn(SCENE_CHAT, "flex flex-col overflow-hidden rounded-2xl bg-surface text-left")}>
         <p className="border-b border-border-subtle py-3 text-center text-[0.9375rem] font-semibold">
-          Your assistant
+          {ai.ownerChat}
         </p>
         <div className="flex flex-1 flex-col justify-end gap-3.5 p-4 text-[0.9375rem] leading-6">
           <p className="ml-10 self-end rounded-2xl rounded-br-md bg-primary px-3.5 py-2 text-primary-foreground">
@@ -75,11 +76,7 @@ export function AiScene({
       <PrismContainer>
         {heading}
         <div className="mt-8 flex sm:justify-center lg:mt-10">
-          <div
-            role="group"
-            aria-label="Who the assistant works for"
-            className="flex gap-1 rounded-xl bg-muted p-1"
-          >
+          <div role="group" aria-label={ai.tabsLabel} className="flex gap-1 rounded-xl bg-muted p-1">
             {TABS.map((t) => (
               <button
                 key={t.key}
@@ -105,7 +102,7 @@ export function AiScene({
         <div className="mt-8 flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
           {footer}
           <span className="flex items-center gap-3 text-sm text-muted-foreground">
-            Example chats with a made-up clinic.
+            {ai.sampleNote}
             {!reduce && <SceneToggle paused={paused} onToggle={() => setPaused((p) => !p)} />}
           </span>
         </div>

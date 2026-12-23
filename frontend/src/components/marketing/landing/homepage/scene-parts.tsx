@@ -1,4 +1,5 @@
 import { Check, Pause, Play } from "lucide-react";
+import { animation } from "@/lib/copy/marketing";
 import { cn } from "@/lib/utils";
 
 /**
@@ -46,18 +47,18 @@ export function CalendarNotice({
 export function SceneToggle({
   paused,
   onToggle,
-  name = "animation",
+  labels = animation,
 }: {
   paused: boolean;
   onToggle: () => void;
-  /** What it pauses, when the page has more than one. */
-  name?: string;
+  /** What a screen reader calls it, when the page has more than one. */
+  labels?: { play: string; pause: string };
 }) {
   return (
     <button
       type="button"
       onClick={onToggle}
-      aria-label={`${paused ? "Play" : "Pause"} the ${name}`}
+      aria-label={paused ? labels.play : labels.pause}
       className="focus-ring flex size-8 shrink-0 items-center justify-center rounded-full text-muted-foreground ring-1 ring-border transition-colors hover:bg-accent hover:text-foreground pointer-coarse:size-11"
     >
       {paused ? <Play className="size-3.5" /> : <Pause className="size-3.5" />}

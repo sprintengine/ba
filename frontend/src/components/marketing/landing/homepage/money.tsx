@@ -1,13 +1,13 @@
-import { ArrowRight, Banknote, CreditCard, HandCoins, Repeat } from "lucide-react";
+import { ArrowRight, Banknote, CreditCard, HandCoins } from "lucide-react";
+import { money } from "@/lib/copy/marketing";
 import { PrismContainer, PrismHeading } from "../heading";
 import { STRIPE_EEA_CARD_FEE } from "../../claims";
 import { LogoMarquee } from "./logo-marquee";
 
 const WAYS = [
-  { icon: CreditCard, title: "Pay in full" },
-  { icon: HandCoins, title: "Take a deposit" },
-  { icon: Banknote, title: "Pay on the day" },
-  { icon: Repeat, title: "Memberships and packs" },
+  { icon: CreditCard, title: money.ways.full },
+  { icon: HandCoins, title: money.ways.deposit },
+  { icon: Banknote, title: money.ways.inPerson },
 ];
 
 function Stop({ label, value, note }: { label: string; value: string; note: string }) {
@@ -34,38 +34,26 @@ export function MoneySection() {
         <PrismHeading
           id="payments-title"
           align="left"
-          label="Payments"
-          title="The money goes straight to you."
-          lit="We take 0%"
+          label={money.label}
+          title={money.title}
+          lit={money.titleEnd}
           punch
           dot
-          lead="Clients pay into your own Stripe account. We take nothing on the way."
+          lead={money.body}
         />
         <div className="mt-12 sm:mt-14">
           <div className="flex flex-col justify-center gap-3 rounded-2xl border border-border bg-surface p-6 sm:flex-row sm:items-start sm:gap-8 sm:p-10">
-            <Stop
-              label="Client pays"
-              value="€60.00"
-              note="A follow-up like the one above, by card, Apple Pay or Google Pay."
-            />
+            <Stop label={money.customerPays.label} value="€60.00" note={money.customerPays.note} />
             <ArrowRight
               className="size-5 shrink-0 text-subtle-foreground max-sm:rotate-90 sm:mt-9"
               aria-hidden
             />
-            <Stop
-              label="We take"
-              value="€0.00"
-              note="No cut, on any plan. Your money never passes through us."
-            />
+            <Stop label={money.weTake.label} value="€0.00" note={money.weTake.note} />
             <ArrowRight
               className="size-5 shrink-0 text-subtle-foreground max-sm:rotate-90 sm:mt-9"
               aria-hidden
             />
-            <Stop
-              label="Your account"
-              value="€60.00"
-              note={`Before Stripe’s card fee (${STRIPE_EEA_CARD_FEE} for a standard European card), paid out on Stripe’s usual days.`}
-            />
+            <Stop label={money.youGet.label} value="€60.00" note={money.youGet.note(STRIPE_EEA_CARD_FEE)} />
           </div>
         </div>
       </PrismContainer>

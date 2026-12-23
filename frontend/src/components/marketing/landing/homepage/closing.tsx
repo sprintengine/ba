@@ -1,3 +1,5 @@
+import { closing, startForFree } from "@/lib/copy/marketing";
+import { FREE_BOOKINGS } from "../../plans";
 import { PrismDot } from "../heading";
 import { DescribeForm } from "./describe-form";
 
@@ -14,19 +16,14 @@ export function ClosingSection() {
             id="cta-title"
             className="mx-auto text-[clamp(2.5rem,5vw,4.5rem)] leading-[0.98] font-semibold tracking-[-0.05em] text-balance"
           >
-            Fewer calls. Home on time
+            {closing.title}
             <PrismDot />
           </h2>
-          <p className="mx-auto mt-5 max-w-xl text-lg leading-[1.5] text-muted-foreground">
-            Have your booking page live this afternoon, and let it take the bookings tonight. Your assistant
-            can run the rest.
-          </p>
+          <p className="mx-auto mt-5 max-w-xl text-lg leading-[1.5] text-muted-foreground">{closing.body}</p>
           <div className="mx-auto mt-8 max-w-xl">
-            <DescribeForm cta="Start for free" />
+            <DescribeForm cta={startForFree} />
           </div>
-          <p className="mt-5 text-[0.9375rem] text-muted-foreground">
-            Free for 100 bookings a month, no card needed. We never take a cut of your payments.
-          </p>
+          <p className="mt-5 text-[0.9375rem] text-muted-foreground">{closing.note(FREE_BOOKINGS)}</p>
         </div>
       </div>
     </section>

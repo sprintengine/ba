@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { cn } from "@/lib/utils";
+import { examples } from "@/lib/copy/marketing";
 import { useMounted } from "@/lib/hooks/use-mounted";
 import { useReducedMotion } from "@/lib/hooks/use-reduced-motion";
 import type { Example } from "./fixtures";
@@ -10,6 +11,8 @@ import { applyStep, endOfTour, START, tourFor, type TourView } from "./tour";
 /** The cursor's trip to its next target, and the press that follows. */
 const MOVE_MS = 800;
 const PRESS_MS = 160;
+
+const { intro } = examples;
 
 /** Brings a target into its own sideways strip on a phone. It never moves the page: someone may be reading elsewhere. */
 function revealInStrip(target: HTMLElement, box: HTMLElement) {
@@ -27,7 +30,6 @@ export function useTour(example: Example, root: React.RefObject<HTMLElement | nu
   const steps = useMemo(() => tourFor(example), [example]);
   const mounted = useMounted();
   const reduce = useReducedMotion() && mounted;
-  const intro = "A day at this business. The bookings are made up.";
   const [view, setView] = useState<TourView>({ ...START, say: intro });
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);

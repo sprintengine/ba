@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useRef } from "react";
+import { ai } from "@/lib/copy/marketing";
 import { addDaysToPlainDate, isoWeekday, type PlainDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { AiSide } from "./ai-scene";
@@ -64,9 +65,12 @@ export function AiStage({ side, paused }: { side: AiSide; paused: boolean }) {
           />
           {done &&
             (owner ? (
-              <CalendarNotice title="Two bookings moved" detail="Each client has been told" />
+              <CalendarNotice {...ai.ownerNotice} />
             ) : (
-              <CalendarNotice title="New booking, paid €60" detail="Rory Kane, through their AI" />
+              <CalendarNotice
+                title={ai.customerNotice.title("€60")}
+                detail={ai.customerNotice.detail(CLIENT.name)}
+              />
             ))}
         </div>
       </BrowserWindow>

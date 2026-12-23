@@ -1,5 +1,6 @@
 "use client";
 
+import { money } from "@/lib/copy/marketing";
 import { useMounted } from "@/lib/hooks/use-mounted";
 import { useReducedMotion } from "@/lib/hooks/use-reduced-motion";
 import { cn } from "@/lib/utils";
@@ -15,7 +16,7 @@ function Logo({ logo }: { logo: PaymentLogo }) {
         style={{ height: `${logo.height}rem`, width: `${(logo.height * w) / h}rem` }}
         fill="currentColor"
         role="img"
-        aria-label={logo.comingSoon ? `${logo.name}, coming soon` : logo.name}
+        aria-label={logo.comingSoon ? money.comingSoonLabel(logo.name) : logo.name}
       >
         <path d={logo.path} />
       </svg>
@@ -29,7 +30,7 @@ function Logo({ logo }: { logo: PaymentLogo }) {
           aria-hidden
           className="rounded-full border border-border px-2 py-0.5 text-2xs font-semibold whitespace-nowrap text-muted-foreground"
         >
-          Coming soon
+          {money.comingSoon}
         </span>
       )}
     </li>
@@ -56,7 +57,7 @@ export function LogoMarquee({ className }: { className?: string }) {
   return (
     <div className={cn(s.marquee, still && s.still, className)}>
       <div className={s.track}>
-        <ul aria-label="Ways to pay" className={s.run}>
+        <ul aria-label={money.logosLabel} className={s.run}>
           <Run />
         </ul>
         {!still && (

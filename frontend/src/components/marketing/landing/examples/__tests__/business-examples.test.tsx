@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { otherBusiness } from "@/lib/copy/marketing";
 import { BusinessExamples } from "../business-examples";
 import { EXAMPLE_CARDS } from "../cards";
 
@@ -24,7 +25,7 @@ describe("the example tabs", () => {
         `/examples/${c.photo}-480.webp`,
       );
     }
-    expect(screen.getByRole("link", { name: "Describe your business" })).toHaveAttribute("href", "/sign-up");
+    expect(screen.getByRole("link", { name: otherBusiness.action })).toHaveAttribute("href", "/sign-up");
   });
 
   it("starts on the first kind of business, and picking another changes which is pressed", () => {

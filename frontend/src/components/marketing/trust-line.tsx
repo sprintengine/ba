@@ -1,5 +1,5 @@
+import { promises } from "@/lib/copy/marketing";
 import { cn } from "@/lib/utils";
-import { EU_STORAGE } from "./claims";
 
 /** The Irish tricolour, as a small flat mark (W11). Never the harp, which is the state's emblem. */
 function Tricolour() {
@@ -21,7 +21,7 @@ export function TrustLine({ className }: { className?: string }) {
   return (
     <p className={cn("text-center text-sm text-muted-foreground", className)}>
       <Tricolour />
-      Irish-owned. {EU_STORAGE}.
+      {promises.trustLine}
     </p>
   );
 }

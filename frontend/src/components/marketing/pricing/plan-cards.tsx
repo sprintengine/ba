@@ -3,9 +3,10 @@
 import { useState } from "react";
 import Link from "next/link";
 import { Check } from "lucide-react";
+import { planCards } from "@/lib/copy/marketing";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
-import { EXTRA_BOOKINGS, PLANS } from "../plans";
+import { EXTRA_BOOKINGS, FREE_BOOKINGS, PLANS } from "../plans";
 import { TrustLine } from "../trust-line";
 
 /** The plans, the same on the home page and the pricing page. */
@@ -14,7 +15,11 @@ export function PlanCards({ heading: Heading = "h2" }: { heading?: "h2" | "h3" }
   const [chosen, setChosen] = useState<string>(PLANS[0]?.key ?? "free");
   return (
     <div className="flex flex-col gap-3">
-      <div role="group" aria-label="Plan" className="flex self-center rounded-lg bg-muted p-0.5 sm:hidden">
+      <div
+        role="group"
+        aria-label={planCards.switchLabel}
+        className="flex self-center rounded-lg bg-muted p-0.5 sm:hidden"
+      >
         {PLANS.map((p) => (
           <button
             key={p.key}
@@ -52,19 +57,11 @@ export function PlanCards({ heading: Heading = "h2" }: { heading?: "h2" | "h3" }
             <div className="relative mt-6 flex items-end gap-2">
               <span className="tnum text-5xl leading-none font-semibold tracking-tight">€{plan.price}</span>
               <span className="pb-1 text-sm leading-tight text-muted-foreground">
-                {plan.price ? (
-                  <>
-                    per business
-                    <br />
-                    per month
-                  </>
-                ) : (
-                  <>
-                    until
-                    <br />
-                    you’re busy
-                  </>
-                )}
+                {(plan.price ? planCards.paidPer : planCards.freePer(FREE_BOOKINGS)).map((line) => (
+                  <span key={line} className="block">
+                    {line}
+                  </span>
+                ))}
               </span>
             </div>
             <Button
@@ -98,11 +95,8 @@ export function PlanCards({ heading: Heading = "h2" }: { heading?: "h2" | "h3" }
 export function PlanNotes() {
   return (
     <div className="flex flex-col gap-1 text-center text-sm text-muted-foreground">
-      <p>Growing and Busy never turn a booking away. Bookings past the limit cost {EXTRA_BOOKINGS}.</p>
-      <p>
-        Connecting your own assistant is included on every plan. Our built-in assistant is a paid add-on, sold
-        as monthly credits.
-      </p>
+      <p>{planCards.extra(EXTRA_BOOKINGS)}</p>
+      <p>{planCards.ai}</p>
       <TrustLine className="mt-3" />
     </div>
   );

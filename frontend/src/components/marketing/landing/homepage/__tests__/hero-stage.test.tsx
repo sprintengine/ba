@@ -1,5 +1,6 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { heroTour } from "@/lib/copy/marketing";
 import { HeroStage } from "../hero-stage";
 
 vi.mock("../tour/tour-stage", () => ({ TourStage: () => <p>The tour</p> }));
@@ -20,7 +21,7 @@ describe("the hero's stage", () => {
 
   it("names what it shows, and paints its empty frames first", () => {
     render(<HeroStage />);
-    expect(screen.getByRole("group", { name: /a client books on a phone/ })).toBeInTheDocument();
+    expect(screen.getByRole("group", { name: heroTour.label })).toBeInTheDocument();
     expect(screen.queryByText("The tour")).not.toBeInTheDocument();
   });
 

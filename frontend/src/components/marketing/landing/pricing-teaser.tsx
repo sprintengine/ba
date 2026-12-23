@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
+import { pricingTeaser } from "@/lib/copy/marketing";
 import { PlanCards, PlanNotes } from "../pricing/plan-cards";
+import { FREE_BOOKINGS, NEXT_PRICE } from "../plans";
 import { PrismContainer, PrismHeading } from "./heading";
 
 /** Pricing in brief: the three plans, flat on the page, with the full comparison a click away. */
@@ -10,11 +12,11 @@ export function PricingTeaser() {
       <PrismContainer>
         <PrismHeading
           id="pricing-title"
-          label="Pricing"
-          title="Free until you’re busy."
-          lit="You pay for bookings, not people."
+          label={pricingTeaser.label}
+          title={pricingTeaser.title(FREE_BOOKINGS)}
+          lit={pricingTeaser.titleEnd(NEXT_PRICE)}
           punch
-          lead="Free for 100 bookings a month. We never charge for each member of staff, on any plan, and you only move up when the bookings do."
+          lead={pricingTeaser.body}
         />
         <div className="mt-12 sm:mt-14">
           <PlanCards heading="h3" />
@@ -27,7 +29,7 @@ export function PricingTeaser() {
             href="/pricing"
             className="focus-ring group inline-flex min-h-11 items-center gap-1.5 rounded-md px-2 text-sm font-semibold"
           >
-            Compare every plan
+            {pricingTeaser.compare}
             <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" />
           </Link>
         </div>

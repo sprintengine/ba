@@ -1,3 +1,4 @@
+import { planTable } from "@/lib/copy/marketing";
 import { demoIsOpen } from "./demo-schedule";
 import { PLAN_COMPARISON, PLANS, workedExampleCosts } from "./plans";
 
@@ -35,7 +36,7 @@ describe("plans", () => {
       "10,000 bookings a month",
     ]);
     const rows = PLAN_COMPARISON.flatMap((g) => g.rows);
-    for (const label of ["Staff", "Appointment types"])
+    for (const label of [planTable.bookings.staff, planTable.bookings.services])
       expect(rows.find((r) => r.label === label)?.values).toEqual(["Unlimited", "Unlimited", "Unlimited"]);
     expect(JSON.stringify([PLANS, PLAN_COMPARISON])).not.toMatch(/unlimited bookings|location/i);
   });

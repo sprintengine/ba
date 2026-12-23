@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Check, Minus } from "lucide-react";
+import { planTable } from "@/lib/copy/marketing";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { PLAN_COMPARISON, PLANS, type ComparisonValue } from "../plans";
@@ -11,20 +12,20 @@ function Value({ value }: { value: ComparisonValue }) {
     return (
       <>
         <Check className="mx-auto size-4 text-brand" aria-hidden />
-        <span className="sr-only">Included</span>
+        <span className="sr-only">{planTable.included}</span>
       </>
     );
   if (value === false)
     return (
       <>
         <Minus className="mx-auto size-4 text-subtle-foreground/60" aria-hidden />
-        <span className="sr-only">Not included</span>
+        <span className="sr-only">{planTable.notIncluded}</span>
       </>
     );
-  if (value === "Coming soon")
+  if (value === planTable.comingSoon)
     return (
       <Badge tone="outline" className="text-muted-foreground">
-        Coming soon
+        {planTable.comingSoon}
       </Badge>
     );
   return <span className="tnum font-medium">{value}</span>;
@@ -40,7 +41,7 @@ export function PlanComparison() {
     <>
       <div
         role="group"
-        aria-label="Plan to compare"
+        aria-label={planTable.switchLabel}
         className="mb-3 flex gap-1 rounded-xl bg-muted p-1 min-[36rem]:hidden"
       >
         {PLANS.map((p, i) => (
@@ -60,15 +61,15 @@ export function PlanComparison() {
       </div>
       <div
         role="region"
-        aria-label="Plan comparison"
+        aria-label={planTable.label}
         className="relative overflow-hidden rounded-2xl border border-border bg-surface shadow-xs"
       >
         <table className="w-full table-fixed border-collapse text-sm">
-          <caption className="sr-only">Features included in each plan</caption>
+          <caption className="sr-only">{planTable.caption}</caption>
           <thead>
             <tr className="border-b border-border">
               <th scope="col" className="w-[58%] bg-surface px-4 py-4 text-left min-[36rem]:w-[36%] sm:px-5">
-                <span className="sr-only">Feature</span>
+                <span className="sr-only">{planTable.feature}</span>
               </th>
               {PLANS.map((p, i) => (
                 <th
@@ -78,7 +79,7 @@ export function PlanComparison() {
                 >
                   <span className="block text-sm font-semibold">{p.name}</span>
                   <span className="tnum block text-xs font-normal text-muted-foreground">
-                    {p.price ? `€${p.price} / month` : "€0"}
+                    {p.price ? planTable.monthly(`€${p.price}`) : "€0"}
                   </span>
                 </th>
               ))}

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { placeNotFound } from "@/lib/copy/explore";
 import { DeadEndMark } from "@/components/brand/logo";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -10,11 +11,11 @@ export default function PlaceNotFound() {
       size="lg"
       headingLevel={1}
       icon={<DeadEndMark />}
-      title="We don’t list that place yet"
-      description="Try another town or city, or browse everywhere we do."
+      title={placeNotFound.title}
+      description={placeNotFound.body}
       action={
         <Button asChild variant="primary">
-          <Link href="/explore">Search all of Ireland</Link>
+          <Link href="/explore">{placeNotFound.action}</Link>
         </Button>
       }
     />
