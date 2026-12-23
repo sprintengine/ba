@@ -5,6 +5,7 @@ import { AlertTriangle, Plus, Trash2 } from "lucide-react";
 import type { Resource } from "@/lib/api/types";
 import { useResources } from "@/lib/api/hooks";
 import { useCurrentBusiness } from "@/lib/business/business-context";
+import { serviceForm } from "@/lib/copy/services";
 import type { ServiceFormValues as V } from "@/lib/services/service-form";
 import { cn } from "@/lib/utils";
 import { useVocabulary } from "@/lib/vocabulary";
@@ -20,6 +21,8 @@ import { NumberInput } from "@/components/ui/number-input";
 import { ResourceKindIcon } from "../../common";
 import { Section } from "./section";
 
+const copy = serviceForm.needs;
+
 export function RequirementsSection() {
   const business = useCurrentBusiness();
   const { v } = useVocabulary();
@@ -31,8 +34,8 @@ export function RequirementsSection() {
   const choices = (ids: string[]) => (resources.data ?? []).filter((r) => r.isActive || ids.includes(r.id));
   return (
     <Section
-      title={`Who and what it needs`}
-      description={`Each requirement is filled by one (or more) of the ${v("resources")} you pick — e.g. 1 therapist and 1 room.`}
+      title={copy.title}
+      description={copy.body(v("resources"))}
       action={
         <Button
           size="xs"
@@ -40,14 +43,13 @@ export function RequirementsSection() {
           disabled={fields.length >= SERVICE_LIMITS.requirements}
           onClick={() => append({ label: "", quantity: 1, customerSelectable: false, resourceIds: [] })}
         >
-          <Plus /> Add requirement
+          <Plus /> {fields.length === 0 ? copy.addFirst : copy.add}
         </Button>
       }
     >
       {fields.length === 0 && (
         <p className="flex items-start gap-2 rounded-lg border border-warning-border bg-warning-soft px-3 py-2 text-sm text-warning-soft-foreground">
-          <AlertTriangle className="mt-0.5 size-4 shrink-0" /> Without a requirement nobody can be booked for
-          this service.
+          <AlertTriangle className="mt-0.5 size-4 shrink-0" /> {copy.none}
         </p>
       )}
       {fields.map((f, i) => {
@@ -56,16 +58,19 @@ export function RequirementsSection() {
           <div
             key={f.id}
             role="group"
-            aria-label={`Requirement ${i + 1}`}
+            aria-label={copy.item(i + 1)}
             className="flex flex-col gap-3 rounded-xl border border-border bg-surface p-4 dark:bg-surface-raised"
           >
             <div className="grid grid-cols-[minmax(0,1fr)_5.5rem_auto] items-start gap-2">
-              <FormField<V, `requirements.${number}.label`> name={`requirements.${i}.label`} label="Label">
-                {(field) => <Input {...field} placeholder={`e.g. ${v("resource", { title: true })}`} />}
+              <FormField<V, `requirements.${number}.label`>
+                name={`requirements.${i}.label`}
+                label={copy.label}
+              >
+                {(field) => <Input {...field} placeholder={copy.labelPlaceholder(v("resource"))} />}
               </FormField>
               <FormField<V, `requirements.${number}.quantity`>
                 name={`requirements.${i}.quantity`}
-                label="How many"
+                label={copy.count}
               >
                 {(field) => (
                   <NumberInput
@@ -76,37 +81,28 @@ export function RequirementsSection() {
                   />
                 )}
               </FormField>
-              <IconButton
-                label={`Remove requirement ${i + 1}`}
-                size="md"
-                className="mt-6"
-                onClick={() => remove(i)}
-              >
+              <IconButton label={copy.remove(i + 1)} size="md" className="mt-6" onClick={() => remove(i)}>
                 <Trash2 />
               </IconButton>
             </div>
             <FormField<V, `requirements.${number}.resourceIds`>
               name={`requirements.${i}.resourceIds`}
-              label="Can be done by"
+              label={copy.choices}
             >
               {(field) => (
                 <ResourceChoices
                   resources={choices(field.value)}
                   value={field.value}
                   onChange={field.onChange}
-                  empty={`Add ${v("resources")} first.`}
+                  empty={copy.noChoices(v("resources"))}
                 />
               )}
             </FormField>
             <FormField<V, `requirements.${number}.customerSelectable`>
               name={`requirements.${i}.customerSelectable`}
               orientation="horizontal"
-              label={`Let the ${v("customer")} choose`}
-              help={
-                r?.label
-                  ? `They pick their ${r.label.toLowerCase()} when booking.`
-                  : "They pick who they see when booking."
-              }
+              label={copy.letChoose(v("customer"))}
+              help={r?.label ? copy.letChooseNamed(r.label.toLowerCase()) : copy.letChooseHelp}
             >
               {(field) => <Switch checked={field.value} onCheckedChange={field.onChange} />}
             </FormField>
@@ -158,7 +154,7 @@ function ResourceChoices({
           >
             <ResourceKindIcon kind={res.kind} />
             {res.name}
-            {!res.isActive && <Badge className="-mr-1.5 h-4.5 px-1.5">Inactive</Badge>}
+            {!res.isActive && <Badge className="-mr-1.5 h-4.5 px-1.5">{copy.choiceOff}</Badge>}
           </button>
         );
       })}

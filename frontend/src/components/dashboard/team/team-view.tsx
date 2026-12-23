@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Check, ChevronDown, ShieldCheck, UserPlus } from "lucide-react";
 import { useResources, useTeam } from "@/lib/api/hooks";
 import { useBusinessContext, usePermissions } from "@/lib/business/business-context";
+import { teamPage as copy } from "@/lib/copy/settings";
 import { cn } from "@/lib/utils";
 import { useVocabulary } from "@/lib/vocabulary";
 import { ErrorState } from "@/components/common/feedback";
@@ -39,19 +40,15 @@ export function TeamSection() {
   return (
     <section id="team" className="scroll-mt-8">
       <SectionHeader
-        title="Who can sign in"
-        description={
-          perms.manageTeam
-            ? "Invite people and choose what they can do."
-            : "Everyone on the team, and their role."
-        }
+        title={copy.title}
+        description={perms.manageTeam ? copy.body : copy.bodyViewer}
         actions={
           perms.manageTeam && (
             <ActionButton
               variant="secondary"
               onClick={() => setInviting(true)}
               icon={<UserPlus />}
-              label="Invite"
+              label={copy.invite}
               collapse={false}
             />
           )
@@ -62,7 +59,7 @@ export function TeamSection() {
       ) : (
         <>
           <ul
-            aria-label="Team members"
+            aria-label={copy.list}
             aria-busy={team.isPending || undefined}
             className="flex flex-col divide-y divide-border-subtle border-y border-border"
           >
@@ -95,7 +92,7 @@ export function TeamSection() {
                 touchHitArea,
               )}
             >
-              What each role can do
+              {copy.rolesTitle}
               <ChevronDown aria-hidden className="size-4 transition-transform group-open:rotate-180" />
             </summary>
             <div className="mt-4 grid gap-6 sm:grid-cols-3">

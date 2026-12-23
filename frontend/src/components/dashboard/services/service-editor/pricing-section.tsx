@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useFormContext, useWatch } from "react-hook-form";
 import { AlertTriangle, Banknote, CreditCard, Gift, HandCoins } from "lucide-react";
 import { useCurrentBusiness } from "@/lib/business/business-context";
+import { paymentChoices, serviceForm } from "@/lib/copy/services";
 import { PAYMENT_MODE_LABEL, type ServiceFormValues as V } from "@/lib/services/service-form";
 import { dashboardHref } from "@/components/shells/dashboard-nav";
 import { MoneyInput } from "@/components/ui/money-input";
@@ -12,6 +13,8 @@ import { Switch } from "@/components/ui/switch";
 import { SettingFormRow } from "../../settings/setting-rows";
 import { Section } from "./section";
 
+const copy = serviceForm.price;
+
 export function PricingSection() {
   const business = useCurrentBusiness();
   const form = useFormContext<V>();
@@ -19,36 +22,36 @@ export function PricingSection() {
   const online = mode === "full" || mode === "deposit";
   const hasOptions = useWatch({ control: form.control, name: "options" }).length > 0;
   return (
-    <Section title="Price and payment" description="bookanything never takes a cut of your payments." rows>
-      <SettingFormRow<V, "paymentMode"> stacked name="paymentMode" label="How people pay">
+    <Section title={copy.title} description={copy.body} rows>
+      <SettingFormRow<V, "paymentMode"> stacked name="paymentMode" label={copy.how}>
         {(field) => (
           <RadioCards value={field.value} onValueChange={field.onChange} columns={2}>
             <RadioCard
               value="full"
               icon={<CreditCard />}
               title={PAYMENT_MODE_LABEL.full}
-              description="Paid when booking. Fewer no-shows."
+              description={paymentChoices.full.help}
               className="p-3"
             />
             <RadioCard
               value="deposit"
               icon={<HandCoins />}
               title={PAYMENT_MODE_LABEL.deposit}
-              description="Secure the slot, rest on the day."
+              description={paymentChoices.deposit.help}
               className="p-3"
             />
             <RadioCard
               value="at_venue"
               icon={<Banknote />}
               title={PAYMENT_MODE_LABEL.at_venue}
-              description="Nothing to pay online."
+              description={paymentChoices.inPerson.help}
               className="p-3"
             />
             <RadioCard
               value="free"
               icon={<Gift />}
               title={PAYMENT_MODE_LABEL.free}
-              description="Nothing to pay."
+              description={paymentChoices.free.help}
               className="p-3"
             />
           </RadioCards>
@@ -57,8 +60,8 @@ export function PricingSection() {
       {mode !== "free" && (
         <SettingFormRow<V, "priceCents">
           name="priceCents"
-          label="Price"
-          help={hasOptions ? "Each option has its own price." : undefined}
+          label={copy.price}
+          help={hasOptions ? copy.priceHelp : undefined}
         >
           {(field) => (
             <MoneyInput
@@ -70,7 +73,7 @@ export function PricingSection() {
         </SettingFormRow>
       )}
       {mode === "deposit" && (
-        <SettingFormRow<V, "depositCents"> name="depositCents" label="Deposit" required>
+        <SettingFormRow<V, "depositCents"> name="depositCents" label={copy.deposit} required>
           {(field) => (
             <MoneyInput value={field.value} onValueChange={field.onChange} currency={business.currency} />
           )}
@@ -80,8 +83,8 @@ export function PricingSection() {
         <SettingFormRow<V, "allowPayAtVenue">
           name="allowPayAtVenue"
           fit
-          label="Also let people pay at the venue"
-          help="They choose when they book: pay online now, or pay at the venue."
+          label={copy.inPerson}
+          help={copy.inPersonHelp}
         >
           {(field) => <Switch checked={field.value} onCheckedChange={field.onChange} />}
         </SettingFormRow>
@@ -89,12 +92,12 @@ export function PricingSection() {
       {online && !business.paymentsEnabled && (
         <p className="flex items-start gap-2 bg-warning-soft px-4.5 py-3 text-sm text-warning-soft-foreground">
           <AlertTriangle className="mt-0.5 size-4 shrink-0" />
-          Online payments aren&apos;t connected yet — people can&apos;t book this until they are.{" "}
+          {copy.notConnected}{" "}
           <Link
             href={dashboardHref(business.slug, "settings/payments")}
             className="font-medium underline underline-offset-2"
           >
-            Connect payments
+            {copy.connect}
           </Link>
         </p>
       )}

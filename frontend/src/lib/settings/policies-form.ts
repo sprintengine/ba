@@ -1,17 +1,21 @@
 /** Settings → Policies: the zod schema and the plain-language cancellation summary. */
 import * as z from "zod";
 import type { Policies } from "@/lib/api/types";
+import { bookingRules } from "@/lib/copy/settings";
 import { POLICY_LIMITS as L } from "@/lib/validation/limits";
+
+const { errors } = bookingRules;
+const { summary } = bookingRules.cancelling;
 
 export const policiesSchema = z.object({
   minNoticeMinutes: z.number().int().min(L.minNoticeMinutes.min).max(L.minNoticeMinutes.max),
   maxAdvanceDays: z
-    .number({ error: "Enter a number of days" })
+    .number({ error: errors.days })
     .int()
-    .min(L.maxAdvanceDays.min, "At least 1 day")
-    .max(L.maxAdvanceDays.max, "At most 2 years"),
+    .min(L.maxAdvanceDays.min, errors.daysMin)
+    .max(L.maxAdvanceDays.max, errors.daysMax),
   cancellationNoticeHours: z
-    .number({ error: "Enter a number of hours" })
+    .number({ error: errors.hours })
     .int()
     .min(L.cancellationNoticeHours.min)
     .max(L.cancellationNoticeHours.max),
@@ -23,9 +27,9 @@ export const policiesSchema = z.object({
   allowCustomerCancel: z.boolean(),
   allowCustomerReschedule: z.boolean(),
   holdMinutes: z
-    .number({ error: "Enter minutes" })
+    .number({ error: errors.minutes })
     .int()
-    .min(L.holdMinutes.min, "At least 5 minutes")
+    .min(L.holdMinutes.min, errors.minutesMin)
     .max(L.holdMinutes.max),
   requireCustomerPhone: z.boolean(),
   nextAvailableOnly: z.boolean(),
@@ -36,14 +40,13 @@ export function policySummary(
   p: Pick<Policies, "allowCustomerCancel" | "cancellationNoticeHours" | "lateCancellationRefundPercent">,
   customers: string,
 ): string {
-  if (!p.allowCustomerCancel) return `${customers} can't cancel online — they need to contact you.`;
+  if (!p.allowCustomerCancel) return summary.notOnline(customers);
   const late =
     p.lateCancellationRefundPercent === 0
-      ? "no refund"
+      ? summary.lateNone
       : p.lateCancellationRefundPercent === 100
-        ? "a full refund"
-        : `${p.lateCancellationRefundPercent}% back`;
-  if (p.cancellationNoticeHours === 0)
-    return `${customers} can cancel any time before the start for a full refund.`;
-  return `${customers} get a full refund if they cancel at least ${p.cancellationNoticeHours} hours before. Later than that, they get ${late}.`;
+        ? summary.lateFull
+        : summary.latePart(p.lateCancellationRefundPercent);
+  if (p.cancellationNoticeHours === 0) return summary.anyTime(customers);
+  return summary.upTo(customers, p.cancellationNoticeHours, late);
 }

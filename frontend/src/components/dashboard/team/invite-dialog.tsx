@@ -9,6 +9,7 @@ import { isApiError } from "@/lib/api/client";
 import { useInviteTeamMember } from "@/lib/api/hooks";
 import { useBusinessContext, usePermissions } from "@/lib/business/business-context";
 import { assignableRoles, roleInfo } from "@/lib/business/permissions";
+import { inviteForm as copy } from "@/lib/copy/settings";
 import { useVocabulary } from "@/lib/vocabulary";
 import { dashboardHref } from "@/components/shells/dashboard-nav";
 import { applyApiErrors, FormField, FormRootError } from "@/components/ui/form";
@@ -19,7 +20,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { toast } from "@/components/ui/toast";
 
 const inviteSchema = z.object({
-  email: z.email("Enter a valid email"),
+  email: z.email(copy.emailMissing),
   role: z.enum(["owner", "admin", "staff"]),
   resourceId: z.string(),
 });
@@ -51,9 +52,9 @@ export function InviteDialog({
       open={open}
       onOpenChange={onOpenChange}
       form={form}
-      title={`Invite to ${business.name}`}
-      description="They get an email with a link. The invite is accepted when they sign in with this address."
-      submitLabel="Send invite"
+      title={copy.title(business.name)}
+      description={copy.body}
+      submitLabel={copy.send}
       onSubmit={async (values) => {
         try {
           await invite.mutateAsync({
@@ -61,7 +62,7 @@ export function InviteDialog({
             role: values.role,
             resourceId: values.resourceId === "none" ? null : values.resourceId,
           });
-          toast.success(`Invite sent to ${values.email}`);
+          toast.success(copy.sent(values.email));
           onOpenChange(false);
         } catch (err) {
           if (isApiError(err) && err.code === "PLAN_LIMIT_REACHED") setLimit(err.message);
@@ -69,12 +70,12 @@ export function InviteDialog({
         }
       }}
     >
-      <FormField<InviteValues, "email"> name="email" label="Email" required>
+      <FormField<InviteValues, "email"> name="email" label={copy.email} required>
         {(field) => (
-          <Input {...field} type="email" autoComplete="off" placeholder="jordan@example.com" autoFocus />
+          <Input {...field} type="email" autoComplete="off" placeholder={copy.emailPlaceholder} autoFocus />
         )}
       </FormField>
-      <FormField<InviteValues, "role"> name="role" label="Role">
+      <FormField<InviteValues, "role"> name="role" label={copy.role}>
         {(field) => (
           <RadioCards value={field.value} onValueChange={field.onChange}>
             {assignableRoles(perms.role)
@@ -95,13 +96,9 @@ export function InviteDialog({
       {people.length > 0 && (
         <FormField<InviteValues, "resourceId">
           name="resourceId"
-          label="Their calendar"
+          label={copy.calendar}
           optional
-          help={
-            selectedRole === "staff"
-              ? `Pick one, and they see ${v("bookings")} on that calendar only.`
-              : "Link them to their own calendar column."
-          }
+          help={selectedRole === "staff" ? copy.calendarHelpStaff(v("bookings")) : copy.calendarHelp}
         >
           {(field) => (
             <Select value={field.value} onValueChange={field.onChange}>
@@ -109,7 +106,7 @@ export function InviteDialog({
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="none">No calendar</SelectItem>
+                <SelectItem value="none">{copy.noCalendar}</SelectItem>
                 {people.map((p) => (
                   <SelectItem key={p.id} value={p.id}>
                     {p.name}
@@ -131,7 +128,7 @@ export function InviteDialog({
               href={dashboardHref(business.slug, "settings/billing")}
               className="font-medium underline underline-offset-2"
             >
-              See plans
+              {copy.seePlans}
             </Link>
           )}
         </div>

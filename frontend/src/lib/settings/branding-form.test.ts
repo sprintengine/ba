@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { formErrors } from "@/lib/copy/shared";
+import { brandingSettings } from "@/lib/copy/settings";
 import { business } from "@/components/dashboard/test/render";
 import {
   brandingSchema,
@@ -33,16 +35,18 @@ describe("branding settings form", () => {
   it("takes only http(s) image addresses the backend keeps", () => {
     expect(issues(values({ logoUrl: "https://cdn.example.com/logo.png" }))).toEqual([]);
     expect(issues(values({ logoUrl: "ftp://example.com/logo.png" }))).toEqual([
-      "logoUrl: Enter a full image address starting with https://",
+      `logoUrl: ${brandingSettings.errors.image}`,
     ]);
     expect(issues(values({ coverImageUrl: `https://example.com/${"a".repeat(500)}` }))).toEqual([
-      "coverImageUrl: Keep it under 500 characters",
+      `coverImageUrl: ${formErrors.tooLong(500)}`,
     ]);
   });
 
   it("needs a hex colour and every word, each at most 40 characters", () => {
-    expect(issues(values({ primaryColor: "teal" }))).toEqual(["primaryColor: Use a hex colour like #0e7c70"]);
-    expect(issues(values({ customer: "  " }))).toEqual(["customer: Required"]);
+    expect(issues(values({ primaryColor: "teal" }))).toEqual([
+      `primaryColor: ${brandingSettings.errors.colour}`,
+    ]);
+    expect(issues(values({ customer: "  " }))).toEqual([`customer: ${brandingSettings.errors.word}`]);
     expect(issues(values({ bookings: "x".repeat(41) }))[0]).toMatch(/^bookings:/);
   });
 

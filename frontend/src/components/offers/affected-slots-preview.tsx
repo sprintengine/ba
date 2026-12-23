@@ -1,5 +1,6 @@
 "use client";
 
+import { offerForm } from "@/lib/copy/services";
 import { DEFAULT_LOCALE } from "@/lib/format/locale";
 import { useMemo } from "react";
 import { useWatch } from "react-hook-form";
@@ -14,6 +15,8 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useFmt } from "@/components/dashboard/common";
 import { DealPrice } from "./deal-price";
+
+const copy = offerForm.preview;
 
 /** Slots listed per day before collapsing into "+N more". */
 const PER_DAY = 6;
@@ -42,19 +45,16 @@ export function AffectedSlotsPreview({ delay = 400 }: { delay?: number }) {
     <section aria-labelledby="affected-times" className="flex flex-col gap-4">
       <div className="flex items-center justify-between gap-3">
         <h3 id="affected-times" className="text-sm font-medium text-muted-foreground">
-          Affected times
+          {copy.title}
         </h3>
         {key && settling && preview.data && (
           <span className="text-xs text-subtle-foreground" aria-live="polite">
-            Updating…
+            {copy.updating}
           </span>
         )}
       </div>
       {!key ? (
-        <Hint
-          title="Nothing to preview yet"
-          text="Pick at least one service and a valid discount and schedule to see which times this deal would discount."
-        />
+        <Hint title={copy.notReady} text={copy.notReadyBody} />
       ) : preview.isError && !preview.data ? (
         <div
           role="alert"
@@ -63,16 +63,15 @@ export function AffectedSlotsPreview({ delay = 400 }: { delay?: number }) {
           <p className="flex gap-2">
             <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
             <span>
-              <strong className="font-medium">We couldn&apos;t load the preview.</strong>{" "}
-              {errorMessage(preview.error)}
+              <strong className="font-medium">{copy.error}</strong> {errorMessage(preview.error)}
             </span>
           </p>
           <Button size="sm" variant="secondary" onClick={() => preview.refetch()}>
-            <RotateCw /> Try again
+            <RotateCw /> {copy.tryAgain}
           </Button>
         </div>
       ) : !preview.data ? (
-        <div className="flex flex-col gap-3" role="status" aria-busy aria-label="Loading affected times">
+        <div className="flex flex-col gap-3" role="status" aria-busy aria-label={copy.loading}>
           <Skeleton className="h-16 rounded-xl" />
           <Skeleton className="h-4 w-24" />
           <Skeleton className="h-24 rounded-xl" />
@@ -92,17 +91,16 @@ function PreviewResult({ preview }: { preview: OfferPreview }) {
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-2.5 rounded-xl border border-border bg-surface p-4 shadow-xs dark:bg-surface-raised">
-        <p className="text-sm text-muted-foreground" aria-live="polite">
+        <p className="tnum text-sm text-muted-foreground" aria-live="polite">
           <strong className="tnum text-2xl font-semibold tracking-tight text-foreground">
             {affected.toLocaleString(DEFAULT_LOCALE)}
           </strong>{" "}
-          of <span className="tnum">{total.toLocaleString(DEFAULT_LOCALE)}</span> times in the next{" "}
-          {PREVIEW_DAYS} days
+          {copy.ofTotal(total.toLocaleString(DEFAULT_LOCALE), PREVIEW_DAYS)}
         </p>
         <div
           className="h-1.5 overflow-hidden rounded-full bg-muted"
           role="meter"
-          aria-label="Share of times discounted"
+          aria-label={copy.share}
           aria-valuemin={0}
           aria-valuemax={100}
           aria-valuenow={pct}
@@ -111,12 +109,9 @@ function PreviewResult({ preview }: { preview: OfferPreview }) {
         </div>
       </div>
       {total === 0 ? (
-        <Hint
-          title="Nothing bookable this week"
-          text="None of these services has free times in the next 7 days, so there's nothing to discount yet."
-        />
+        <Hint title={copy.noTimes} text={copy.noTimesBody} />
       ) : affected === 0 ? (
-        <Hint title="No times match" text="Try more days, wider hours or a longer last-minute window." />
+        <Hint title={copy.noMatch} text={copy.noMatchBody} />
       ) : (
         <ol className="flex flex-col gap-4">
           {preview.days.map((day) => (
@@ -143,15 +138,13 @@ function PreviewResult({ preview }: { preview: OfferPreview }) {
                 ))}
                 {day.slots.length > PER_DAY && (
                   <li className="px-3 py-1.5 text-xs text-muted-foreground">
-                    + {day.slots.length - PER_DAY} more
+                    {copy.more(day.slots.length - PER_DAY)}
                   </li>
                 )}
               </ul>
             </li>
           ))}
-          {listed < affected && (
-            <li className="text-xs text-muted-foreground">Showing the first {listed} times.</li>
-          )}
+          {listed < affected && <li className="text-xs text-muted-foreground">{copy.first(listed)}</li>}
         </ol>
       )}
     </div>

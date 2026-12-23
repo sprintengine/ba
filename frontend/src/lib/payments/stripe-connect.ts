@@ -3,28 +3,14 @@
  * how connecting ended, in words. Shared by the website and the app (architecture §7).
  */
 import type { ConnectExistingOutcome } from "@/lib/api/types";
+import { paymentSettings } from "@/lib/copy/settings";
 
 /** The two ways to connect, in the words the owner sees. */
-export const CONNECT_PATHS = {
-  existing: {
-    title: "I already have a Stripe account",
-    text: "Sign in to Stripe and choose the account to use. Its payouts, branding and dashboard stay as they are.",
-  },
-  create: {
-    title: "Create one for me",
-    text: "Set up a new Stripe account in about five minutes. You'll need your bank details and ID.",
-  },
-} as const;
+export const CONNECT_PATHS = paymentSettings.choices;
 
 /** What disconnecting means, for the confirmation (an account connected with OAuth, or one we created). */
 export function disconnectWarning(businessName: string, oauth: boolean): string {
-  return (
-    `${businessName} will stop taking online payments, and services that need payment will be hidden from your ` +
-    "booking page. " +
-    (oauth
-      ? "Our access to your Stripe account ends; the account itself is unchanged."
-      : "The Stripe account stays yours, with its own dashboard, and refunds of its payments keep working.")
-  );
+  return paymentSettings.disconnect.warning(businessName, oauth);
 }
 
 export type ConnectMessage = { tone: "success" | "error"; message: string };
@@ -65,34 +51,28 @@ export function connectMessage(
   currency?: string | null,
   businessCurrency?: string,
 ): ConnectMessage {
+  const words = paymentSettings.outcome;
   const error = (message: string): ConnectMessage => ({ tone: "error", message });
   switch (outcome) {
     case "connected":
-      return { tone: "success", message: "Your Stripe account is connected." };
+      return { tone: "success", message: words.connected };
     case "denied":
-      return error("Stripe wasn't connected: the connection was declined on Stripe's page.");
+      return error(words.denied);
     case "expired":
-      return error("That Stripe link expired or was already used. Try connecting again.");
+      return error(words.expired);
     case "invalid":
-      return error(
-        "That Stripe link wasn't started by you for this business. Start connecting again from here.",
-      );
+      return error(words.invalid);
     case "forbidden":
-      return error("Only an owner can connect a Stripe account.");
+      return error(words.forbidden);
     case "already_connected":
-      return error("This business already has a Stripe account. Disconnect it first to use another.");
+      return error(words.alreadyConnected);
     case "account_in_use":
-      return error(
-        "That Stripe account already takes payments for another business here. Each business needs its own Stripe account.",
-      );
+      return error(words.inUse);
     case "currency": {
-      const theirs = currency && /^[A-Z]{3}$/.test(currency) ? currency : "another currency";
-      const ours = businessCurrency ? ` but this business charges in ${businessCurrency}` : "";
-      return error(
-        `That Stripe account pays out in ${theirs}${ours}. Connect an account in the same currency, or create one.`,
-      );
+      const theirs = currency && /^[A-Z]{3}$/.test(currency) ? currency : null;
+      return error(words.currency(theirs, businessCurrency));
     }
     default:
-      return error("Stripe couldn't connect the account. Please try again.");
+      return error(words.failed);
   }
 }

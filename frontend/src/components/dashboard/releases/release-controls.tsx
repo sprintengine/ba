@@ -5,6 +5,7 @@ import { CalendarClock, Check, Clock, Lock, LockOpen, Pause, Undo2, Zap } from "
 import type { ReleaseChangeInput, ReleaseDay, ReleaseScope } from "@/lib/api/types";
 import { useChangeRelease, useResetRelease } from "@/lib/api/hooks";
 import { useCurrentBusiness } from "@/lib/business/business-context";
+import { openingControls as copy } from "@/lib/copy/settings";
 import {
   addDaysToPlainDate,
   todayInTz,
@@ -45,12 +46,12 @@ export function useReleaseControls(target: ReleaseTarget) {
     withToast(() => change.mutateAsync({ scheduleId, date: day.date, input }), done);
   return {
     pending: change.isPending || reset.isPending,
-    openNow: (scope: ReleaseScope = "release") => run({ action: "open_now", scope }, "Opened for booking"),
-    hold: (scope: ReleaseScope = "release") => run({ action: "hold", scope }, "On hold until you open it"),
+    openNow: (scope: ReleaseScope = "release") => run({ action: "open_now", scope }, copy.done.opened),
+    hold: (scope: ReleaseScope = "release") => run({ action: "hold", scope }, copy.done.closed),
     move: (opensAt: string, scope: ReleaseScope = "release") =>
-      run({ action: "move", opensAt, scope }, "Release time changed"),
+      run({ action: "move", opensAt, scope }, copy.done.moved),
     reset: (scope: ReleaseScope = "release") =>
-      withToast(() => reset.mutateAsync({ scheduleId, date: day.date, scope }), "Back on schedule"),
+      withToast(() => reset.mutateAsync({ scheduleId, date: day.date, scope }), copy.done.reset),
   };
 }
 
@@ -63,14 +64,14 @@ export function ReleaseHeadline({ day, className }: { day: ReleaseDay; className
   if (day.state === "held" || day.opensAt === null) {
     return (
       <p className={cn("flex items-center gap-1.5 font-semibold tracking-tight", className)}>
-        <Pause className="size-4 shrink-0 text-danger" /> On hold until you open it
+        <Pause className="size-4 shrink-0 text-danger" /> {copy.heading.closed}
       </p>
     );
   }
   if (day.state === "open") {
     return (
       <p className={cn("flex items-center gap-1.5 font-semibold tracking-tight", className)}>
-        <LockOpen className="size-4 shrink-0 text-success" /> Open since {at(day.opensAt)}
+        <LockOpen className="size-4 shrink-0 text-success" /> {copy.heading.openSince(at(day.opensAt))}
       </p>
     );
   }
@@ -79,18 +80,18 @@ export function ReleaseHeadline({ day, className }: { day: ReleaseDay; className
       <Lock
         className={cn("size-4 shrink-0", day.state === "moved" ? "text-warning" : "text-muted-foreground")}
       />
-      Opens {at(day.opensAt)}
+      {copy.heading.opens(at(day.opensAt))}
     </p>
   );
 }
 
-/** "Moved from 17:00 by Demo Owner" / "Opened early by …" / "Held by …", or nothing for an unchanged release. */
+/** Who changed this day and what the rule would do, or nothing for an unchanged release. */
 export function changeNote(day: ReleaseDay, scheduledLabel: string): string | null {
   if (!day.changed) return null;
-  const by = day.changedBy ? ` by ${day.changedBy}` : "";
-  if (day.state === "held") return `Held${by}`;
-  if (day.state === "open") return `Opened early${by} · scheduled ${scheduledLabel}`;
-  return `Moved from ${scheduledLabel}${by}`;
+  const by = day.changedBy || null;
+  if (day.state === "held") return copy.note.closed(by);
+  if (day.state === "open") return copy.note.openedEarly(by, scheduledLabel);
+  return copy.note.moved(by, scheduledLabel);
 }
 
 /** The release's own date and time inputs, with a save button; it must open before the day ends. */
@@ -112,12 +113,11 @@ export function ChangeTimeFields({
   const today = todayInTz(tz);
   const dayEnds = zonedToIso(addDaysToPlainDate(target.day.date, 1), "00:00", tz);
   const opensAt = time ? zonedToIso(date, time, tz) : null;
-  const error =
-    opensAt && Date.parse(opensAt) >= Date.parse(dayEnds) ? "It has to open before the day ends" : null;
+  const error = opensAt && Date.parse(opensAt) >= Date.parse(dayEnds) ? copy.fields.tooLate : null;
   return (
     <div className="flex flex-col gap-2">
       <div className="flex items-start gap-2">
-        <Field label="Day" className="flex-1">
+        <Field label={copy.fields.day} className="flex-1">
           <DatePicker
             size="sm"
             value={date}
@@ -127,7 +127,7 @@ export function ChangeTimeFields({
             timeZone={tz}
           />
         </Field>
-        <Field label="Time" error={error ?? undefined}>
+        <Field label={copy.fields.time} error={error ?? undefined}>
           <TimeInput value={time} onValueChange={setTime} className="h-8 w-24" />
         </Field>
       </div>
@@ -139,7 +139,7 @@ export function ChangeTimeFields({
           if (opensAt && (await controls.move(opensAt, scope))) onDone?.();
         }}
       >
-        <Check /> Save time
+        <Check /> {copy.fields.save}
       </Button>
     </div>
   );
@@ -158,8 +158,8 @@ function ScopeChoice({
   if (!target.multiDay) return null;
   return (
     <CheckboxItem
-      label="Just this day"
-      description="Otherwise the change covers every day this release opens."
+      label={copy.fields.onlyThisDay}
+      description={copy.fields.onlyThisDayHelp}
       checked={scope === "day"}
       onCheckedChange={(c) => onScopeChange(c === true ? "day" : "release")}
     />
@@ -202,20 +202,20 @@ export function ReleasePanel({
         <div>
           <p className="tnum text-lg font-semibold">{day.times}</p>
           <p className="text-xs text-muted-foreground">
-            {day.state === "open" ? "Free times" : "Free times will open"}
+            {day.state === "open" ? copy.panel.freeNow : copy.panel.freeLater}
           </p>
         </div>
         {before && (
           <div>
             <p className="tnum text-lg font-semibold">{before.times}</p>
-            <p className="text-xs text-muted-foreground">Still free {before.label}</p>
+            <p className="text-xs text-muted-foreground">{copy.panel.stillFree(before.label)}</p>
           </div>
         )}
       </div>
       <ScopeChoice target={target} scope={scope} onScopeChange={setScope} />
       {day.state !== "open" && (
         <div className="flex flex-col gap-2">
-          <p className="text-xs font-medium text-muted-foreground">Change this release</p>
+          <p className="text-xs font-medium text-muted-foreground">{copy.panel.changeTitle}</p>
           <ChangeTimeFields target={target} scope={scope} onDone={onDone} />
         </div>
       )}
@@ -227,7 +227,7 @@ export function ReleasePanel({
             disabled={controls.pending}
             onClick={() => after(controls.openNow(scope))}
           >
-            <Zap /> Open now
+            <Zap /> {copy.openNow}
           </Button>
         )}
         {day.state !== "held" && (
@@ -237,7 +237,7 @@ export function ReleasePanel({
             disabled={controls.pending}
             onClick={() => after(controls.hold(scope))}
           >
-            <Pause /> {day.state === "open" ? "Close again" : "Hold"}
+            <Pause /> {day.state === "open" ? copy.closeAgain : copy.keepClosed}
           </Button>
         )}
       </div>
@@ -249,12 +249,12 @@ export function ReleasePanel({
           disabled={controls.pending}
           onClick={() => after(controls.reset(scope))}
         >
-          <Undo2 /> Back to schedule ({scheduledLabel})
+          <Undo2 /> {copy.backToRuleAt(scheduledLabel)}
         </Button>
       )}
       <p className="flex items-start gap-1.5 border-t border-border-subtle pt-2 text-xs text-muted-foreground">
         <CalendarClock className="mt-0.5 size-3.5 shrink-0" />
-        Only this release changes. Edit the schedule in Settings to change every day.
+        {copy.panel.footnote}
       </p>
     </div>
   );
@@ -276,11 +276,11 @@ export function ChangeTimePopover({
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
         <Button size={size} variant={variant}>
-          <Clock /> Change
+          <Clock /> {copy.change}
         </Button>
       </PopoverTrigger>
       <PopoverContent className="flex w-80 flex-col gap-3">
-        <p className="text-sm font-medium">When should it open?</p>
+        <p className="text-sm font-medium">{copy.fields.question}</p>
         <ScopeChoice target={target} scope={scope} onScopeChange={setScope} />
         <ChangeTimeFields target={target} scope={scope} onDone={() => setOpen(false)} />
       </PopoverContent>

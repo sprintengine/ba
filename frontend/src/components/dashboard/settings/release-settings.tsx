@@ -11,6 +11,7 @@ import {
   useServices,
 } from "@/lib/api/hooks";
 import { useCurrentBusiness } from "@/lib/business/business-context";
+import { openingControls, openingRules as copy } from "@/lib/copy/settings";
 import { addDaysToPlainDate, formatDate, todayInTz } from "@/lib/format/datetime";
 import { DEFAULT_LOCALE } from "@/lib/format/locale";
 import { useNow } from "@/lib/hooks/use-now";
@@ -65,7 +66,7 @@ export function ReleaseSettings() {
       variant="primary"
       onClick={() => editor.open(null)}
       icon={<Plus />}
-      label="New schedule"
+      label={copy.add}
       collapse={false}
       disabled={bookable.length === 0}
     />
@@ -81,8 +82,8 @@ export function ReleaseSettings() {
       ) : (
         <div className={settingsStack}>
           <SettingGroup
-            title={list.length > 0 ? "Your schedules" : "What a schedule looks like"}
-            description="For example, the day before at 17:00. Your team can always book any free time."
+            title={list.length > 0 ? copy.list.title : copy.list.exampleTitle}
+            description={copy.list.body}
             note={list.length > 0 && <UncoveredNote schedules={list} services={bookable} />}
           >
             {list.length === 0 ? (
@@ -90,25 +91,21 @@ export function ReleaseSettings() {
                 <ExamplePreview inset className="p-1.5">
                   <SettingList>
                     <SettingItem
-                      title="Saturdays"
+                      title={copy.list.exampleName}
                       chips={
                         <Badge tone="success" dot className="h-5">
-                          Active
+                          {copy.list.on}
                         </Badge>
                       }
-                      meta={
-                        <p className="text-[0.8125rem] leading-5">
-                          Opens on Friday at 17:00, for all services
-                        </p>
-                      }
+                      meta={<p className="text-[0.8125rem] leading-5">{copy.list.exampleSummary}</p>}
                     />
                   </SettingList>
                 </ExamplePreview>
                 <EmptyState
                   size="sm"
                   headingLevel={4}
-                  title="Every day is open"
-                  description="Every day can be booked as far ahead as your policies allow."
+                  title={copy.empty.title}
+                  description={copy.empty.body}
                   action={newSchedule}
                 />
               </>
@@ -162,7 +159,7 @@ function ScheduleRow({
       title={schedule.name}
       chips={
         <Badge tone={paused ? "neutral" : "success"} dot className="h-5">
-          {paused ? "Paused" : "Active"}
+          {paused ? copy.list.off : copy.list.on}
         </Badge>
       }
       meta={
@@ -177,21 +174,21 @@ function ScheduleRow({
       }
       actions={
         <>
-          <IconButton label={`Edit ${schedule.name}`} onClick={onEdit}>
+          <IconButton label={copy.list.edit(schedule.name)} onClick={onEdit}>
             <Pencil />
           </IconButton>
           <ConfirmDialog
             trigger={
-              <IconButton label={`Delete ${schedule.name}`}>
+              <IconButton label={copy.list.delete(schedule.name)}>
                 <Trash2 />
               </IconButton>
             }
-            title={`Delete ${schedule.name}?`}
-            description="Its days open to online booking straight away, as far ahead as your policies allow."
-            confirmLabel="Delete"
+            title={copy.remove.title(schedule.name)}
+            description={copy.remove.body}
+            confirmLabel={copy.remove.confirm}
             destructive
             onConfirm={async () => {
-              await withToast(() => remove.mutateAsync(schedule.id), "Schedule deleted");
+              await withToast(() => remove.mutateAsync(schedule.id), copy.remove.done);
             }}
           />
         </>
@@ -205,16 +202,10 @@ function UncoveredNote({ schedules, services }: { schedules: ReleaseSchedule[]; 
   const covered = new Set(schedules.filter((s) => s.status === "active").flatMap((s) => s.serviceIds));
   const uncovered = services.filter((s) => !covered.has(s.id));
   if (uncovered.length === 0) return null;
-  const names = uncovered.map((s) => s.name);
-  const list =
-    names.length === 1 ? names[0] : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
   return (
     <p className="flex items-start gap-2">
       <LockOpen className="mt-0.5 size-3.5 shrink-0" />
-      <span>
-        {list} {names.length === 1 ? "isn't" : "aren't"} in an active schedule: they can be booked as far
-        ahead as your policies allow.
-      </span>
+      <span>{copy.notCovered(uncovered.map((s) => s.name))}</span>
     </p>
   );
 }
@@ -239,12 +230,12 @@ function UpcomingReleases({ schedules }: { schedules: ReleaseSchedule[] }) {
 
   return (
     <SettingGroup
-      title="Upcoming releases"
-      description="Change one release without changing its schedule, like one meeting in a recurring series."
+      title={copy.upcoming.title}
+      description={copy.upcoming.body}
       action={
         schedules.length > 1 && (
           <SegmentedControl
-            aria-label="Schedule"
+            aria-label={copy.upcoming.pickRule}
             size="sm"
             value={scheduleId}
             onValueChange={setChosen}
@@ -262,11 +253,9 @@ function UpcomingReleases({ schedules }: { schedules: ReleaseSchedule[] }) {
           <Skeleton className="h-24 rounded-lg" />
         </div>
       ) : rows.length === 0 ? (
-        <p className="px-4.5 py-4 text-sm text-muted-foreground">
-          Nothing to release in the next {UPCOMING_DAYS} days: every day with free times is already open.
-        </p>
+        <p className="px-4.5 py-4 text-sm text-muted-foreground">{copy.upcoming.none(UPCOMING_DAYS)}</p>
       ) : (
-        <SettingList aria-label="Upcoming releases">
+        <SettingList aria-label={copy.upcoming.title}>
           {rows.map((day) => (
             <UpcomingRow
               key={day.date}
@@ -296,9 +285,7 @@ function UpcomingRow({ target }: { target: ReleaseTarget }) {
     <li className="flex min-h-14.5 flex-wrap items-center gap-x-4 gap-y-2 px-4.5 py-3">
       <div className="w-28 shrink-0">
         <p className="text-sm font-medium">{formatDate(day.date, business.timezone, "dayMonth", locale)}</p>
-        <p className="tnum text-xs text-muted-foreground">
-          {day.times} {day.times === 1 ? "time" : "times"}
-        </p>
+        <p className="tnum text-xs text-muted-foreground">{copy.upcoming.times(day.times)}</p>
       </div>
       <div className="min-w-0 flex-1">
         <p className="flex items-center gap-1.5 text-sm">
@@ -308,8 +295,10 @@ function UpcomingRow({ target }: { target: ReleaseTarget }) {
             <Clock className="size-3.5 shrink-0 text-muted-foreground" />
           )}
           {day.opensAt === null
-            ? "Opens when you open it"
-            : `${day.state === "open" ? "Opened" : "Opens"} ${opensLabel(day.opensAt, business.timezone, locale, now)}`}
+            ? copy.upcoming.byHand
+            : (day.state === "open" ? copy.upcoming.opened : copy.upcoming.opens)(
+                opensLabel(day.opensAt, business.timezone, locale, now),
+              )}
         </p>
         {note && <p className="text-xs text-muted-foreground">{note}</p>}
       </div>
@@ -324,17 +313,17 @@ function UpcomingRow({ target }: { target: ReleaseTarget }) {
             disabled={controls.pending}
             onClick={() => void controls.openNow()}
           >
-            <Zap /> Open now
+            <Zap /> {openingControls.openNow}
           </Button>
         )}
         {day.state !== "open" && <ChangeTimePopover target={target} />}
         {day.changed ? (
           <Button size="xs" variant="ghost" disabled={controls.pending} onClick={() => void controls.reset()}>
-            <Undo2 /> Reset
+            <Undo2 /> {openingControls.undo}
           </Button>
         ) : (
           <Button size="xs" variant="ghost" disabled={controls.pending} onClick={() => void controls.hold()}>
-            <Pause /> Hold
+            <Pause /> {openingControls.keepClosed}
           </Button>
         )}
       </div>

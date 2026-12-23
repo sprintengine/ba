@@ -4,16 +4,19 @@ import { useId } from "react";
 import { Plus, X } from "lucide-react";
 import type { CustomerGroup, DayOfWeek } from "@/lib/api/types";
 import { nextRange, validateDay, type TimeRange } from "@/lib/availability/weekly-hours";
+import { weeklyHours } from "@/lib/copy/services";
 import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/icon-button";
 import { Switch } from "@/components/ui/switch";
 import { TimeInput } from "@/components/ui/time-input";
 import { AudiencePicker } from "./audience-picker";
 
-const COPY_TARGETS: { label: string; days: DayOfWeek[] }[] = [
-  { label: "all days", days: [1, 2, 3, 4, 5, 6, 7] },
-  { label: "weekdays", days: [1, 2, 3, 4, 5] },
-  { label: "the weekend", days: [6, 7] },
+const copy = weeklyHours.day;
+
+const COPY_TARGETS: { words: { button: string; days: string }; days: DayOfWeek[] }[] = [
+  { words: copy.copyAll, days: [1, 2, 3, 4, 5, 6, 7] },
+  { words: copy.copyWeekdays, days: [1, 2, 3, 4, 5] },
+  { words: copy.copyWeekend, days: [6, 7] },
 ];
 
 /** One weekday's hours in full, opened from the timeline: open or closed, each range, who can book it, and copying. */
@@ -38,10 +41,10 @@ export function DayEditor({
       <div className="flex items-center justify-between gap-3">
         <span className="text-sm font-medium">{label}</span>
         <label className="flex items-center gap-2 text-sm text-muted-foreground pointer-coarse:min-h-11">
-          {open ? "Open" : "Closed"}
+          {open ? copy.open : copy.closed}
           <Switch
             size="sm"
-            aria-label={`${label} open`}
+            aria-label={copy.switch(label)}
             checked={open}
             onCheckedChange={(c) => onChange(c ? [nextRange([])] : [])}
           />
@@ -63,25 +66,25 @@ export function DayEditor({
               <TimeInput
                 size="sm"
                 value={r.startTime}
-                aria-label={`${label} start${which}`}
+                aria-label={copy.start(label, which)}
                 {...invalid}
                 className="w-full min-w-0 flex-1"
                 onValueChange={(t) => t && setRange({ startTime: t })}
               />
               <span aria-hidden className="text-subtle-foreground">
-                to
+                {copy.to}
               </span>
               <TimeInput
                 size="sm"
                 value={r.endTime}
-                aria-label={`${label} end${which}`}
+                aria-label={copy.end(label, which)}
                 {...invalid}
                 className="w-full min-w-0 flex-1"
                 onValueChange={(t) => t && setRange({ endTime: t })}
               />
               <IconButton
                 size="sm"
-                label={`Remove ${label} ${r.startTime}–${r.endTime}`}
+                label={copy.remove(label, `${r.startTime}–${r.endTime}`)}
                 onClick={() => onChange(ranges.filter((_, j) => j !== i))}
               >
                 <X />
@@ -112,23 +115,23 @@ export function DayEditor({
           size="sm"
           variant="ghost"
           className="self-start"
-          aria-label={`Add hours to ${label}`}
+          aria-label={copy.addTo(label)}
           onClick={() => onChange([...ranges, nextRange(ranges)])}
         >
-          <Plus /> Add hours
+          <Plus /> {copy.add}
         </Button>
       )}
       <div className="flex flex-wrap items-center gap-x-1 gap-y-1 border-t border-border-subtle pt-2">
-        <span className="pr-1 text-xs text-muted-foreground">Copy to</span>
+        <span className="pr-1 text-xs text-muted-foreground">{copy.copyTo}</span>
         {COPY_TARGETS.map((target) => (
           <Button
-            key={target.label}
+            key={target.words.days}
             size="xs"
             variant="ghost"
-            aria-label={`Copy ${label} to ${target.label}`}
+            aria-label={copy.copyLabel(label, target.words.days)}
             onClick={() => onCopy(target.days)}
           >
-            {target.label === "all days" ? "All days" : target.label === "weekdays" ? "Weekdays" : "Weekend"}
+            {target.words.button}
           </Button>
         ))}
       </div>

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { ApiError } from "@/lib/api/client";
 import type { Offer } from "@/lib/api/types";
+import { offerForm } from "@/lib/copy/services";
 import { offerState, redemptionsText, wasNowText } from "./display";
 import {
   defaultOfferForm,
@@ -54,39 +55,39 @@ describe("offerFormSchema", () => {
 
   it("requires a name and at least one service", () => {
     expect(errors({ ...valid(), name: "  ", serviceIds: [] })).toMatchObject({
-      name: "Give the deal a name",
-      serviceIds: "Choose at least one service",
+      name: offerForm.errors.name,
+      serviceIds: offerForm.errors.services,
     });
   });
 
   it("allows at most 50 services, like the backend", () => {
     const ids = (n: number) => Array.from({ length: n }, (_, i) => `s${i}`);
     expect(errors(valid({ serviceIds: ids(50) }))).toEqual({});
-    expect(errors(valid({ serviceIds: ids(51) }))).toEqual({ serviceIds: "At most 50 services" });
+    expect(errors(valid({ serviceIds: ids(51) }))).toEqual({ serviceIds: offerForm.errors.servicesMax(50) });
   });
 
   it("checks the percentage", () => {
     expect(errors(valid({ discount: { type: "percent", percent: 0 } }))).toEqual({
-      "discount.percent": "Between 1% and 100%",
+      "discount.percent": offerForm.errors.percentRange,
     });
     expect(errors(valid({ discount: { type: "percent", percent: 101 } }))).toEqual({
-      "discount.percent": "Between 1% and 100%",
+      "discount.percent": offerForm.errors.percentRange,
     });
     expect(errors(valid({ discount: { type: "percent", percent: 12.5 } }))).toEqual({
-      "discount.percent": "Use a whole number",
+      "discount.percent": offerForm.errors.percentWhole,
     });
     expect(errors(valid({ discount: { type: "percent", percent: null } }))).toEqual({
-      "discount.percent": "Enter a percentage",
+      "discount.percent": offerForm.errors.percent,
     });
     expect(errors(valid({ discount: { type: "percent", percent: 100 } }))).toEqual({});
   });
 
   it("checks the fixed amount", () => {
     expect(errors(valid({ discount: { type: "fixed", amountCents: 0 } }))).toEqual({
-      "discount.amountCents": "Must be more than 0",
+      "discount.amountCents": offerForm.errors.amountZero,
     });
     expect(errors(valid({ discount: { type: "fixed", amountCents: null } }))).toEqual({
-      "discount.amountCents": "Enter an amount",
+      "discount.amountCents": offerForm.errors.amount,
     });
   });
 
@@ -104,8 +105,8 @@ describe("offerFormSchema", () => {
       }),
     );
     expect(e).toEqual({
-      "schedule.timeWindows.0.end": "Enter an end time",
-      "schedule.timeWindows.1.end": "Must end after it starts",
+      "schedule.timeWindows.0.end": offerForm.errors.end,
+      "schedule.timeWindows.1.end": offerForm.errors.endBeforeStart,
     });
   });
 
@@ -124,7 +125,7 @@ describe("offerFormSchema", () => {
           ]),
         }),
       ),
-    ).toEqual({ "schedule.timeWindows.0.start": "Overlaps another time window" });
+    ).toEqual({ "schedule.timeWindows.0.start": offerForm.errors.overlaps });
     expect(
       errors(
         valid({
@@ -140,23 +141,23 @@ describe("offerFormSchema", () => {
   it("limits time windows to six", () => {
     const timeWindows = Array.from({ length: 7 }, (_, i) => ({ start: `0${i}:00`, end: `0${i}:30` }));
     expect(errors(valid({ schedule: { daysOfWeek: [], timeWindows, lastMinuteHours: null } }))).toEqual({
-      "schedule.timeWindows": "At most 6 time windows",
+      "schedule.timeWindows": offerForm.errors.windowsMax(6),
     });
   });
 
   it("checks last-minute hours only when the switch is on", () => {
     const hours = (h: number | null, lastMinute = true) =>
       valid({ lastMinute, schedule: { daysOfWeek: [], timeWindows: [], lastMinuteHours: h } });
-    expect(errors(hours(0))).toEqual({ "schedule.lastMinuteHours": "Between 1 and 168 hours (a week)" });
-    expect(errors(hours(169))).toEqual({ "schedule.lastMinuteHours": "Between 1 and 168 hours (a week)" });
-    expect(errors(hours(null))).toEqual({ "schedule.lastMinuteHours": "Enter a number of hours" });
+    expect(errors(hours(0))).toEqual({ "schedule.lastMinuteHours": offerForm.errors.hoursRange(168) });
+    expect(errors(hours(169))).toEqual({ "schedule.lastMinuteHours": offerForm.errors.hoursRange(168) });
+    expect(errors(hours(null))).toEqual({ "schedule.lastMinuteHours": offerForm.errors.hours });
     expect(errors(hours(168))).toEqual({});
     expect(errors(hours(0, false))).toEqual({});
   });
 
   it("needs the end date on or after the start date", () => {
     expect(errors(valid({ validFrom: "2026-10-10", validUntil: "2026-10-09" }))).toEqual({
-      validUntil: "Must be on or after the start date",
+      validUntil: offerForm.errors.endDate,
     });
     expect(errors(valid({ validFrom: "2026-10-10", validUntil: "2026-10-10" }))).toEqual({});
   });

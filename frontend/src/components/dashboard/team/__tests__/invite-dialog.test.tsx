@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { MemberRole } from "@/lib/api/types";
 import { expectNoAxeViolations } from "@/test/axe";
+import { inviteForm } from "@/lib/copy/settings";
 import { renderDashboard } from "@/components/dashboard/test/render";
 import { InviteDialog } from "../invite-dialog";
 import { apiError, fakeTeamApi } from "./fake-team-api";
@@ -30,7 +31,7 @@ const people = [
 function open(role: MemberRole = "owner", withPeople = people) {
   const onOpenChange = vi.fn();
   renderDashboard(<InviteDialog open onOpenChange={onOpenChange} people={withPeople} />, role);
-  const dialog = screen.getByRole("dialog", { name: "Invite to Lumen Physiotherapy" });
+  const dialog = screen.getByRole("dialog", { name: inviteForm.title("Lumen Physiotherapy") });
   return { dialog, onOpenChange, user: userEvent.setup() };
 }
 
@@ -42,7 +43,7 @@ describe("InviteDialog", () => {
   it("starts on the email, explains the invite and is axe-clean", async () => {
     fakeTeamApi();
     const { dialog } = open();
-    expect(dialog).toHaveAccessibleDescription(/They get an email with a link/);
+    expect(dialog).toHaveAccessibleDescription(inviteForm.body);
     expect(email(dialog)).toHaveFocus();
     expect(within(dialog).getByRole("radiogroup", { name: "Role" })).toBeInTheDocument();
     await expectNoAxeViolations(document.body);
@@ -63,11 +64,9 @@ describe("InviteDialog", () => {
       expect.stringMatching(/^Owner/),
     ]);
     const calendar = within(dialog).getByRole("combobox", { name: /^Their calendar/ });
-    expect(calendar).toHaveAccessibleDescription(
-      "Pick one, and they see appointments on that calendar only.",
-    );
+    expect(calendar).toHaveAccessibleDescription(inviteForm.calendarHelpStaff("appointments"));
     await user.click(within(roles).getByRole("radio", { name: /^Admin/ }));
-    expect(calendar).toHaveAccessibleDescription("Link them to their own calendar column.");
+    expect(calendar).toHaveAccessibleDescription(inviteForm.calendarHelp);
 
     calendar.focus();
     await user.keyboard("{Enter}");
@@ -78,7 +77,7 @@ describe("InviteDialog", () => {
     expect(api.bodies("POST", "/team/invitations")).toEqual([
       { email: "jordan@example.test", role: "admin", resourceId: "r1" },
     ]);
-    expect(toast.success).toHaveBeenCalledWith("Invite sent to jordan@example.test");
+    expect(toast.success).toHaveBeenCalledWith(inviteForm.sent("jordan@example.test"));
   });
 
   it("sends no calendar by default", async () => {
@@ -100,13 +99,13 @@ describe("InviteDialog", () => {
     await send(dialog);
     const input = email(dialog);
     expect(input).toHaveAttribute("aria-invalid", "true");
-    expect(input).toHaveAccessibleDescription("Enter a valid email");
+    expect(input).toHaveAccessibleDescription(inviteForm.emailMissing);
     expect(input).toHaveFocus();
     await expectNoAxeViolations(document.body);
 
     await user.type(input, "jordan@");
     await send(dialog);
-    expect(input).toHaveAccessibleDescription("Enter a valid email");
+    expect(input).toHaveAccessibleDescription(inviteForm.emailMissing);
     expect(api.bodies("POST", "/team/invitations")).toEqual([]);
   });
 

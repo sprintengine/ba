@@ -6,6 +6,7 @@ import type { AvailabilityRule } from "@/lib/api/types";
 import { MAX_RULES_PER_RESOURCE } from "@/lib/availability/weekly-hours";
 import { expectNoAxeViolations } from "@/test/axe";
 import { must } from "@/test/must";
+import { weeklyHours } from "@/lib/copy/services";
 import { renderDashboard } from "@/components/dashboard/test/render";
 import { WeeklyHours } from "../weekly-hours/weekly-hours";
 import { apiError, fakeResourcesApi, group, resource, rule } from "./fake-resources-api";
@@ -81,7 +82,7 @@ describe("WeeklyHours", () => {
       "aria-valuetext",
       "09:00",
     );
-    expect(screen.getByText("Regular hours")).toBeInTheDocument();
+    expect(screen.getByText(weeklyHours.title)).toBeInTheDocument();
     expect(screen.getByText("10 h 30 min a week")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Save hours" })).not.toBeInTheDocument();
     await expectNoAxeViolations(container);
@@ -223,10 +224,10 @@ describe("WeeklyHours", () => {
     expect(end).toHaveValue("08:00");
 
     const dialog = await screen.findByRole("dialog");
-    expect(within(dialog).getByRole("alert")).toHaveTextContent("Ends before it starts");
+    expect(within(dialog).getByRole("alert")).toHaveTextContent(weeklyHours.errors.backwards);
     expect(end).toHaveAttribute("aria-invalid", "true");
-    expect(end).toHaveAccessibleDescription("Ends before it starts");
-    expect(time("Monday start")).toHaveAccessibleDescription("Ends before it starts");
+    expect(end).toHaveAccessibleDescription(weeklyHours.errors.backwards);
+    expect(time("Monday start")).toHaveAccessibleDescription(weeklyHours.errors.backwards);
     expect(saveButton()).toBeDisabled();
 
     const start = time("Monday start");
@@ -253,8 +254,8 @@ describe("WeeklyHours", () => {
     await user.type(start, "16:00");
     await user.tab();
     const dialog = await screen.findByRole("dialog");
-    expect(within(dialog).getByRole("alert")).toHaveTextContent("Overlaps 09:00–17:00");
-    expect(start).toHaveAccessibleDescription("Overlaps 09:00–17:00");
+    expect(within(dialog).getByRole("alert")).toHaveTextContent(weeklyHours.errors.overlaps("09:00–17:00"));
+    expect(start).toHaveAccessibleDescription(weeklyHours.errors.overlaps("09:00–17:00"));
     expect(saveButton()).toBeDisabled();
     await expectNoAxeViolations(document.body);
 
@@ -316,7 +317,7 @@ describe("WeeklyHours", () => {
     await user.click(who);
     const dialog = await screen.findByRole("dialog", { name: "Who can book these hours" });
     expect(within(dialog).getAllByRole("checkbox")).toHaveLength(2);
-    expect(within(dialog).getByText("Restricted")).toBeInTheDocument();
+    expect(within(dialog).getByText(weeklyHours.who.ownHours)).toBeInTheDocument();
     await expectNoAxeViolations(document.body);
     await user.click(within(dialog).getByRole("checkbox", { name: /Members/ }));
     await user.click(within(dialog).getByRole("checkbox", { name: /VIP/ }));
@@ -348,7 +349,7 @@ describe("WeeklyHours", () => {
     expect(screen.queryByRole("slider")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /^Edit Monday/ })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Save hours" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /seasonal hours/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: weeklyHours.season.button })).not.toBeInTheDocument();
   });
 
   it("refuses to save more time ranges than the backend keeps", async () => {
@@ -364,9 +365,7 @@ describe("WeeklyHours", () => {
     setup(many);
     const { user } = render();
     await user.click(await openDay(user, "Tuesday"));
-    expect(
-      screen.getByText(`At most ${MAX_RULES_PER_RESOURCE} time ranges in all (there are 102)`),
-    ).toBeInTheDocument();
+    expect(screen.getByText(weeklyHours.errors.tooMany(MAX_RULES_PER_RESOURCE, 102))).toBeInTheDocument();
     expect(saveButton()).toBeDisabled();
   });
 });
@@ -380,17 +379,17 @@ describe("seasonal hours", () => {
   it("adds a dated period from the dialog and saves its hours with the dates", async () => {
     const api = setup();
     const { user } = render();
-    await user.click(await screen.findByRole("button", { name: /seasonal hours/i }));
-    const dialog = await screen.findByRole("dialog", { name: "Seasonal hours" });
-    expect(dialog).toHaveAccessibleDescription(/Extra hours for a date range/);
-    const add = within(dialog).getByRole("button", { name: "Add period" });
+    await user.click(await screen.findByRole("button", { name: weeklyHours.season.button }));
+    const dialog = await screen.findByRole("dialog", { name: weeklyHours.season.title });
+    expect(dialog).toHaveAccessibleDescription(weeklyHours.season.body);
+    const add = within(dialog).getByRole("button", { name: weeklyHours.season.add });
     expect(add).toBeDisabled();
     await expectNoAxeViolations(document.body);
 
     await pickDate(user, /^Until ?\(optional\)$/, /10 October 2026/);
     await pickDate(user, "From", /20 October 2026/);
     const until = within(dialog).getByRole("button", { name: /^Until ?\(optional\)$/ });
-    expect(until).toHaveAccessibleDescription("The end is before the start");
+    expect(until).toHaveAccessibleDescription(weeklyHours.season.endBeforeStart);
     expect(until).toHaveAttribute("aria-invalid", "true");
     expect(add).toBeDisabled();
 
@@ -400,7 +399,7 @@ describe("seasonal hours", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
 
     expect(screen.getByRole("combobox", { name: "Which hours" })).toHaveTextContent("20 Oct – 31 Oct 2026");
-    expect(screen.getByText(/in addition to your regular hours/)).toBeInTheDocument();
+    expect(screen.getByText(weeklyHours.season.note)).toBeInTheDocument();
     expect(await dayButton("Monday")).toHaveTextContent("Closed");
     await user.click(await openDay(user, "Saturday"));
     await user.click(saveButton());
@@ -416,7 +415,7 @@ describe("seasonal hours", () => {
     setup([monday, rule({ id: "sum", dayOfWeek: 5, validFrom: "2027-06-01", validUntil: null })]);
     const { user } = render();
     const which = await screen.findByRole("combobox", { name: "Which hours" });
-    expect(which).toHaveTextContent("Regular hours");
+    expect(which).toHaveTextContent(weeklyHours.title);
     expect(await dayButton("Friday")).toHaveTextContent("Closed");
 
     which.focus();
@@ -442,15 +441,15 @@ describe("seasonal hours", () => {
     await user.click(await screen.findByRole("button", { name: /next month/i }));
     await user.click(await screen.findByRole("button", { name: /\b1 July 2027/ }));
     const until = screen.getByRole("button", { name: "Until" });
-    expect(until).toHaveAccessibleDescription("The end date is before the start date");
+    expect(until).toHaveAccessibleDescription(weeklyHours.season.endBeforeStart);
     expect(saveButton()).toBeDisabled();
   });
 
   it("cancels adding a period", async () => {
     setup();
     const { user } = render();
-    await user.click(await screen.findByRole("button", { name: /seasonal hours/i }));
-    const dialog = await screen.findByRole("dialog", { name: "Seasonal hours" });
+    await user.click(await screen.findByRole("button", { name: weeklyHours.season.button }));
+    const dialog = await screen.findByRole("dialog", { name: weeklyHours.season.title });
     await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
     expect(screen.queryByRole("combobox", { name: "Which hours" })).not.toBeInTheDocument();

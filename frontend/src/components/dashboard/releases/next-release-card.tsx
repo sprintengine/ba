@@ -5,6 +5,7 @@ import { CalendarClock, Pause, Undo2, Zap } from "lucide-react";
 import type { ReleaseDay, Releases, ReleaseSchedule } from "@/lib/api/types";
 import { useReleases, useReleaseSchedules } from "@/lib/api/hooks";
 import { useCurrentBusiness, usePermissions } from "@/lib/business/business-context";
+import { nextOpening as copy, openingControls } from "@/lib/copy/settings";
 import { addDaysToPlainDate, formatRelativeDay, todayInTz, type PlainDate } from "@/lib/format/datetime";
 import { DEFAULT_LOCALE } from "@/lib/format/locale";
 import { useNow } from "@/lib/hooks/use-now";
@@ -104,18 +105,21 @@ function ReleaseCard({ release }: { release: NextRelease }) {
   const tz = business.timezone;
   const first = formatRelativeDay(day.date, tz, locale, now);
   const last = dates[dates.length - 1] ?? day.date;
-  const what = dates.length > 1 ? `${first} to ${formatRelativeDay(last, tz, locale, now)}` : first;
+  const what = dates.length > 1 ? copy.days(first, formatRelativeDay(last, tz, locale, now)) : first;
   const held = day.state === "held" || day.opensAt === null;
   const title = held
-    ? `${what} ${dates.length > 1 ? "are" : "is"} on hold: ${v("customers")} can't book online yet`
-    : `${what} ${dates.length > 1 ? "open" : "opens"} for booking ${opensLabel(day.opensAt ?? day.scheduledAt, tz, locale, now)}`;
+    ? copy.closed(what, dates.length > 1, v("customers", { title: true }))
+    : copy.opens(what, dates.length > 1, opensLabel(day.opensAt ?? day.scheduledAt, tz, locale, now));
   const facts = [
     release.scheduleName,
     changeNote(day, opensLabel(day.scheduledAt, tz, locale, now)),
     release.before
-      ? `${release.before.times} still free ${formatRelativeDay(release.before.date, tz, locale, now).toLowerCase()}`
+      ? copy.stillFree(
+          release.before.times,
+          formatRelativeDay(release.before.date, tz, locale, now).toLowerCase(),
+        )
       : null,
-    `${release.times} will open`,
+    copy.willOpen(release.times),
   ].filter(Boolean);
   return (
     <Card>
@@ -145,7 +149,7 @@ function ReleaseCard({ release }: { release: NextRelease }) {
               disabled={controls.pending}
               onClick={() => void controls.reset()}
             >
-              <Undo2 /> Back to schedule
+              <Undo2 /> {openingControls.backToRule}
             </Button>
           )}
           <ChangeTimePopover target={release} size="sm" variant="secondary" />
@@ -155,7 +159,7 @@ function ReleaseCard({ release }: { release: NextRelease }) {
             disabled={controls.pending}
             onClick={() => void controls.openNow()}
           >
-            <Zap /> Open now
+            <Zap /> {openingControls.openNow}
           </Button>
         </div>
       </CardContent>

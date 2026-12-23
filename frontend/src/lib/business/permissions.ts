@@ -4,6 +4,7 @@
  * actions instead of letting people hit a 403.
  */
 import type { MemberRole } from "@/lib/api/types";
+import { teamRoles } from "@/lib/copy/settings";
 import type { VocabularyKey } from "@/lib/vocabulary";
 
 const RANK: Record<MemberRole, number> = { staff: 1, admin: 2, owner: 3 };
@@ -104,29 +105,6 @@ type VFn = (key: VocabularyKey, options?: { title?: boolean; count?: number }) =
 
 /** Plain-language role explanations, in the business's own vocabulary. */
 export function roleInfo(v: VFn): Record<MemberRole, { label: string; summary: string; can: string[] }> {
-  return {
-    owner: {
-      label: "Owner",
-      summary: "Full control, including billing and payouts.",
-      can: ["Everything admins can do", "Connect payments and manage the plan", "Add or remove other owners"],
-    },
-    admin: {
-      label: "Admin",
-      summary: "Runs the business day to day.",
-      can: [
-        "Edit services, hours, questions and policies",
-        "Invite and manage the team",
-        "See reports and every calendar",
-      ],
-    },
-    staff: {
-      label: "Staff",
-      summary: "Sees and manages their own calendar.",
-      can: [
-        `See ${v("bookings")} on their own calendar`,
-        `Create, move and cancel those ${v("bookings")}`,
-        "Set their own working hours and time off",
-      ],
-    },
-  };
+  const { owner, admin, staff } = teamRoles;
+  return { owner, admin, staff: { ...staff, can: staff.can(v("bookings")) } };
 }

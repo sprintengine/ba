@@ -2,25 +2,30 @@
 
 import { useWatch } from "react-hook-form";
 import { useCurrentBusiness } from "@/lib/business/business-context";
+import { serviceForm } from "@/lib/copy/services";
 import { formatDuration } from "@/lib/format";
 import { durationLabel, priceLabel } from "@/lib/booking/quote";
 import type { ServiceFormValues as V } from "@/lib/services/service-form";
 import { BusinessThemeProvider } from "@/lib/theme/business-theme";
+import { useVocabulary } from "@/lib/vocabulary";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useFmt } from "../../common";
+
+const copy = serviceForm.preview;
 
 /** What customers will see on the booking page, themed with the business colour. */
 export function CustomerPreview() {
   const business = useCurrentBusiness();
   const fmt = useFmt();
+  const { v } = useVocabulary();
   const values = useWatch<V>() as V;
   const priceText = priceLabel(values, fmt.currency, { locale: fmt.locale, capitalize: true });
   const durText = durationLabel(values);
   return (
     <div className="flex flex-col gap-3">
       <span aria-hidden className="text-sm font-medium text-muted-foreground">
-        Customer preview
+        {copy.title(v("customers"))}
       </span>
       <BusinessThemeProvider
         primaryColor={business.branding.primaryColor}
@@ -28,7 +33,7 @@ export function CustomerPreview() {
       >
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <p className="truncate text-base font-semibold tracking-tight">{values.name || "Service name"}</p>
+            <p className="truncate text-base font-semibold tracking-tight">{values.name || copy.noName}</p>
             <p className="tnum text-sm text-muted-foreground">{durText}</p>
           </div>
           <span className="tnum shrink-0 text-sm font-semibold">{priceText}</span>
@@ -38,24 +43,24 @@ export function CustomerPreview() {
         )}
         <div className="flex flex-wrap gap-1.5">
           {values.paymentMode === "deposit" && values.depositCents ? (
-            <Badge tone="brand">{fmt.money(values.depositCents)} deposit</Badge>
+            <Badge tone="brand">{copy.deposit(fmt.money(values.depositCents))}</Badge>
           ) : null}
-          {values.paymentMode === "at_venue" && <Badge>Pay at venue</Badge>}
+          {values.paymentMode === "at_venue" && <Badge>{copy.inPerson}</Badge>}
           {(values.paymentMode === "full" || values.paymentMode === "deposit") && values.allowPayAtVenue && (
-            <Badge>Or pay at venue</Badge>
+            <Badge>{copy.orInPerson}</Badge>
           )}
-          {values.requiresApproval && <Badge tone="info">Request to book</Badge>}
-          {values.capacity > 1 && <Badge>{values.capacity} seats</Badge>}
-          {values.locationType === "online" && <Badge>Online</Badge>}
+          {values.requiresApproval && <Badge tone="info">{copy.needsApproval}</Badge>}
+          {values.capacity > 1 && <Badge>{copy.places(values.capacity)}</Badge>}
+          {values.locationType === "online" && <Badge>{copy.online}</Badge>}
         </div>
         {values.options.length > 0 && (
           <ul className="flex flex-col divide-y divide-border-subtle rounded-lg border border-border">
             {values.options.map((o, i) => (
               <li key={i} className="flex items-center justify-between gap-2 px-3 py-2 text-sm">
-                <span className="truncate">{o.name || `Option ${i + 1}`}</span>
+                <span className="truncate">{o.name || copy.option(i + 1)}</span>
                 <span className="tnum shrink-0 text-muted-foreground">
                   {formatDuration(o.durationMinutes || 0)} ·{" "}
-                  {values.paymentMode === "free" ? "Free" : fmt.price(o.priceCents || 0)}
+                  {values.paymentMode === "free" ? copy.free : fmt.price(o.priceCents || 0)}
                 </span>
               </li>
             ))}
@@ -63,12 +68,12 @@ export function CustomerPreview() {
         )}
         {values.addons.length > 0 && (
           <div className="flex flex-col gap-1 text-sm">
-            <span className="text-xs text-subtle-foreground">Extras</span>
+            <span className="text-xs text-subtle-foreground">{copy.extras}</span>
             {values.addons.map((a, i) => (
               <span key={i} className="flex justify-between text-muted-foreground">
-                <span>+ {a.name || `Add-on ${i + 1}`}</span>
+                <span>+ {a.name || copy.extra(i + 1)}</span>
                 <span className="tnum">
-                  {a.priceCents ? fmt.money(a.priceCents, { signed: true }) : "Free"}
+                  {a.priceCents ? fmt.money(a.priceCents, { signed: true }) : copy.free}
                 </span>
               </span>
             ))}
@@ -76,15 +81,11 @@ export function CustomerPreview() {
         )}
         {/* A picture of the booking button, not a control: hidden from assistive technology. */}
         <Button variant="primary" size="sm" tabIndex={-1} aria-hidden className="pointer-events-none mt-1">
-          {values.requiresApproval ? "Request" : "Book"}
+          {values.requiresApproval ? copy.request : copy.book}
         </Button>
       </BusinessThemeProvider>
-      {!values.isPublic && (
-        <p className="text-xs text-muted-foreground">Private: only your team can book this.</p>
-      )}
-      {!values.isActive && (
-        <p className="text-xs text-muted-foreground">Inactive: hidden and can&apos;t be booked.</p>
-      )}
+      {!values.isPublic && <p className="text-xs text-muted-foreground">{copy.teamOnly}</p>}
+      {!values.isActive && <p className="text-xs text-muted-foreground">{copy.off}</p>}
     </div>
   );
 }

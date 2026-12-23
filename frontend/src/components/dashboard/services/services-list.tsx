@@ -5,6 +5,7 @@ import { Eye, EyeOff, MoreHorizontal, Pencil, Plus, Power, Sparkles } from "luci
 import type { Service } from "@/lib/api/types";
 import { useReplaceService, useServices } from "@/lib/api/hooks";
 import { useBusinessContext, usePermissions } from "@/lib/business/business-context";
+import { servicesPage as copy } from "@/lib/copy/services";
 import { nextSortOrder } from "@/lib/dashboard/sort-order";
 import { cn } from "@/lib/utils";
 import { ErrorState } from "@/components/common/feedback";
@@ -42,13 +43,13 @@ export function ServicesList() {
   const groups = useMemo(() => {
     const map = new Map<string, Service[]>();
     for (const s of all.filter((s) => s.isActive)) {
-      const key = s.category?.trim() || "Other";
+      const key = s.category?.trim() || copy.otherCategory;
       map.set(key, [...(map.get(key) ?? []), s]);
     }
     const inactive = all.filter((s) => !s.isActive);
     const entries = [...map.entries()];
     const only = entries.length === 1 ? entries[0] : undefined;
-    if (only?.[0] === "Other") only[0] = "";
+    if (only?.[0] === copy.otherCategory) only[0] = "";
     return { entries, inactive };
   }, [all]);
   const categories = useMemo(
@@ -60,15 +61,15 @@ export function ServicesList() {
   return (
     <PageContainer size="wide">
       <PageHeader
-        title="Services"
-        description="What people can book, how long it takes and what it costs."
+        title={copy.title}
+        description={copy.body}
         actions={
           perms.manageServices && (
             <ActionButton
               variant="primary"
               onClick={() => open(null)}
               icon={<Plus />}
-              label="New service"
+              label={copy.add}
               collapse={false}
             />
           )
@@ -77,7 +78,7 @@ export function ServicesList() {
       {services.isError ? (
         <ErrorState error={services.error} onRetry={() => services.refetch()} headingLevel={2} />
       ) : services.isPending ? (
-        <div className="flex flex-col gap-2" role="status" aria-label="Loading services">
+        <div className="flex flex-col gap-2" role="status" aria-label={copy.loading}>
           {Array.from({ length: 5 }, (_, i) => (
             <Skeleton key={i} className="h-18 rounded-xl" />
           ))}
@@ -87,12 +88,12 @@ export function ServicesList() {
           <EmptyState
             headingLevel={2}
             icon={<Sparkles />}
-            title="No services yet"
-            description="Services you add show on your booking page. Add your first one with its length and price."
+            title={copy.empty.title}
+            description={copy.empty.body}
             action={
               perms.manageServices && (
                 <Button variant="primary" onClick={() => open(null)}>
-                  <Plus /> New service
+                  <Plus /> {copy.add}
                 </Button>
               )
             }
@@ -112,7 +113,7 @@ export function ServicesList() {
           ))}
           {groups.inactive.length > 0 && (
             <section className="flex flex-col gap-2">
-              <h2 className="px-1 text-sm font-medium text-muted-foreground">Inactive</h2>
+              <h2 className="px-1 text-sm font-medium text-muted-foreground">{copy.offTitle}</h2>
               <ul className="flex flex-col divide-y divide-border-subtle overflow-hidden rounded-xl border border-dashed border-border-strong bg-surface-sunken/50">
                 {groups.inactive.map((s) => (
                   <ServiceRow key={s.id} service={s} canEdit={perms.manageServices} onEdit={() => open(s)} />
@@ -139,11 +140,11 @@ export function ServicesList() {
 function ServiceStates({ service: s }: { service: Service }) {
   return (
     <>
-      {!s.isActive && <Badge className="h-5">Off</Badge>}
-      {s.isActive && !s.isPublic && <Badge className="h-5">Private</Badge>}
+      {!s.isActive && <Badge className="h-5">{copy.row.off}</Badge>}
+      {s.isActive && !s.isPublic && <Badge className="h-5">{copy.row.teamOnly}</Badge>}
       {s.requiresApproval && (
         <Badge tone="info" className="h-5">
-          Needs approval
+          {copy.row.needsApproval}
         </Badge>
       )}
     </>
@@ -170,11 +171,9 @@ function ServiceRow({
   const durText = durationLabel(s);
   const payment = PAYMENT_MODE_SHORT[s.paymentMode];
   const extras = [
-    s.capacity > 1 ? `${String(s.capacity)} seats` : null,
-    s.options.length > 0
-      ? `${String(s.options.length)} ${s.options.length === 1 ? "option" : "options"}`
-      : null,
-    s.addons.length > 0 ? `${String(s.addons.length)} ${s.addons.length === 1 ? "add-on" : "add-ons"}` : null,
+    s.capacity > 1 ? copy.row.places(s.capacity) : null,
+    s.options.length > 0 ? copy.row.options(s.options.length) : null,
+    s.addons.length > 0 ? copy.row.extras(s.addons.length) : null,
   ].filter(Boolean);
 
   const toggle = async (patch: { isPublic?: boolean; isActive?: boolean }, message: string) => {
@@ -197,7 +196,7 @@ function ServiceRow({
             >
               {canEdit && (
                 <>
-                  <span className="sr-only">Edit</span>{" "}
+                  <span className="sr-only">{copy.row.edit}</span>{" "}
                 </>
               )}
               {s.name}
@@ -217,44 +216,44 @@ function ServiceRow({
         </span>
         <span className="hidden w-32 shrink-0 truncate text-sm text-muted-foreground lg:block">
           {/* A free service already reads "Free" from its price, so don't say it twice. */}
-          {payment !== priceText && `${payment}${s.allowPayAtVenue ? " or at venue" : ""}`}
+          {payment !== priceText && (s.allowPayAtVenue ? copy.row.orInPerson(payment) : payment)}
         </span>
         <span className="tnum hidden w-20 shrink-0 text-right text-sm font-medium sm:block">{priceText}</span>
       </button>
       {canEdit ? (
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <IconButton label={`More for ${s.name}`} className="mx-2 shrink-0">
+            <IconButton label={copy.row.more(s.name)} className="mx-2 shrink-0">
               <MoreHorizontal />
             </IconButton>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
             <DropdownMenuItem onSelect={onEdit}>
-              <Pencil /> Edit
+              <Pencil /> {copy.row.edit}
             </DropdownMenuItem>
             <DropdownMenuItem
               disabled={replace.isPending || !s.isActive}
               onSelect={() =>
                 void toggle(
                   { isPublic: !s.isPublic },
-                  s.isPublic ? `${s.name} is now private` : `${s.name} is on your page`,
+                  s.isPublic ? copy.done.hidden(s.name) : copy.done.shown(s.name),
                 )
               }
             >
               {s.isPublic ? <EyeOff /> : <Eye />}
-              {s.isPublic ? "Make private" : "Show on booking page"}
+              {s.isPublic ? copy.row.hide : copy.row.show}
             </DropdownMenuItem>
             <DropdownMenuItem
               disabled={replace.isPending}
               onSelect={() =>
                 void toggle(
                   { isActive: !s.isActive },
-                  s.isActive ? `${s.name} deactivated` : `${s.name} activated`,
+                  s.isActive ? copy.done.turnedOff(s.name) : copy.done.turnedOn(s.name),
                 )
               }
             >
               <Power />
-              {s.isActive ? "Turn off" : "Turn on"}
+              {s.isActive ? copy.row.turnOff : copy.row.turnOn}
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>

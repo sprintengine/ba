@@ -2,6 +2,7 @@ import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { BillingInfo } from "@/lib/api/types";
+import { billingSettings } from "@/lib/copy/settings";
 import { expectNoAxeViolations } from "@/test/axe";
 import { must } from "@/test/must";
 import { ASSISTANT_ON, mockApi, renderDashboard } from "../../test/render";
@@ -94,7 +95,7 @@ describe("BillingSettings", () => {
   it("tells admins that only owners manage billing, without asking for billing data", () => {
     const { fetchMock } = api();
     renderDashboard(<BillingSettings />, "admin");
-    expect(screen.getByText("Only owners manage billing")).toBeInTheDocument();
+    expect(screen.getByText(billingSettings.ownerOnly.label)).toBeInTheDocument();
     expect(fetchMock.mock.calls.some(([url]) => String(url).endsWith("/billing"))).toBe(false);
   });
 
@@ -109,7 +110,7 @@ describe("BillingSettings", () => {
     fail = false;
     const [retry] = screen.getAllByRole("button", { name: "Try again" });
     await user.click(must(retry, "retry button"));
-    expect(await screen.findByText(/Current plan:/)).toBeInTheDocument();
+    expect(await screen.findByText(/^You're on /)).toBeInTheDocument();
   });
 
   it("on Free: the usage meter, the plans in order and upgrade buttons; axe-clean", async () => {
@@ -120,13 +121,13 @@ describe("BillingSettings", () => {
     expect(meter).toHaveAttribute("aria-valuenow", "40");
     expect(meter).toHaveAttribute("aria-valuemax", "100");
     expect(screen.getByText("40 / 100")).toBeInTheDocument();
-    expect(screen.queryByText(/getting close/)).not.toBeInTheDocument();
-    expect(screen.getByText("Free until you're busy.")).toBeInTheDocument();
+    expect(screen.queryByText(billingSettings.usage.freeClose)).not.toBeInTheDocument();
+    expect(screen.getByText(billingSettings.freeHelp)).toBeInTheDocument();
     // The plan you're on is the card above; the list is what you can move to.
     expect(planNames()).toEqual(["Growing", "Busy"]);
     expect(screen.getByRole("button", { name: "Upgrade to Growing" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Upgrade to Busy" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /Manage subscription/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: billingSettings.manage })).not.toBeInTheDocument();
     // The AI card fails on its own without taking the page down.
     expect(await screen.findByText("AI usage is unavailable.")).toBeInTheDocument();
     await expectNoAxeViolations(container);
@@ -135,12 +136,12 @@ describe("BillingSettings", () => {
   it("warns as the free limit gets close, and when it's reached", async () => {
     api({ info: () => billing({ usage: usage(75, 100) }) });
     const { unmount } = renderDashboard(<BillingSettings />);
-    expect(await screen.findByText("You're getting close to the free limit.")).toBeInTheDocument();
+    expect(await screen.findByText(billingSettings.usage.freeClose)).toBeInTheDocument();
     unmount();
 
     api({ info: () => billing({ usage: usage(120, 100) }) });
     renderDashboard(<BillingSettings />);
-    expect(await screen.findByText(/Limit reached/)).toBeInTheDocument();
+    expect(await screen.findByText(billingSettings.usage.freeFull)).toBeInTheDocument();
   });
 
   it("sends the owner to checkout, coming back to this page", async () => {
@@ -163,7 +164,7 @@ describe("BillingSettings", () => {
     renderDashboard(<BillingSettings />);
     await user.click(await screen.findByRole("button", { name: "Upgrade to Busy" }));
     const alert = await screen.findByRole("alert");
-    expect(alert).toHaveTextContent("Plan changes aren't available on this server yet.");
+    expect(alert).toHaveTextContent(billingSettings.notReady);
     expect(alert).toHaveTextContent("Stripe isn't configured.");
     expect(assign).not.toHaveBeenCalled();
   });
@@ -182,9 +183,9 @@ describe("BillingSettings", () => {
     });
     const user = userEvent.setup();
     renderDashboard(<BillingSettings />);
-    expect(await screen.findByText("Current plan: Growing")).toBeInTheDocument();
-    expect(screen.getByText("past due")).toBeInTheDocument();
-    expect(screen.getByText("Thanks for supporting bookanything.")).toBeInTheDocument();
+    expect(await screen.findByText(billingSettings.current("Growing"))).toBeInTheDocument();
+    expect(screen.getByText(billingSettings.status.past_due!)).toBeInTheDocument();
+    expect(screen.getByText(billingSettings.paidHelp)).toBeInTheDocument();
     expect(screen.getByRole("meter", { name: "Appointments this month" })).toHaveAttribute(
       "aria-valuemax",
       "1000",
@@ -193,7 +194,7 @@ describe("BillingSettings", () => {
     expect(screen.getByRole("button", { name: "Switch to Busy" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /to Growing/ })).not.toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: "Manage subscription and invoices" }));
+    await user.click(screen.getByRole("button", { name: billingSettings.manage }));
     await waitFor(() => expect(assign).toHaveBeenCalledWith("https://billing.stripe.test/p1"));
     expect(posts[0]?.path).toBe("/v1/businesses/b1/billing/portal");
   });
@@ -204,11 +205,9 @@ describe("BillingSettings", () => {
     });
     renderDashboard(<BillingSettings />);
     expect(
-      await screen.findByText(
-        "150 appointments over your plan this month, which adds €4 to your next invoice.",
-      ),
+      await screen.findByText(billingSettings.usage.extra("150 appointments", "€4")),
     ).toBeInTheDocument();
-    expect(screen.queryByText(/Limit reached/)).not.toBeInTheDocument();
+    expect(screen.queryByText(billingSettings.usage.freeFull)).not.toBeInTheDocument();
   });
 
   it("P11 says when the next plan up would cost no more than the extra bookings", async () => {
@@ -221,20 +220,20 @@ describe("BillingSettings", () => {
     });
     renderDashboard(<BillingSettings />);
     expect(
-      await screen.findByText(/adds €80 to your next invoice. Busy would cost no more./),
+      await screen.findByText(/adds €80 to your next invoice\. Busy would cost you no more than this\./),
     ).toBeInTheDocument();
   });
 
   it("P17 on Free during the beta, the plans say they are 50% off for the first 12 months", async () => {
     api({ info: () => billing({ betaOffer: true }) });
     const { unmount } = renderDashboard(<BillingSettings />);
-    expect(await screen.findByText(/50% off for the first 12 months/)).toBeInTheDocument();
+    expect(await screen.findByText(new RegExp(billingSettings.plans.beta))).toBeInTheDocument();
     unmount();
 
     api();
     renderDashboard(<BillingSettings />);
-    await screen.findByText(/Current plan:/);
-    expect(screen.queryByText(/50% off/)).not.toBeInTheDocument();
+    await screen.findByText(/^You're on /);
+    expect(screen.queryByText(new RegExp(billingSettings.plans.beta))).not.toBeInTheDocument();
   });
 
   it("on a paid plan, switching plans goes through the portal (a second checkout is refused)", async () => {

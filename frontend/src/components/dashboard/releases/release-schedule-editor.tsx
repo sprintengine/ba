@@ -6,6 +6,7 @@ import { Check, Lock, Sparkles } from "lucide-react";
 import type { CustomerGroup, ReleaseSchedule, Service } from "@/lib/api/types";
 import { useCreateReleaseSchedule, useUpdateReleaseSchedule } from "@/lib/api/hooks";
 import { useCurrentBusiness } from "@/lib/business/business-context";
+import { groupSettings, openingRuleForm as copy } from "@/lib/copy/settings";
 import { formatDate, todayInTz } from "@/lib/format/datetime";
 import { DEFAULT_LOCALE } from "@/lib/format/locale";
 import { useNow } from "@/lib/hooks/use-now";
@@ -76,10 +77,10 @@ export function ReleaseScheduleEditor({
     try {
       if (schedule) {
         await update.mutateAsync({ id: schedule.id, input });
-        toast.success(`${input.name} saved`);
+        toast.success(copy.saved(input.name));
       } else {
         await create.mutateAsync(input);
-        toast.success(`${input.name} created`);
+        toast.success(copy.created(input.name));
       }
       onOpenChange(false);
     } catch (err) {
@@ -96,28 +97,28 @@ export function ReleaseScheduleEditor({
       onSubmit={submit}
       size="xl"
       className="sm:max-w-4xl"
-      title={schedule ? `Edit ${schedule.name}` : "New release schedule"}
-      description="Days stay closed to online booking until they're released. Your team can always book them."
-      submitLabel={schedule ? "Save changes" : "Create schedule"}
+      title={schedule ? copy.editTitle(schedule.name) : copy.newTitle}
+      description={copy.body}
+      submitLabel={schedule ? copy.save : copy.create}
     >
       <div className="grid min-h-0 flex-1 overflow-y-auto lg:grid-cols-[minmax(0,1fr)_20rem] lg:overflow-hidden">
         <div className="flex flex-col gap-9 px-5 py-6 lg:overflow-y-auto">
-          <FormSection title="Basics">
-            <FormField<V, "name">
-              name="name"
-              label="Name"
-              required
-              help="Only your team sees it, e.g. “Medical card next-day”."
-            >
+          <FormSection title={copy.basics.title}>
+            <FormField<V, "name"> name="name" label={copy.basics.name} required help={copy.basics.nameHelp}>
               {(field) => (
-                <Input {...field} autoComplete="off" maxLength={80} placeholder="e.g. Next-day release" />
+                <Input
+                  {...field}
+                  autoComplete="off"
+                  maxLength={80}
+                  placeholder={copy.basics.namePlaceholder}
+                />
               )}
             </FormField>
             <FormField<V, "active">
               name="active"
               orientation="horizontal"
-              label="Active"
-              help="A paused schedule keeps nothing closed."
+              label={copy.basics.on}
+              help={copy.basics.onHelp}
             >
               {(field) => <Switch checked={field.value} onCheckedChange={field.onChange} />}
             </FormField>
@@ -141,10 +142,10 @@ function ServicesField({ services }: { services: Service[] }) {
   const toggle = (id: string, on: boolean) =>
     field.onChange(on ? [...selected.filter((x) => x !== id), id] : selected.filter((x) => x !== id));
   return (
-    <FormSection title="Services" description="The days of these services open on this schedule.">
-      <FieldGroup legend="Applies to" error={fieldState.error?.message}>
+    <FormSection title={copy.services.title} description={copy.services.body}>
+      <FieldGroup legend={copy.services.legend} error={fieldState.error?.message}>
         {services.length === 0 ? (
-          <p className="text-sm text-subtle-foreground">Add a service to your booking page first.</p>
+          <p className="text-sm text-subtle-foreground">{copy.services.none}</p>
         ) : (
           <div className="grid gap-2.5 rounded-xl border border-border p-3 sm:grid-cols-2">
             {services.map((s) => (
@@ -174,25 +175,22 @@ function AudienceField({ groups }: { groups: CustomerGroup[] }) {
       on ? [...ids.field.value.filter((x) => x !== id), id] : ids.field.value.filter((x) => x !== id),
     );
   return (
-    <FormSection
-      title="For whom"
-      description={`Everyone, or only some ${v("customer")} groups (the others book as usual).`}
-    >
+    <FormSection title={copy.who.title} description={copy.who.body(v("customer"))}>
       <SegmentedControl
-        aria-label="For whom"
+        aria-label={copy.who.title}
         className="self-start"
         value={everyone.field.value ? "everyone" : "groups"}
         onValueChange={(value) => everyone.field.onChange(value === "everyone")}
         options={[
-          { value: "everyone", label: "Everyone" },
-          { value: "groups", label: "Some groups" },
+          { value: "everyone", label: copy.who.everyone },
+          { value: "groups", label: copy.who.groups },
         ]}
       />
       {!everyone.field.value && (
         <FieldGroup
-          legend="Groups"
+          legend={copy.who.legend}
           error={ids.fieldState.error?.message}
-          help={`${v("customers", { title: true })} booking without a group follow schedules for unrestricted groups too.`}
+          help={copy.who.groupsHelp(v("customers", { title: true }))}
         >
           <div className="grid gap-2.5 rounded-xl border border-border p-3 sm:grid-cols-2">
             {groups.map((g) => (
@@ -204,7 +202,7 @@ function AudienceField({ groups }: { groups: CustomerGroup[] }) {
                     {g.name}
                     {g.restricted && (
                       <Badge tone="warning" className="h-5">
-                        <Lock /> Restricted
+                        <Lock /> {groupSettings.ownHours}
                       </Badge>
                     )}
                   </span>
@@ -231,21 +229,21 @@ function TimingFields() {
   const cadence = useWatch<V, "cadence">({ name: "cadence" });
   const cadenceField = useController<V, "cadence">({ name: "cadence" });
   return (
-    <FormSection title="When days open" description="In your timezone; the preview shows the coming days.">
+    <FormSection title={copy.timing.title} description={copy.timing.body}>
       <SegmentedControl
-        aria-label="How days open"
+        aria-label={copy.timing.how}
         className="self-start"
         value={cadence}
         onValueChange={cadenceField.field.onChange}
         options={[
-          { value: "daily", label: "Day by day" },
-          { value: "weekly", label: "Week by week" },
+          { value: "daily", label: copy.timing.daily },
+          { value: "weekly", label: copy.timing.weekly },
         ]}
       />
       {cadence === "daily" ? (
         <>
           <div className="grid gap-5 sm:grid-cols-2">
-            <FormField<V, "daysBefore"> name="daysBefore" label="Each day opens">
+            <FormField<V, "daysBefore"> name="daysBefore" label={copy.timing.dayOpens}>
               {(field) => (
                 <Select value={String(field.value)} onValueChange={(x) => field.onChange(Number(x))}>
                   <SelectTrigger ref={field.ref}>
@@ -266,15 +264,15 @@ function TimingFields() {
           <FormField<V, "weekdaysOnly">
             name="weekdaysOnly"
             orientation="horizontal"
-            label="Skip weekends"
-            help="Releases that would fall on a Saturday or Sunday happen on the Friday before (Monday opens on Friday)."
+            label={copy.timing.skipWeekends}
+            help={copy.timing.skipWeekendsHelp}
           >
             {(field) => <Switch checked={field.value} onCheckedChange={field.onChange} />}
           </FormField>
         </>
       ) : (
         <div className="grid gap-5 sm:grid-cols-3">
-          <FormField<V, "weekday"> name="weekday" label="Every">
+          <FormField<V, "weekday"> name="weekday" label={copy.timing.every}>
             {(field) => (
               <Select value={String(field.value)} onValueChange={(x) => field.onChange(Number(x))}>
                 <SelectTrigger ref={field.ref}>
@@ -291,7 +289,7 @@ function TimingFields() {
             )}
           </FormField>
           <TimeField />
-          <FormField<V, "weeksAhead"> name="weeksAhead" label="Opens">
+          <FormField<V, "weeksAhead"> name="weeksAhead" label={copy.timing.weekOpens}>
             {(field) => (
               <Select value={String(field.value)} onValueChange={(x) => field.onChange(Number(x))}>
                 <SelectTrigger ref={field.ref}>
@@ -315,7 +313,7 @@ function TimingFields() {
 
 function TimeField() {
   return (
-    <FormField<V, "time"> name="time" label="At">
+    <FormField<V, "time"> name="time" label={copy.timing.at}>
       {(field) => (
         <TimeInput
           ref={field.ref}
@@ -343,7 +341,7 @@ function Preview({ isNew }: { isNew: boolean }) {
   return (
     <div className="flex flex-col gap-4">
       <p className="flex items-center gap-1.5 text-sm font-medium text-muted-foreground">
-        <Sparkles className="size-3.5" /> What {v("customers")} will see
+        <Sparkles className="size-3.5" /> {copy.preview.title(v("customers"))}
       </p>
       {valid ? (
         <>
@@ -361,28 +359,27 @@ function Preview({ isNew }: { isNew: boolean }) {
                   )}
                 >
                   {d.open ? <Check className="size-3.5" /> : <Lock className="size-3.5" />}
-                  {d.open ? "Open" : `Opens ${opensLabel(d.opensAt, business.timezone, locale, now)}`}
+                  {d.open
+                    ? copy.preview.open
+                    : copy.preview.opens(opensLabel(d.opensAt, business.timezone, locale, now))}
                 </span>
               </li>
             ))}
           </ul>
           {values.active && (
             <p className="text-xs text-muted-foreground">
-              {isNew
-                ? "Saving closes the days that haven't opened yet straight away. Bookings already made are kept."
-                : "Days that are already open stay open when you change the time."}
+              {isNew ? copy.preview.newNote : copy.preview.editNote}
             </p>
           )}
           {business.policies.maxAdvanceDays < 7 * ((timing.weeksAhead ?? 0) + 1) &&
             timing.cadence === "weekly" && (
               <p className="text-xs text-warning-soft-foreground">
-                Your policies only let people book {business.policies.maxAdvanceDays} days ahead, so the end
-                of each released week stays closed until then.
+                {copy.preview.tooShort(business.policies.maxAdvanceDays)}
               </p>
             )}
         </>
       ) : (
-        <p className="text-sm text-muted-foreground">Enter a release time to see when days open.</p>
+        <p className="text-sm text-muted-foreground">{copy.preview.noTime}</p>
       )}
     </div>
   );

@@ -2,6 +2,9 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Business, UpdateBusiness, Upload } from "@/lib/api/types";
+import { stylePicker } from "@/lib/copy/booking";
+import { colourPicker } from "@/lib/copy/shared";
+import { brandingSettings } from "@/lib/copy/settings";
 import { expectNoAxeViolations } from "@/test/axe";
 import { business, mockApi, renderDashboard, SITES_ON } from "../../test/render";
 import { BrandingSettings } from "../branding-settings";
@@ -46,7 +49,7 @@ function api(patch?: (body: UpdateBusiness) => unknown) {
 }
 
 const field = (name: string | RegExp) => screen.getByRole("textbox", { name });
-const preview = () => screen.getByRole("group", { name: "Booking page preview" });
+const preview = () => screen.getByRole("group", { name: brandingSettings.preview.label });
 
 describe("BrandingSettings", () => {
   it("previews the booking page with the business's colour and words; axe-clean", async () => {
@@ -55,9 +58,9 @@ describe("BrandingSettings", () => {
     expect(screen.getByRole("heading", { name: "Branding" })).toBeInTheDocument();
     expect(within(preview()).getByText("Book an appointment")).toBeInTheDocument();
     expect(within(preview()).getByText("My appointments")).toBeInTheDocument();
-    expect(field("Hex colour")).toHaveValue("#0e7c70");
+    expect(field(colourPicker.code)).toHaveValue("#0e7c70");
     expect(screen.getByRole("radio", { name: "#0e7c70" })).toBeChecked();
-    expect(field("What's booked (one)")).toHaveValue("appointment");
+    expect(field(brandingSettings.words.one(brandingSettings.words.booking))).toHaveValue("appointment");
     await expectNoAxeViolations(container);
   });
 
@@ -65,13 +68,13 @@ describe("BrandingSettings", () => {
     api();
     const user = userEvent.setup();
     renderDashboard(<BrandingSettings />);
-    await user.clear(field("What's booked (one)"));
-    await user.type(field("What's booked (one)"), "lesson");
-    await user.clear(field("What's booked (many)"));
-    await user.type(field("What's booked (many)"), "lessons");
+    await user.clear(field(brandingSettings.words.one(brandingSettings.words.booking)));
+    await user.type(field(brandingSettings.words.one(brandingSettings.words.booking)), "lesson");
+    await user.clear(field(brandingSettings.words.many(brandingSettings.words.booking)));
+    await user.type(field(brandingSettings.words.many(brandingSettings.words.booking)), "lessons");
     expect(within(preview()).getByText("Book a lesson")).toBeInTheDocument();
     expect(within(preview()).getByText("My lessons")).toBeInTheDocument();
-    await user.type(field("Cover image address"), "https://cdn.example.test/cover.jpg");
+    await user.type(field(brandingSettings.look.coverAddress), "https://cdn.example.test/cover.jpg");
     expect(preview().querySelector("img")).toHaveAttribute("src", "https://cdn.example.test/cover.jpg");
   });
 
@@ -79,14 +82,16 @@ describe("BrandingSettings", () => {
     const patches = api();
     const user = userEvent.setup();
     renderDashboard(<BrandingSettings />);
-    await user.clear(field("Who books (one)"));
-    await user.type(field("Logo image address"), "logo.png");
+    await user.clear(field(brandingSettings.words.one(brandingSettings.words.customer)));
+    await user.type(field(brandingSettings.look.logoAddress), "logo.png");
     await user.click(screen.getByRole("button", { name: "Save changes" }));
 
-    const customer = field("Who books (one)");
-    expect(customer).toHaveAccessibleDescription("Required");
+    const customer = field(brandingSettings.words.one(brandingSettings.words.customer));
+    expect(customer).toHaveAccessibleDescription(brandingSettings.errors.word);
     expect(customer).toHaveAttribute("aria-invalid", "true");
-    expect(field("Logo image address")).toHaveAccessibleDescription(/Enter a full image address/);
+    expect(field(brandingSettings.look.logoAddress)).toHaveAccessibleDescription(
+      new RegExp(brandingSettings.errors.image),
+    );
     expect(patches).toEqual([]);
   });
 
@@ -95,11 +100,11 @@ describe("BrandingSettings", () => {
     const user = userEvent.setup();
     renderDashboard(<BrandingSettings />);
     await user.click(screen.getByRole("radio", { name: "#1d4ed8" }));
-    const styles = screen.getByRole("radiogroup", { name: "Booking page style" });
+    const styles = screen.getByRole("radiogroup", { name: stylePicker.bookingPage });
     expect(within(styles).getByRole("radio", { name: /^Calm/ })).toHaveAttribute("aria-checked", "true");
     await user.click(within(styles).getByRole("radio", { name: /^Bold/ }));
-    await user.clear(field("Who books (one)"));
-    await user.type(field("Who books (one)"), " client ");
+    await user.clear(field(brandingSettings.words.one(brandingSettings.words.customer)));
+    await user.type(field(brandingSettings.words.one(brandingSettings.words.customer)), " client ");
     await user.click(screen.getByRole("button", { name: "Save changes" }));
 
     await waitFor(() => expect(patches).toHaveLength(1));
@@ -117,7 +122,7 @@ describe("BrandingSettings", () => {
   it("leaves the style to the site's theme where business websites are on", () => {
     api();
     renderDashboard(<BrandingSettings />, "owner", SITES_ON);
-    expect(screen.queryByRole("radiogroup", { name: "Booking page style" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("radiogroup", { name: stylePicker.bookingPage })).not.toBeInTheDocument();
   });
 
   it("puts the server's branding.* and vocabulary.* errors under their fields", async () => {
@@ -129,13 +134,18 @@ describe("BrandingSettings", () => {
     );
     const user = userEvent.setup();
     renderDashboard(<BrandingSettings />);
-    await user.type(field("Logo image address"), "https://cdn.example.test/a.png");
+    await user.type(field(brandingSettings.look.logoAddress), "https://cdn.example.test/a.png");
     await user.click(screen.getByRole("button", { name: "Save changes" }));
 
     expect(
-      await screen.findByRole("textbox", { name: "Logo image address", description: /http\(s\) URL/ }),
+      await screen.findByRole("textbox", {
+        name: brandingSettings.look.logoAddress,
+        description: /http\(s\) URL/,
+      }),
     ).toHaveAttribute("aria-invalid", "true");
-    expect(field("Who books (many)")).toHaveAccessibleDescription("At most 40 characters");
+    expect(field(brandingSettings.words.many(brandingSettings.words.customer))).toHaveAccessibleDescription(
+      "At most 40 characters",
+    );
   });
 
   it("uploads a logo into the logo address", async () => {
@@ -146,7 +156,7 @@ describe("BrandingSettings", () => {
       screen.getByLabelText("Upload a logo"),
       new File(["png"], "logo.png", { type: "image/png" }),
     );
-    await waitFor(() => expect(field("Logo image address")).toHaveValue(upload.url));
+    await waitFor(() => expect(field(brandingSettings.look.logoAddress)).toHaveValue(upload.url));
     expect(screen.getByRole("button", { name: "Save changes" })).toBeInTheDocument();
   });
 
@@ -154,8 +164,8 @@ describe("BrandingSettings", () => {
     api();
     const user = userEvent.setup();
     renderDashboard(<BrandingSettings />);
-    await user.type(field("Cover image address"), "https://cdn.example.test/c.jpg");
+    await user.type(field(brandingSettings.look.coverAddress), "https://cdn.example.test/c.jpg");
     await user.click(screen.getByRole("button", { name: "Discard" }));
-    expect(field("Cover image address")).toHaveValue("");
+    expect(field(brandingSettings.look.coverAddress)).toHaveValue("");
   });
 });

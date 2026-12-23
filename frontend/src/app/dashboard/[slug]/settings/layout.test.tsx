@@ -1,6 +1,7 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
+import { settingsFrame } from "@/lib/copy/settings";
 import { renderDashboard } from "@/components/dashboard/test/render";
 import SettingsLayout from "./layout";
 
@@ -18,7 +19,7 @@ describe("the settings layout", () => {
   it("names the section you're on in the phone's picker, so it reads as it looks", () => {
     at("policies");
     show();
-    expect(screen.getByRole("button", { name: /^Settings section: / })).toHaveTextContent(/policies/i);
+    expect(screen.getByRole("button", { name: /^Settings section: / })).toHaveTextContent(/rules/i);
   });
 
   it("falls back to Settings on an address with no section", () => {
@@ -33,8 +34,8 @@ describe("the settings layout", () => {
     show();
     await user.click(screen.getByRole("button", { name: /^Settings section: / }));
     const list = await screen.findByRole("dialog");
-    expect(within(list).getByText("Your business")).toBeInTheDocument();
-    expect(within(list).getByText("Money")).toBeInTheDocument();
+    expect(within(list).getByText(settingsFrame.sections.business)).toBeInTheDocument();
+    expect(within(list).getByText(settingsFrame.sections.money)).toBeInTheDocument();
     const links = within(list).getAllByRole("link");
     const here = links.find((l) => l.getAttribute("href")?.endsWith("/settings/general"));
     expect(here).toHaveAttribute("aria-current", "page");
@@ -60,7 +61,7 @@ describe("the settings layout", () => {
   it("sends staff back, without the section", () => {
     at("general");
     show("staff");
-    expect(screen.getByText("Settings are for admins")).toBeInTheDocument();
+    expect(screen.getByText(settingsFrame.noAccess.title)).toBeInTheDocument();
     expect(screen.queryByText("The section")).not.toBeInTheDocument();
   });
 });

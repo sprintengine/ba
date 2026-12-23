@@ -4,6 +4,7 @@
  */
 import * as z from "zod";
 import type { Business, UpdateBusiness } from "@/lib/api/types";
+import { generalSettings } from "@/lib/copy/settings";
 import { isReservedSlug } from "@/lib/reserved-slugs";
 import { SLUG_MAX_LENGTH } from "@/lib/slug";
 import { BUSINESS_LIMITS, PHONE_PATTERN } from "@/lib/validation/limits";
@@ -12,26 +13,26 @@ import { optionalHttpUrl } from "@/lib/validation/url";
 /** Lowercase words joined by single hyphens (the length is checked separately). */
 export const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
-const optionalEmail = z.union([z.literal(""), z.email("Enter a valid email")]);
-const optionalUrl = optionalHttpUrl("Enter a full address, e.g. https://example.com");
+const { errors } = generalSettings;
+
+const optionalEmail = z.union([z.literal(""), z.email(errors.email)]);
+const optionalUrl = optionalHttpUrl(errors.website);
 
 export const generalSettingsSchema = z.object({
-  name: z.string().trim().min(1, "Enter your business name").max(BUSINESS_LIMITS.name),
+  name: z.string().trim().min(1, errors.name).max(BUSINESS_LIMITS.name),
   slug: z
     .string()
     .trim()
-    .min(3, "At least 3 characters")
+    .min(3, errors.addressShort)
     .max(SLUG_MAX_LENGTH)
-    .regex(SLUG_PATTERN, "Lowercase letters, numbers and single hyphens only")
-    .refine((s) => !isReservedSlug(s), "That address is reserved"),
+    .regex(SLUG_PATTERN, errors.addressLetters)
+    .refine((s) => !isReservedSlug(s), errors.addressReserved),
   description: z.string().max(BUSINESS_LIMITS.description),
   timezone: z.string().min(1),
   currency: z.string().length(3),
   locale: z.string().min(2),
   contactEmail: optionalEmail,
-  contactPhone: z
-    .string()
-    .refine((p) => !p.trim() || PHONE_PATTERN.test(p.trim()), "Enter a valid phone number"),
+  contactPhone: z.string().refine((p) => !p.trim() || PHONE_PATTERN.test(p.trim()), errors.phone),
   websiteUrl: optionalUrl,
   line1: z.string().max(200),
   line2: z.string().max(200),
@@ -89,9 +90,5 @@ export function generalValuesToUpdate(v: GeneralSettingsValues): UpdateBusiness 
  * first").
  */
 export function deleteBusinessDescription(words: { customers: string; bookings: string }): string {
-  return (
-    `Your booking page goes offline and nobody can book. Your ${words.customers} can still see and cancel their ` +
-    `${words.bookings}, but can't move or pay for them, and get no reminders. Your records aren't erased, but you ` +
-    "can't restore the business yourself. On a paid plan? Cancel it in Billing first."
-  );
+  return generalSettings.remove.help(words.customers, words.bookings);
 }

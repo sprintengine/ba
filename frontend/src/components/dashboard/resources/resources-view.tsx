@@ -5,6 +5,7 @@ import { Boxes, CalendarOff, KeyRound, Link2, Pencil, Plus, Rows3 } from "lucide
 import type { Resource } from "@/lib/api/types";
 import { useResources, useTeam } from "@/lib/api/hooks";
 import { useBusinessContext, usePermissions } from "@/lib/business/business-context";
+import { staffPage as copy } from "@/lib/copy/services";
 import { nextSortOrder } from "@/lib/dashboard/sort-order";
 import { RESOURCE_KIND_LABEL } from "@/lib/catalog/resources";
 import { cn } from "@/lib/utils";
@@ -58,7 +59,7 @@ export function ResourcesView() {
   };
   const select = (id: string) => setParams({ r: id });
 
-  const addLabel = addResourceLabel(v("resource"));
+  const addLabel = copy.add(v("resource"));
 
   return (
     <PageContainer size="wide">
@@ -68,7 +69,7 @@ export function ResourcesView() {
       ) : resources.isPending ? (
         <div
           role="status"
-          aria-label={`Loading ${v("resources")}`}
+          aria-label={copy.loading(v("resources"))}
           className="grid gap-6 lg:grid-cols-[18rem_minmax(0,1fr)]"
         >
           <Skeleton className="h-72 rounded-xl" />
@@ -119,9 +120,9 @@ export function ResourcesView() {
 }
 
 const wholeBusinessSections = (several: boolean, closures: boolean) => [
-  ...(several ? [{ id: "compare", label: "Compare hours", icon: <Rows3 /> }] : []),
-  { id: "sign-in", label: "Who can sign in", icon: <KeyRound /> },
-  ...(closures ? [{ id: "closures", label: "Closures", icon: <CalendarOff /> }] : []),
+  ...(several ? [{ id: "compare", label: copy.sections.compare, icon: <Rows3 /> }] : []),
+  { id: "sign-in", label: copy.sections.signIn, icon: <KeyRound /> },
+  ...(closures ? [{ id: "closures", label: copy.sections.closures, icon: <CalendarOff /> }] : []),
 ];
 
 function NoResources({ addLabel, onAdd }: { addLabel: string; onAdd: () => void }) {
@@ -131,12 +132,8 @@ function NoResources({ addLabel, onAdd }: { addLabel: string; onAdd: () => void 
     <EmptyState
       headingLevel={2}
       icon={<Boxes />}
-      title={perms.manageResources ? `No ${v("resources")} yet` : "You're not linked to a calendar"}
-      description={
-        perms.manageResources
-          ? `Add who or what gets booked. Each ${v("resource")} has its own hours and calendar column.`
-          : "Ask an admin to link you to your calendar on this page."
-      }
+      title={perms.manageResources ? copy.empty.title(v("resources")) : copy.empty.staffTitle}
+      description={perms.manageResources ? copy.empty.body(v("resource")) : copy.empty.staffBody}
       action={
         perms.manageResources && (
           <Button variant="primary" onClick={onAdd}>
@@ -149,9 +146,10 @@ function NoResources({ addLabel, onAdd }: { addLabel: string; onAdd: () => void 
 }
 
 const resourceNote = (r: Resource, signsInAs: string | null) => {
-  if (!r.isActive) return "Inactive";
-  if (r.kind === "person") return signsInAs ? `Signs in as ${signsInAs}` : "No sign-in";
-  return `${RESOURCE_KIND_LABEL[r.kind]}${r.capacity > 1 ? ` · ${r.capacity} places` : ""}`;
+  if (!r.isActive) return copy.note.off;
+  if (r.kind === "person") return signsInAs ? copy.note.signsInAs(signsInAs) : copy.note.noSignIn;
+  const kind = RESOURCE_KIND_LABEL[r.kind];
+  return r.capacity > 1 ? copy.note.places(kind, r.capacity) : kind;
 };
 
 /** The page's list: who gets booked, then what's true of the whole business. One of them shows at a time. */
@@ -177,7 +175,7 @@ function StaffNav({
     <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2 lg:flex lg:flex-col">
       {/* On a phone one compact control gets to everything, so the hours start near the top of the screen. */}
       <Select value={section ?? selectedId ?? ""} onValueChange={onSelect}>
-        <SelectTrigger className="lg:hidden" aria-label={`Choose ${v("resource")} or section`}>
+        <SelectTrigger className="lg:hidden" aria-label={copy.choose(v("resource"))}>
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
@@ -233,8 +231,8 @@ function StaffNav({
           <span className="max-lg:sr-only">{add.label}</span>
         </button>
       )}
-      <nav aria-label="Whole business" className="mt-2 flex flex-col gap-0.5 max-lg:hidden">
-        <h2 className="px-3 text-xs font-medium text-muted-foreground">Whole business</h2>
+      <nav aria-label={copy.whole} className="mt-2 flex flex-col gap-0.5 max-lg:hidden">
+        <h2 className="px-3 text-xs font-medium text-muted-foreground">{copy.whole}</h2>
         <div className="flex flex-col gap-0.5">
           {sections.map((s) => (
             <button
@@ -257,10 +255,6 @@ function StaffNav({
   );
 }
 
-/** The default word doesn't stretch to rooms and equipment; a word the business chose stands. */
-const addResourceLabel = (word: string) =>
-  word.toLowerCase() === "staff member" ? "Add person or room" : `Add ${word}`;
-
 function ResourcePanel({
   resource,
   editable,
@@ -280,7 +274,7 @@ function ResourcePanel({
         <div className="min-w-0">
           <h2 className="flex items-center gap-2 text-lg font-semibold tracking-tight">
             {resource.name}
-            {!resource.isActive && <Badge>Inactive</Badge>}
+            {!resource.isActive && <Badge>{copy.note.off}</Badge>}
           </h2>
           <p className="flex flex-wrap items-center gap-x-2 text-sm text-muted-foreground">
             <span>{RESOURCE_KIND_LABEL[resource.kind]}</span>
@@ -294,13 +288,13 @@ function ResourcePanel({
         </div>
         {canEditDetails && (
           <Button size="sm" variant="secondary" onClick={onEdit}>
-            <Pencil /> Edit
+            <Pencil /> {copy.edit}
           </Button>
         )}
       </div>
       {!editable && (
         <p className="rounded-lg bg-surface-sunken px-3 py-2 text-xs text-muted-foreground">
-          View only — you can edit hours for your own calendar.
+          {copy.viewOnly}
         </p>
       )}
       {/* One page for one calendar: the regular week, then what's different on particular dates. */}

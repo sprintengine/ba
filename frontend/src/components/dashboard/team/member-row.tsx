@@ -5,7 +5,7 @@ import type { MemberRole, TeamMember } from "@/lib/api/types";
 import { useRemoveTeamMember, useUpdateTeamMember } from "@/lib/api/hooks";
 import { useBusinessContext } from "@/lib/business/business-context";
 import { assignableRoles } from "@/lib/business/permissions";
-import { useVocabulary } from "@/lib/vocabulary";
+import { teamPage as copy, teamRoles } from "@/lib/copy/settings";
 import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -18,7 +18,7 @@ import { useFmt } from "../common";
 type Person = { id: string; name: string };
 type Patch = (input: { role?: MemberRole; resourceId?: string | null }, message: string) => Promise<void>;
 
-/** One team member: who they are, their linked calendar, their role and (for managers) remove/revoke. */
+/** One team member: who they are, their linked calendar, their role and (for managers) remove or cancel the invite. */
 export function MemberRow({
   member: m,
   isMe,
@@ -76,16 +76,16 @@ function MemberIdentity({ member: m, isMe }: { member: TeamMember; isMe: boolean
       <div className="flex min-w-0 flex-col">
         <span className="flex min-w-0 items-center gap-2 text-sm font-medium">
           <span className="truncate">{m.name || m.email}</span>
-          {isMe && <Badge className="h-5 shrink-0">You</Badge>}
+          {isMe && <Badge className="h-5 shrink-0">{copy.you}</Badge>}
           {invited && (
             <Badge tone="warning" className="h-5 shrink-0">
-              Invited
+              {copy.invited}
             </Badge>
           )}
         </span>
         <span className="truncate text-xs text-muted-foreground">
           {m.name ? m.email : ""}
-          {invited ? `${m.name ? " · " : ""}Invited ${fmt.day(m.createdAt)}` : ""}
+          {invited ? `${m.name ? " · " : ""}${copy.invitedOn(fmt.day(m.createdAt))}` : ""}
         </span>
       </div>
     </div>
@@ -104,11 +104,10 @@ function CalendarControl({
   editable: boolean;
   patch: Patch;
 }) {
-  const { v } = useVocabulary();
   if (!editable || people.length === 0) {
     const resourceName = people.find((p) => p.id === m.resourceId)?.name;
     return resourceName ? (
-      <span className="text-xs text-muted-foreground">Calendar: {resourceName}</span>
+      <span className="text-xs text-muted-foreground">{copy.calendar(resourceName)}</span>
     ) : null;
   }
   return (
@@ -117,19 +116,19 @@ function CalendarControl({
       onValueChange={(val) =>
         patch(
           { resourceId: val === "none" ? null : val },
-          val === "none" ? "Calendar unlinked" : "Calendar linked",
+          val === "none" ? copy.calendarUnlinked : copy.calendarLinked,
         )
       }
     >
       <SelectTrigger
         size="sm"
         className="w-auto min-w-0 flex-1 max-sm:basis-full sm:w-44 sm:flex-none"
-        aria-label={`Linked ${v("resource")} for ${m.name || m.email}`}
+        aria-label={copy.calendarFor(m.name || m.email)}
       >
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
-        <SelectItem value="none">No calendar</SelectItem>
+        <SelectItem value="none">{copy.noCalendar}</SelectItem>
         {people.map((p) => (
           <SelectItem key={p.id} value={p.id}>
             {p.name}
@@ -158,18 +157,18 @@ function RoleControl({
 }) {
   if (editable) {
     return (
-      <Select value={m.role} onValueChange={(r) => patch({ role: r as MemberRole }, "Role updated")}>
+      <Select value={m.role} onValueChange={(r) => patch({ role: r as MemberRole }, copy.roleSaved)}>
         <SelectTrigger
           size="sm"
           className="w-24 shrink-0 sm:w-28"
-          aria-label={`Role for ${m.name || m.email}`}
+          aria-label={copy.roleFor(m.name || m.email)}
         >
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
           {assignableRoles(myRole).map((r) => (
-            <SelectItem key={r} value={r} className="capitalize">
-              {r.charAt(0).toUpperCase() + r.slice(1)}
+            <SelectItem key={r} value={r}>
+              {teamRoles[r].label}
             </SelectItem>
           ))}
         </SelectContent>
@@ -177,18 +176,8 @@ function RoleControl({
     );
   }
   return (
-    <Tooltip
-      content={
-        lastOwner
-          ? "Every business needs at least one owner."
-          : isMe
-            ? "You can't change your own role."
-            : undefined
-      }
-    >
-      <Badge tone={m.role === "owner" ? "brand" : "neutral"} className="capitalize">
-        {m.role}
-      </Badge>
+    <Tooltip content={lastOwner ? copy.lastOwner : isMe ? copy.ownRole : undefined}>
+      <Badge tone={m.role === "owner" ? "brand" : "neutral"}>{teamRoles[m.role].label}</Badge>
     </Tooltip>
   );
 }
@@ -199,10 +188,10 @@ function RemoveControl({ member: m, lastOwner }: { member: TeamMember; lastOwner
   const remove = useRemoveTeamMember(business.id);
   if (lastOwner) {
     return (
-      <Tooltip content="The last owner can't be removed.">
+      <Tooltip content={copy.lastOwnerStays}>
         <span>
-          <Button size="sm" variant="ghost" aria-label={`Remove ${m.name || m.email}`} disabled>
-            Remove
+          <Button size="sm" variant="ghost" aria-label={copy.remove.label(m.name || m.email)} disabled>
+            {copy.remove.button}
           </Button>
         </span>
       </Tooltip>
@@ -215,21 +204,17 @@ function RemoveControl({ member: m, lastOwner }: { member: TeamMember; lastOwner
         <Button
           size="sm"
           variant="ghost"
-          aria-label={invited ? `Revoke invite for ${m.email}` : `Remove ${m.name || m.email}`}
+          aria-label={invited ? copy.cancelInvite.label(m.email) : copy.remove.label(m.name || m.email)}
         >
-          {invited ? "Revoke" : "Remove"}
+          {invited ? copy.cancelInvite.button : copy.remove.button}
         </Button>
       }
-      title={invited ? `Revoke the invite for ${m.email}?` : `Remove ${m.name || m.email}?`}
-      description={
-        invited
-          ? "The invite link stops working."
-          : "They lose access straight away. Their bookings and calendar stay."
-      }
-      confirmLabel={invited ? "Revoke" : "Remove"}
+      title={invited ? copy.cancelInvite.title(m.email) : copy.remove.title(m.name || m.email)}
+      description={invited ? copy.cancelInvite.body : copy.remove.body}
+      confirmLabel={invited ? copy.cancelInvite.confirm : copy.remove.confirm}
       destructive
       onConfirm={async () => {
-        await withToast(() => remove.mutateAsync(m.id), invited ? "Invite revoked" : "Removed from the team");
+        await withToast(() => remove.mutateAsync(m.id), invited ? copy.cancelInvite.done : copy.remove.done);
       }}
     />
   );

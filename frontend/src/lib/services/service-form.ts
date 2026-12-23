@@ -5,46 +5,42 @@
  */
 import * as z from "zod";
 import type { PaymentMode, Service, ServiceInput } from "@/lib/api/types";
+import { PAYMENT_MODE_COPY } from "@/lib/catalog/services";
+import { serviceForm } from "@/lib/copy/services";
 import { HEX_COLOR } from "@/lib/theme/color";
 import { SERVICE_LIMITS as L, type Range } from "@/lib/validation/limits";
 import { depositProblem } from "@/lib/validation/services";
 
-const minutes = (label: string, { min, max }: Range) =>
+const { errors } = serviceForm;
+
+const minutes = (missing: string, { min, max }: Range) =>
   z
-    .number({ error: `Enter ${label}` })
-    .int("Whole minutes only")
-    .min(min, min === 0 ? "Can't be negative" : `At least ${min} minutes`)
-    .max(max, `At most ${max} minutes`);
+    .number({ error: missing })
+    .int(errors.wholeMinutes)
+    .min(min, min === 0 ? errors.negative : errors.minutesMin(min))
+    .max(max, errors.minutesMax(max));
 
 const price = () =>
   z
-    .number({ error: "Enter a price" })
+    .number({ error: errors.price })
     .int()
-    .min(L.priceCents.min, "Can't be negative")
-    .max(L.priceCents.max, "That price is too high");
+    .min(L.priceCents.min, errors.negative)
+    .max(L.priceCents.max, errors.priceHigh);
 
 // `id` is kept for existing items so the backend updates them in place (bookings stay linked).
 const optionSchema = z.object({
   id: z.string().optional(),
-  name: z
-    .string()
-    .trim()
-    .min(1, "Name this option")
-    .max(L.optionName, `Keep it under ${L.optionName} characters`),
+  name: z.string().trim().min(1, errors.optionName).max(L.optionName, errors.lettersMax(L.optionName)),
   description: z.string(),
-  durationMinutes: minutes("a duration", L.optionDurationMinutes),
+  durationMinutes: minutes(errors.length, L.optionDurationMinutes),
   priceCents: price(),
 });
 
 const addonSchema = z.object({
   id: z.string().optional(),
-  name: z
-    .string()
-    .trim()
-    .min(1, "Name this add-on")
-    .max(L.addonName, `Keep it under ${L.addonName} characters`),
+  name: z.string().trim().min(1, errors.extraName).max(L.addonName, errors.lettersMax(L.addonName)),
   description: z.string(),
-  extraMinutes: minutes("extra minutes", L.addonExtraMinutes),
+  extraMinutes: minutes(errors.extraMinutes, L.addonExtraMinutes),
   priceCents: price(),
 });
 
@@ -53,65 +49,58 @@ const requirementSchema = z.object({
   label: z
     .string()
     .trim()
-    .min(1, "Name this requirement, e.g. “Therapist”")
-    .max(L.requirementLabel, `Keep it under ${L.requirementLabel} characters`),
+    .min(1, errors.needName)
+    .max(L.requirementLabel, errors.lettersMax(L.requirementLabel)),
   quantity: z
-    .number({ error: "Enter a number" })
+    .number({ error: errors.needCount })
     .int()
-    .min(L.requirementQuantity.min, `At least ${L.requirementQuantity.min}`)
-    .max(L.requirementQuantity.max, `At most ${L.requirementQuantity.max}`),
+    .min(L.requirementQuantity.min, errors.atLeast(L.requirementQuantity.min))
+    .max(L.requirementQuantity.max, errors.atMost(L.requirementQuantity.max)),
   customerSelectable: z.boolean(),
-  resourceIds: z.array(z.string()).min(1, "Pick at least one"),
+  resourceIds: z.array(z.string()).min(1, errors.needChoices),
 });
 
-/**
- * The dashboard's payment-mode wording. It differs from the onboarding copy (`PAYMENT_MODE_COPY` in
- * lib/catalog/services.ts): which wording to keep is a product decision.
- */
+/** What each payment choice is called: the same words as in setup (`PAYMENT_MODE_COPY`). */
 export const PAYMENT_MODE_LABEL: Record<PaymentMode, string> = {
-  full: "Pay in full online",
-  deposit: "Deposit online",
-  at_venue: "Pay at venue",
-  free: "Free",
+  full: PAYMENT_MODE_COPY.full.label,
+  deposit: PAYMENT_MODE_COPY.deposit.label,
+  at_venue: PAYMENT_MODE_COPY.at_venue.label,
+  free: PAYMENT_MODE_COPY.free.label,
 };
 export const PAYMENT_MODE_SHORT: Record<PaymentMode, string> = {
-  full: "Prepaid",
-  deposit: "Deposit",
-  at_venue: "Pay at venue",
-  free: "Free",
+  full: PAYMENT_MODE_COPY.full.short,
+  deposit: PAYMENT_MODE_COPY.deposit.short,
+  at_venue: PAYMENT_MODE_COPY.at_venue.short,
+  free: PAYMENT_MODE_COPY.free.short,
 };
 
 export const serviceFormSchema = z
   .object({
-    name: z
-      .string()
-      .trim()
-      .min(1, "Give the service a name")
-      .max(L.name, `Keep it under ${L.name} characters`),
-    description: z.string().max(L.description, `Keep it under ${L.description} characters`),
-    category: z.string().max(L.category, `Keep it under ${L.category} characters`),
-    color: z.string().regex(HEX_COLOR, "Use a hex colour like #0e7c70"),
-    durationMinutes: minutes("a duration", L.durationMinutes),
-    bufferBeforeMinutes: minutes("a buffer", L.bufferMinutes),
-    bufferAfterMinutes: minutes("a buffer", L.bufferMinutes),
-    slotIntervalMinutes: minutes("an interval", L.slotIntervalMinutes).nullable(),
+    name: z.string().trim().min(1, errors.name).max(L.name, errors.lettersMax(L.name)),
+    description: z.string().max(L.description, errors.lettersMax(L.description)),
+    category: z.string().max(L.category, errors.lettersMax(L.category)),
+    color: z.string().regex(HEX_COLOR, errors.colour),
+    durationMinutes: minutes(errors.length, L.durationMinutes),
+    bufferBeforeMinutes: minutes(errors.gap, L.bufferMinutes),
+    bufferAfterMinutes: minutes(errors.gap, L.bufferMinutes),
+    slotIntervalMinutes: minutes(errors.startEvery, L.slotIntervalMinutes).nullable(),
     minNoticeMinutes: z
       .number()
       .int()
-      .min(L.minNoticeMinutes.min, "Can't be negative")
+      .min(L.minNoticeMinutes.min, errors.negative)
       .max(L.minNoticeMinutes.max)
       .nullable(),
     maxAdvanceDays: z
       .number()
       .int()
-      .min(L.maxAdvanceDays.min, "At least 1 day")
-      .max(L.maxAdvanceDays.max, "At most 2 years")
+      .min(L.maxAdvanceDays.min, errors.daysMin)
+      .max(L.maxAdvanceDays.max, errors.daysMax)
       .nullable(),
     capacity: z
-      .number({ error: "Enter a capacity" })
+      .number({ error: errors.places })
       .int()
-      .min(L.capacity.min, `At least ${L.capacity.min}`)
-      .max(L.capacity.max, `At most ${L.capacity.max}`),
+      .min(L.capacity.min, errors.atLeast(L.capacity.min))
+      .max(L.capacity.max, errors.atMost(L.capacity.max)),
     priceCents: price(),
     paymentMode: z.enum(["full", "deposit", "at_venue", "free"]),
     depositCents: z.number().int().min(0).nullable(),
@@ -133,14 +122,14 @@ export const serviceFormSchema = z
       ctx.addIssue({
         code: "custom",
         path: ["priceCents"],
-        message: "Set a price to take payment online, or choose “Free” or “Pay at venue”",
+        message: errors.priceMissing,
       });
     }
     // Only in deposit mode: other modes drop the deposit when saving (and zod refuses a negative one above).
     const deposit = v.paymentMode === "deposit" ? depositProblem(v) : null;
     if (deposit) ctx.addIssue({ code: "custom", path: ["depositCents"], message: deposit });
     if (v.slotIntervalMinutes !== null && v.slotIntervalMinutes % 5 !== 0) {
-      ctx.addIssue({ code: "custom", path: ["slotIntervalMinutes"], message: "Use a multiple of 5 minutes" });
+      ctx.addIssue({ code: "custom", path: ["slotIntervalMinutes"], message: errors.startEveryStep });
     }
     const selectable = v.requirements.filter((r) => r.customerSelectable).length;
     if (selectable > 1) {
@@ -149,7 +138,7 @@ export const serviceFormSchema = z
           ctx.addIssue({
             code: "custom",
             path: ["requirements", i, "customerSelectable"],
-            message: "Only one requirement can be chosen by the customer",
+            message: errors.needOneChoice,
           });
         }
       });
@@ -159,7 +148,7 @@ export const serviceFormSchema = z
         ctx.addIssue({
           code: "custom",
           path: ["requirements", i, "quantity"],
-          message: `Needs ${r.quantity} but only ${r.resourceIds.length} can do it`,
+          message: errors.needTooMany(r.quantity, r.resourceIds.length),
         });
       }
     });
@@ -170,7 +159,7 @@ export const serviceFormSchema = z
         ctx.addIssue({
           code: "custom",
           path: ["options", i, "name"],
-          message: "Option names must be unique",
+          message: errors.optionSame,
         });
       }
       names.add(key);

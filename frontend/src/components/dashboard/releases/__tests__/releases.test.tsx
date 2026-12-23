@@ -2,6 +2,14 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ReleaseDay, Releases, ReleaseSchedule, ReleaseScheduleInput } from "@/lib/api/types";
+import {
+  calendarOpening,
+  nextOpening,
+  openingControls,
+  openingRuleForm,
+  openingRules,
+  openingWords,
+} from "@/lib/copy/settings";
 import { expectNoAxeViolations } from "@/test/axe";
 import { group, invalidRequest, service } from "../../settings/__tests__/settings-fixtures";
 import { ReleaseSettings } from "../../settings/release-settings";
@@ -126,22 +134,24 @@ describe("ReleaseSettings", () => {
     const { container } = renderDashboard(<ReleaseSettings />);
     expect(await screen.findByText("GMS next-day")).toBeInTheDocument();
     expect(
-      screen.getByText("Each day opens the day before at 17:00. Monday opens on Friday."),
+      screen.getByText(
+        `${openingWords.daily("17:00", openingWords.dayBefore)} ${openingWords.weekendsDayBefore}`,
+      ),
     ).toBeInTheDocument();
     expect(
       screen.getByText("GP consultation, Nurse appointment · GMS / medical card holder"),
     ).toBeInTheDocument();
-    expect(screen.getByText(/Blood test isn't in an active schedule/)).toBeInTheDocument();
-    const rows = within(await screen.findByRole("list", { name: "Upcoming releases" })).getAllByRole(
+    expect(screen.getByText(openingRules.notCovered(["Blood test"]))).toBeInTheDocument();
+    const rows = within(await screen.findByRole("list", { name: openingRules.upcoming.title })).getAllByRole(
       "listitem",
     );
     // Today is open and unchanged, so it isn't listed.
     expect(rows.map((r) => r.textContent)).toEqual([
       expect.stringContaining("Opens today at 17:00"),
       expect.stringContaining("Opens tomorrow at 22:00"),
-      expect.stringContaining("Opens when you open it"),
+      expect.stringContaining(openingRules.upcoming.byHand),
     ]);
-    expect(rows[1]).toHaveTextContent("Moved from tomorrow at 17:00 by Avery Morgan");
+    expect(rows[1]).toHaveTextContent(openingControls.note.moved("Avery Morgan", "tomorrow at 17:00"));
     await expectNoAxeViolations(container);
   });
 
@@ -149,7 +159,7 @@ describe("ReleaseSettings", () => {
     const { sent } = fakeApi();
     const user = userEvent.setup();
     renderDashboard(<ReleaseSettings />);
-    const rows = within(await screen.findByRole("list", { name: "Upcoming releases" })).getAllByRole(
+    const rows = within(await screen.findByRole("list", { name: openingRules.upcoming.title })).getAllByRole(
       "listitem",
     );
     await user.click(within(rows[0] as HTMLElement).getByRole("button", { name: "Open now" }));
@@ -160,12 +170,14 @@ describe("ReleaseSettings", () => {
         body: { action: "open_now", scope: "release" },
       }),
     );
-    expect(toast.success).toHaveBeenCalledWith("Opened for booking");
-    await user.click(within(rows[0] as HTMLElement).getByRole("button", { name: "Hold" }));
+    expect(toast.success).toHaveBeenCalledWith(openingControls.done.opened);
+    await user.click(
+      within(rows[0] as HTMLElement).getByRole("button", { name: openingControls.keepClosed }),
+    );
     await waitFor(() =>
       expect(sent.at(-1)).toMatchObject({ method: "PUT", body: { action: "hold", scope: "release" } }),
     );
-    await user.click(within(rows[1] as HTMLElement).getByRole("button", { name: "Reset" }));
+    await user.click(within(rows[1] as HTMLElement).getByRole("button", { name: openingControls.undo }));
     await waitFor(() =>
       expect(sent.at(-1)).toEqual({
         method: "DELETE",
@@ -179,10 +191,10 @@ describe("ReleaseSettings", () => {
     const { sent } = fakeApi();
     const user = userEvent.setup();
     renderDashboard(<ReleaseSettings />);
-    const rows = within(await screen.findByRole("list", { name: "Upcoming releases" })).getAllByRole(
+    const rows = within(await screen.findByRole("list", { name: openingRules.upcoming.title })).getAllByRole(
       "listitem",
     );
-    await user.click(within(rows[0] as HTMLElement).getByRole("button", { name: "Change" }));
+    await user.click(within(rows[0] as HTMLElement).getByRole("button", { name: openingControls.change }));
     const time = await screen.findByRole("textbox", { name: "Time" });
     await user.clear(time);
     await user.type(time, "22:00");
@@ -207,20 +219,22 @@ describe("ReleaseSettings", () => {
     const { sent } = fakeApi({ schedules: [] });
     const user = userEvent.setup();
     renderDashboard(<ReleaseSettings />);
-    await user.click((await screen.findAllByRole("button", { name: "New schedule" }))[0] as HTMLElement);
+    await user.click((await screen.findAllByRole("button", { name: openingRules.add }))[0] as HTMLElement);
     const sheet = await screen.findByRole("dialog");
     await user.type(within(sheet).getByRole("textbox", { name: /Name/ }), "GMS next-day");
     await user.click(within(sheet).getByRole("checkbox", { name: "GP consultation" }));
-    await user.click(within(sheet).getByRole("radio", { name: "Some groups" }));
+    await user.click(within(sheet).getByRole("radio", { name: openingRuleForm.who.groups }));
     await user.click(within(sheet).getByRole("checkbox", { name: /GMS/ }));
-    await user.click(within(sheet).getByRole("switch", { name: "Skip weekends" }));
+    await user.click(within(sheet).getByRole("switch", { name: openingRuleForm.timing.skipWeekends }));
     // The preview: Wednesday opens today at 17:00; Monday opens on Friday.
     expect(
-      within(sheet).getByText("Each day opens the day before at 17:00. Monday opens on Friday."),
+      within(sheet).getByText(
+        `${openingWords.daily("17:00", openingWords.dayBefore)} ${openingWords.weekendsDayBefore}`,
+      ),
     ).toBeInTheDocument();
     expect(within(sheet).getAllByText("Opens today at 17:00")).toHaveLength(1);
     expect(within(sheet).getAllByText("Opens Fri, 16 Oct at 17:00")).toHaveLength(3);
-    await user.click(within(sheet).getByRole("button", { name: "Create schedule" }));
+    await user.click(within(sheet).getByRole("button", { name: openingRuleForm.create }));
     await waitFor(() =>
       expect(sent).toContainEqual({
         method: "POST",
@@ -240,7 +254,7 @@ describe("ReleaseSettings", () => {
         },
       }),
     );
-    expect(toast.success).toHaveBeenCalledWith("GMS next-day created");
+    expect(toast.success).toHaveBeenCalledWith(openingRuleForm.created("GMS next-day"));
   });
 
   it("shows the server's overlap error on the services and keeps the sheet open", async () => {
@@ -251,11 +265,11 @@ describe("ReleaseSettings", () => {
     });
     const user = userEvent.setup();
     renderDashboard(<ReleaseSettings />);
-    await user.click((await screen.findAllByRole("button", { name: "New schedule" }))[0] as HTMLElement);
+    await user.click((await screen.findAllByRole("button", { name: openingRules.add }))[0] as HTMLElement);
     const sheet = await screen.findByRole("dialog");
     await user.type(within(sheet).getByRole("textbox", { name: /Name/ }), "Clash");
     await user.click(within(sheet).getByRole("checkbox", { name: "GP consultation" }));
-    await user.click(within(sheet).getByRole("button", { name: "Create schedule" }));
+    await user.click(within(sheet).getByRole("button", { name: openingRuleForm.create }));
     expect(
       await within(sheet).findByText("GP consultation is already in “Old”, which covers everyone"),
     ).toBeInTheDocument();
@@ -266,13 +280,15 @@ describe("ReleaseSettings", () => {
     const { sent } = fakeApi({ schedules: [] });
     const user = userEvent.setup();
     renderDashboard(<ReleaseSettings />);
-    await user.click((await screen.findAllByRole("button", { name: "New schedule" }))[0] as HTMLElement);
+    await user.click((await screen.findAllByRole("button", { name: openingRules.add }))[0] as HTMLElement);
     const sheet = await screen.findByRole("dialog");
     await user.type(within(sheet).getByRole("textbox", { name: /Name/ }), "Week ahead");
-    await user.click(within(sheet).getByRole("button", { name: "Create schedule" }));
+    await user.click(within(sheet).getByRole("button", { name: openingRuleForm.create }));
     expect(await within(sheet).findByText("Choose at least one service")).toBeInTheDocument();
-    await user.click(within(sheet).getByRole("radio", { name: "Week by week" }));
-    expect(within(sheet).getByText("Every Friday at 17:00, next week (Mon–Sun) opens.")).toBeInTheDocument();
+    await user.click(within(sheet).getByRole("radio", { name: openingRuleForm.timing.weekly }));
+    expect(
+      within(sheet).getByText(openingWords.weekly("Friday", "17:00", openingWords.nextWeek)),
+    ).toBeInTheDocument();
     expect(sent).toEqual([]);
   });
 });
@@ -284,15 +300,20 @@ describe("CalendarReleaseRow", () => {
     const { sent } = fakeApi();
     const user = userEvent.setup();
     renderDashboard(<CalendarReleaseRow days={days} view="week" today="2026-10-13" columnClass="" />);
-    const row = await screen.findByRole("group", { name: "Online booking releases" });
+    const row = await screen.findByRole("group", { name: calendarOpening.label });
     const chips = within(row).getAllByRole("button");
     // Past days have no chip.
-    expect(chips.map((c) => c.textContent)).toEqual(["Open", "Opens 17:00", "Wed 22:00", "On hold"]);
+    expect(chips.map((c) => c.textContent)).toEqual([
+      "Open",
+      "Opens 17:00",
+      "Wed 22:00",
+      calendarOpening.closed,
+    ]);
     await user.click(chips[1] as HTMLElement);
     const panel = await screen.findByRole("dialog");
     expect(within(panel).getByText("Opens today at 17:00")).toBeInTheDocument();
     // What's still free the day before, to fill before this one opens.
-    expect(within(panel).getByText("Still free today")).toBeInTheDocument();
+    expect(within(panel).getByText(openingControls.panel.stillFree("today"))).toBeInTheDocument();
     await user.click(within(panel).getByRole("button", { name: "Open now" }));
     await waitFor(() =>
       expect(sent).toContainEqual({
@@ -312,10 +333,12 @@ describe("CalendarReleaseRow", () => {
     });
     const user = userEvent.setup();
     renderDashboard(<CalendarReleaseRow days={days} view="week" today="2026-10-13" columnClass="" />);
-    const row = await screen.findByRole("group", { name: "Online booking releases" });
+    const row = await screen.findByRole("group", { name: calendarOpening.label });
     await user.click(within(row).getAllByRole("button")[1] as HTMLElement);
     const panel = await screen.findByRole("dialog");
-    await user.click(within(panel).getByRole("checkbox", { name: /Just this day/ }));
+    await user.click(
+      within(panel).getByRole("checkbox", { name: new RegExp(openingControls.fields.onlyThisDay) }),
+    );
     await user.click(within(panel).getByRole("button", { name: "Open now" }));
     await waitFor(() => expect(sent.at(-1)).toMatchObject({ body: { action: "open_now", scope: "day" } }));
   });
@@ -358,8 +381,12 @@ describe("NextReleaseCard", () => {
     const { sent } = fakeApi();
     const user = userEvent.setup();
     renderDashboard(<NextReleaseCard />);
-    expect(await screen.findByText("Tomorrow opens for booking today at 17:00")).toBeInTheDocument();
-    expect(screen.getByText("GMS next-day · 3 still free today · 12 will open")).toBeInTheDocument();
+    expect(
+      await screen.findByText(nextOpening.opens("Tomorrow", false, "today at 17:00")),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(`GMS next-day · ${nextOpening.stillFree(3, "today")} · ${nextOpening.willOpen(12)}`),
+    ).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Open now" }));
     await waitFor(() =>
       expect(sent).toContainEqual(
@@ -378,8 +405,10 @@ describe("lazy release UI", () => {
         <CalendarReleases days={["2026-10-13", "2026-10-14"]} view="week" today="2026-10-13" columnClass="" />
       </>,
     );
-    expect(await screen.findByText("Tomorrow opens for booking today at 17:00")).toBeInTheDocument();
-    expect(await screen.findByRole("group", { name: "Online booking releases" })).toBeInTheDocument();
+    expect(
+      await screen.findByText(nextOpening.opens("Tomorrow", false, "today at 17:00")),
+    ).toBeInTheDocument();
+    expect(await screen.findByRole("group", { name: calendarOpening.label })).toBeInTheDocument();
   });
 
   it("loads nothing without one", async () => {

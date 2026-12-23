@@ -5,6 +5,7 @@ import { useController, useFormContext, useWatch } from "react-hook-form";
 import { Coins, Percent } from "lucide-react";
 import type { Service } from "@/lib/api/types";
 import { useCurrentBusiness } from "@/lib/business/business-context";
+import { offerForm as copy } from "@/lib/copy/services";
 import { useVocabulary } from "@/lib/vocabulary";
 import { switchDiscountType, type OfferFormDiscount, type OfferFormValues } from "@/lib/offers/offer-form";
 import { Button } from "@/components/ui/button";
@@ -25,21 +26,21 @@ export function BasicsFields() {
     <div className="flex flex-col gap-5">
       <FormField<V, "name">
         name="name"
-        label="Name"
+        label={copy.basics.name}
         required
-        help={`${v("customers", { title: true })} see this name when they book.`}
+        help={copy.basics.nameHelp(v("customers", { title: true }))}
       >
         {(field) => (
-          <Input {...field} placeholder="e.g. Off-peak afternoons" autoComplete="off" maxLength={80} />
+          <Input {...field} placeholder={copy.basics.namePlaceholder} autoComplete="off" maxLength={80} />
         )}
       </FormField>
-      <FormField<V, "description"> name="description" label="Description" optional>
+      <FormField<V, "description"> name="description" label={copy.basics.description} optional>
         {(field) => (
           <Textarea
             {...field}
             rows={2}
             maxLength={300}
-            placeholder={`Anything ${v("customers")} should know`}
+            placeholder={copy.basics.descriptionPlaceholder(v("customers"))}
           />
         )}
       </FormField>
@@ -55,23 +56,20 @@ export function ServicesField({ services }: { services: Service[] }) {
   const toggle = (id: string, on: boolean) =>
     field.onChange(on ? [...selected.filter((x) => x !== id), id] : selected.filter((x) => x !== id));
   return (
-    <FormSection
-      title="Services"
-      description="The deal applies to these services, including their options and add-ons."
-    >
+    <FormSection title={copy.services.title} description={copy.services.body}>
       <FieldGroup
-        legend="Applies to"
+        legend={copy.services.legend}
         error={fieldState.error?.message}
         action={
           services.length > 1 && (
             <Button size="xs" variant="ghost" onClick={() => field.onChange(allOn ? [] : allIds)}>
-              {allOn ? "Clear all" : "Select all"}
+              {allOn ? copy.services.none : copy.services.all}
             </Button>
           )
         }
       >
         {services.length === 0 ? (
-          <p className="text-sm text-subtle-foreground">Add a service first. Deals discount services.</p>
+          <p className="text-sm text-subtle-foreground">{copy.services.empty}</p>
         ) : (
           <div className="grid gap-2.5 rounded-xl border border-border p-3 sm:grid-cols-2">
             {services.map((s) => (
@@ -79,7 +77,7 @@ export function ServicesField({ services }: { services: Service[] }) {
                 key={s.id}
                 id={`offer-service-${s.id}`}
                 label={s.name}
-                description={!s.isPublic ? "Private · not on your booking page" : undefined}
+                description={!s.isPublic ? copy.services.teamOnly : undefined}
                 checked={selected.includes(s.id)}
                 onCheckedChange={(c) => toggle(s.id, c === true)}
                 onBlur={field.onBlur}
@@ -111,22 +109,22 @@ export function DiscountFields() {
     });
   };
   return (
-    <FormSection title="Discount" description="Taken off the full price of the booking.">
+    <FormSection title={copy.discount.title} description={copy.discount.body}>
       <SegmentedControl
-        aria-label="Discount type"
+        aria-label={copy.discount.kind}
         className="self-start"
         value={discount.type}
         onValueChange={setType}
         options={[
-          { value: "percent", label: "Percentage", icon: <Percent /> },
-          { value: "fixed", label: "Fixed amount", icon: <Coins /> },
+          { value: "percent", label: copy.discount.percent, icon: <Percent /> },
+          { value: "fixed", label: copy.discount.fixed, icon: <Coins /> },
         ]}
       />
       {discount.type === "percent" ? (
         <FormField<V, "discount.percent">
           key="percent"
           name="discount.percent"
-          label="Percentage off"
+          label={copy.discount.percentOff}
           required
           className="sm:w-48"
         >
@@ -146,7 +144,7 @@ export function DiscountFields() {
         <FormField<V, "discount.amountCents">
           key="fixed"
           name="discount.amountCents"
-          label="Amount off"
+          label={copy.discount.amountOff}
           required
           className="sm:w-48"
         >

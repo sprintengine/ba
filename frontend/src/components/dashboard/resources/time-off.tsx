@@ -13,6 +13,7 @@ import {
   useResourceAvailability,
 } from "@/lib/api/hooks";
 import { useCurrentBusiness } from "@/lib/business/business-context";
+import { timeOff as copy } from "@/lib/copy/services";
 import { todayInTz } from "@/lib/format/datetime";
 import { ErrorState } from "@/components/common/feedback";
 import { Badge } from "@/components/ui/badge";
@@ -58,7 +59,7 @@ export function TimeOff({
   const [adding, setAdding] = useState(false);
   if (availability.isPending)
     return (
-      <div role="status" aria-label="Loading time off">
+      <div role="status" aria-label={copy.loading}>
         <Skeleton className="h-40 rounded-xl" />
       </div>
     );
@@ -71,36 +72,28 @@ export function TimeOff({
     <section className="flex flex-col gap-3 rounded-2xl border border-border bg-surface p-4 sm:p-4.5">
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0">
-          <h3 className="text-sm font-semibold tracking-tight">
-            {person ? "Time off and extra hours" : "Closures and extra hours"}
-          </h3>
-          <p className="text-xs text-muted-foreground">
-            These replace the regular hours on that date, and show on the week above.
-          </p>
+          <h3 className="text-sm font-semibold tracking-tight">{person ? copy.title : copy.titleRoom}</h3>
+          <p className="text-xs text-muted-foreground">{copy.body}</p>
         </div>
         {editable && (
           <Button size="sm" variant="secondary" onClick={() => setAdding(true)}>
-            <Plus /> Add
+            <Plus /> {copy.add}
           </Button>
         )}
       </div>
       <OverrideList
         items={upcoming}
         editable={editable}
-        empty={
-          <p className="text-sm text-muted-foreground">
-            {person ? "Nothing planned." : "No closures planned."}
-          </p>
-        }
+        empty={<p className="text-sm text-muted-foreground">{person ? copy.none : copy.noneRoom}</p>}
       />
       <OverrideDialog
         open={adding}
         onOpenChange={setAdding}
         allowExtra
-        title="Add time off or extra hours"
+        title={copy.form.title}
         onSubmit={async (input) => {
           await create.mutateAsync(input);
-          toast.success("Added");
+          toast.success(copy.added);
         }}
       />
     </section>
@@ -121,19 +114,17 @@ export function Closures({ editable }: { editable: boolean }) {
     <section className="flex flex-col gap-3">
       <div className="flex items-end justify-between gap-3">
         <div>
-          <h2 className="text-base font-semibold tracking-tight">Business closures</h2>
-          <p className="text-sm text-muted-foreground">
-            When the whole business is closed, nobody can be booked.
-          </p>
+          <h2 className="text-base font-semibold tracking-tight">{copy.closures.title}</h2>
+          <p className="text-sm text-muted-foreground">{copy.closures.body}</p>
         </div>
         {editable && (
           <Button size="sm" variant="secondary" onClick={() => setAdding(true)}>
-            <CalendarOff /> Add closure
+            <CalendarOff /> {copy.closures.add}
           </Button>
         )}
       </div>
       {closures.isPending ? (
-        <div role="status" aria-label="Loading closed days">
+        <div role="status" aria-label={copy.closures.loading}>
           <Skeleton className="h-24 rounded-xl" />
         </div>
       ) : closures.isError ? (
@@ -147,8 +138,8 @@ export function Closures({ editable }: { editable: boolean }) {
               <EmptyState
                 size="sm"
                 icon={<CalendarOff />}
-                title="No closures planned"
-                description="Add bank holidays or a team day out."
+                title={copy.closures.emptyTitle}
+                description={copy.closures.emptyBody}
               />
             </div>
           }
@@ -157,10 +148,10 @@ export function Closures({ editable }: { editable: boolean }) {
       <OverrideDialog
         open={adding}
         onOpenChange={setAdding}
-        title="Close the business"
+        title={copy.closures.formTitle}
         onSubmit={async (input) => {
           await create.mutateAsync(input);
-          toast.success("Closure added");
+          toast.success(copy.closures.added);
         }}
       />
     </section>
@@ -203,7 +194,7 @@ function OverrideList({
                 </Badge>
               </span>
               <span className="truncate text-xs text-muted-foreground">
-                {o.startTime && o.endTime ? `${o.startTime}–${o.endTime}` : "All day"}
+                {o.startTime && o.endTime ? `${o.startTime}–${o.endTime}` : copy.allDay}
                 {o.reason ? ` · ${o.reason}` : ""}
               </span>
             </span>
@@ -211,13 +202,13 @@ function OverrideList({
               <Button
                 size="sm"
                 variant="ghost"
-                aria-label={`Remove ${fmt.day(o.date)}`}
+                aria-label={copy.removeDate(fmt.day(o.date))}
                 loading={remove.isPending && remove.variables === o.id}
                 onClick={async () => {
-                  await withToast(() => remove.mutateAsync(o.id), "Removed");
+                  await withToast(() => remove.mutateAsync(o.id), copy.removed);
                 }}
               >
-                Remove
+                {copy.remove}
               </Button>
             )}
           </li>
@@ -255,8 +246,8 @@ function OverrideDialog({
       onOpenChange={onOpenChange}
       form={form}
       title={title}
-      description="Existing bookings aren't changed — move or cancel them separately."
-      submitLabel="Save"
+      description={copy.form.body}
+      submitLabel={copy.form.save}
       submitDisabled={!timeOffReady(values)}
       onSubmit={async (v) => {
         if (!v.date) return;
@@ -269,7 +260,7 @@ function OverrideDialog({
         }
       }}
     >
-      <FormField<TimeOffValues, "date"> name="date" label="Date">
+      <FormField<TimeOffValues, "date"> name="date" label={copy.form.date}>
         {(field) => (
           <DatePicker
             value={field.value}
@@ -279,28 +270,30 @@ function OverrideDialog({
           />
         )}
       </FormField>
-      <FormField<TimeOffValues, "kind"> name="kind" label="Type">
+      <FormField<TimeOffValues, "kind"> name="kind" label={copy.form.kind}>
         {(field) => (
           <RadioCards value={field.value} onValueChange={field.onChange} columns={allowExtra ? 3 : 2}>
             <RadioCard
               value="off"
               icon={<CalendarOff />}
-              title={allowExtra ? "Day off" : "All day"}
+              title={allowExtra ? copy.kinds.off : copy.allDay}
               className="p-3"
             />
-            <RadioCard value="partial" icon={<Clock />} title="Part of the day" className="p-3" />
-            {allowExtra && <RadioCard value="extra" icon={<Plus />} title="Extra hours" className="p-3" />}
+            <RadioCard value="partial" icon={<Clock />} title={copy.kinds.partial} className="p-3" />
+            {allowExtra && (
+              <RadioCard value="extra" icon={<Plus />} title={copy.kinds.extra} className="p-3" />
+            )}
           </RadioCards>
         )}
       </FormField>
-      {timed && <TimeRangeField label={values.kind === "extra" ? "Available" : "Unavailable"} />}
+      {timed && <TimeRangeField label={values.kind === "extra" ? copy.form.working : copy.form.notWorking} />}
       <FormField<TimeOffValues, "reason">
         name="reason"
-        label="Note"
+        label={copy.form.note}
         optional
-        help="Only your team sees this."
+        help={copy.form.noteHelp}
       >
-        {(field) => <Input {...field} placeholder="e.g. Training day" />}
+        {(field) => <Input {...field} placeholder={copy.form.notePlaceholder} />}
       </FormField>
       <FormRootError />
     </FormDialog>
@@ -326,10 +319,15 @@ function TimeRangeField({ label }: { label: string }) {
     <Field label={label} error={error}>
       <div className="flex items-center gap-2">
         <div className="w-32 shrink-0">
-          <TimeInput value={start.value} onValueChange={start.onChange} aria-label={`${label} from`} />
+          <TimeInput value={start.value} onValueChange={start.onChange} aria-label={copy.form.from(label)} />
         </div>
         <span className="text-subtle-foreground">–</span>
-        <TimeInput id={endId} value={end.value} onValueChange={end.onChange} aria-label={`${label} until`} />
+        <TimeInput
+          id={endId}
+          value={end.value}
+          onValueChange={end.onChange}
+          aria-label={copy.form.until(label)}
+        />
       </div>
     </Field>
   );

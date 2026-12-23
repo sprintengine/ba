@@ -23,6 +23,7 @@ import {
   type WeekHours,
 } from "@/lib/availability/weekly-hours";
 import { useCurrentBusiness } from "@/lib/business/business-context";
+import { weeklyHours as copy } from "@/lib/copy/services";
 import { addDaysToPlainDate, formatDuration } from "@/lib/format";
 import { isoWeekDates, timeToMinutes, todayInTz } from "@/lib/format/datetime";
 import { Button } from "@/components/ui/button";
@@ -73,9 +74,9 @@ function weekPhrase(week: WeekHours): string | null {
   const times = new Set(open.map((d) => week[d.day].map((r) => `${r.startTime}–${r.endTime}`).join(", ")));
   const [only] = times;
   if (only === undefined || times.size !== 1) return null;
-  if (closed.length === 0) return `Every day, ${only}`;
-  if (closed.length <= 2) return `Every day except ${closed.map((d) => d.short).join(" and ")}, ${only}`;
-  return `${open.map((d) => d.short).join(", ")}, ${only}`;
+  if (closed.length === 0) return copy.everyDay(only);
+  if (closed.length <= 2) return copy.everyDayExcept(closed.map((d) => d.short).join(copy.and), only);
+  return copy.onDays(open.map((d) => d.short).join(", "), only);
 }
 
 /** The next four weeks: the one on show with what's different on it, and how to name each. */
@@ -90,7 +91,7 @@ function useDatedWeeks(overrides: readonly AvailabilityOverride[], weekIndex: st
   );
   const weeks = Array.from({ length: WEEKS_AHEAD }, (_, i) => isoWeekDates(addDaysToPlainDate(today, i * 7)));
   const weekLabel = (days: string[], i: number) => {
-    if (i === 0) return "This week";
+    if (i === 0) return copy.thisWeek;
     const [from, to] = [days[0] ?? today, days[6] ?? today];
     return from.slice(5, 7) === to.slice(5, 7)
       ? `${Number(from.slice(8))}–${fmt.date(to, "short")}`
@@ -145,20 +146,23 @@ export function WeeklyHoursEditor({
   const phrase = weekPhrase(active.days);
 
   const submit = async () => {
-    await withToast(() => save.mutateAsync(schedulesToRules(schedules)), "Hours saved");
+    await withToast(() => save.mutateAsync(schedulesToRules(schedules)), copy.saved);
   };
 
-  const label = (s: Schedule) =>
-    s.validFrom === null && s.validUntil === null
-      ? "Regular hours"
-      : `${s.validFrom ? fmt.date(s.validFrom, "short") : "Until"}${s.validFrom && s.validUntil ? " – " : " "}${s.validUntil ? fmt.date(s.validUntil, "medium") : "onwards"}`;
+  const label = ({ validFrom, validUntil }: Schedule) => {
+    const from = validFrom && fmt.date(validFrom, "short");
+    const until = validUntil && fmt.date(validUntil, "medium");
+    if (from && until) return copy.season.between(from, until);
+    if (from) return copy.season.onwards(from);
+    return until ? copy.season.untilDate(until) : copy.title;
+  };
 
   return (
     <div className="flex flex-col gap-3 rounded-2xl border border-border bg-surface p-4 sm:p-4.5">
       <div className="flex flex-wrap items-center gap-2">
         {schedules.length > 1 ? (
           <Select value={active.key} onValueChange={setActiveKey}>
-            <SelectTrigger size="sm" className="w-auto min-w-44" aria-label="Which hours">
+            <SelectTrigger size="sm" className="w-auto min-w-44" aria-label={copy.which}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -170,22 +174,22 @@ export function WeeklyHoursEditor({
             </SelectContent>
           </Select>
         ) : (
-          <h3 className="text-sm font-semibold tracking-tight">Regular hours</h3>
+          <h3 className="text-sm font-semibold tracking-tight">{copy.title}</h3>
         )}
         <span className="tnum text-xs text-muted-foreground">
-          {formatDuration(weeklyMinutes(active.days))} a week
+          {copy.aWeek(formatDuration(weeklyMinutes(active.days)))}
           {phrase && <span className="max-sm:hidden"> · {phrase}</span>}
         </span>
         {editable && (
           <Button size="xs" variant="ghost" className="ml-auto" onClick={() => setAdding(true)}>
-            <CalendarRange /> Seasonal hours
+            <CalendarRange /> {copy.season.button}
           </Button>
         )}
       </div>
 
       {active.validFrom !== null || active.validUntil !== null ? (
         <div className="flex flex-wrap items-end gap-3 rounded-lg border border-border bg-surface-sunken/60 p-3">
-          <Field label="From" className="w-44">
+          <Field label={copy.season.from} className="w-44">
             <DatePicker
               size="sm"
               value={active.validFrom}
@@ -193,7 +197,7 @@ export function WeeklyHoursEditor({
               disabled={!editable}
             />
           </Field>
-          <Field label="Until" className="w-44" error={validatePeriod(active) ?? undefined}>
+          <Field label={copy.season.until} className="w-44" error={validatePeriod(active) ?? undefined}>
             <DatePicker
               size="sm"
               value={active.validUntil}
@@ -210,19 +214,17 @@ export function WeeklyHoursEditor({
                 setActiveKey(schedules[0].key);
               }}
             >
-              <Trash2 /> Remove these hours
+              <Trash2 /> {copy.season.remove}
             </Button>
           )}
-          <p className="basis-full text-xs text-muted-foreground">
-            These hours apply on dates in this period, in addition to your regular hours.
-          </p>
+          <p className="basis-full text-xs text-muted-foreground">{copy.season.note}</p>
         </div>
       ) : null}
 
       {regular && (
         <SegmentedControl
           size="sm"
-          aria-label="Which week to show"
+          aria-label={copy.whichWeek}
           className="max-w-full self-start"
           value={weekIndex}
           onValueChange={setWeekIndex}
@@ -232,7 +234,7 @@ export function WeeklyHoursEditor({
               <span className="flex items-center gap-1 whitespace-nowrap">
                 {weekLabel(days, i)}
                 {days.some((d) => exceptions[d]) && (
-                  <span aria-label="has changes" className="size-1.5 rounded-full bg-warning" />
+                  <span aria-label={copy.hasChanges} className="size-1.5 rounded-full bg-warning" />
                 )}
               </span>
             ),
@@ -252,10 +254,8 @@ export function WeeklyHoursEditor({
 
       {editable && (
         <p className="text-xs text-muted-foreground">
-          <span className="pointer-coarse:hidden">
-            Drag a bar&rsquo;s end, click an empty stretch to add hours, or click a bar to type its times.
-          </span>
-          <span className="hidden pointer-coarse:inline">Tap the times above a day to change them.</span>
+          <span className="pointer-coarse:hidden">{copy.howTo}</span>
+          <span className="hidden pointer-coarse:inline">{copy.howToTouch}</span>
         </p>
       )}
 
@@ -264,13 +264,13 @@ export function WeeklyHoursEditor({
           {tooMany ? (
             <span className="mr-auto text-xs font-medium text-danger-soft-foreground">{tooMany}</span>
           ) : (
-            dirty && <span className="mr-auto text-xs text-muted-foreground">Unsaved changes</span>
+            dirty && <span className="mr-auto text-xs text-muted-foreground">{copy.unsaved}</span>
           )}
           <Button variant="ghost" disabled={!dirty} onClick={() => setSchedules(initial)}>
-            Discard
+            {copy.discard}
           </Button>
           <Button variant="primary" disabled={!dirty || !valid} loading={save.isPending} onClick={submit}>
-            Save hours
+            {copy.save}
           </Button>
         </div>
       )}

@@ -615,7 +615,7 @@ export const pricingFaq = {
     question: "How do refunds work?",
     answer: [
       "You choose how much notice customers must give to cancel. You also choose how much they get back if they cancel late: all of it, part of it or nothing. We then refund them automatically.",
-      "If you cancel a booking, the customer gets a full refund.",
+      "If you cancel a booking, the customer gets a full refund unless you choose a smaller one.",
       "Stripe doesn't give back its card fee when you refund a payment.",
     ],
   },

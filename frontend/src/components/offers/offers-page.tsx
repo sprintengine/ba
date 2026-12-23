@@ -5,6 +5,7 @@ import { Clock3, Hourglass, Plus, Sparkles } from "lucide-react";
 import type { Offer } from "@/lib/api/types";
 import { useOffers, useServices } from "@/lib/api/hooks";
 import { useBusinessContext, usePermissions } from "@/lib/business/business-context";
+import { offersPage as copy } from "@/lib/copy/services";
 import { addDaysToPlainDate, addMonths, todayInTz, type PlainDate } from "@/lib/format";
 import type { OfferFormValues } from "@/lib/offers/offer-form";
 import { useVocabulary } from "@/lib/vocabulary";
@@ -24,11 +25,11 @@ function starterOffers(today: PlainDate) {
   const monthEnd = addDaysToPlainDate(`${addMonths(today.slice(0, 7), 1)}-01`, -1);
   return [
     {
-      title: "Off-peak",
-      text: "e.g. 20% off Tuesday and Wednesday afternoons.",
+      title: copy.starters.quiet.title,
+      text: copy.starters.quiet.text,
       icon: <Clock3 />,
       values: {
-        name: "Off-peak afternoons",
+        name: copy.starters.quiet.name,
         discount: { type: "percent", percent: 20 },
         schedule: {
           daysOfWeek: [2, 3],
@@ -38,21 +39,25 @@ function starterOffers(today: PlainDate) {
       },
     },
     {
-      title: "Last-minute",
-      text: "e.g. €10 off times starting within 3 hours.",
+      title: copy.starters.lastMinute.title,
+      text: copy.starters.lastMinute.text,
       icon: <Hourglass />,
       values: {
-        name: "Last-minute",
+        name: copy.starters.lastMinute.name,
         discount: { type: "fixed", amountCents: 1000 },
         lastMinute: true,
         schedule: { daysOfWeek: [], timeWindows: [], lastMinuteHours: 3 },
       },
     },
     {
-      title: "Launch",
-      text: "e.g. 15% off everything until the end of the month.",
+      title: copy.starters.opening.title,
+      text: copy.starters.opening.text,
       icon: <Sparkles />,
-      values: { name: "Launch offer", discount: { type: "percent", percent: 15 }, validUntil: monthEnd },
+      values: {
+        name: copy.starters.opening.name,
+        discount: { type: "percent", percent: 15 },
+        validUntil: monthEnd,
+      },
     },
   ] satisfies { title: string; text: string; icon: React.ReactNode; values: Partial<OfferFormValues> }[];
 }
@@ -64,10 +69,10 @@ export function OffersPage({ previewDelay }: { previewDelay?: number } = {}) {
   if (!manageOffers) {
     return (
       <NoAccess
-        title="Offers are for admins"
-        description="Ask an owner or admin of this business to set up deals."
+        title={copy.noAccess.title}
+        description={copy.noAccess.body}
         backHref={dashboardHref(business.slug)}
-        backLabel="Back to Today"
+        backLabel={copy.noAccess.back}
       />
     );
   }
@@ -104,15 +109,15 @@ function OffersView({ previewDelay }: { previewDelay?: number }) {
       }}
       disabled={services.isPending}
     >
-      <Plus /> New offer
+      <Plus /> {copy.add}
     </Button>
   );
 
   return (
     <PageContainer size="wide">
       <PageHeader
-        title="Offers"
-        description="Deals that fill quiet times. They're applied automatically when people book online, never more than one per booking."
+        title={copy.title}
+        description={copy.body}
         actions={
           list.length > 0 && (
             <ActionButton
@@ -120,7 +125,7 @@ function OffersView({ previewDelay }: { previewDelay?: number }) {
               onClick={() => open(null)}
               disabled={services.isPending}
               icon={<Plus />}
-              label="New offer"
+              label={copy.add}
               collapse={false}
             />
           )
@@ -129,7 +134,7 @@ function OffersView({ previewDelay }: { previewDelay?: number }) {
       {offers.isError ? (
         <ErrorState error={offers.error} onRetry={() => offers.refetch()} />
       ) : offers.isPending ? (
-        <div className="flex flex-col gap-2" role="status" aria-busy aria-label="Loading offers">
+        <div className="flex flex-col gap-2" role="status" aria-busy aria-label={copy.loading}>
           {Array.from({ length: 3 }, (_, i) => (
             <Skeleton key={i} className="h-24 rounded-xl" />
           ))}
@@ -137,10 +142,8 @@ function OffersView({ previewDelay }: { previewDelay?: number }) {
       ) : list.length === 0 ? (
         <div className="flex flex-col gap-5 pt-4">
           <div className="flex flex-col gap-1">
-            <h2 className="text-lg font-semibold tracking-tight">No offers yet</h2>
-            <p className="text-sm text-muted-foreground">
-              Turn empty slots into {v("bookings")}. Start from one of these, or from blank.
-            </p>
+            <h2 className="text-lg font-semibold tracking-tight">{copy.empty.title}</h2>
+            <p className="text-sm text-muted-foreground">{copy.empty.body(v("bookings"))}</p>
           </div>
           <ul className="grid gap-3 sm:grid-cols-3">
             {starterOffers(today).map((s) => (

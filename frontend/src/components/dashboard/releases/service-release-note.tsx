@@ -4,6 +4,7 @@ import Link from "next/link";
 import { CalendarClock } from "lucide-react";
 import { useCustomerGroups, useReleaseSchedules } from "@/lib/api/hooks";
 import { useCurrentBusiness, usePermissions } from "@/lib/business/business-context";
+import { openingWords } from "@/lib/copy/settings";
 import { DEFAULT_LOCALE } from "@/lib/format/locale";
 import { scheduleSummary, whoLabel } from "@/lib/releases/text";
 import { dashboardHref } from "@/components/shells/dashboard-nav";
@@ -37,7 +38,7 @@ export function ServiceReleaseNote({ serviceId }: { serviceId: string | null }) 
           href={dashboardHref(business.slug, "settings/release-schedules")}
           className="font-medium text-brand underline-offset-4 hover:underline"
         >
-          Release schedules
+          {openingWords.settingsLink}
         </Link>
       </div>
     </div>

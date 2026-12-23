@@ -2,6 +2,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Business, PaymentsStatus, UpdateBusiness } from "@/lib/api/types";
+import { bookingRules } from "@/lib/copy/settings";
 import { expectNoAxeViolations } from "@/test/axe";
 import { business, mockApi, renderDashboard } from "../../test/render";
 import { PoliciesSettings } from "../policies-settings";
@@ -47,21 +48,21 @@ function api({
   return patches;
 }
 
-const summary = () => screen.getByText(/refund if they cancel|can't cancel online|cancel any time/);
+const summary = () => screen.getByText(/full refund if they cancel|can't cancel online\./);
 
 describe("PoliciesSettings", () => {
   it("shows the current policies and a plain-language summary, axe-clean", async () => {
     api();
     const { container } = renderDashboard(<PoliciesSettings />);
-    expect(screen.getByRole("heading", { name: "Appointment policies" })).toBeInTheDocument();
-    expect(screen.getByRole("combobox", { name: "Minimum notice" })).toHaveTextContent("1 h");
-    expect(screen.getByRole("textbox", { name: "How far ahead" })).toHaveValue("60");
-    expect(screen.getByRole("switch", { name: "Require a phone number" })).not.toBeChecked();
-    expect(screen.getByRole("combobox", { name: "Refund for late cancellations" })).toHaveTextContent(
+    expect(screen.getByRole("heading", { name: "Appointment rules" })).toBeInTheDocument();
+    expect(screen.getByRole("combobox", { name: bookingRules.when.notice })).toHaveTextContent("1 hour");
+    expect(screen.getByRole("textbox", { name: bookingRules.when.ahead })).toHaveValue("60");
+    expect(screen.getByRole("switch", { name: bookingRules.when.phone })).not.toBeChecked();
+    expect(screen.getByRole("combobox", { name: bookingRules.cancelling.late })).toHaveTextContent(
       "No refund",
     );
     expect(summary()).toHaveTextContent(
-      "Patients get a full refund if they cancel at least 24 hours before. Later than that, they get no refund.",
+      bookingRules.cancelling.summary.upTo("Patients", 24, bookingRules.cancelling.summary.lateNone),
     );
     await expectNoAxeViolations(container);
   });
@@ -71,30 +72,30 @@ describe("PoliciesSettings", () => {
     const user = userEvent.setup();
     renderDashboard(<PoliciesSettings />);
     await user.click(screen.getByRole("switch", { name: "Let people cancel online" }));
-    expect(summary()).toHaveTextContent("Patients can't cancel online — they need to contact you.");
+    expect(summary()).toHaveTextContent(bookingRules.cancelling.summary.notOnline("Patients"));
     await user.click(screen.getByRole("switch", { name: "Let people cancel online" }));
-    const hours = screen.getByRole("textbox", { name: "Free cancellation up to" });
+    const hours = screen.getByRole("textbox", { name: bookingRules.cancelling.freeUntil });
     await user.clear(hours);
     await user.type(hours, "0");
-    expect(summary()).toHaveTextContent("Patients can cancel any time before the start for a full refund.");
+    expect(summary()).toHaveTextContent(bookingRules.cancelling.summary.anyTime("Patients"));
   });
 
   it("saves the policies chosen with the keyboard", async () => {
     const patches = api();
     const user = userEvent.setup();
     renderDashboard(<PoliciesSettings />);
-    const notice = screen.getByRole("combobox", { name: "Minimum notice" });
+    const notice = screen.getByRole("combobox", { name: bookingRules.when.notice });
     notice.focus();
     await user.keyboard("{Enter}");
-    await user.click(within(await screen.findByRole("listbox")).getByRole("option", { name: "2 h" }));
-    expect(notice).toHaveTextContent("2 h");
+    await user.click(within(await screen.findByRole("listbox")).getByRole("option", { name: "2 hours" }));
+    expect(notice).toHaveTextContent("2 hours");
 
-    const refund = screen.getByRole("combobox", { name: "Refund for late cancellations" });
+    const refund = screen.getByRole("combobox", { name: bookingRules.cancelling.late });
     await user.click(refund);
     await user.click(within(await screen.findByRole("listbox")).getByRole("option", { name: "50%" }));
-    await user.click(screen.getByRole("switch", { name: "Require a phone number" }));
-    const nextOnly = screen.getByRole("switch", { name: "Offer the next available time only" });
-    expect(nextOnly).toHaveAccessibleDescription(/see the earliest time/);
+    await user.click(screen.getByRole("switch", { name: bookingRules.when.phone }));
+    const nextOnly = screen.getByRole("switch", { name: bookingRules.when.nextOnly });
+    expect(nextOnly).toHaveAccessibleDescription(/see the earliest free time/);
     await user.click(nextOnly);
     await user.click(screen.getByRole("button", { name: "Save changes" }));
 
@@ -119,11 +120,13 @@ describe("PoliciesSettings", () => {
     const patches = api();
     const user = userEvent.setup();
     renderDashboard(<PoliciesSettings />);
-    const ahead = screen.getByRole("textbox", { name: "How far ahead" });
+    const ahead = screen.getByRole("textbox", { name: bookingRules.when.ahead });
     await user.clear(ahead);
     await user.type(ahead, "1000");
     await user.click(screen.getByRole("button", { name: "Save changes" }));
-    expect(ahead).toHaveAccessibleDescription(/At most 2 years/);
+    expect(ahead).toHaveAccessibleDescription(
+      new RegExp(bookingRules.errors.daysMax.replace(/[()]/g, "\\$&")),
+    );
     expect(ahead).toHaveAttribute("aria-invalid", "true");
     expect(ahead).toHaveFocus();
     expect(patches).toEqual([]);
@@ -133,13 +136,16 @@ describe("PoliciesSettings", () => {
     api({ patch: () => invalidRequest({ "policies.holdMinutes": "Must be between 5 and 1440" }) });
     const user = userEvent.setup();
     renderDashboard(<PoliciesSettings />);
-    const hold = screen.getByRole("textbox", { name: "Hold the slot for" });
+    const hold = screen.getByRole("textbox", { name: bookingRules.paying.keep });
     await user.clear(hold);
     await user.type(hold, "45");
     await user.click(screen.getByRole("button", { name: "Save changes" }));
 
     expect(
-      await screen.findByRole("textbox", { name: "Hold the slot for", description: /between 5 and 1440/ }),
+      await screen.findByRole("textbox", {
+        name: bookingRules.paying.keep,
+        description: /between 5 and 1440/,
+      }),
     ).toHaveAttribute("aria-invalid", "true");
     expect(hold).toHaveFocus();
     expect(screen.getAllByRole("alert")).toHaveLength(1);
@@ -149,8 +155,8 @@ describe("PoliciesSettings", () => {
     api({ provider: "stripe" });
     const user = userEvent.setup();
     renderDashboard(<PoliciesSettings />);
-    const hold = screen.getByRole("textbox", { name: "Hold the slot for" });
-    expect(await screen.findByText("Stripe needs at least 30 minutes.")).toBeInTheDocument();
+    const hold = screen.getByRole("textbox", { name: bookingRules.paying.keep });
+    expect(await screen.findByText(bookingRules.paying.keepHelpStripe)).toBeInTheDocument();
     await user.clear(hold);
     await user.type(hold, "10");
     await user.tab();
@@ -161,10 +167,10 @@ describe("PoliciesSettings", () => {
     api();
     const user = userEvent.setup();
     renderDashboard(<PoliciesSettings />);
-    await user.click(screen.getByRole("switch", { name: "Let people reschedule online" }));
-    expect(screen.getByRole("switch", { name: "Let people reschedule online" })).not.toBeChecked();
+    await user.click(screen.getByRole("switch", { name: bookingRules.cancelling.move }));
+    expect(screen.getByRole("switch", { name: bookingRules.cancelling.move })).not.toBeChecked();
     await user.click(screen.getByRole("button", { name: "Discard" }));
-    expect(screen.getByRole("switch", { name: "Let people reschedule online" })).toBeChecked();
+    expect(screen.getByRole("switch", { name: bookingRules.cancelling.move })).toBeChecked();
     expect(screen.queryByRole("button", { name: "Discard" })).not.toBeInTheDocument();
   });
 });

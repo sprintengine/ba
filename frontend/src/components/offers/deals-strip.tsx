@@ -4,6 +4,7 @@ import Link from "next/link";
 import { ArrowRight, Tag } from "lucide-react";
 import { usePublicOffers } from "@/lib/api/hooks";
 import type { PublicOffer } from "@/lib/api/types";
+import { publicOffers as copy } from "@/lib/copy/services";
 import { formatDate } from "@/lib/format";
 import { touchHitArea } from "@/components/ui/touch";
 import { cn } from "@/lib/utils";
@@ -45,7 +46,7 @@ export function DealsStrip({ offers }: { offers: PublicOffer[] }) {
       <SiteContainer className="flex flex-col gap-5">
         <h2 id="deals-heading" className="site-heading flex items-center gap-2 text-xl @3xl:text-2xl">
           <Tag className="size-5 text-highlight" aria-hidden />
-          {offers.length === 1 ? "Current deal" : "Current deals"}
+          {copy.title(offers.length)}
         </h2>
         <ul
           className={cn(
@@ -74,7 +75,7 @@ export function DealsStrip({ offers }: { offers: PublicOffer[] }) {
                     only,
                     o.summary,
                     o.validUntil &&
-                      `until ${formatDate(o.validUntil, business.timezone, "short", business.locale)}`,
+                      copy.until(formatDate(o.validUntil, business.timezone, "short", business.locale)),
                   ]
                     .filter(Boolean)
                     .join(" · ")}
@@ -86,8 +87,8 @@ export function DealsStrip({ offers }: { offers: PublicOffer[] }) {
                     touchHitArea,
                   )}
                 >
-                  Book {only ?? "now"}
-                  <span className="sr-only"> with {o.name}</span>
+                  {only ? copy.book(only) : copy.bookNow}
+                  <span className="sr-only">{copy.withOffer(o.name)}</span>
                   <ArrowRight className="size-4" aria-hidden />
                 </Link>
               </li>

@@ -11,6 +11,7 @@ import {
   type TimeRange,
 } from "@/lib/availability/weekly-hours";
 import { endMinutes } from "@/lib/availability/windows";
+import { weeklyHours } from "@/lib/copy/services";
 import { timeToMinutes } from "@/lib/format/datetime";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -30,10 +31,12 @@ export const hoursFill = (color: string): React.CSSProperties => ({
   backgroundColor: `color-mix(in oklab, ${color} var(--event-tint), var(--event-base))`,
 });
 
+const copy = weeklyHours.day;
+
 const HATCH = "repeating-linear-gradient(135deg, var(--border-strong) 0 1px, transparent 1px 5px)";
 
 const summary = (ranges: readonly TimeRange[]) =>
-  ranges.length === 0 ? "Closed" : ranges.map((r) => `${r.startTime}–${r.endTime}`).join(", ");
+  ranges.length === 0 ? copy.closed : ranges.map((r) => `${r.startTime}–${r.endTime}`).join(", ");
 
 /** Tall enough for a time at each end, clear of the grips; otherwise the bar shows its start alone, or nothing. */
 const BOTH_TIMES_PX = 46;
@@ -109,7 +112,7 @@ export function DayColumn({
               <Button
                 size="xs"
                 variant="ghost"
-                aria-label={`Edit ${label}: ${summary(ranges)}`}
+                aria-label={copy.edit(label, summary(ranges))}
                 className="h-auto min-h-7 w-full px-1 py-0.5 text-foreground"
               >
                 {heading}
@@ -118,7 +121,7 @@ export function DayColumn({
             </PopoverTrigger>
             <PopoverContent
               align="center"
-              aria-label={`${label} hours`}
+              aria-label={copy.hours(label)}
               className="w-[22rem] max-w-[calc(100vw-2rem)]"
             >
               <DayEditor label={label} ranges={ranges} groups={groups} onChange={onChange} onCopy={onCopy} />
@@ -148,7 +151,7 @@ export function DayColumn({
           style={{ gridRow: 3, gridColumn: "2 / -1" }}
           className="pt-1 text-xs font-medium text-danger-soft-foreground"
         >
-          {label}: {firstError}
+          {copy.problem(label, firstError)}
         </p>
       )}
     </div>
@@ -217,7 +220,7 @@ function Track({
           aria-hidden
           className="absolute inset-x-0 top-2 text-center text-2xs font-medium text-muted-foreground"
         >
-          Closed
+          {copy.closed}
         </span>
       )}
       {ranges.map((r, i) => {
@@ -260,7 +263,7 @@ function Track({
               <>
                 <button
                   type="button"
-                  aria-label={`Edit ${label} ${time}`}
+                  aria-label={copy.editTimes(label, time)}
                   onClick={onOpen}
                   style={fill}
                   className={cn(
@@ -272,7 +275,7 @@ function Track({
                 </button>
                 <EdgeHandle
                   edge="start"
-                  label={`${label} ${time} start`}
+                  label={copy.startOf(label, time)}
                   minute={start}
                   time={r.startTime}
                   axis={axis}
@@ -281,7 +284,7 @@ function Track({
                 />
                 <EdgeHandle
                   edge="end"
-                  label={`${label} ${time} end`}
+                  label={copy.endOf(label, time)}
                   minute={end}
                   time={r.endTime}
                   axis={axis}

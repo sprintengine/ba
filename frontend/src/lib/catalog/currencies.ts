@@ -1,15 +1,17 @@
+import { currencyNames } from "@/lib/copy/services";
+
 /** Currencies a business can pick, in picker order (the backend accepts any ISO 4217 code). */
 export const CURRENCIES: readonly { code: string; name: string }[] = [
-  { code: "EUR", name: "Euro" },
-  { code: "GBP", name: "British pound" },
-  { code: "USD", name: "US dollar" },
-  { code: "CAD", name: "Canadian dollar" },
-  { code: "AUD", name: "Australian dollar" },
-  { code: "NZD", name: "New Zealand dollar" },
-  { code: "CHF", name: "Swiss franc" },
-  { code: "SEK", name: "Swedish krona" },
-  { code: "NOK", name: "Norwegian krone" },
-  { code: "DKK", name: "Danish krone" },
-  { code: "PLN", name: "Polish złoty" },
-  { code: "CZK", name: "Czech koruna" },
+  { code: "EUR", name: currencyNames.EUR },
+  { code: "GBP", name: currencyNames.GBP },
+  { code: "USD", name: currencyNames.USD },
+  { code: "CAD", name: currencyNames.CAD },
+  { code: "AUD", name: currencyNames.AUD },
+  { code: "NZD", name: currencyNames.NZD },
+  { code: "CHF", name: currencyNames.CHF },
+  { code: "SEK", name: currencyNames.SEK },
+  { code: "NOK", name: currencyNames.NOK },
+  { code: "DKK", name: currencyNames.DKK },
+  { code: "PLN", name: currencyNames.PLN },
+  { code: "CZK", name: currencyNames.CZK },
 ];

@@ -11,6 +11,7 @@ import {
   useUpdateCustomerGroup,
 } from "@/lib/api/hooks";
 import { useCurrentBusiness } from "@/lib/business/business-context";
+import { groupSettings as copy } from "@/lib/copy/settings";
 import { nextSortOrder } from "@/lib/dashboard/sort-order";
 import {
   formValuesToGroupInput,
@@ -52,7 +53,7 @@ export function GroupsSettings() {
       variant="primary"
       onClick={() => editor.open(null)}
       icon={<Plus />}
-      label="New group"
+      label={copy.add}
       collapse={false}
     />
   );
@@ -66,27 +67,23 @@ export function GroupsSettings() {
         <Skeleton className="h-40 rounded-2xl" />
       ) : (
         <SettingGroup
-          title={list.length > 0 ? "Your groups" : "What a group looks like"}
-          description={
-            list.length > 0
-              ? "Members of a restricted group can book only the hours assigned to it. You add people to a group on their profile."
-              : undefined
-          }
+          title={list.length > 0 ? copy.title : copy.exampleTitle}
+          description={list.length > 0 ? copy.body : undefined}
         >
           {list.length === 0 ? (
             <>
               <ExamplePreview inset className="p-1.5">
                 <SettingList>
                   <SettingItem
-                    title="Members"
+                    title={copy.exampleName}
                     chips={
                       <Badge tone="warning" className="h-5">
-                        <Lock /> Restricted
+                        <Lock /> {copy.ownHours}
                       </Badge>
                     }
                     meta={
                       <span className="truncate text-[0.8125rem] leading-5 text-muted-foreground">
-                        Their own hours and prices
+                        {copy.exampleBody}
                       </span>
                     }
                   />
@@ -95,8 +92,8 @@ export function GroupsSettings() {
               <EmptyState
                 size="sm"
                 headingLevel={4}
-                title="Everyone books alike"
-                description={`Everyone books the same hours and services. Add a group when some ${v("customers")} need their own.`}
+                title={copy.empty.title}
+                description={copy.empty.body(v("customers"))}
                 action={newGroup}
               />
             </>
@@ -111,10 +108,10 @@ export function GroupsSettings() {
                     <>
                       {g.restricted && (
                         <Badge tone="warning" className="h-5">
-                          <Lock /> Restricted
+                          <Lock /> {copy.ownHours}
                         </Badge>
                       )}
-                      {!g.isActive && <Badge className="h-5">Inactive</Badge>}
+                      {!g.isActive && <Badge className="h-5">{copy.off}</Badge>}
                     </>
                   }
                   meta={
@@ -126,21 +123,21 @@ export function GroupsSettings() {
                   }
                   actions={
                     <>
-                      <IconButton label={`Edit ${g.name}`} onClick={() => editor.open(g)}>
+                      <IconButton label={copy.edit(g.name)} onClick={() => editor.open(g)}>
                         <Pencil />
                       </IconButton>
                       <ConfirmDialog
                         trigger={
-                          <IconButton label={`Delete ${g.name}`}>
+                          <IconButton label={copy.delete(g.name)}>
                             <Trash2 />
                           </IconButton>
                         }
-                        title={`Delete ${g.name}?`}
-                        description={`If it's used by hours, services or ${v("bookings")} it's deactivated instead.`}
-                        confirmLabel="Delete"
+                        title={copy.remove.title(g.name)}
+                        description={copy.remove.body(v("bookings"))}
+                        confirmLabel={copy.remove.confirm}
                         destructive
                         onConfirm={async () => {
-                          await withToast(() => remove.mutateAsync(g.id), "Group removed");
+                          await withToast(() => remove.mutateAsync(g.id), copy.remove.done);
                         }}
                       />
                     </>
@@ -190,42 +187,42 @@ function GroupDialog({
       onOpenChange={onOpenChange}
       returnFocusTo={returnFocusTo}
       form={form}
-      title={group ? `Edit ${group.name}` : "New group"}
-      description={`Give some ${v("customers")} their own hours or services.`}
-      submitLabel={group ? "Save" : "Add group"}
+      title={group ? copy.form.editTitle(group.name) : copy.form.newTitle}
+      description={copy.form.body(v("customers"))}
+      submitLabel={group ? copy.form.save : copy.form.create}
       onSubmit={async (val) => {
         const input = formValuesToGroupInput(val, group?.sortOrder ?? nextSort);
         try {
           if (group) await update.mutateAsync({ id: group.id, input });
           else await create.mutateAsync(input);
-          toast.success(group ? "Group saved" : "Group added");
+          toast.success(group ? copy.form.saved : copy.form.created);
           onOpenChange(false);
         } catch (err) {
           applyApiErrors(form, err);
         }
       }}
     >
-      <FormField<V, "name"> name="name" label="Name" required>
-        {(field) => <Input {...field} autoFocus placeholder="e.g. Members" />}
+      <FormField<V, "name"> name="name" label={copy.form.name} required>
+        {(field) => <Input {...field} autoFocus placeholder={copy.form.namePlaceholder} />}
       </FormField>
       <FormField<V, "description">
         name="description"
-        label="Description"
+        label={copy.form.description}
         optional
-        help="Shown when people choose their group while booking."
+        help={copy.form.descriptionHelp}
       >
         {(field) => <Textarea {...field} rows={2} />}
       </FormField>
       <FormField<V, "restricted">
         name="restricted"
         orientation="horizontal"
-        label="Restricted"
-        help="Only sees hours that list this group. People can't pick it themselves, so you assign it."
+        label={copy.form.ownHours}
+        help={copy.form.ownHoursHelp}
       >
         {(field) => <Switch checked={field.value} onCheckedChange={field.onChange} />}
       </FormField>
       {group && (
-        <FormField<V, "isActive"> name="isActive" orientation="horizontal" label="Active">
+        <FormField<V, "isActive"> name="isActive" orientation="horizontal" label={copy.form.on}>
           {(field) => <Switch checked={field.value} onCheckedChange={field.onChange} />}
         </FormField>
       )}

@@ -1,10 +1,11 @@
 /** Settings → Customer groups: the group dialog's zod schema and CustomerGroup ↔ form values ↔ input. */
 import * as z from "zod";
 import type { CustomerGroup, CustomerGroupInput } from "@/lib/api/types";
+import { groupSettings } from "@/lib/copy/settings";
 import { GROUP_LIMITS } from "@/lib/validation/limits";
 
 export const groupFormSchema = z.object({
-  name: z.string().trim().min(1, "Name the group").max(GROUP_LIMITS.name),
+  name: z.string().trim().min(1, groupSettings.form.nameMissing).max(GROUP_LIMITS.name),
   description: z.string().max(GROUP_LIMITS.description),
   restricted: z.boolean(),
   isActive: z.boolean(),

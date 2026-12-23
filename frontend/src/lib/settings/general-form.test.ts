@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { generalSettings } from "@/lib/copy/settings";
 import { business } from "@/components/dashboard/test/render";
 import {
   businessToGeneralValues,
@@ -58,14 +59,14 @@ describe("general settings form", () => {
     expect(issues(values({ contactPhone: "+353 (1) 555-0199" }))).toEqual([]);
     expect(issues(values({ contactPhone: "" }))).toEqual([]);
     expect(issues(values({ contactPhone: "call reception" }))).toEqual([
-      "contactPhone: Enter a valid phone number",
+      `contactPhone: ${generalSettings.errors.phone}`,
     ]);
     expect(issues(values({ contactPhone: "1".repeat(21) }))).toEqual([
-      "contactPhone: Enter a valid phone number",
+      `contactPhone: ${generalSettings.errors.phone}`,
     ]);
     expect(issues(values({ websiteUrl: "https://example.com/about" }))).toEqual([]);
     expect(issues(values({ websiteUrl: "ftp://example.com" }))).toEqual([
-      "websiteUrl: Enter a full address, e.g. https://example.com",
+      `websiteUrl: ${generalSettings.errors.website}`,
     ]);
     expect(issues(values({ websiteUrl: `https://example.com/${"x".repeat(500)}` }))[0]).toMatch(
       /^websiteUrl:/,
@@ -75,9 +76,13 @@ describe("general settings form", () => {
   it("validates the slug's format and reserved words", () => {
     expect(issues(values())).toEqual([]);
     expect(SLUG_PATTERN.test("a--b")).toBe(false);
-    expect(issues(values({ slug: "Lumen" }))[0]).toMatch(/^slug: Lowercase/);
-    expect(issues(values({ slug: "dashboard" }))).toEqual(["slug: That address is reserved"]);
-    expect(issues(values({ contactEmail: "nope" }))).toEqual(["contactEmail: Enter a valid email"]);
+    expect(issues(values({ slug: "Lumen" }))[0]).toMatch(`slug: ${generalSettings.errors.addressLetters}`);
+    expect(issues(values({ slug: "dashboard" }))).toEqual([
+      `slug: ${generalSettings.errors.addressReserved}`,
+    ]);
+    expect(issues(values({ contactEmail: "nope" }))).toEqual([
+      `contactEmail: ${generalSettings.errors.email}`,
+    ]);
   });
 });
 
@@ -85,8 +90,8 @@ describe("deleteBusinessDescription", () => {
   it("says what deleting really does, in the business's words, and promises no grace period", () => {
     const text = deleteBusinessDescription({ customers: "patients", bookings: "appointments" });
     expect(text).toContain("Your patients can still see and cancel their appointments");
-    expect(text).toContain("can't restore the business yourself");
-    expect(text).toContain("Cancel it in Billing first");
+    expect(text).toContain("can't bring the business back yourself");
+    expect(text).toContain("cancel it in Billing first");
     expect(text).not.toMatch(/30 days|change your mind/);
   });
 });

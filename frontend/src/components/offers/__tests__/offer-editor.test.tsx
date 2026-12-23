@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { must } from "@/test/must";
 import type { OfferInput, Service } from "@/lib/api/types";
+import { offerForm, offersPage } from "@/lib/copy/services";
 import { mockApi, renderDashboard } from "@/components/dashboard/test/render";
 import { OffersPage } from "../offers-page";
 import { apiError, offer, preview, service } from "./fixtures";
@@ -38,7 +39,7 @@ const previewCalls = (calls: Call[]) => calls.filter((c) => c.path.endsWith("/of
 async function openEditor() {
   const user = userEvent.setup();
   renderDashboard(<OffersPage previewDelay={0} />);
-  await user.click(await screen.findByRole("button", { name: /new offer/i }));
+  await user.click(await screen.findByRole("button", { name: offersPage.add }));
   const dialog = await screen.findByRole("dialog");
   return { user, dialog };
 }
@@ -48,9 +49,9 @@ describe("offer editor", () => {
     const calls = api();
     const { user, dialog } = await openEditor();
     await user.click(within(dialog).getByRole("checkbox", { name: "Sports massage" }));
-    await user.click(within(dialog).getByRole("button", { name: "Create offer" }));
-    expect(await within(dialog).findByText("Give the deal a name")).toBeInTheDocument();
-    expect(within(dialog).getByText("Choose at least one service")).toBeInTheDocument();
+    await user.click(within(dialog).getByRole("button", { name: offerForm.create }));
+    expect(await within(dialog).findByText(offerForm.errors.name)).toBeInTheDocument();
+    expect(within(dialog).getByText(offerForm.errors.services)).toBeInTheDocument();
     expect(calls.some((c) => c.method === "POST" && c.path.endsWith("/offers"))).toBe(false);
   });
 
@@ -69,8 +70,8 @@ describe("offer editor", () => {
     await user.type(percent, "25");
     await user.click(within(dialog).getByRole("button", { name: "Tuesday" }));
     await user.click(within(dialog).getByRole("button", { name: /add hours/i }));
-    await user.click(within(dialog).getByRole("switch", { name: /last-minute only/i }));
-    await user.click(within(dialog).getByRole("button", { name: "Create offer" }));
+    await user.click(within(dialog).getByRole("switch", { name: offerForm.when.lastMinute }));
+    await user.click(within(dialog).getByRole("button", { name: offerForm.create }));
     await waitFor(() => expect(sent).not.toBeNull());
     expect(sent).toEqual({
       name: "Quiet Tuesdays",
@@ -90,9 +91,9 @@ describe("offer editor", () => {
     api({ create: (body) => ((sent = body), offer()) });
     const { user, dialog } = await openEditor();
     await user.type(within(dialog).getByRole("textbox", { name: /^name/i }), "Fiver off");
-    await user.click(within(dialog).getByRole("radio", { name: /fixed amount/i }));
+    await user.click(within(dialog).getByRole("radio", { name: new RegExp(`^${offerForm.discount.fixed}`) }));
     await user.type(within(dialog).getByRole("textbox", { name: /amount off/i }), "5");
-    await user.click(within(dialog).getByRole("button", { name: "Create offer" }));
+    await user.click(within(dialog).getByRole("button", { name: offerForm.create }));
     await waitFor(() => expect(sent).not.toBeNull());
     expect(sent!.discount).toEqual({ type: "fixed", amountCents: 500 });
   });
@@ -107,7 +108,7 @@ describe("offer editor", () => {
     });
     const { user, dialog } = await openEditor();
     await user.type(within(dialog).getByRole("textbox", { name: /^name/i }), "Quiet Tuesdays");
-    await user.click(within(dialog).getByRole("button", { name: "Create offer" }));
+    await user.click(within(dialog).getByRole("button", { name: offerForm.create }));
     expect(await within(dialog).findByText("Too generous for this service")).toBeInTheDocument();
     expect(within(dialog).getByText("Must be 1 (Monday) to 7 (Sunday)")).toBeInTheDocument();
   });
@@ -117,7 +118,7 @@ describe("affected times preview", () => {
   it("shows how many times are discounted, with struck-through prices", async () => {
     const calls = api();
     const { dialog } = await openEditor();
-    const section = within(dialog).getByRole("region", { name: "Affected times" });
+    const section = within(dialog).getByRole("region", { name: offerForm.preview.title });
     await waitFor(() => expect(section).toHaveTextContent("2 of 12 times in the next 7 days"));
     const struck = section.querySelectorAll("s");
     expect(struck).toHaveLength(2);
@@ -135,7 +136,7 @@ describe("affected times preview", () => {
   it("isn't requested while the draft is invalid", async () => {
     const calls = api({ services: [] });
     const { dialog } = await openEditor();
-    expect(await within(dialog).findByText("Nothing to preview yet")).toBeInTheDocument();
+    expect(await within(dialog).findByText(offerForm.preview.notReady)).toBeInTheDocument();
     // Give a debounced request every chance to fire.
     await new Promise((r) => setTimeout(r, 20));
     expect(previewCalls(calls)).toHaveLength(0);
@@ -146,7 +147,7 @@ describe("affected times preview", () => {
     const { user, dialog } = await openEditor();
     await waitFor(() => expect(previewCalls(calls)).toHaveLength(1));
     await user.click(within(dialog).getByRole("checkbox", { name: "Sports massage" }));
-    expect(await within(dialog).findByText("Nothing to preview yet")).toBeInTheDocument();
+    expect(await within(dialog).findByText(offerForm.preview.notReady)).toBeInTheDocument();
     await new Promise((r) => setTimeout(r, 20));
     expect(previewCalls(calls)).toHaveLength(1);
   });

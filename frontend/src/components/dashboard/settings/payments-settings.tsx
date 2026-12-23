@@ -13,6 +13,7 @@ import {
 } from "@/lib/api/hooks";
 import type { PaymentsStatus } from "@/lib/api/types";
 import { useBusinessContext, usePermissions } from "@/lib/business/business-context";
+import { paymentSettings as copy } from "@/lib/copy/settings";
 import {
   CONNECT_PATHS,
   connectMessage,
@@ -68,7 +69,7 @@ export function PaymentsSettings() {
   const doDisconnect = async () => {
     try {
       await disconnect.mutateAsync();
-      toast.success("Stripe is disconnected.");
+      toast.success(copy.disconnect.done);
     } catch (err) {
       toast.error(errorMessage(err));
     }
@@ -83,8 +84,8 @@ export function PaymentsSettings() {
             <StatusLine
               tone="info"
               icon={<Spinner />}
-              title="Connecting your Stripe account"
-              text="This takes a moment."
+              title={copy.connecting.title}
+              text={copy.connecting.body}
             />
           </Card>
         )}
@@ -97,7 +98,7 @@ export function PaymentsSettings() {
             <StatusLine
               tone={outcome.tone === "success" ? "success" : "warning"}
               icon={outcome.tone === "success" ? <CircleCheck /> : <CircleAlert />}
-              title={outcome.tone === "success" ? "Connected" : "Stripe wasn't connected"}
+              title={outcome.tone === "success" ? copy.result.connected : copy.result.notConnected}
               text={outcome.message}
             />
           </Card>
@@ -107,27 +108,14 @@ export function PaymentsSettings() {
         ) : status.isPending ? (
           <Skeleton className="h-44 rounded-2xl" />
         ) : s!.provider === "none" ? (
-          <SettingGroup
-            title="Payments aren't available yet"
-            description="This server isn't set up to take card payments."
-          >
-            <SettingRow
-              label="Not configured"
-              help="Services can still be free or paid at the venue. Online payment will appear here once it's switched on for your account."
-            />
+          <SettingGroup title={copy.notReady.title} description={copy.notReady.body}>
+            <SettingRow label={copy.notReady.label} help={copy.notReady.help} />
           </SettingGroup>
         ) : s!.provider === "dev" ? (
-          <SettingGroup
-            title="Test payments"
-            description="You're on a development server. Checkouts use a pretend payment page, so no real money moves."
-          >
-            <SettingRow
-              action
-              label="Test mode is on"
-              help="Try the full flow: book a paid service on your page and you'll see a test checkout where you can succeed or cancel the payment."
-            >
+          <SettingGroup title={copy.test.title} description={copy.test.body}>
+            <SettingRow action label={copy.test.label} help={copy.test.help}>
               <Badge tone="info" dot>
-                Test
+                {copy.test.chip}
               </Badge>
             </SettingRow>
           </SettingGroup>
@@ -142,23 +130,16 @@ export function PaymentsSettings() {
             onDisconnect={doDisconnect}
           />
         ) : (
-          <SettingGroup
-            title="Connect Stripe"
-            description="Take deposits and full payments when people book. Stripe handles cards, Apple Pay and Google Pay."
-          >
+          <SettingGroup title={copy.connect.title} description={copy.connect.body}>
             <SettingRow
               action
-              label="Stripe"
-              help={
-                s!.canConnectExisting
-                  ? "Use the Stripe account you already have, or create a new one."
-                  : "Takes about five minutes. You'll need your bank details and ID."
-              }
+              label={copy.connect.label}
+              help={s!.canConnectExisting ? copy.connect.helpWithChoice : copy.connect.help}
             >
-              <Badge dot>Not connected</Badge>
+              <Badge dot>{copy.connect.chip}</Badge>
             </SettingRow>
             {!perms.managePayments ? (
-              <SettingRow help="Only an owner can connect payments." />
+              <SettingRow help={copy.connect.ownerOnly} />
             ) : s!.canConnectExisting ? (
               <SettingRow stacked>
                 <div className="grid gap-3 sm:grid-cols-2">
@@ -179,27 +160,17 @@ export function PaymentsSettings() {
                 </div>
               </SettingRow>
             ) : (
-              <SettingRow
-                action
-                label="Connect your account"
-                help="We'll take you to Stripe and bring you back."
-              >
+              <SettingRow action label={copy.connect.startLabel} help={copy.connect.startHelp}>
                 <Button variant="primary" loading={connect.isPending} onClick={() => void start("create")}>
-                  Connect with Stripe
+                  {copy.connect.start}
                 </Button>
               </SettingRow>
             )}
           </SettingGroup>
         )}
-        <SettingGroup title="How payments work">
-          <SettingRow
-            label="0% platform fee"
-            help="We never take a cut of your bookings. You only pay Stripe's standard card fees."
-          />
-          <SettingRow
-            label="You're the merchant"
-            help="Money goes to your own Stripe account, and your name appears on statements."
-          />
+        <SettingGroup title={copy.how.title}>
+          <SettingRow label={copy.how.fee} help={copy.how.feeHelp} />
+          <SettingRow label={copy.how.money} help={copy.how.moneyHelp} />
         </SettingGroup>
       </div>
     </>
@@ -258,63 +229,47 @@ function ConnectedCard({
   const dashboardLink = (
     <Button asChild variant={s.chargesEnabled ? "secondary" : "primary"}>
       <a href={STRIPE_DASHBOARD} target="_blank" rel="noreferrer">
-        Open Stripe dashboard
+        {copy.account.open}
         <ExternalLink />
       </a>
     </Button>
   );
   return (
     <SettingGroup
-      title={s.chargesEnabled ? "Stripe is connected" : "Connect Stripe"}
-      description={
-        s.chargesEnabled
-          ? "Payments go straight to your Stripe account."
-          : "Take deposits and full payments when people book. Stripe handles cards, Apple Pay and Google Pay."
-      }
+      title={s.chargesEnabled ? copy.account.title : copy.connect.title}
+      description={s.chargesEnabled ? copy.account.body : copy.connect.body}
     >
       {s.chargesEnabled ? (
-        <SettingRow
-          action
-          label="Ready to take payments"
-          help="Refunds for cancellations are sent automatically, following your booking policies."
-        >
+        <SettingRow action label={copy.account.ready} help={copy.account.readyHelp}>
           <Badge tone="success" dot>
-            Connected
+            {copy.account.readyChip}
           </Badge>
         </SettingRow>
       ) : (
         <SettingRow
           action
-          label="Almost there"
+          label={copy.account.waiting}
           help={
             s.detailsSubmitted
-              ? "Stripe is reviewing your details. This usually takes a few minutes."
+              ? copy.account.waitingReview
               : oauth
-                ? "Finish setting up your account in your Stripe dashboard to start taking payments."
-                : "Finish your Stripe setup to start taking payments."
+                ? copy.account.waitingInStripe
+                : copy.account.waitingSetup
           }
         >
           <Badge tone="warning" dot>
-            In progress
+            {copy.account.waitingChip}
           </Badge>
         </SettingRow>
       )}
       {account && (
-        <SettingRow
-          action
-          label="Stripe account"
-          help={oauth ? "Connected from your existing Stripe account." : undefined}
-        >
+        <SettingRow action label={copy.account.name} help={oauth ? copy.account.nameHelp : undefined}>
           <span className="truncate text-sm">{account}</span>
         </SettingRow>
       )}
       {canManage ? (
         <>
-          <SettingRow
-            action
-            label="Your Stripe details"
-            help="Bank details, payouts and statements live in Stripe."
-          >
+          <SettingRow action label={copy.account.details} help={copy.account.detailsHelp}>
             {oauth ? (
               dashboardLink
             ) : (
@@ -323,21 +278,16 @@ function ConnectedCard({
                 loading={updating}
                 onClick={onUpdate}
               >
-                {s.chargesEnabled ? "Update Stripe details" : "Continue setup"}
+                {s.chargesEnabled ? copy.account.update : copy.account.finish}
               </Button>
             )}
           </SettingRow>
-          <SettingRow
-            action
-            danger
-            label="Disconnect Stripe"
-            help="Online payments stop, and services that need payment leave your booking page."
-          >
+          <SettingRow action danger label={copy.disconnect.label} help={copy.disconnect.help}>
             <ConfirmDialog
-              trigger={<Button variant="danger-ghost">Disconnect</Button>}
-              title="Disconnect Stripe?"
+              trigger={<Button variant="danger-ghost">{copy.disconnect.button}</Button>}
+              title={copy.disconnect.confirmTitle}
               description={disconnectWarning(businessName, oauth)}
-              confirmLabel="Disconnect"
+              confirmLabel={copy.disconnect.confirm}
               destructive
               loading={disconnecting}
               onConfirm={onDisconnect}
@@ -345,7 +295,7 @@ function ConnectedCard({
           </SettingRow>
         </>
       ) : (
-        !s.chargesEnabled && <SettingRow help="Only an owner can connect payments." />
+        !s.chargesEnabled && <SettingRow help={copy.connect.ownerOnly} />
       )}
     </SettingGroup>
   );

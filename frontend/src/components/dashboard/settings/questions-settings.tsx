@@ -6,6 +6,7 @@ import type { FormQuestion } from "@/lib/api/types";
 import { errorMessage } from "@/lib/api/client";
 import { useDeleteQuestion, useQuestions, useServices, useUpdateQuestion } from "@/lib/api/hooks";
 import { useCurrentBusiness } from "@/lib/business/business-context";
+import { questionSettings as copy } from "@/lib/copy/settings";
 import { nextSortOrder } from "@/lib/dashboard/sort-order";
 import { ALL_SERVICES, KIND_LABEL } from "@/lib/settings/question-form";
 import { useVocabulary } from "@/lib/vocabulary";
@@ -33,7 +34,7 @@ import { QuestionDialog } from "./question-dialog";
 import { SettingGroup, SettingItem, SettingList, SettingsHeader } from "./settings-common";
 
 /** Common first questions: choosing one opens the dialog with it written in, to accept or change. */
-const STARTERS = ["Reason for your visit", "Vehicle registration", "Anything we should know?"];
+const STARTERS = copy.starters;
 
 export function QuestionsSettings() {
   const business = useCurrentBusiness();
@@ -46,7 +47,7 @@ export function QuestionsSettings() {
   const editor = useEditorDialog<FormQuestion>();
   const [starter, setStarter] = useState("");
   const serviceName = (id: string | null) =>
-    id ? (services.data?.find((s) => s.id === id)?.name ?? "A service") : "All services";
+    id ? (services.data?.find((s) => s.id === id)?.name ?? copy.oneService) : copy.allServices;
   const all = [...(questions.data ?? [])].sort((a, b) => a.sortOrder - b.sortOrder);
   const list = all.filter(
     (q) => filter === "all" || (filter === "global" ? q.serviceId === null : q.serviceId === filter),
@@ -83,7 +84,7 @@ export function QuestionsSettings() {
       variant="primary"
       onClick={() => addStarter("")}
       icon={<Plus />}
-      label="New question"
+      label={copy.add}
       collapse={false}
     />
   );
@@ -97,23 +98,19 @@ export function QuestionsSettings() {
         <Skeleton className="h-48 rounded-2xl" />
       ) : (
         <SettingGroup
-          title="Your questions"
+          title={copy.title}
           // With none yet the empty state says it all, with something to click.
-          description={
-            list.length > 0
-              ? "Asked after people pick a time. Name and email are always asked for."
-              : undefined
-          }
+          description={list.length > 0 ? copy.body : undefined}
           action={
             (services.data?.length ?? 0) > 0 &&
             (list.length > 0 || filter !== "all") && (
               <Select value={filter} onValueChange={setFilter}>
-                <SelectTrigger size="sm" className="w-full sm:w-48" aria-label="Filter by service">
+                <SelectTrigger size="sm" className="w-full sm:w-48" aria-label={copy.filter.label}>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent align="end">
-                  <SelectItem value="all">Every question</SelectItem>
-                  <SelectItem value="global">Asked for all services</SelectItem>
+                  <SelectItem value="all">{copy.filter.all}</SelectItem>
+                  <SelectItem value="global">{copy.filter.allServices}</SelectItem>
                   <SelectSeparator />
                   {services.data!.map((s) => (
                     <SelectItem key={s.id} value={s.id}>
@@ -129,8 +126,8 @@ export function QuestionsSettings() {
             <EmptyState
               headingLevel={4}
               icon={<MessageSquareText />}
-              title="Nothing extra to ask"
-              description="People are asked these after they pick a time. Start from one of these, or write your own."
+              title={copy.empty.title}
+              description={copy.empty.body}
               action={
                 all.length === 0 && (
                   <>
@@ -155,7 +152,7 @@ export function QuestionsSettings() {
                       <div className="-ml-1.5 flex flex-col">
                         <IconButton
                           size="xs"
-                          label={`Move “${q.label}” up`}
+                          label={copy.moveUp(q.label)}
                           tooltip={false}
                           disabled={update.isPending || all[0]?.id === q.id}
                           onClick={() => move(q, -1)}
@@ -164,7 +161,7 @@ export function QuestionsSettings() {
                         </IconButton>
                         <IconButton
                           size="xs"
-                          label={`Move “${q.label}” down`}
+                          label={copy.moveDown(q.label)}
                           tooltip={false}
                           disabled={update.isPending || all[all.length - 1]?.id === q.id}
                           onClick={() => move(q, 1)}
@@ -177,9 +174,9 @@ export function QuestionsSettings() {
                   title={q.label}
                   chips={
                     <>
-                      {q.required && <Badge className="h-5">Required</Badge>}
+                      {q.required && <Badge className="h-5">{copy.required}</Badge>}
                       {q.sensitive && <SensitiveMark />}
-                      {!q.isActive && <Badge className="h-5">Off</Badge>}
+                      {!q.isActive && <Badge className="h-5">{copy.off}</Badge>}
                     </>
                   }
                   meta={
@@ -190,21 +187,21 @@ export function QuestionsSettings() {
                   }
                   actions={
                     <>
-                      <IconButton label={`Edit “${q.label}”`} onClick={() => editor.open(q)}>
+                      <IconButton label={copy.edit(q.label)} onClick={() => editor.open(q)}>
                         <Pencil />
                       </IconButton>
                       <ConfirmDialog
                         trigger={
-                          <IconButton label={`Delete “${q.label}”`}>
+                          <IconButton label={copy.delete(q.label)}>
                             <Trash2 />
                           </IconButton>
                         }
-                        title="Delete this question?"
-                        description={`Answers already given stay on past ${v("bookings")}.`}
-                        confirmLabel="Delete"
+                        title={copy.remove.title}
+                        description={copy.remove.body(v("bookings"))}
+                        confirmLabel={copy.remove.confirm}
                         destructive
                         onConfirm={async () => {
-                          await withToast(() => remove.mutateAsync(q.id), "Question deleted");
+                          await withToast(() => remove.mutateAsync(q.id), copy.remove.done);
                         }}
                       />
                     </>

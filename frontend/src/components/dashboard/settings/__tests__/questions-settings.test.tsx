@@ -2,6 +2,9 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { FormQuestion, FormQuestionInput, Service } from "@/lib/api/types";
+import { sensitive } from "@/lib/copy/dashboard";
+import { questionKinds } from "@/lib/copy/services";
+import { questionSettings } from "@/lib/copy/settings";
 import { expectNoAxeViolations } from "@/test/axe";
 import { mockApi, renderDashboard } from "../../test/render";
 import { QuestionsSettings } from "../questions-settings";
@@ -99,10 +102,10 @@ describe("QuestionsSettings", () => {
   it("explains questions when there are none", async () => {
     fakeQuestions([]);
     const { container } = renderDashboard(<QuestionsSettings />);
-    expect(await screen.findByText("Nothing extra to ask")).toBeInTheDocument();
+    expect(await screen.findByText(questionSettings.empty.title)).toBeInTheDocument();
     expect(screen.getByText("What to ask patients when they book.")).toBeInTheDocument();
     // No services: no filter.
-    expect(screen.queryByRole("combobox", { name: "Filter by service" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("combobox", { name: questionSettings.filter.label })).not.toBeInTheDocument();
     await expectNoAxeViolations(container);
   });
 
@@ -123,11 +126,13 @@ describe("QuestionsSettings", () => {
     fakeQuestions([history, instrument, reason], services);
     const { container } = renderDashboard(<QuestionsSettings />);
     await screen.findByText("Reason for visit");
-    await screen.findByRole("combobox", { name: "Filter by service" });
+    await screen.findByRole("combobox", { name: questionSettings.filter.label });
     expect(items()).toEqual([
-      expect.stringContaining("Reason for visitRequiredShort answer · All services"),
-      expect.stringContaining("InstrumentChoice: Piano, Guitar · Lessons"),
-      expect.stringMatching(/Medical history\s*Sensitive\s*OffLong answer · A service/),
+      expect.stringContaining(`Reason for visit${questionSettings.required}Short answer · All services`),
+      expect.stringContaining("InstrumentPick from a list: Piano, Guitar · Lessons"),
+      expect.stringMatching(
+        new RegExp(`Medical history\\s*${sensitive.label}\\s*OffLong answer · A service`),
+      ),
     ]);
     // Row buttons say which question they act on.
     expect(screen.getByRole("button", { name: "Move “Reason for visit” up" })).toBeDisabled();
@@ -218,7 +223,7 @@ describe("QuestionsSettings", () => {
     const user = userEvent.setup();
     renderDashboard(<QuestionsSettings />);
     await screen.findByText("Reason for visit");
-    const filter = await screen.findByRole("combobox", { name: "Filter by service" });
+    const filter = await screen.findByRole("combobox", { name: questionSettings.filter.label });
 
     await user.click(filter);
     await user.click(await screen.findByRole("option", { name: "Lessons" }));
@@ -231,7 +236,7 @@ describe("QuestionsSettings", () => {
 
     await user.click(filter);
     await user.click(await screen.findByRole("option", { name: "Assessment" }));
-    expect(screen.getByText("Nothing extra to ask")).toBeInTheDocument();
+    expect(screen.getByText(questionSettings.empty.title)).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "New question" }));
     const dialog = await screen.findByRole("dialog", { name: "New question" });
@@ -252,7 +257,9 @@ describe("QuestionsSettings", () => {
       const dialog = await screen.findByRole("dialog", { name: "New question" });
       const label = within(dialog).getByRole("textbox", { name: "Question" });
       expect(label).toHaveFocus();
-      expect(within(dialog).queryByRole("switch", { name: "Active" })).not.toBeInTheDocument();
+      expect(
+        within(dialog).queryByRole("switch", { name: questionSettings.form.on }),
+      ).not.toBeInTheDocument();
       await expectNoAxeViolations(document.body);
 
       await user.click(within(dialog).getByRole("button", { name: "Add question" }));
@@ -260,8 +267,8 @@ describe("QuestionsSettings", () => {
       expect(label).toHaveAttribute("aria-invalid", "true");
 
       await user.type(label, "Which instrument?");
-      await user.click(within(dialog).getByRole("combobox", { name: "Answer type" }));
-      await user.click(await screen.findByRole("option", { name: "Choice" }));
+      await user.click(within(dialog).getByRole("combobox", { name: questionSettings.form.kind }));
+      await user.click(await screen.findByRole("option", { name: questionKinds.select }));
       const choices = within(dialog).getByRole("textbox", { name: "Choices" });
       await user.click(within(dialog).getByRole("button", { name: "Add question" }));
       expect(choices).toHaveAccessibleDescription(/Add at least one choice/);
@@ -270,8 +277,8 @@ describe("QuestionsSettings", () => {
       await user.type(choices, "Piano{Enter}{Enter} Guitar ");
       await user.click(within(dialog).getByRole("combobox", { name: "Ask for" }));
       await user.click(await screen.findByRole("option", { name: "Lessons" }));
-      await user.click(within(dialog).getByRole("switch", { name: "Required" }));
-      await user.click(within(dialog).getByRole("switch", { name: "Sensitive" }));
+      await user.click(within(dialog).getByRole("switch", { name: questionSettings.form.required }));
+      await user.click(within(dialog).getByRole("switch", { name: questionSettings.form.sensitive }));
       await user.click(within(dialog).getByRole("button", { name: "Add question" }));
 
       await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
@@ -304,7 +311,7 @@ describe("QuestionsSettings", () => {
       const dialog = await screen.findByRole("dialog", { name: "Edit question" });
       expect(within(dialog).getByRole("textbox", { name: "Choices" })).toHaveValue("Piano\nGuitar");
       await user.type(within(dialog).getByRole("textbox", { name: /hint/i }), "Pick one");
-      await user.click(within(dialog).getByRole("switch", { name: "Active" }));
+      await user.click(within(dialog).getByRole("switch", { name: questionSettings.form.on }));
       await user.click(within(dialog).getByRole("button", { name: "Save" }));
 
       await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
@@ -373,8 +380,8 @@ describe("QuestionsSettings", () => {
       renderDashboard(<QuestionsSettings />);
       await user.click(await screen.findByRole("button", { name: "Delete “Instrument”" }));
       const confirm = await screen.findByRole("alertdialog", { name: "Delete this question?" });
-      expect(confirm).toHaveAccessibleDescription("Answers already given stay on past appointments.");
-      await user.click(within(confirm).getByRole("button", { name: "Delete" }));
+      expect(confirm).toHaveAccessibleDescription(questionSettings.remove.body("appointments"));
+      await user.click(within(confirm).getByRole("button", { name: questionSettings.remove.confirm }));
       await waitFor(() => expect(screen.queryByText("Instrument")).not.toBeInTheDocument());
       expect(sent).toEqual([{ method: "DELETE", path: "/v1/businesses/b1/questions/q2", body: undefined }]);
       expect(toast.success).toHaveBeenCalledWith("Question deleted");
@@ -385,7 +392,7 @@ describe("QuestionsSettings", () => {
       const user = userEvent.setup();
       renderDashboard(<QuestionsSettings />);
       await user.click(await screen.findByRole("button", { name: "Delete “Reason for visit”" }));
-      await user.click(await screen.findByRole("button", { name: "Delete" }));
+      await user.click(await screen.findByRole("button", { name: questionSettings.remove.confirm }));
       await waitFor(() => expect(toast.error).toHaveBeenCalledWith("That question is gone."));
     });
   });

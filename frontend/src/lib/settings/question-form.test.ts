@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { FormQuestion } from "@/lib/api/types";
+import { formErrors } from "@/lib/copy/shared";
 import {
   ALL_SERVICES,
   formValuesToQuestionInput,
@@ -92,12 +93,14 @@ describe("question form", () => {
   it("checks choices like the backend: at least one, at most 50, each up to 100 characters", () => {
     const choice = (optionsText: string) => issues({ ...questionToFormValues(question, "s1"), optionsText });
     expect(choice("Only one")).toEqual([]);
-    expect(choice(" \n ")).toEqual(["optionsText: Add at least one choice"]);
+    expect(choice(" \n ")).toEqual([`optionsText: ${formErrors.choices.none}`]);
     const many = Array.from({ length: 50 }, (_, i) => `Choice ${i}`);
     expect(choice(many.join("\n"))).toEqual([]);
-    expect(choice([...many, "One more"].join("\n"))).toEqual(["optionsText: At most 50 choices"]);
+    expect(choice([...many, "One more"].join("\n"))).toEqual([
+      `optionsText: ${formErrors.choices.tooMany(50)}`,
+    ]);
     expect(choice("x".repeat(100))).toEqual([]);
-    expect(choice("x".repeat(101))).toEqual(["optionsText: Keep each choice to 100 characters or fewer"]);
+    expect(choice("x".repeat(101))).toEqual([`optionsText: ${formErrors.choices.tooLong(100)}`]);
     // Other kinds ignore the choices box.
     expect(issues({ ...questionToFormValues(question, "s1"), kind: "text", optionsText: "" })).toEqual([]);
   });

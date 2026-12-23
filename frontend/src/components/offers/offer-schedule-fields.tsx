@@ -3,6 +3,7 @@
 import { useController, useFieldArray, useFormContext, useFormState, useWatch } from "react-hook-form";
 import { Plus, Trash2 } from "lucide-react";
 import { useCurrentBusiness } from "@/lib/business/business-context";
+import { offerForm as copy } from "@/lib/copy/services";
 import { todayInTz } from "@/lib/format";
 import { WEEKDAYS } from "@/lib/offers/display";
 import {
@@ -24,16 +25,13 @@ import { FieldGroup, FormSection, TogglePill } from "./offer-form-parts";
 type V = OfferFormValues;
 
 const PRESETS = [
-  { label: "Weekdays", days: [1, 2, 3, 4, 5] },
-  { label: "Weekends", days: [6, 7] },
+  { label: copy.when.weekdays, days: [1, 2, 3, 4, 5] },
+  { label: copy.when.weekends, days: [6, 7] },
 ] as const;
 
 export function ScheduleFields() {
   return (
-    <FormSection
-      title="When it applies"
-      description="A time gets the deal when every condition you set matches."
-    >
+    <FormSection title={copy.when.title} description={copy.when.body}>
       <DaysField />
       <TimeWindowsField />
       <LastMinuteField />
@@ -48,11 +46,11 @@ function DaysField() {
   const same = (a: readonly number[]) => a.length === days.length && a.every((d) => days.includes(d));
   return (
     <FieldGroup
-      legend="Days"
-      help={days.length === 0 ? "No days picked: every day." : undefined}
+      legend={copy.when.days}
+      help={days.length === 0 ? copy.when.daysNone : undefined}
       error={fieldState.error?.message}
     >
-      <div className="flex flex-wrap gap-1.5" role="group" aria-label="Days of the week">
+      <div className="flex flex-wrap gap-1.5" role="group" aria-label={copy.when.daysLabel}>
         {WEEKDAYS.map((d) => (
           <TogglePill
             key={d.value}
@@ -77,7 +75,7 @@ function DaysField() {
           </Button>
         ))}
         <Button size="xs" variant="ghost" aria-pressed={days.length === 0} onClick={() => set([])}>
-          Every day
+          {copy.when.everyDay}
         </Button>
       </div>
     </FieldGroup>
@@ -100,16 +98,12 @@ function TimeWindowsField() {
   };
   return (
     <FieldGroup
-      legend="Hours"
-      help={
-        fields.length === 0
-          ? "No hours set: all day. Times match when they start inside a window."
-          : "Times match when they start inside a window."
-      }
+      legend={copy.when.hours}
+      help={fields.length === 0 ? copy.when.hoursNone : copy.when.hoursHelp}
       error={listError}
       action={
         <Button size="xs" variant="secondary" disabled={full} onClick={addWindow}>
-          <Plus /> Add hours
+          <Plus /> {copy.when.addHours}
         </Button>
       }
     >
@@ -123,12 +117,12 @@ function TimeWindowsField() {
                     value={field.value}
                     onValueChange={field.onChange}
                     onBlur={field.onBlur}
-                    aria-label={`Window ${i + 1} from`}
+                    aria-label={copy.when.hoursFrom(i + 1)}
                   />
                 )}
               </FormField>
               <span className="mt-2 text-sm text-muted-foreground" aria-hidden>
-                to
+                {copy.when.to}
               </span>
               <FormField<V, `schedule.timeWindows.${number}.end`> name={`schedule.timeWindows.${i}.end`}>
                 {(field) => (
@@ -136,12 +130,12 @@ function TimeWindowsField() {
                     value={field.value}
                     onValueChange={field.onChange}
                     onBlur={field.onBlur}
-                    aria-label={`Window ${i + 1} to`}
+                    aria-label={copy.when.hoursTo(i + 1)}
                     placeholder="17:00"
                   />
                 )}
               </FormField>
-              <IconButton label={`Remove window ${i + 1}`} size="md" onClick={() => remove(i)}>
+              <IconButton label={copy.when.removeHours(i + 1)} size="md" onClick={() => remove(i)}>
                 <Trash2 />
               </IconButton>
             </li>
@@ -159,15 +153,15 @@ function LastMinuteField() {
       <FormField<V, "lastMinute">
         name="lastMinute"
         orientation="horizontal"
-        label="Last-minute only"
-        help="Only applies to times starting soon, to fill gaps that would otherwise go empty."
+        label={copy.when.lastMinute}
+        help={copy.when.lastMinuteHelp}
       >
         {(field) => <Switch checked={field.value} onCheckedChange={field.onChange} />}
       </FormField>
       {lastMinute && (
         <FormField<V, "schedule.lastMinuteHours">
           name="schedule.lastMinuteHours"
-          label="Starting within"
+          label={copy.when.within}
           className="sm:w-48"
         >
           {(field) => (
@@ -178,7 +172,7 @@ function LastMinuteField() {
               onBlur={field.onBlur}
               min={1}
               max={LAST_MINUTE_MAX_HOURS}
-              unit="hours"
+              unit={copy.when.withinUnit}
             />
           )}
         </FormField>
@@ -193,37 +187,37 @@ export function LimitsFields() {
   const validFrom = useWatch<V, "validFrom">({ name: "validFrom" });
   const today = todayInTz(business.timezone);
   return (
-    <FormSection title="Dates and limits">
+    <FormSection title={copy.limits.title}>
       <div className="grid gap-4 sm:grid-cols-2">
-        <FormField<V, "validFrom"> name="validFrom" label="Starts" optional>
+        <FormField<V, "validFrom"> name="validFrom" label={copy.limits.starts} optional>
           {(field) => (
             <DateWithClear
               value={field.value}
               onChange={field.onChange}
-              placeholder="Straight away"
+              placeholder={copy.limits.startsNow}
               timeZone={business.timezone}
-              label="start date"
+              label={copy.limits.startDate}
             />
           )}
         </FormField>
-        <FormField<V, "validUntil"> name="validUntil" label="Ends" optional>
+        <FormField<V, "validUntil"> name="validUntil" label={copy.limits.ends} optional>
           {(field) => (
             <DateWithClear
               value={field.value}
               onChange={field.onChange}
-              placeholder="No end date"
+              placeholder={copy.limits.endsNever}
               timeZone={business.timezone}
               min={validFrom && validFrom > today ? validFrom : today}
-              label="end date"
+              label={copy.limits.endDate}
             />
           )}
         </FormField>
       </div>
       <FormField<V, "maxRedemptions">
         name="maxRedemptions"
-        label="Limit"
+        label={copy.limits.limit}
         optional
-        help={`The deal stops after this many ${v("bookings")}.`}
+        help={copy.limits.limitHelp(v("bookings"))}
         className="sm:w-60"
       >
         {(field) => (
@@ -234,7 +228,7 @@ export function LimitsFields() {
             onBlur={field.onBlur}
             min={1}
             max={MAX_REDEMPTIONS}
-            placeholder="Unlimited"
+            placeholder={copy.limits.noLimit}
             unit={v("bookings")}
           />
         )}
@@ -242,8 +236,8 @@ export function LimitsFields() {
       <FormField<V, "active">
         name="active"
         orientation="horizontal"
-        label="Active"
-        help="Paused deals are kept but not applied to new bookings."
+        label={copy.limits.on}
+        help={copy.limits.onHelp}
       >
         {(field) => <Switch checked={field.value} onCheckedChange={field.onChange} />}
       </FormField>
@@ -277,8 +271,13 @@ function DateWithClear({
         className="min-w-0 flex-1"
       />
       {value && (
-        <Button size="sm" variant="ghost" aria-label={`Clear ${label}`} onClick={() => onChange(null)}>
-          Clear
+        <Button
+          size="sm"
+          variant="ghost"
+          aria-label={copy.limits.clearDate(label)}
+          onClick={() => onChange(null)}
+        >
+          {copy.limits.clear}
         </Button>
       )}
     </div>

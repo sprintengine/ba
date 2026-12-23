@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Service } from "@/lib/api/types";
+import { serviceForm } from "@/lib/copy/services";
 import {
   emptyServiceValues,
   formValuesToServiceInput,
@@ -74,8 +75,10 @@ describe("serviceFormSchema", () => {
 
   it("requires a name and a sane duration", () => {
     expect(issues(valid({ name: "  " }))[0]).toMatch(/^name:/);
-    expect(issues(valid({ durationMinutes: 0 }))[0]).toMatch(/^durationMinutes: At least 5/);
-    expect(issues(valid({ durationMinutes: 12.5 }))[0]).toMatch(/Whole minutes/);
+    expect(issues(valid({ durationMinutes: 0 }))[0]).toMatch(
+      `durationMinutes: ${serviceForm.errors.minutesMin(5)}`,
+    );
+    expect(issues(valid({ durationMinutes: 12.5 }))[0]).toMatch(new RegExp(serviceForm.errors.wholeMinutes));
   });
 
   it("requires a price for online payment and a deposit within the price", () => {
@@ -108,15 +111,21 @@ describe("serviceFormSchema", () => {
     const req = { label: "Therapist", quantity: 1, customerSelectable: true, resourceIds: ["r1"] };
     const out = issues(valid({ requirements: [req, { ...req, label: "Room" }] }));
     expect(out.filter((m) => m.includes("customerSelectable"))).toHaveLength(2);
-    expect(issues(valid({ requirements: [{ ...req, quantity: 2 }] }))[0]).toMatch(/only 1 can do it/);
-    expect(issues(valid({ requirements: [{ ...req, resourceIds: [] }] }))[0]).toMatch(/Pick at least one/);
+    expect(issues(valid({ requirements: [{ ...req, quantity: 2 }] }))[0]).toMatch(
+      new RegExp(serviceForm.errors.needTooMany(2, 1)),
+    );
+    expect(issues(valid({ requirements: [{ ...req, resourceIds: [] }] }))[0]).toMatch(
+      new RegExp(serviceForm.errors.needChoices),
+    );
   });
 
   it("accepts the backend's limits: buffers up to 8 hours and up to 1000 seats", () => {
     expect(issues(valid({ bufferBeforeMinutes: 480, bufferAfterMinutes: 300 }))).toEqual([]);
-    expect(issues(valid({ bufferAfterMinutes: 481 }))).toEqual(["bufferAfterMinutes: At most 480 minutes"]);
+    expect(issues(valid({ bufferAfterMinutes: 481 }))).toEqual([
+      `bufferAfterMinutes: ${serviceForm.errors.minutesMax(480)}`,
+    ]);
     expect(issues(valid({ capacity: 1000 }))).toEqual([]);
-    expect(issues(valid({ capacity: 1001 }))).toEqual(["capacity: At most 1000"]);
+    expect(issues(valid({ capacity: 1001 }))).toEqual([`capacity: ${serviceForm.errors.atMost(1000)}`]);
   });
 
   it("checks the backend's text limits on options, add-ons and requirements", () => {
@@ -133,15 +142,17 @@ describe("serviceFormSchema", () => {
         }),
       ),
     ).toEqual([
-      "options.0.name: Keep it under 120 characters",
-      "addons.0.name: Keep it under 120 characters",
-      "requirements.0.label: Keep it under 100 characters",
+      `options.0.name: ${serviceForm.errors.lettersMax(120)}`,
+      `addons.0.name: ${serviceForm.errors.lettersMax(120)}`,
+      `requirements.0.label: ${serviceForm.errors.lettersMax(100)}`,
     ]);
   });
 
   it("checks the backend's price cap and item counts", () => {
     expect(issues(valid({ priceCents: 10_000_000 }))).toEqual([]);
-    expect(issues(valid({ priceCents: 10_000_001 }))).toEqual(["priceCents: That price is too high"]);
+    expect(issues(valid({ priceCents: 10_000_001 }))).toEqual([
+      `priceCents: ${serviceForm.errors.priceHigh}`,
+    ]);
     const o = { name: "", description: "", durationMinutes: 30, priceCents: 0 };
     const options = Array.from({ length: 31 }, (_, i) => ({ ...o, name: `Option ${i}` }));
     expect(issues(valid({ options: options.slice(0, 30) }))).toEqual([]);
@@ -150,8 +161,12 @@ describe("serviceFormSchema", () => {
 
   it("rejects duplicate option names and odd slot intervals", () => {
     const o = { name: "Small", description: "", durationMinutes: 30, priceCents: 0 };
-    expect(issues(valid({ options: [o, { ...o, name: " small " }] }))[0]).toMatch(/unique/);
-    expect(issues(valid({ slotIntervalMinutes: 7 }))[0]).toMatch(/multiple of 5/);
+    expect(issues(valid({ options: [o, { ...o, name: " small " }] }))[0]).toMatch(
+      new RegExp(serviceForm.errors.optionSame),
+    );
+    expect(issues(valid({ slotIntervalMinutes: 7 }))[0]).toMatch(
+      new RegExp(serviceForm.errors.startEveryStep),
+    );
   });
 });
 

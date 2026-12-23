@@ -55,7 +55,7 @@ export const settingsMenu = {
     description: (customers: string) => `What to ask ${customers} when they book.`,
   },
   marketplace: {
-    label: "Marketplace",
+    label: "Explore",
     description: (customers: string) => `Let new ${customers} find you on bookanything.`,
   },
   aiAgents: {
@@ -89,7 +89,7 @@ export const search = {
 
 /** Beside a question or answer about something private, such as health. */
 export const sensitive = {
-  label: "Sensitive",
+  label: "Private",
   help: "We never email this or share it with AI.",
 };
 

@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Business, UpdateBusiness } from "@/lib/api/types";
 import { expectNoAxeViolations } from "@/test/axe";
+import { aiAppSettings } from "@/lib/copy/settings";
 import { visibleSettings } from "@/components/shells/dashboard-nav";
 import { business, mockApi, renderDashboard } from "../../test/render";
 import { AiAgentsSettings } from "../ai-agents-settings";
@@ -48,17 +49,17 @@ describe("AiAgentsSettings", () => {
     vi.stubEnv("NEXT_PUBLIC_APP_URL", "https://bookanything.ie");
     mockApi(() => ({}));
     const { container } = renderDashboard(<AiAgentsSettings />, "owner", available);
-    expect(screen.getByRole("heading", { name: "AI agents" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "AI apps" })).toBeInTheDocument();
     expect(screen.getByRole("radio", { name: /owners and admins/i })).toBeChecked();
     expect(screen.getByRole("switch", { name: /cancellations/i })).not.toBeChecked();
-    expect(screen.getByRole("group", { name: "Business server URL" })).toHaveTextContent(
+    expect(screen.getByRole("group", { name: aiAppSettings.connect.address })).toHaveTextContent(
       "https://bookanything.ie/mcp/business",
     );
-    expect(screen.getByRole("link", { name: /step-by-step for claude and chatgpt/i })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: aiAppSettings.connect.guide })).toHaveAttribute(
       "href",
       "/help/ai-agents-for-business",
     );
-    expect(screen.getByRole("link", { name: /your agents.+requests/i })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: aiAppSettings.connect.requests })).toHaveAttribute(
       "href",
       "/dashboard/lumen-physio/approvals",
     );
@@ -70,14 +71,14 @@ describe("AiAgentsSettings", () => {
     renderDashboard(<AiAgentsSettings />, "owner", available);
     await userEvent.click(screen.getByRole("radio", { name: /everyone on the team/i }));
     await waitFor(() => expect(patches).toEqual([{ aiAgentsAccess: "team" }]));
-    expect(toast.success).toHaveBeenCalledWith("Saved who can use AI agents");
+    expect(toast.success).toHaveBeenCalledWith(aiAppSettings.access.saved);
   });
 
   it("lets the owner choose kinds of change that skip approval, keeping the others", async () => {
     const patches = recordPatches({ aiAgentsAutoApprove: ["records", "time_off"] });
     renderDashboard(<AiAgentsSettings />, "owner", { ...available, aiAgentsAutoApprove: ["records"] });
     expect(screen.getByRole("switch", { name: /notes and customer details/i })).toBeChecked();
-    await userEvent.click(screen.getByRole("switch", { name: /time off and closures/i }));
+    await userEvent.click(screen.getByRole("switch", { name: aiAppSettings.approval.timeOff }));
     await waitFor(() => expect(patches).toEqual([{ aiAgentsAutoApprove: ["records", "time_off"] }]));
   });
 
@@ -86,13 +87,13 @@ describe("AiAgentsSettings", () => {
     renderDashboard(<AiAgentsSettings />, "admin", available);
     expect(screen.getByRole("radio", { name: /nobody/i })).toBeDisabled();
     expect(screen.getByRole("switch", { name: /cancellations/i })).toBeDisabled();
-    expect(screen.getAllByText("Only an owner can change this.")).toHaveLength(2);
+    expect(screen.getAllByText(aiAppSettings.ownerOnly)).toHaveLength(2);
   });
 
   it("says when the deployment doesn't offer it, and the section is only listed where it does", () => {
     mockApi(() => ({}));
     renderDashboard(<AiAgentsSettings />, "owner", { aiAgentsAvailable: false });
-    expect(screen.getByText("Not available yet")).toBeInTheDocument();
+    expect(screen.getByText(aiAppSettings.unavailable.heading)).toBeInTheDocument();
     expect(screen.queryByRole("radio")).not.toBeInTheDocument();
 
     const segments = (b: Partial<Business>, role: "owner" | "admin" | "staff") =>
@@ -107,22 +108,18 @@ describe("AiAgentsSettings", () => {
 
   it("mentions the assistant in the dashboard only where the deployment offers Bo", () => {
     mockApi(() => ({}));
-    const kept = /The assistant in the dashboard (isn't affected|works as usual)/;
+    const kept = /The assistant in your dashboard (still works|works as usual)/;
     const { unmount } = renderDashboard(<AiAgentsSettings />, "owner", {
       ...available,
       assistantAvailable: true,
     });
-    expect(
-      screen.getByText(/Every agent is stopped\. The assistant in the dashboard isn't affected\./),
-    ).toBeInTheDocument();
+    expect(screen.getByText(aiAppSettings.access.offHelpWithAssistant)).toBeInTheDocument();
     unmount();
     const off = renderDashboard(<AiAgentsSettings />, "owner", { ...available, assistantAvailable: false });
-    expect(screen.getByText("Every agent is stopped.")).toBeInTheDocument();
+    expect(screen.getByText(aiAppSettings.access.offHelp)).toBeInTheDocument();
     expect(screen.queryByText(kept)).not.toBeInTheDocument();
     off.unmount();
     renderDashboard(<AiAgentsSettings />, "owner", { aiAgentsAvailable: false, assistantAvailable: false });
-    expect(
-      screen.getByText("Connecting your own AI agents isn't switched on for bookanything yet."),
-    ).toBeInTheDocument();
+    expect(screen.getByText(aiAppSettings.unavailable.body)).toBeInTheDocument();
   });
 });

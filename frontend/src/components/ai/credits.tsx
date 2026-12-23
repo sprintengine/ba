@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { aiCredits as copy } from "@/lib/copy/settings";
 import { AiIcon } from "@/components/brand/logo";
 import type { AiCredits } from "@/lib/api/types";
 import { creditsPercent, creditsTone, formatCredits } from "@/lib/ai/credits";
@@ -14,7 +15,7 @@ const TONE_BAR = { ok: "bg-brand", low: "bg-warning", out: "bg-danger" } as cons
 /** The credits bar: "42 of 200 used" with a meter (tone follows how much is left). */
 export function CreditsMeter({
   credits,
-  label = "AI credits this month",
+  label = copy.meter,
   className,
 }: {
   credits: AiCredits;
@@ -39,7 +40,7 @@ export function CreditsMeter({
         aria-valuemin={0}
         aria-valuemax={credits.limit}
         aria-valuenow={Math.min(credits.used, credits.limit)}
-        aria-valuetext={`${formatCredits(credits.remaining, business.locale)} credits left`}
+        aria-valuetext={copy.left(formatCredits(credits.remaining, business.locale))}
       >
         <div
           className={cn("h-full rounded-full transition-[width] duration-500", TONE_BAR[tone])}
@@ -47,9 +48,11 @@ export function CreditsMeter({
         />
       </div>
       <p className="text-xs text-muted-foreground">
-        {formatCredits(credits.remaining, business.locale)} left · resets{" "}
-        {formatDate(credits.resetsOn, business.timezone, "dayMonth", business.locale)}
-        {credits.overage && " · usage past the allowance is billed"}
+        {copy.resets(
+          formatCredits(credits.remaining, business.locale),
+          formatDate(credits.resetsOn, business.timezone, "dayMonth", business.locale),
+        )}
+        {credits.overage && ` ${copy.overage}`}
       </p>
     </div>
   );
@@ -80,13 +83,12 @@ export function CreditsNotice({ credits, className }: { credits: AiCredits; clas
       <p className="flex-1">
         {tone === "out" ? (
           <>
-            <strong className="font-medium">This month&apos;s AI credits are used up.</strong> They reset on{" "}
-            {resets}.
+            <strong className="font-medium">{copy.usedUp}</strong> {copy.usedUpNext(resets)}
           </>
         ) : (
           <>
-            <strong className="font-medium">Running low on AI credits:</strong>{" "}
-            {formatCredits(credits.remaining, business.locale)} left until {resets}.
+            <strong className="font-medium">{copy.low}</strong>{" "}
+            {copy.lowNext(formatCredits(credits.remaining, business.locale), resets)}
           </>
         )}{" "}
         {manageBilling && (
@@ -94,7 +96,7 @@ export function CreditsNotice({ credits, className }: { credits: AiCredits; clas
             href={dashboardHref(business.slug, "settings/billing")}
             className="font-medium underline underline-offset-2"
           >
-            {tone === "out" ? "See plans" : "See usage"}
+            {tone === "out" ? copy.seePlans : copy.seeUsage}
           </Link>
         )}
       </p>

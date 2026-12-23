@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { AvailabilityRule } from "@/lib/api/types";
+import { weeklyHours } from "@/lib/copy/services";
 import { must } from "@/test/must";
 import {
   addPeriod,
@@ -92,21 +93,23 @@ describe("weekly editor transforms", () => {
         { startTime: "11:00", endTime: "13:00", audienceGroupIds: [] },
         { startTime: "15:00", endTime: "14:00", audienceGroupIds: [] },
       ]),
-    ).toEqual([null, "Overlaps 09:00–12:00", "Ends before it starts"]);
+    ).toEqual([null, weeklyHours.errors.overlaps("09:00–12:00"), weeklyHours.errors.backwards]);
     expect(
       validateDay([
         { startTime: "09:00", endTime: "12:00", audienceGroupIds: [] },
         { startTime: "12:00", endTime: "13:00", audienceGroupIds: [] },
       ]),
     ).toEqual([null, null]);
-    expect(validatePeriod({ validFrom: "2026-10-02", validUntil: "2026-10-01" })).toMatch(/before/);
+    expect(validatePeriod({ validFrom: "2026-10-02", validUntil: "2026-10-01" })).toMatch(
+      weeklyHours.season.endBeforeStart,
+    );
     expect(validatePeriod({ validFrom: null, validUntil: "2026-10-01" })).toBeNull();
   });
 
   it("refuses a range ending at midnight, which the backend can't store", () => {
     const day = (endTime: string) => validateDay([{ startTime: "18:00", endTime, audienceGroupIds: [] }]);
-    expect(day("00:00")).toEqual(["Ends at midnight: use 23:59"]);
-    expect(day("24:00")).toEqual(["Ends at midnight: use 23:59"]);
+    expect(day("00:00")).toEqual([weeklyHours.errors.midnight("23:59")]);
+    expect(day("24:00")).toEqual([weeklyHours.errors.midnight("23:59")]);
     expect(day("23:59")).toEqual([null]);
   });
 
@@ -182,7 +185,7 @@ describe("schedulesError", () => {
 
   it("allows up to 100 time ranges in all, like the backend", () => {
     expect(schedulesError(withRanges(100))).toBeNull();
-    expect(schedulesError(withRanges(101))).toBe("At most 100 time ranges in all (there are 101)");
+    expect(schedulesError(withRanges(101))).toBe(weeklyHours.errors.tooMany(100, 101));
   });
 });
 

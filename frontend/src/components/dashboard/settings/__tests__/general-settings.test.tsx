@@ -2,6 +2,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Business, UpdateBusiness } from "@/lib/api/types";
+import { generalSettings } from "@/lib/copy/settings";
 import { expectNoAxeViolations } from "@/test/axe";
 import { ASSISTANT_ON, business, json, renderDashboard } from "../../test/render";
 import { GeneralSettings } from "../general-settings";
@@ -75,10 +76,10 @@ describe("GeneralSettings", () => {
     const { container } = renderDashboard(<GeneralSettings />);
     expect(screen.getByRole("heading", { name: "General" })).toBeInTheDocument();
     expect(textbox("Business name")).toHaveValue("Lumen Physiotherapy");
-    expect(textbox(/booking page address/i)).toHaveValue("lumen-physio");
+    expect(textbox(generalSettings.details.address)).toHaveValue("lumen-physio");
     expect(screen.getByRole("switch", { name: "Booking page" })).toBeChecked();
     expect(screen.getByRole("combobox", { name: "Currency" })).toHaveTextContent("EUR");
-    expect(screen.getByRole("combobox", { name: "Date and number format" })).toHaveTextContent(
+    expect(screen.getByRole("combobox", { name: generalSettings.region.format })).toHaveTextContent(
       "English (Ireland)",
     );
     expect(screen.queryByRole("button", { name: "Save changes" })).not.toBeInTheDocument();
@@ -89,10 +90,10 @@ describe("GeneralSettings", () => {
     api();
     const user = userEvent.setup();
     renderDashboard(<GeneralSettings />);
-    expect(screen.getByText("Live")).toBeInTheDocument();
+    expect(screen.getByText(generalSettings.details.pageOn)).toBeInTheDocument();
     await user.click(screen.getByRole("switch", { name: "Booking page" }));
-    expect(screen.getByText("Draft")).toBeInTheDocument();
-    expect(screen.queryByText("Live")).not.toBeInTheDocument();
+    expect(screen.getByText(generalSettings.details.pageOff)).toBeInTheDocument();
+    expect(screen.queryByText(generalSettings.details.pageOn)).not.toBeInTheDocument();
   });
 
   it("validates on the client: the message sits under the field, which is invalid and focused", async () => {
@@ -109,8 +110,8 @@ describe("GeneralSettings", () => {
     expect(name).toHaveAttribute("aria-invalid", "true");
     expect(name).toHaveAccessibleDescription("Enter your business name");
     expect(name).toHaveFocus();
-    expect(textbox(/^email/i)).toHaveAccessibleDescription("Enter a valid email");
-    expect(textbox(/website/i)).toHaveAccessibleDescription(/Enter a full address/);
+    expect(textbox(/^email/i)).toHaveAccessibleDescription(generalSettings.errors.email);
+    expect(textbox(/website/i)).toHaveAccessibleDescription(new RegExp(generalSettings.errors.website));
     expect(patches).toEqual([]);
   });
 
@@ -118,11 +119,11 @@ describe("GeneralSettings", () => {
     api();
     const user = userEvent.setup();
     renderDashboard(<GeneralSettings />);
-    const slug = textbox(/booking page address/i);
+    const slug = textbox(generalSettings.details.address);
     await user.clear(slug);
     await user.type(slug, "ab");
     await user.click(screen.getByRole("button", { name: "Save changes" }));
-    expect(slug).toHaveAccessibleDescription(/At least 3 characters/);
+    expect(slug).toHaveAccessibleDescription(new RegExp(generalSettings.errors.addressShort));
     expect(slug).toHaveAttribute("aria-invalid", "true");
   });
 
@@ -132,13 +133,13 @@ describe("GeneralSettings", () => {
     renderDashboard(<GeneralSettings />);
     await user.clear(textbox("Business name"));
     await user.type(textbox("Business name"), "Lumen Physio");
-    const slug = textbox(/booking page address/i);
+    const slug = textbox(generalSettings.details.address);
     await user.clear(slug);
     // Typed upper case and spaces become a valid address.
     await user.type(slug, "Lumen Dublin");
     expect(slug).toHaveValue("lumen-dublin");
-    expect(screen.getByText("Changing it breaks links you've already shared.")).toBeInTheDocument();
-    expect(await screen.findByRole("img", { name: "Available" })).toBeInTheDocument();
+    expect(screen.getByText(generalSettings.details.addressChanged)).toBeInTheDocument();
+    expect(await screen.findByRole("img", { name: generalSettings.details.free })).toBeInTheDocument();
     await user.click(screen.getByRole("switch", { name: "Booking page" }));
     await user.type(textbox(/town or city/i), " Dublin ");
     await user.click(screen.getByRole("button", { name: "Save changes" }));
@@ -203,17 +204,17 @@ describe("GeneralSettings", () => {
     });
     const user = userEvent.setup();
     renderDashboard(<GeneralSettings />);
-    const slug = textbox(/booking page address/i);
+    const slug = textbox(generalSettings.details.address);
     await user.clear(slug);
     await user.type(slug, "lumen");
-    expect(await screen.findByRole("img", { name: "Taken" })).toBeInTheDocument();
+    expect(await screen.findByRole("img", { name: generalSettings.details.taken })).toBeInTheDocument();
     // The status icon appearing doesn't replace the input: whoever is typing keeps the focus and can carry on.
-    expect(textbox(/booking page address/i)).toBe(slug);
+    expect(textbox(generalSettings.details.address)).toBe(slug);
     expect(slug).toHaveFocus();
 
     await user.click(screen.getByRole("button", { name: "Save changes" }));
     expect(
-      await screen.findByRole("textbox", { name: /booking page address/i, description: /taken/ }),
+      await screen.findByRole("textbox", { name: generalSettings.details.address, description: /taken/ }),
     ).toHaveAttribute("aria-invalid", "true");
     expect(patches).toEqual([]);
 
@@ -221,7 +222,7 @@ describe("GeneralSettings", () => {
     expect(slug).toHaveValue("lumen-2");
     // The "taken" error goes with the taken address.
     await waitFor(() => expect(slug).not.toHaveAttribute("aria-invalid"));
-    expect(await screen.findByRole("img", { name: "Available" })).toBeInTheDocument();
+    expect(await screen.findByRole("img", { name: generalSettings.details.free })).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Save changes" }));
     await waitFor(() => expect(patches).toMatchObject([{ slug: "lumen-2" }]));
   });
@@ -351,7 +352,7 @@ describe("GeneralSettings", () => {
       api({ remove: () => apiError(409, "CONFLICT", refusal) });
       const user = userEvent.setup();
       renderDashboard(<GeneralSettings />);
-      expect(screen.getByText(/can't restore the business yourself/)).toBeInTheDocument();
+      expect(screen.getByText(/can't bring the business back yourself/)).toBeInTheDocument();
       expect(screen.queryByText(/30 days/)).not.toBeInTheDocument();
       await user.click(screen.getByRole("button", { name: "Delete Lumen Physiotherapy" }));
       await user.click(await screen.findByRole("button", { name: "Delete business" }));

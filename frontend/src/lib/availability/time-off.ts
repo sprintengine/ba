@@ -4,16 +4,13 @@
  */
 import * as z from "zod";
 import type { AvailabilityOverride, AvailabilityOverrideInput } from "@/lib/api/types";
+import { timeOff } from "@/lib/copy/services";
 import { rangeError } from "./windows";
 
 /** A whole day off, part of a day off, or extra hours. */
 export type OverrideKind = "off" | "partial" | "extra";
 
-export const OVERRIDE_KIND_LABEL: Record<OverrideKind, string> = {
-  off: "Day off",
-  partial: "Part of the day",
-  extra: "Extra hours",
-};
+export const OVERRIDE_KIND_LABEL: Record<OverrideKind, string> = timeOff.kinds;
 
 export function overrideKind(o: Pick<AvailabilityOverride, "isAvailable" | "startTime">): OverrideKind {
   if (o.isAvailable) return "extra";
@@ -29,13 +26,13 @@ export const timeOffSchema = z
     kind: z.enum(["off", "partial", "extra"]),
     startTime: z.string().nullable(),
     endTime: z.string().nullable(),
-    reason: z.string().max(MAX_REASON_LENGTH, `Keep it under ${MAX_REASON_LENGTH} characters`),
+    reason: z.string().max(MAX_REASON_LENGTH, timeOff.errors.lettersMax(MAX_REASON_LENGTH)),
   })
   .superRefine((v, ctx) => {
-    if (!v.date) ctx.addIssue({ code: "custom", path: ["date"], message: "Pick a date" });
+    if (!v.date) ctx.addIssue({ code: "custom", path: ["date"], message: timeOff.errors.date });
     if (v.kind === "off") return;
     if (!v.startTime || !v.endTime) {
-      ctx.addIssue({ code: "custom", path: ["endTime"], message: "Enter both times" });
+      ctx.addIssue({ code: "custom", path: ["endTime"], message: timeOff.errors.times });
       return;
     }
     const problem = rangeError(v.startTime, v.endTime);

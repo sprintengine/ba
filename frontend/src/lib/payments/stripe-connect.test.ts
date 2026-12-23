@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ConnectExistingOutcome } from "@/lib/api/types";
+import { paymentSettings } from "@/lib/copy/settings";
 import { connectMessage, connectReturn, disconnectWarning } from "./stripe-connect";
 
 const q = (s: string) => new URLSearchParams(s);
@@ -45,13 +46,13 @@ describe("connectMessage", () => {
     expect(new Set(messages.map((m) => m.message)).size).toBe(outcomes.length);
     expect(connectMessage("connected")).toEqual({
       tone: "success",
-      message: "Your Stripe account is connected.",
+      message: paymentSettings.outcome.connected,
     });
   });
 
   it("names the currencies, and only real currency codes", () => {
     expect(connectMessage("currency", "GBP", "EUR").message).toMatch(
-      /pays out in GBP but this business charges in EUR/,
+      /pays out in GBP, but this business charges in EUR/,
     );
     expect(connectMessage("currency", "<b>evil</b>").message).toMatch(/pays out in another currency\./);
   });
@@ -59,7 +60,9 @@ describe("connectMessage", () => {
 
 describe("disconnectWarning", () => {
   it("says what happens to each kind of account", () => {
-    expect(disconnectWarning("Lumen", true)).toMatch(/^Lumen will stop taking online payments.*Our access/);
-    expect(disconnectWarning("Lumen", false)).toMatch(/refunds of its payments keep working/);
+    expect(disconnectWarning("Lumen", true)).toMatch(
+      /^Lumen will stop taking online payments.*no longer have access/,
+    );
+    expect(disconnectWarning("Lumen", false)).toMatch(/you can still refund the payments/);
   });
 });
