@@ -412,7 +412,7 @@ export const bookingDetail = {
 
   summary: {
     service: "Service",
-    addons: "Add-ons",
+    addons: "Extras",
     with: "With",
     noContact: "No contact details",
     viewProfile: "View profile",
@@ -623,7 +623,7 @@ export const newBooking = {
     otherServices: "Services",
     private: "Private",
     option: "Option",
-    addons: "Add-ons",
+    addons: "Extras",
     free: "Free",
   },
 

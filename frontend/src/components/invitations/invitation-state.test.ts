@@ -35,7 +35,7 @@ describe("invitationErrorView", () => {
   const notFound = new ApiError(404, "NOT_FOUND", "Invitation not found.");
 
   it("tells members the invitation was used by someone else or withdrawn (it doesn't expire)", () => {
-    const view = invitationErrorView(notFound, { hasAccess: true, email: "a@b.ie" });
+    const view = invitationErrorView(notFound, { hasAccess: true, email: "a@example.com" });
     expect(view).toMatchObject({
       title: invitation.notWorking,
       next: "dashboard",
@@ -46,13 +46,13 @@ describe("invitationErrorView", () => {
   });
 
   it("suggests another account to non-members", () => {
-    const view = invitationErrorView(notFound, { hasAccess: false, email: "a@b.ie" });
+    const view = invitationErrorView(notFound, { hasAccess: false, email: "a@example.com" });
     expect(view).toMatchObject({
       title: invitation.notWorking,
       next: "bookings",
       offerOtherAccount: true,
     });
-    expect(view.body).toBe(invitation.notWorkingNew("a@b.ie"));
+    expect(view.body).toBe(invitation.notWorkingNew("a@example.com"));
     expect(view.body).not.toMatch(/expired|ran out/i);
     expect(invitationErrorView(notFound, { hasAccess: false, email: null }).body).toContain(
       invitation.yourEmail,
