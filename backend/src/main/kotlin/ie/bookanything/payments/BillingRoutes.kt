@@ -60,7 +60,8 @@ val PLAN_PRICES = listOf(
     PlanPrice(
         Plan.FREE.wire, Plan.FREE.displayName, Plan.FREE.monthlyPriceCents, "EUR", "month",
         listOf(
-            bookingsAMonth(Plan.FREE), "Unlimited staff and team members", "Online payments with 0% platform fee",
+            bookingsAMonth(Plan.FREE), "Unlimited staff and team members",
+            "Online payments. We don't take a cut (Stripe charges a card fee)",
             "bookanything badge on your booking page", "Text reminders at 9c each (add a card)",
         ),
     ),
@@ -95,9 +96,9 @@ fun billingUsage(business: BusinessRow, used: Long, now: Instant): BillingUsage 
  * is: AI setup runs before the business exists, so it doesn't draw on them.
  */
 fun aiCreditUses(assistant: Boolean, sites: Boolean): String? = when {
-    assistant && sites -> "Bo and the site builder"
+    assistant && sites -> "Bo and the website builder"
     assistant -> "Bo"
-    sites -> "the site builder"
+    sites -> "the website builder"
     else -> null
 }
 
@@ -135,11 +136,11 @@ internal fun Route.billingRoutes(ctx: AppContext) {
     post("/billing/checkout") {
         val access = call.businessAccess(ctx, Role.OWNER)
         val input = call.receiveBody<BillingCheckoutInput>()
-        val plan = Plan.parseOrNull(input.plan)?.takeIf { it.isPaid } ?: throw Errors.field("plan", "Must be pro or business")
+        val plan = Plan.parseOrNull(input.plan)?.takeIf { it.isPaid } ?: throw Errors.field("plan", "Choose pro or business")
         val returnUrl = checkReturnUrl(ctx, input.returnUrl)
         val b = access.business
         if (b.hasPaidSubscription) {
-            throw Errors.conflict("You already have a subscription. Use the billing portal to change or cancel your plan.")
+            throw Errors.conflict("You already have a plan. You can change or cancel it in Billing.")
         }
         val session = withContext(Dispatchers.IO) { ctx.payments.createBillingCheckout(b, plan, returnUrl, access.user.email) }
         ctx.db.tx(b.id) {

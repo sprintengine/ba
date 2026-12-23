@@ -70,7 +70,7 @@ class QuotePricingTest {
             "held", "pending",
         ),
         Case(
-            "pay at the venue charges nothing online", "Pay at the bay", null, listOf("Wax"), "16:00", 45, 2300, null, "confirmed",
+            "pay in person charges nothing online", "Pay at the bay", null, listOf("Wax"), "16:00", 45, 2300, null, "confirmed",
             "pay_at_venue",
         ),
     )

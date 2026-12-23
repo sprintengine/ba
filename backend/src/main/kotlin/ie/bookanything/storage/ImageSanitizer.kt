@@ -46,15 +46,15 @@ object ImageSanitizer {
     // The codecs index into untrusted bytes; running off the end means a truncated or corrupt file.
     @Suppress("TooGenericExceptionCaught", "SwallowedException")
     fun sanitize(bytes: ByteArray): SanitizedImage {
-        if (bytes.isEmpty()) throw ImageRejected("The file is empty.")
-        if (bytes.size > MAX_BYTES) throw ImageRejected("The image is larger than 5 MB.")
+        if (bytes.isEmpty()) throw ImageRejected("That file is empty. Choose another one.")
+        if (bytes.size > MAX_BYTES) throw ImageRejected("Your image is too big. The limit is 5 MB.")
         val format = detect(bytes) ?: throw ImageRejected("Upload a PNG, JPEG or WebP image.")
         val codec = codec(format)
         val (width, height) = try { codec.dimensions(bytes) } catch (e: IndexOutOfBoundsException) { throw corrupt() }
         if (width <= 0 || height <= 0) throw corrupt()
         if (width > MAX_SIDE || height > MAX_SIDE) {
             throw ImageRejected(
-                "The image is too large ($width × $height). Use at most $MAX_SIDE pixels per side.",
+                "Your image is too big ($width × $height). Use one up to $MAX_SIDE pixels wide and high.",
             )
         }
         val clean = try { codec.stripMetadata(bytes) } catch (e: IndexOutOfBoundsException) { throw corrupt() }
@@ -68,7 +68,7 @@ object ImageSanitizer {
         ImageFormat.WEBP -> WebpCodec
     }
 
-    internal fun corrupt() = ImageRejected("The image file is damaged or incomplete.")
+    internal fun corrupt() = ImageRejected("That image is damaged. Choose another one.")
 
     /** Decodes (subsampled) with ImageIO so broken or disguised files are refused. The JDK has no WebP decoder. */
     private fun verifyDecodes(bytes: ByteArray, width: Int, height: Int) {
@@ -89,7 +89,7 @@ object ImageSanitizer {
             // ImageIO plugins throw arbitrary runtime exceptions on malformed input; any failure rejects the file.
             false
         }
-        if (!ok) throw ImageRejected("The image could not be read. Save it again as a standard PNG or JPEG and retry.")
+        if (!ok) throw ImageRejected("We couldn't read that image. Save it again as a PNG or JPEG, then try again.")
     }
 }
 

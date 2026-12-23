@@ -65,7 +65,7 @@ object ListTimeOff : ReadTool<TimeOffInput> {
             val resources = ResourceRepository.list(conn, ctx.access.businessId)
                 .filter { ctx.access.staffScope.coversResource(UUID.fromString(it.id)) }
                 .filter { only == null || it.id == only.toString() }
-            if (only != null && resources.isEmpty()) throw Errors.notFound("Resource")
+            if (only != null && resources.isEmpty()) throw Errors.notFound("staff member or room")
             val names = resources.associate { it.id to it.name }
             val perResource = resources.flatMap { r ->
                 AvailabilityRepository.overrides(conn, ctx.access.businessId, UUID.fromString(r.id), from)
@@ -107,7 +107,7 @@ object RemoveTimeOff : WriteTool<RemoveTimeOffInput> {
 
     override fun propose(ctx: ToolContext, input: RemoveTimeOffInput): Proposal = ctx.read { conn ->
         val id = parseUuid(input.timeOffId, "timeOffId")
-        val ref = AvailabilityRepository.overrideRef(conn, ctx.access.businessId, id) ?: throw Errors.notFound("Time off")
+        val ref = AvailabilityRepository.overrideRef(conn, ctx.access.businessId, id) ?: throw Errors.notFound("time off")
         if (ref.resourceId == null) ctx.access.requireRole(Role.ADMIN) else ctx.access.requireResource(ref.resourceId)
         val all = AvailabilityRepository.overrides(conn, ctx.access.businessId, ref.resourceId, null)
         val o = all.first { it.id == id.toString() }
@@ -123,8 +123,8 @@ object RemoveTimeOff : WriteTool<RemoveTimeOffInput> {
             summary = what,
             items = listOf(ProposalItem(what, o.reason)),
             warnings = listOfNotNull(
-                "Those times become bookable online again.".takeIf { !o.isAvailable },
-                "Those extra times stop being bookable (existing bookings stay).".takeIf { o.isAvailable },
+                "Customers can book those times online again.".takeIf { !o.isAvailable },
+                "Customers can't book those extra times any more. Bookings you already have stay.".takeIf { o.isAvailable },
             ),
             confirmLabel = "Remove",
         )

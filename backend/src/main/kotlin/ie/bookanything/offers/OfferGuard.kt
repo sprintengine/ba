@@ -24,7 +24,7 @@ object OfferGuard {
         val rule = rule(conn, business, booking) ?: return
         if (!covers(rule, business, newStart, now)) {
             throw Errors.policy(
-                "This booking has the \"${rule.name}\" price, which only applies at these times: ${OfferText.summary(rule.schedule)}. " +
+                "This booking has the \"${rule.name}\" price. You can only use it at these times: ${OfferText.summary(rule.schedule)}. " +
                     "Choose one of those times, or cancel and book again.",
             )
         }

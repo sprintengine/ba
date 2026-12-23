@@ -29,7 +29,7 @@ object OfferValidation {
         val description = v.requireText(input.description, "description", MAX_DESCRIPTION_LENGTH, required = false)
         val serviceIds = v.uuids(input.serviceIds, "serviceIds").toSet()
         if (input.serviceIds.isEmpty()) v.error("serviceIds", "Choose at least one service")
-        if (input.serviceIds.size > MAX_SERVICES) v.error("serviceIds", "At most $MAX_SERVICES services")
+        if (input.serviceIds.size > MAX_SERVICES) v.error("serviceIds", "Choose $MAX_SERVICES services or fewer")
         val discount = discount(input.discount, v)
         val schedule = schedule(input, v)
         v.range(input.maxRedemptions, "maxRedemptions", 1, MAX_REDEMPTIONS)
@@ -46,12 +46,12 @@ object OfferValidation {
         is DiscountDto.Percent -> if (d.percent in 1..PERCENT_MAX) {
             Discount.Percent(d.percent)
         } else {
-            null.also { v.error("discount.percent", "Must be between 1 and 100") }
+            null.also { v.error("discount.percent", "Enter a number from 1 to 100") }
         }
         is DiscountDto.Fixed -> if (d.amountCents in 1..MAX_FIXED_CENTS) {
             Discount.Fixed(d.amountCents)
         } else {
-            null.also { v.error("discount.amountCents", "Must be more than 0") }
+            null.also { v.error("discount.amountCents", "Enter an amount above 0") }
         }
     }
 
@@ -59,19 +59,19 @@ object OfferValidation {
     private fun schedule(input: OfferInput, v: Validator): OfferSchedule {
         val s = input.schedule
         s.daysOfWeek.forEachIndexed { i, d ->
-            if (d !in 1..DAYS_IN_WEEK) v.error("schedule.daysOfWeek[$i]", "Must be 1 (Monday) to 7 (Sunday)")
+            if (d !in 1..DAYS_IN_WEEK) v.error("schedule.daysOfWeek[$i]", "Choose a day from 1 (Monday) to 7 (Sunday)")
         }
-        if (s.daysOfWeek.size != s.daysOfWeek.distinct().size) v.error("schedule.daysOfWeek", "Each day only once")
-        if (s.timeWindows.size > MAX_WINDOWS) v.error("schedule.timeWindows", "At most $MAX_WINDOWS time windows")
+        if (s.daysOfWeek.size != s.daysOfWeek.distinct().size) v.error("schedule.daysOfWeek", "Choose each day only once")
+        if (s.timeWindows.size > MAX_WINDOWS) v.error("schedule.timeWindows", "Add $MAX_WINDOWS times or fewer")
         val windows = s.timeWindows.mapIndexedNotNull { i, w -> timeWindow(w, "schedule.timeWindows[$i]", v) }.sortedBy { it.start }
         windows.zipWithNext().forEach { (a, b) ->
-            if (b.start.isBefore(a.end)) v.error("schedule.timeWindows", "Time windows must not overlap")
+            if (b.start.isBefore(a.end)) v.error("schedule.timeWindows", "These times overlap. Change one of them.")
         }
         v.range(s.lastMinuteHours, "schedule.lastMinuteHours", 1, MAX_LAST_MINUTE_HOURS)
         val validFrom = v.date(input.validFrom, "validFrom")
         val validUntil = v.date(input.validUntil, "validUntil")
         if (validFrom != null && validUntil != null && validUntil.isBefore(validFrom)) {
-            v.error("validUntil", "Must be on or after the start date")
+            v.error("validUntil", "The end date can't be before the start date")
         }
         return OfferSchedule(s.daysOfWeek.toSet(), windows, s.lastMinuteHours, validFrom, validUntil)
     }
@@ -82,7 +82,7 @@ object OfferValidation {
         val end = v.time(w.end, "$field.end")
         return when {
             start == null || end == null -> null
-            !end.isAfter(start) -> null.also { v.error("$field.end", "Must be after the start") }
+            !end.isAfter(start) -> null.also { v.error("$field.end", "The end must be later than the start") }
             else -> TimeWindow(start, end)
         }
     }

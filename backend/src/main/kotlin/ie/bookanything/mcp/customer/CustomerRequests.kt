@@ -152,9 +152,9 @@ class CustomerRequests(private val ctx: AppContext) {
     }
 
     private suspend fun previewBook(user: CurrentUser, a: BookArgs): Pair<BusinessRow, Proposal> {
-        user.verifiedEmail ?: throw Errors.policy("Verify your email address on bookanything before booking through an assistant.")
+        user.verifiedEmail ?: throw Errors.policy("Confirm your email address on bookanything before you book through an AI app.")
         val business = MarketplaceTools.business(ctx, a.slug)
-        val service = ctx.booking.public.services(business).firstOrNull { it.id == a.serviceId } ?: throw Errors.notFound("Service")
+        val service = ctx.booking.public.services(business).firstOrNull { it.id == a.serviceId } ?: throw Errors.notFound("service")
         requireBookable(business, service, a)
         val start = parseInstant(a.start, "start", business.zone)
         val serviceId = parseUuid(a.serviceId, "serviceId")
@@ -166,7 +166,7 @@ class CustomerRequests(private val ctx: AppContext) {
             business, AvailabilityQuery(serviceId, DateRange(day, day), optionId, addonIds, groupOf(user, business), resourceId),
         )
         val slot = free.days.flatMap { it.slots }.firstOrNull { parseInstant(it.start, "start", business.zone) == start }
-            ?: throw Errors.slotUnavailable("That time isn't free. Check availability and pick one of the free times.")
+            ?: throw Errors.slotUnavailable("That time isn't free. Choose one of the free times (check_availability lists them).")
         val quote = ctx.db.read(business.id) { conn ->
             val def = ctx.booking.engine.loadService(conn, business.id, serviceId)
             BookingQuote.preview(conn, business, def, optionId, addonIds, start, now)
@@ -178,7 +178,7 @@ class CustomerRequests(private val ctx: AppContext) {
         val payment = when {
             quote.priceCents == 0 -> "Free"
             atVenue || service.paymentMode == "at_venue" -> "Pay at ${business.name}"
-            else -> "Pay ${OfferText.money(quote.dueNowCents, business.currency)} online once you approve"
+            else -> "Pay ${OfferText.money(quote.dueNowCents, business.currency)} online after you approve"
         }
         return business to Proposal(
             title = "Book $serviceName at ${business.name}",
@@ -189,7 +189,7 @@ class CustomerRequests(private val ctx: AppContext) {
                 ProposalChange("Where", null, business.name),
                 ProposalChange("Price", null, "$price · $payment"),
             ),
-            warnings = listOfNotNull("${business.name} confirms it by email after you request it.".takeIf { service.requiresApproval }),
+            warnings = listOfNotNull("${business.name} checks each request and replies by email.".takeIf { service.requiresApproval }),
             confirmLabel = "Book",
         )
     }
@@ -202,14 +202,14 @@ class CustomerRequests(private val ctx: AppContext) {
             throw Errors.field("phone", "${business.name} needs a phone number")
         }
         if (a.payment == "at_venue" && !service.allowPayAtVenue && service.paymentMode != "at_venue") {
-            throw Errors.field("payment", "This service is paid online; it can't be paid at the venue")
+            throw Errors.field("payment", "You pay for this service online. You can't pay in person.")
         }
     }
 
     private suspend fun previewMove(user: CurrentUser, a: RescheduleArgs): Pair<BusinessRow, Proposal> {
         val (business, booking) = ctx.booking.customer.ownBooking(user, parseUuid(a.bookingId, "bookingId"))
         if (!BookingViews.canReschedule(booking, business, now)) {
-            throw Errors.policy("This booking can no longer be moved online. Please contact ${business.name}.")
+            throw Errors.policy("You can't move this booking online any more. Please contact ${business.name}.")
         }
         val start = parseInstant(a.start, "start", business.zone)
         val resourceId = a.resourceId?.let { parseUuid(it, "resourceId") }
@@ -218,14 +218,14 @@ class CustomerRequests(private val ctx: AppContext) {
             ctx.booking.customer.availability(conn, business, booking, DateRange(day, day), resourceId, null, now)
         }
         val slot = free.days.flatMap { it.slots }.firstOrNull { parseInstant(it.start, "start", business.zone) == start }
-            ?: throw Errors.slotUnavailable("That time isn't free to move to. Use find_times_to_move and pick one of its times.")
+            ?: throw Errors.slotUnavailable("That time isn't free. Choose one of the free times (find_times_to_move lists them).")
         val before = ToolViews.whenText(booking.start, booking.end, business.zone)
         val after = ToolViews.whenText(start, parseInstant(slot.end, "end", business.zone), business.zone)
         return business to Proposal(
             title = "Move ${booking.serviceName} at ${business.name}",
             summary = "To $after",
             changes = listOf(ProposalChange("When", before, after)),
-            warnings = listOf("Payment carries over."),
+            warnings = listOf("You won't need to pay again."),
             confirmLabel = "Move",
         )
     }
@@ -233,7 +233,7 @@ class CustomerRequests(private val ctx: AppContext) {
     private suspend fun previewCancel(user: CurrentUser, a: CancelArgs): Pair<BusinessRow, Proposal> {
         val (business, booking) = ctx.booking.customer.ownBooking(user, parseUuid(a.bookingId, "bookingId"))
         val view = BookingViews.customerView(booking, business, now)
-        if (!view.canCancel) throw Errors.policy("This booking can't be cancelled online. Please contact ${business.name}.")
+        if (!view.canCancel) throw Errors.policy("You can't cancel this booking online. Please contact ${business.name}.")
         val refund = view.refundPreview
         return business to Proposal(
             title = "Cancel ${booking.serviceName} at ${business.name}",
@@ -245,7 +245,7 @@ class CustomerRequests(private val ctx: AppContext) {
                 ),
                 a.reason?.takeIf { it.isNotBlank() }?.let { ProposalChange("Reason", null, ToolViews.clip(it, 200)) },
             ),
-            warnings = listOf("${business.name} is told, and the time is given up."),
+            warnings = listOf("${business.name} will be told, and someone else can book the time."),
             confirmLabel = "Cancel booking",
             destructive = true,
         )
@@ -309,7 +309,7 @@ class CustomerRequests(private val ctx: AppContext) {
      * the new preview when it differs and returns true. Throws when it can no longer go ahead at all.
      */
     suspend fun refresh(user: CurrentUser, id: UUID): Boolean {
-        val row = mine(user, id) ?: throw Errors.notFound("Request")
+        val row = mine(user, id) ?: throw Errors.notFound("request")
         if (row.effectiveStatus(now) != ActionStatus.PENDING) return false
         val (_, fresh) = preview(user, row.kind, row.input)
         if (fresh == row.proposal) return false
@@ -329,19 +329,19 @@ class CustomerRequests(private val ctx: AppContext) {
     suspend fun carryOut(user: CurrentUser, id: UUID, byApp: Boolean): CustomerRequestRow {
         val claimed = ctx.db.tx { conn ->
             val row = conn.queryOne("SELECT $COLUMNS FROM $FROM WHERE r.id = ? AND r.user_id = ? FOR UPDATE OF r", id, user.id, map = ::map)
-                ?: throw Errors.notFound("Request")
+                ?: throw Errors.notFound("request")
             when (row.effectiveStatus(now)) {
                 ActionStatus.CONFIRMED -> return@tx null
                 ActionStatus.PENDING -> Unit
-                ActionStatus.EXPIRED -> throw Errors.conflict("This request has expired. Ask your AI app to prepare it again.")
-                ActionStatus.REJECTED -> throw Errors.conflict("This request was declined.")
-                ActionStatus.FAILED -> throw Errors.conflict("This request couldn't be completed: ${row.error ?: "unknown error"}")
+                ActionStatus.EXPIRED -> throw Errors.conflict("You ran out of time to approve this. Ask your AI app to do it again.")
+                ActionStatus.REJECTED -> throw Errors.conflict("This was already turned down.")
+                ActionStatus.FAILED -> throw Errors.conflict("We couldn't do this: ${row.error ?: "something went wrong"}")
             }
             if (byApp && (row.needsApproval || row.kind.group !in autoApprove(conn, user.id))) {
                 if (!row.needsApproval) markNeedsApproval(conn, row, user)
                 return@tx null
             }
-            if (row.app.revoked) throw Errors.conflict("${row.app.name} was disconnected, so its requests can't go ahead.")
+            if (row.app.revoked) throw Errors.conflict("${row.app.name} was disconnected, so we can't do what it asked.")
             conn.update("UPDATE customer_agent_requests SET status = 'confirmed', decided_at = ? WHERE id = ?", now, id)
             Inbox.resolve(conn, user.id, approvalKey(id), now)
             row
@@ -376,7 +376,7 @@ class CustomerRequests(private val ctx: AppContext) {
     suspend fun decline(user: CurrentUser, id: UUID): CustomerRequestRow {
         ctx.db.tx { conn ->
             val row = conn.queryOne("SELECT $COLUMNS FROM $FROM WHERE r.id = ? AND r.user_id = ? FOR UPDATE OF r", id, user.id, map = ::map)
-                ?: throw Errors.notFound("Request")
+                ?: throw Errors.notFound("request")
             when (row.effectiveStatus(now)) {
                 ActionStatus.PENDING, ActionStatus.EXPIRED -> {
                     conn.update("UPDATE customer_agent_requests SET status = 'rejected', decided_at = ? WHERE id = ?", now, id)
@@ -409,9 +409,9 @@ class CustomerRequests(private val ctx: AppContext) {
         return when (row.kind) {
             CustomerChangeKind.BOOK -> {
                 val a = StrictArgs.decode(serializer<BookArgs>(), row.input)
-                val email = user.verifiedEmail ?: throw Errors.policy("Verify your email address on bookanything before booking.")
+                val email = user.verifiedEmail ?: throw Errors.policy("Confirm your email address on bookanything before you book.")
                 val business = ctx.db.read { conn -> BusinessRepository.findById(conn, row.businessId) }?.takeIf { it.isActive }
-                    ?: throw Errors.notFound("Business")
+                    ?: throw Errors.notFound("business")
                 val (result, _) = ctx.booking.public.create(
                     business,
                     CreatePublicBooking(
@@ -426,9 +426,9 @@ class CustomerRequests(private val ctx: AppContext) {
                 val pay = result.next.checkoutUrl?.takeIf { result.next.type == "payment_required" }
                 CustomerRequestResult(
                     when (result.next.type) {
-                        "payment_required" -> "Your time is held. Pay to confirm it."
-                        "pending_approval" -> "Requested. ${business.name} will confirm it by email."
-                        else -> "Booked. A confirmation email is on its way."
+                        "payment_required" -> "We're keeping the time for you. Pay to confirm it."
+                        "pending_approval" -> "Request sent. ${business.name} will reply by email."
+                        else -> "Booked. We'll email you the details."
                     },
                     listOfNotNull(pay?.let { ActionLink("Pay now", it) }, myBookings),
                     result.booking.id,
@@ -439,7 +439,7 @@ class CustomerRequests(private val ctx: AppContext) {
                 val moved = ctx.booking.customer.rescheduleOwn(
                     user, parseUuid(a.bookingId, "bookingId"), a.start, a.resourceId?.let { parseUuid(it, "resourceId") }, actor,
                 )
-                CustomerRequestResult("Moved. A confirmation email is on its way.", listOf(myBookings), moved.id)
+                CustomerRequestResult("Moved. We'll email you the new time.", listOf(myBookings), moved.id)
             }
             CustomerChangeKind.CANCEL -> {
                 val a = StrictArgs.decode(serializer<CancelArgs>(), row.input)
@@ -448,7 +448,7 @@ class CustomerRequests(private val ctx: AppContext) {
                 val cancelled = ctx.booking.customer.cancelOwn(user, id, a.reason, actor)
                 val refunded = cancelled.amountRefundedCents - before
                 CustomerRequestResult(
-                    if (refunded > 0) "Cancelled. ${OfferText.money(refunded, cancelled.currency)} is being refunded." else "Cancelled.",
+                    if (refunded > 0) "Cancelled. ${OfferText.money(refunded, cancelled.currency)} will be refunded." else "Cancelled.",
                     listOf(myBookings), cancelled.id,
                 )
             }
@@ -500,7 +500,7 @@ class CustomerRequests(private val ctx: AppContext) {
         private const val MAX_SHOWN = 50
 
         /** A failure we can't explain: whether anything changed is unknown, so the customer is sent to check. */
-        private const val UNKNOWN_OUTCOME = "Something went wrong. Check your bookings before asking again."
+        private const val UNKNOWN_OUTCOME = "Something went wrong. Check your bookings before you ask again."
 
         private val log = LoggerFactory.getLogger(CustomerRequests::class.java)
 

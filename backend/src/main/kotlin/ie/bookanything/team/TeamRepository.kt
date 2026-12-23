@@ -137,7 +137,7 @@ object TeamRepository {
             val n = conn.update(
                 "UPDATE resources SET member_id = ?, updated_at = now() WHERE business_id = ? AND id = ?", memberId, businessId, resourceId,
             )
-            if (n == 0) throw Errors.field("resourceId", "Unknown resource")
+            if (n == 0) throw Errors.field("resourceId", "We couldn't find that staff member or room")
         }
     }
 

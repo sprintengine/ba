@@ -118,12 +118,12 @@ class AuthorizationEndpoint(
         val clientId = req.clientId?.trim().orEmpty()
         val client = clients.resolve(clientId, clock.instant())
             ?: throw Errors.invalid(
-                "This app isn't registered with bookanything, so it can't be connected.", mapOf("client_id" to "Unknown client"),
+                "We don't know this app, so you can't connect it.", mapOf("client_id" to "Unknown client"),
             )
         val redirect = req.redirectUri?.trim()
         if (redirect.isNullOrEmpty() || !RedirectUris.matches(client.redirectUris, redirect)) {
             throw Errors.invalid(
-                "The app sent a return address it didn't register, so we stopped here for your safety.",
+                "This app tried to send you to an address we don't know. We stopped to keep your account safe.",
                 mapOf("redirect_uri" to "Not registered for this client"),
             )
         }

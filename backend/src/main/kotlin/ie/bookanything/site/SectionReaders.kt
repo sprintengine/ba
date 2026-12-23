@@ -1,5 +1,6 @@
 package ie.bookanything.site
 
+import ie.bookanything.http.FILL_IN
 import kotlinx.serialization.json.JsonNull
 
 /** Strict readers for each section's content (limits from section 15.3). Defaults come from the content classes. */
@@ -20,7 +21,7 @@ object SectionReaders {
         c.allow("heading", "intro", "serviceIds", "showPrices", "showDurations")
         val d = ServicesContent()
         val ids = c.strings("serviceIds", max = 100) { path, id ->
-            if (id !in c.refs.serviceIds) { c.error(path, "Unknown service"); null } else id
+            if (id !in c.refs.serviceIds) { c.error(path, "We couldn't find that service"); null } else id
         }.distinct()
         return ServicesContent(
             heading = c.text("heading", 80, required = true, default = d.heading) ?: d.heading,
@@ -40,8 +41,8 @@ object SectionReaders {
             val id = m.text("resourceId", 36, required = true)
             when {
                 id == null -> Unit
-                id !in c.refs.personIds -> m.error("resourceId", "Must be an active team member (a person resource)")
-                !seen.add(id) -> m.error("resourceId", "Already listed")
+                id !in c.refs.personIds -> m.error("resourceId", "Choose someone who works here now")
+                !seen.add(id) -> m.error("resourceId", "You've already added this person")
             }
             val bio = m.text("bio", 400, multiline = true)
             val photo = m.image("photo")
@@ -67,7 +68,7 @@ object SectionReaders {
         c.allow("heading", "images")
         val heading = c.text("heading", 80)
         val images = c.list("images", max = 12).mapIndexedNotNull { i, el ->
-            if (el is JsonNull) { c.error("images[$i]", "Required"); null } else PlanImageRules.read(c, "images[$i]", el)
+            if (el is JsonNull) { c.error("images[$i]", FILL_IN); null } else PlanImageRules.read(c, "images[$i]", el)
         }
         return GalleryContent(heading, images)
     }

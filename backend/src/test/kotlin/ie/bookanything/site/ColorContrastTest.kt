@@ -38,9 +38,9 @@ class ColorContrastTest {
     fun `primary and accent rules with helpful messages`() {
         assertNull(ColorContrast.primaryProblem("#0f766e"))
         assertEquals(
-            "Too light for buttons on a white page (1.8:1, needs 3:1). Choose a darker shade.", ColorContrast.primaryProblem("#22d3ee"),
+            "This colour is too light for buttons on a white page. Choose a darker one.", ColorContrast.primaryProblem("#22d3ee"),
         )
-        assertTrue(ColorContrast.primaryProblem("#777777")!!.contains("hard to read (4.4:1, needs 4.5:1)"))
+        assertTrue(ColorContrast.primaryProblem("#777777")!!.contains("hard to read"))
         assertNull(ColorContrast.accentProblem("#9a6b3f"))
         assertNotNull(ColorContrast.accentProblem("#fde047"))
     }

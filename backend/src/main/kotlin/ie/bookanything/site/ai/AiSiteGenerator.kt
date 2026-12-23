@@ -49,7 +49,16 @@ class AiSiteGenerator(
             val g = fallback.edit(request)
             return g.copy(message = listOfNotNull(EDIT_FALLBACK, g.message).joinToString(" "))
         }
-        return Generation(plan, GenerationSource.AI, if (plan == request.current) "No changes were needed for that request." else null)
+        return Generation(
+            plan, GenerationSource.AI,
+            if (plan ==
+                request.current
+            ) {
+                "Your website is already like that, so nothing changed."
+            } else {
+                null
+            },
+        )
     }
 
     private fun call(caller: AiCaller, user: String, what: String): AiSiteOutput? = when (
@@ -80,8 +89,8 @@ class AiSiteGenerator(
     }
 
     companion object {
-        const val GENERATE_FALLBACK = "The AI assistant couldn't build your site this time, so it was built from your services, team, " +
-            "opening hours and policies instead."
-        const val EDIT_FALLBACK = "The AI assistant couldn't make this change, so the built-in editor handled it."
+        const val GENERATE_FALLBACK = "The assistant couldn't write your website this time. We made one from your services, team, " +
+            "opening hours and booking rules instead."
+        const val EDIT_FALLBACK = "The assistant couldn't do this, so we made the change in a simpler way."
     }
 }

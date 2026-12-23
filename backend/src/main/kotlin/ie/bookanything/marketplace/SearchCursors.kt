@@ -18,7 +18,7 @@ object SearchCursors {
     /** Decodes [raw]; the cursor must match the sort of the current search ([byDistance]). */
     fun decode(raw: String?, byDistance: Boolean): SearchCursor? {
         if (raw.isNullOrBlank()) return null
-        val invalid = { Errors.field("cursor", "Invalid cursor") }
+        val invalid = { Errors.field("cursor", "We couldn't load more. Start again from the first page.") }
         val text = try {
             String(Base64.getUrlDecoder().decode(raw), Charsets.UTF_8)
         } catch (e: IllegalArgumentException) { throw invalid() }

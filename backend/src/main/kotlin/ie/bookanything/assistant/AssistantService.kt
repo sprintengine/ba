@@ -108,7 +108,7 @@ class AssistantService(
         val kept = db.txBlocking(access.businessId) {
             ConversationRepository.extend(it, access.businessId, threadId, claim.until, until)
         }
-        if (!kept) throw Errors.conflict("This conversation was picked up again elsewhere, so I stopped here.")
+        if (!kept) throw Errors.conflict("You carried on this chat somewhere else, so I stopped here.")
         claim.until = until
     }
 
@@ -120,7 +120,7 @@ class AssistantService(
     private fun own(conn: Connection, access: BusinessAccess, id: UUID): ThreadRow =
         ConversationRepository.thread(conn, access.businessId, id)?.takeIf {
             it.userId == access.user.id
-        } ?: throw Errors.notFound("Conversation")
+        } ?: throw Errors.notFound("chat")
 
     private fun view(conn: Connection, access: BusinessAccess, row: ThreadRow): ThreadDto {
         val zone = access.business.zone
@@ -139,6 +139,6 @@ class AssistantService(
         /** A crashed turn frees its thread this long after its last step started. */
         val TURN_TIMEOUT: Duration = Duration.ofMinutes(5)
 
-        private const val STILL_ANSWERING = "Bo is still answering in this conversation."
+        private const val STILL_ANSWERING = "Bo is still answering. Wait for the answer, then try again."
     }
 }

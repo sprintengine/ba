@@ -18,12 +18,12 @@ enum class McpResource(val value: String) {
 enum class Scope(val value: String, val resource: McpResource, val label: String, val description: String) {
     BOOKINGS_READ("bookings:read", McpResource.CUSTOMER, "See your bookings", "See your upcoming and past bookings and their details."),
     BOOKINGS_WRITE(
-        "bookings:write", McpResource.CUSTOMER, "Book, reschedule and cancel for you",
+        "bookings:write", McpResource.CUSTOMER, "Book, move and cancel for you",
         "Make bookings in your name and move or cancel them. Paid bookings still need you to pay on bookanything yourself.",
     ),
     MARKETPLACE_READ(
         "marketplace:read", McpResource.CUSTOMER, "Search businesses",
-        "Search the marketplace, see business details and check availability.",
+        "Search the marketplace, see business details and find free times.",
     ),
     BUSINESS_READ(
         "business:read", McpResource.BUSINESS, "See your businesses",

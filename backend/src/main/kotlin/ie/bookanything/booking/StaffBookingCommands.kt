@@ -105,7 +105,7 @@ class StaffBookingCommands(
                     groupId = v.uuid(c.groupId, "customer.groupId"),
                 )
             }
-            else -> { v.error("customer", "Choose an existing customer or enter new customer details"); CustomerSpec() }
+            else -> { v.error("customer", "Choose a customer or enter a new customer's details"); CustomerSpec() }
         }
         val internalNotes = v.requireText(input.internalNotes, "internalNotes", 2000, required = false)
         v.throwIfInvalid()
@@ -211,8 +211,8 @@ class StaffBookingCommands(
 
     /** Loads a booking the member may see (staff: only bookings on their own resources); NOT_FOUND otherwise. */
     fun visibleBooking(conn: Connection, access: BusinessAccess, id: UUID, forUpdate: Boolean = false): BookingRow {
-        val b = BookingRepository.get(conn, access.businessId, id, forUpdate) ?: throw Errors.notFound("Booking")
-        if (!access.staffScope.covers(b)) throw Errors.notFound("Booking")
+        val b = BookingRepository.get(conn, access.businessId, id, forUpdate) ?: throw Errors.notFound("booking")
+        if (!access.staffScope.covers(b)) throw Errors.notFound("booking")
         return b
     }
 
@@ -237,7 +237,7 @@ class StaffBookingCommands(
         val b = visibleBooking(conn, access, id, forUpdate = true)
         val url = engine.pendingCheckoutUrl(conn, access.business, b, now)
         val to = b.customer.email ?: throw Errors.policy(
-            "This ${access.business.vocabulary.customer.lowercase()} has no email address. Copy the payment link and share it another way.",
+            "This ${access.business.vocabulary.customer.lowercase()} has no email address. Copy the payment link and send it another way.",
         )
         Notify.booking(conn, NotificationKind.PAYMENT_REQUESTED, access.businessId, b.id)
         Audit.record(conn, access.businessId, actor, "booking.payment_link_sent", "booking", b.id, mapOf("to" to to))
@@ -270,7 +270,7 @@ class StaffBookingCommands(
         range.requireValid(AvailabilityService.MAX_RANGE_DAYS)
         val service = engine.loadService(conn, access.businessId, serviceId)
         val forced = access.staffScope.forAvailability(resourceIds, service)
-        if (!includePrivate && !service.isPublic) throw Errors.notFound("Service")
+        if (!includePrivate && !service.isPublic) throw Errors.notFound("service")
         val req = AvailabilityRequest(
             access.business, service, optionId, addonIds, groupId, null, forced, range.from, range.to,
             if (includePrivate) AvailabilityMode.STAFF else AvailabilityMode.PUBLIC,

@@ -8,7 +8,7 @@ package ie.bookanything.site
 object SiteRuleEditor {
     data class Result(val plan: SitePlan, val applied: List<String>, val notes: List<String>)
 
-    const val HELP = "Without the AI assistant I understand requests like \"make it calmer\", \"use the bold theme\", " +
+    const val HELP = "You can ask for things like \"make it calmer\", \"use the bold theme\", " +
         "\"move reviews higher\", \"hide the team\", \"show the FAQ\", \"add a FAQ about parking\" and " +
         "\"change the headline to 'Welcome in'\"."
 
@@ -79,7 +79,7 @@ private class RuleEdit(private val original: SitePlan, private val inputs: SiteI
         if (topic.isNullOrEmpty()) return rest
         val item = FaqItem(SiteText.truncate("Can you tell me about $topic?", 140), "Get in touch and we'll be happy to help with $topic.")
         if (CopyGuard.flags(item.question) || CopyGuard.flags(item.answer)) {
-            notes += "I can't add that question automatically; add it in the FAQ section instead."
+            notes += "I can't add that question. You can add it yourself in the FAQ section."
             return rest
         }
         var i = sections.indexOfFirst { it.type == SectionType.FAQ }
@@ -113,11 +113,11 @@ private class RuleEdit(private val original: SitePlan, private val inputs: SiteI
                 val section = SectionRegistry.spec(type).defaultSection(defaults, PlanSections.uniqueId(sections, type.key))
                 sections.add(PlanSections.insertIndex(sections, type), section)
                 applied += "added the ${type.label} section"
-                if (type == SectionType.TESTIMONIALS) notes += "Testimonials appear once you've added some in the editor."
+                if (type == SectionType.TESTIMONIALS) notes += "Customers will see testimonials when you've added some in the editor."
                 return@forEach
             }
             if (type == SectionType.TESTIMONIALS && matching.all { (it.value.content as TestimonialsContent).items.isEmpty() }) {
-                notes += "Testimonials appear once you've added some in the editor."
+                notes += "Customers will see testimonials when you've added some in the editor."
                 return@forEach
             }
             matching.filter { !it.value.enabled }.forEach { sections[it.index] = it.value.copy(enabled = true) }

@@ -74,7 +74,7 @@ fun Route.meRoutes(ctx: AppContext) {
     post("/invitations/{token}/accept") {
         val user = ctx.auth.requireUser(call)
         val token = call.parameters["token"]
-        if (!TokenService.looksValid(token)) throw Errors.notFound("Invitation")
+        if (!TokenService.looksValid(token)) throw Errors.notFound("invitation")
         val accepted = ctx.db.tx { conn ->
             val businessId = Invitations.acceptByToken(conn, ctx.tokens, token!!, user)
             AcceptedInvitation.of(MeService.me(conn, user, ctx.tokens), businessId)

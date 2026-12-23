@@ -97,7 +97,7 @@ interface PaymentProvider {
 
     /** The provider's page where the owner picks the account to connect; it sends them to [redirectUri] with [state]. */
     fun existingAccountUrl(business: BusinessRow, state: String, redirectUri: String): String = throw Errors.paymentsNotConfigured(
-        "Connecting an existing account isn't available on this server.",
+        "You can't connect a Stripe account that you already have here yet.",
     )
 
     /** Completes the provider's side of connecting an existing account: its authorization [code] → the account id. */

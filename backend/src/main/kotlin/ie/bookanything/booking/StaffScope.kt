@@ -68,8 +68,8 @@ class StaffScope(
     }
 
     companion object {
-        const val BOOK_OWN_ONLY = "You can only book onto your own calendar."
-        const val VIEW_OWN_ONLY = "You can only view your own calendar."
+        const val BOOK_OWN_ONLY = "You can only add bookings to your own calendar."
+        const val VIEW_OWN_ONLY = "You can only see your own calendar."
 
         /**
          * Of a member's own [resources] (the active ones, see `Memberships`), those [service] can use: a member linked to

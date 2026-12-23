@@ -102,7 +102,7 @@ class AssistantToolsTest {
         assertTrue(bad.isError && bad.content.contains("INVALID_REQUEST"), bad.content)
         assertEquals("error", events.last { it.type == "tool" }.data["tool"]!!.o.s("status"))
         val (_, range) = call(api, clinic, "get_schedule", """{"date": "2026-10-05", "days": 9, "resourceId": null}""")
-        assertTrue(range.isError && range.content.contains("\"days\":\"Must be between 1 and 7\""), range.content)
+        assertTrue(range.isError && range.content.contains("\"days\":\"Enter a number from 1 to 7\""), range.content)
     }
 
     @Test
@@ -190,7 +190,7 @@ class AssistantToolsTest {
             // before the confirm request answers.
             val confirmed = Bo.confirm(api, clinic, clinic.owner.token, action).obj()
             assertEquals("confirmed", confirmed.s("status"), confirmed.toString())
-            assertTrue(confirmed["result"]!!.o.s("message").endsWith("Refunds are on their way."), confirmed.toString())
+            assertTrue(confirmed["result"]!!.o.s("message").endsWith("We're sending the refunds."), confirmed.toString())
             assertEquals(2, payments.refunds.size, "one refund per booking, made after the commit")
             paid.forEach { id ->
                 assertEquals(listOf("charge succeeded 5000", "refund succeeded 5000"), Money.ledger(id))
@@ -261,7 +261,7 @@ class AssistantToolsTest {
         )
         assertEquals(
             listOf(
-                "${booked.s("reference")} · Consult · Tue 6 Oct, 10:00–11:00 · Jordan Casey | Stays booked: move or cancel it if needed",
+                "${booked.s("reference")} · Consult · Tue 6 Oct, 10:00–11:00 · Jordan Casey | Stays booked. Move or cancel it if you need to.",
             ),
             items(block),
         )

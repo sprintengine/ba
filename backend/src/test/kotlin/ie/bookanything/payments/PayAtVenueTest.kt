@@ -44,7 +44,7 @@ class PayAtVenueTest {
         service("Walk-in massage", 60) { atVenue(4000); needs("Therapist", pat) }
     }
 
-    /** Turns the service's "let the customer pay at the venue" setting on or off, as the owner. */
+    /** Turns the service's "let the customer pay in person" setting on or off, as the owner. */
     private suspend fun allowPayAtVenue(api: Api, c: Clinic, service: String, allow: Boolean = true): JsonObject {
         val current = api.get("${c.base}/services", c.owner.token).arr().single { it.s("name") == service }.o
         val res = api.put(

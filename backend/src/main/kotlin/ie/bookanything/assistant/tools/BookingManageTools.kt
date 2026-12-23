@@ -91,14 +91,16 @@ object ApproveBookings : WriteTool<BookingIdsInput> {
         val bookings = ctx.bookingsFor(conn, input.bookingIds)
         bookings.forEach { b ->
             BookingSupport.requireBlockingStatus(b, setOf(BookingStatus.PENDING_APPROVAL), "approved")
-            if (!b.start.isAfter(ctx.now)) throw Errors.policy("${b.reference}'s time has passed, so it can't be approved. Decline it.")
+            if (!b.start.isAfter(ctx.now)) {
+                throw Errors.policy("${b.reference}'s time has passed, so you can't approve it. Decline it instead.")
+            }
         }
         val n = ctx.bookings(bookings.size)
         Proposal(
             title = "Approve $n",
             summary = if (bookings.size == 1) "Approve ${bookingLine(bookings.single(), ctx)}" else "Approve $n",
             items = bookings.map { ProposalItem(bookingLine(it, ctx), null) },
-            changes = listOf(ProposalChange("${ctx.customerLabel} email", null, "Yes: they're told they're booked")),
+            changes = listOf(ProposalChange("${ctx.customerLabel} email", null, "Yes, to say they're booked")),
             confirmLabel = "Approve",
         )
     }
@@ -136,7 +138,7 @@ object DeclineBooking : WriteTool<DeclineInput> {
             summary = "Decline ${bookingLine(b, ctx)}",
             items = listOf(ProposalItem(bookingLine(b, ctx), if (paid > 0) "Refund ${ToolViews.money(paid, b.currency)}" else null)),
             changes = listOfNotNull(input.reason?.takeIf { it.isNotBlank() }?.let { ProposalChange("Reason", null, it.trim().take(500)) }),
-            warnings = listOf("The customer is told the request was declined; they would need to book again."),
+            warnings = listOf("We'll tell the customer. They would need to book again."),
             confirmLabel = "Decline",
             destructive = true,
         )
@@ -159,7 +161,7 @@ data class OutcomeInput(val bookingIds: List<String>, val outcome: Outcome)
 
 object SetBookingOutcome : WriteTool<OutcomeInput> {
     override val name = "set_booking_outcome"
-    override val label = "Preparing an outcome"
+    override val label = "Preparing to mark bookings"
     override val minRole = Role.STAFF
     override val input = serializer<OutcomeInput>()
     override val changeKind = AgentChangeKind.BOOKINGS
@@ -179,7 +181,7 @@ object SetBookingOutcome : WriteTool<OutcomeInput> {
             BookingSupport.requireBlockingStatus(
                 b, setOf(BookingStatus.CONFIRMED, BookingStatus.COMPLETED, BookingStatus.NO_SHOW), "marked ${status.wire}",
             )
-            if (b.start.isAfter(ctx.now)) throw Errors.policy("${b.reference} hasn't started yet, so it can't be marked ${status.label}.")
+            if (b.start.isAfter(ctx.now)) throw Errors.policy("${b.reference} hasn't started yet, so you can't mark it as ${status.label}.")
         }
         val n = ctx.bookings(bookings.size)
         Proposal(
@@ -200,7 +202,7 @@ object SetBookingOutcome : WriteTool<OutcomeInput> {
 
 object MarkPaidInPerson : WriteTool<BookingIdInput> {
     override val name = "mark_paid_in_person"
-    override val label = "Preparing a payment record"
+    override val label = "Preparing to record a payment"
     override val minRole = Role.STAFF
     override val input = serializer<BookingIdInput>()
     override val changeKind = AgentChangeKind.BOOKINGS
@@ -212,19 +214,23 @@ object MarkPaidInPerson : WriteTool<BookingIdInput> {
         val b = visibleBooking(ctx, conn, input.bookingId)
         BookingSupport.requireBlockingStatus(b, setOf(BookingStatus.CONFIRMED, BookingStatus.COMPLETED), "marked as paid")
         val due = b.priceCents - b.amountPaidCents
-        if (b.paymentStatus !in PAYABLE_IN_PERSON || due <= 0) throw Errors.policy("Nothing is due at the venue for ${b.reference}.")
+        if (b.paymentStatus !in PAYABLE_IN_PERSON ||
+            due <= 0
+        ) {
+            throw Errors.policy("There's nothing left to pay in person for ${b.reference}.")
+        }
         Proposal(
-            title = "Record payment at the venue",
+            title = "Record payment in person",
             summary = "${ToolViews.money(due, b.currency)} paid in person for ${b.reference}",
             items = listOf(ProposalItem(bookingLine(b, ctx), null)),
-            changes = listOf(ProposalChange("Paid at the venue", null, ToolViews.money(due, b.currency))),
+            changes = listOf(ProposalChange("Paid in person", null, ToolViews.money(due, b.currency))),
             confirmLabel = "Record payment",
         )
     }
 
     override fun execute(ctx: ToolContext, run: Execution, input: BookingIdInput): ActionResult {
         val b = ctx.staff.markPaidInPerson(run.conn, ctx.access, parseUuid(input.bookingId, "bookingId"), run.actor, ctx.now)
-        return ActionResult("Recorded payment at the venue for ${b.reference}.")
+        return ActionResult("Recorded payment in person for ${b.reference}.")
     }
 }
 
@@ -247,7 +253,7 @@ object UpdateBookingNotes : WriteTool<NotesInput> {
     override fun propose(ctx: ToolContext, input: NotesInput): Proposal = ctx.read { conn ->
         val b = visibleBooking(ctx, conn, input.bookingId)
         val notes = input.internalNotes?.trim()?.ifEmpty { null }
-        if ((notes?.length ?: 0) > MAX_NOTES) throw Errors.field("internalNotes", "Keep it under $MAX_NOTES characters")
+        if ((notes?.length ?: 0) > MAX_NOTES) throw Errors.field("internalNotes", "Use $MAX_NOTES letters or fewer")
         Proposal(
             title = "Update notes",
             summary = "Internal notes on ${b.reference}",

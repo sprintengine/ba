@@ -91,11 +91,13 @@ object CustomerCommands {
 
     private fun requireUniqueEmail(conn: Connection, access: BusinessAccess, email: String?, exceptId: UUID?) {
         if (email != null && CustomerRepository.emailTaken(conn, access.businessId, email, exceptId)) {
-            throw Errors.conflict("A customer with this email already exists.")
+            throw Errors.conflict("You already have a customer with this email address.")
         }
     }
 
     private fun requireActiveGroup(conn: Connection, access: BusinessAccess, groupId: UUID) {
-        if (!CustomerGroupRepository.activeExists(conn, access.businessId, groupId)) throw Errors.field("groupId", "Unknown customer group")
+        if (!CustomerGroupRepository.activeExists(conn, access.businessId, groupId)) {
+            throw Errors.field("groupId", "We couldn't find that customer group")
+        }
     }
 }

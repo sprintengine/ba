@@ -85,11 +85,11 @@ object ColorContrast {
     fun primaryProblem(primary: String): String? {
         val onWhite = contrastRatio(primary, WHITE)
         if (onWhite < MIN_SURFACE_CONTRAST) {
-            return "Too light for buttons on a white page (${fmt(onWhite)}:1, needs 3:1). Choose a darker shade."
+            return "This colour is too light for buttons on a white page. Choose a darker one."
         }
         val text = textContrast(primary)
         if (text < MIN_TEXT_CONTRAST) {
-            return "Text on this colour would be hard to read (${fmt(text)}:1, needs 4.5:1). Choose a darker shade."
+            return "Words would be hard to read on this colour. Choose a darker one."
         }
         return null
     }
@@ -100,7 +100,7 @@ object ColorContrast {
         return if (onWhite <
             MIN_SURFACE_CONTRAST
         ) {
-            "Too light to stand out on a white page (${fmt(onWhite)}:1, needs 3:1). Choose a darker shade."
+            "This colour is too light to see on a white page. Choose a darker one."
         } else {
             null
         }
@@ -114,7 +114,4 @@ object ColorContrast {
     }
 
     fun compliantAccent(color: String): String = ensureContrast(color, WHITE, MIN_SURFACE_CONTRAST)
-
-    /** One decimal, rounded down so a failing ratio never displays as the threshold (2.96 → 2.9). */
-    private fun fmt(ratio: Double): String = (kotlin.math.floor(ratio * 10) / 10).toString()
 }

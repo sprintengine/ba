@@ -59,16 +59,16 @@ class UnmatchedPayments(private val db: Db, private val provider: PaymentProvide
                 ),
             )
             val (title, body) = if (result.succeeded) {
-                "A payment was refunded" to "A customer paid $money, which didn't match what the booking asked for, so it " +
-                    "paid for nothing and was refunded in full. Stripe payment $paymentIntent."
+                "A payment was refunded" to "A customer paid $money, but that wasn't the right amount for the booking. We " +
+                    "refunded it all. The payment in Stripe is $paymentIntent."
             } else {
                 val ask = if (result.failureReason == UNREACHABLE) {
-                    "Stripe didn't answer, so check Stripe payment $paymentIntent in your Stripe dashboard and refund it if it wasn't."
+                    "Stripe didn't answer. Look for $paymentIntent in your Stripe dashboard, and refund it if it isn't refunded yet."
                 } else {
-                    "Please refund Stripe payment $paymentIntent from your Stripe dashboard."
+                    "Please refund it in your Stripe dashboard. The payment is $paymentIntent."
                 }
-                "A payment needs refunding" to "A customer paid $money, which didn't match the booking it was for, and it " +
-                    "couldn't be refunded automatically. $ask"
+                "You need to refund a payment" to "A customer paid $money, but that wasn't the right amount for the booking. We " +
+                    "couldn't refund it for you. $ask"
             }
             inbox.paymentsAlert(conn, business, title, body, "unmatched:$paymentIntent:${result.outcome}")
         }

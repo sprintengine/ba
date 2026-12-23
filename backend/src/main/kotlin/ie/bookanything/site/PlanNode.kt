@@ -1,5 +1,7 @@
 package ie.bookanything.site
 
+import ie.bookanything.http.COLOR_EXAMPLE
+import ie.bookanything.http.FILL_IN
 import ie.bookanything.http.Validator
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -23,26 +25,27 @@ class PlanNode(private val obj: JsonObject, private val path: String, val v: Val
     }
 
     /**
-     * A text field. Missing → [default] (or "Required" when [required] and there is no default);
-     * explicit null or blank → null (or "Required"). Control characters are rejected.
+     * A text field. Missing → [default] (or FILL_IN when [required] and there is no default);
+     * explicit null or blank → null (or FILL_IN). Control characters are rejected.
      */
     fun text(key: String, max: Int, required: Boolean = false, default: String? = null, multiline: Boolean = false): String? {
         val el = obj[key]
         return when {
             el == null && default != null -> default
-            el == null || el is JsonNull -> null.also { if (required) error(key, "Required") }
+            el == null || el is JsonNull -> null.also { if (required) error(key, FILL_IN) }
             el !is JsonPrimitive || !el.isString -> null.also { error(key, "Must be a string") }
             else -> cleanText(key, el.content, max, required, multiline)
         }
     }
 
     fun cleanText(key: String, raw: String, max: Int, required: Boolean = true, multiline: Boolean = false): String? {
-        val s = SiteText.clean(raw, multiline) ?: run { error(key, "Contains invalid characters"); return null }
+        val s =
+            SiteText.clean(raw, multiline) ?: run { error(key, "Some of these characters don't work here. Type it again."); return null }
         if (s.isEmpty()) {
-            if (required) error(key, "Required")
+            if (required) error(key, FILL_IN)
             return null
         }
-        if (s.length > max) { error(key, "Must be at most $max characters"); return null }
+        if (s.length > max) { error(key, "Use $max letters or fewer"); return null }
         return s
     }
 
@@ -51,18 +54,18 @@ class PlanNode(private val obj: JsonObject, private val path: String, val v: Val
         return (el as? JsonPrimitive)?.takeIf { !it.isString }?.booleanOrNull ?: run { error(key, "Must be true or false"); default }
     }
 
-    /** One of [entries] by key; missing → [default] (or "Required" without one). */
+    /** One of [entries] by key; missing → [default] (or FILL_IN without one). */
     fun <E : KeyedValue> choice(key: String, entries: List<E>, default: E? = null): E? {
         val el = obj[key]
         if (el == null && default != null) return default
-        if (el == null || el is JsonNull) { error(key, "Required"); return null }
+        if (el == null || el is JsonNull) { error(key, FILL_IN); return null }
         val raw = (el as? JsonPrimitive)?.takeIf { it.isString }?.content
         return entries.firstOrNull { it.key == raw } ?: run { error(key, "Must be one of: ${entries.joinToString(", ") { it.key }}"); null }
     }
 
     fun color(key: String, required: Boolean): String? {
         val raw = text(key, 7, required = required) ?: return null
-        if (!Validator.COLOR.matches(raw)) { error(key, "Must be a hex colour like #4f46e5"); return null }
+        if (!Validator.COLOR.matches(raw)) { error(key, COLOR_EXAMPLE); return null }
         return raw.lowercase()
     }
 
@@ -70,7 +73,7 @@ class PlanNode(private val obj: JsonObject, private val path: String, val v: Val
     fun child(key: String, required: Boolean = false, emptyWhenMissing: Boolean = false): PlanNode? {
         val el = obj[key]
         if (el == null) {
-            if (required) error(key, "Required")
+            if (required) error(key, FILL_IN)
             return if (emptyWhenMissing) PlanNode(JsonObject(emptyMap()), p(key), v, refs) else null
         }
         if (el is JsonNull) {
@@ -83,7 +86,7 @@ class PlanNode(private val obj: JsonObject, private val path: String, val v: Val
     fun list(key: String, max: Int): List<JsonElement> {
         val el = obj[key] ?: return emptyList()
         val items = (el as? JsonArray)?.toList() ?: run { error(key, "Must be a list"); return emptyList() }
-        if (items.size > max) error(key, "At most $max items")
+        if (items.size > max) error(key, "Add $max or fewer")
         return items
     }
 

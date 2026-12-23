@@ -23,7 +23,7 @@ object CustomerGroupCommands {
 
     /** Applies [patch] (absent keys keep their value) to the group. */
     fun update(conn: Connection, access: BusinessAccess, id: UUID, patch: Patch, actor: Actor): CustomerGroupDto {
-        val g = CustomerGroupRepository.get(conn, access.businessId, id) ?: throw Errors.notFound("Customer group")
+        val g = CustomerGroupRepository.get(conn, access.businessId, id) ?: throw Errors.notFound("customer group")
         val merged = CustomerGroupInput(
             name = patch.requiredString("name", g.name), description = patch.string("description", g.description),
             restricted = patch.bool("restricted", g.restricted), sortOrder = patch.int("sortOrder", g.sortOrder),
@@ -39,7 +39,7 @@ object CustomerGroupCommands {
 
     /** Deletes the group, or deactivates it while bookings, hours or services refer to it. */
     fun remove(conn: Connection, access: BusinessAccess, id: UUID) {
-        CustomerGroupRepository.get(conn, access.businessId, id) ?: throw Errors.notFound("Customer group")
+        CustomerGroupRepository.get(conn, access.businessId, id) ?: throw Errors.notFound("customer group")
         Retirement.retire(
             conn, access, "customer_group", id, CustomerGroupRepository.isInUse(conn, access.businessId, id),
             Retirement.Actions(

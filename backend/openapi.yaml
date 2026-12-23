@@ -4290,7 +4290,7 @@ components:
           refreshUrl: http://localhost:3000/api/v1/oauth/token
           scopes:
             'bookings:read': See your bookings
-            'bookings:write': Book, reschedule and cancel for you (implies bookings:read)
+            'bookings:write': Book, move and cancel for you (implies bookings:read)
             'marketplace:read': Search businesses and availability
             'business:read': See the businesses you're a member of (business MCP)
             'business:write': Propose changes for you to confirm (business MCP; implies business:read)
@@ -4531,7 +4531,7 @@ components:
               description: Safe to show to end users.
             fields:
               type: object
-              description: Per-field problems, e.g. `{"customer.email":"Must be a valid email address"}`. Empty when not applicable.
+              description: Per-field problems, e.g. `{"customer.email":"Enter an email address, like name@example.com"}`. Empty when not applicable.
               additionalProperties: { type: string }
     Health:
       type: object
@@ -6994,7 +6994,7 @@ components:
       properties:
         id: { type: string }
         name: { type: string, example: get_schedule }
-        label: { type: string, example: Checking the schedule }
+        label: { type: string, example: Checking the calendar }
         status: { type: string, enum: [running, done, error] }
         summary: { type: [string, 'null'], example: Found 4 bookings }
     Notification:

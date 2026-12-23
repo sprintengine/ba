@@ -50,7 +50,7 @@ class HttpBehaviourTest {
         assertError(HttpStatusCode.NotFound, "NOT_FOUND", missing)
         val manage = api.get("/v1/public/manage/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")
         assertError(HttpStatusCode.NotFound, "NOT_FOUND", manage)
-        assertEquals("Booking not found.", manage.obj()["error"]!!.o.s("message"))
+        assertEquals("We couldn't find that booking.", manage.obj()["error"]!!.o.s("message"))
     }
 
     @Test

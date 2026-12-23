@@ -68,7 +68,7 @@ class PublicBookingService(
         val (from, to) = q.range.requireValid(AvailabilityService.MAX_RANGE_DAYS)
         return db.read(business.id) { conn ->
             val service = ServiceRepository.get(conn, business.id, q.serviceId)?.toDef()?.takeIf { it.isActive && it.isPublic }
-                ?: throw Errors.notFound("Service")
+                ?: throw Errors.notFound("service")
             val req = AvailabilityRequest(
                 business, service, q.optionId, q.addonIds, q.groupId, q.resourceId, null, from, to, AvailabilityMode.PUBLIC,
                 shown = ShownSlots.forCustomer(business.policies, q.after),

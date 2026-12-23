@@ -91,7 +91,7 @@ object CustomerBookingTools {
     /** The request [args] names, if this app made it. */
     private suspend fun CustomerToolContext.own(args: JsonObject): UUID {
         val id = parseUuid(StrictArgs.decode(serializer<ProposalIdArgs>(), args).proposalId, "proposalId")
-        requests.ofApp(user, principal.grantId, id) ?: throw Errors.notFound("Proposal")
+        requests.ofApp(user, principal.grantId, id) ?: throw Errors.notFound("proposal")
         return id
     }
 

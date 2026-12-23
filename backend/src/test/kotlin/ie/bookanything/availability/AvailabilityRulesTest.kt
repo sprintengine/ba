@@ -38,10 +38,10 @@ class AvailabilityRulesTest {
     @Test
     fun `choices the service can't use are field errors`() {
         val notSelectable = assertFailsWith<ApiException> { pools(selected = room) }
-        assertEquals(mapOf("resourceId" to "That choice is not available for this service"), notSelectable.fields)
+        assertEquals(mapOf("resourceId" to "You can't choose that for this service"), notSelectable.fields)
         assertFailsWith<ApiException> { pools(selected = retired) }
         val foreign = assertFailsWith<ApiException> { pools(forced = listOf(UUID.randomUUID())) }
-        assertEquals(mapOf("resourceIds" to "Resource cannot be used for this service"), foreign.fields)
+        assertEquals(mapOf("resourceIds" to "That staff member or room can't do this service"), foreign.fields)
         assertFailsWith<ApiException> { pools(forced = listOf(retired)) }
     }
 

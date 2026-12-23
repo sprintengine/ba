@@ -174,25 +174,23 @@ class DuplicateSubscriptions(
             )
             val (title, body) = when (told) {
                 Told.CANCELLED ->
-                    "A second plan subscription was cancelled" to
+                    "We cancelled a second plan" to
                         cancelledText(business, subscriptionId, plan, reason, outcome!!)
                 Told.NOT_CANCELLED ->
-                    "You have two plan subscriptions" to "Your billing account has two plan subscriptions: " +
-                        "$plan, your plan, and $subscriptionId, and we couldn't cancel $subscriptionId. Please cancel it " +
-                        "from the billing portal so you aren't charged twice."
+                    "You're paying for two plans" to "You have your plan ($plan) and a second one ($subscriptionId). " +
+                        "We couldn't cancel the second one. Please cancel it in Billing so that you aren't charged twice."
                 Told.UNCHECKED -> if (business.stripeSubscriptionId == null) {
-                    "A plan subscription needs checking" to "We couldn't check plan subscription $subscriptionId with Stripe. " +
-                        "Your plan is updated when Stripe next reports on it; if you are charged for two plans, cancel the one " +
-                        "you don't need from the billing portal."
+                    "Please check your plan" to "We couldn't check your plan ($subscriptionId) with Stripe. We'll update it when we hear " +
+                        "from Stripe. If you're charged for two plans, cancel the one you don't need in Billing."
                 } else {
-                    "You may have two plan subscriptions" to "Your billing account may have two plan subscriptions " +
-                        "($plan, your plan, and $subscriptionId), and we couldn't check them with Stripe. Please look in the " +
-                        "billing portal and cancel the one you don't need, so you aren't charged twice."
+                    "You may be paying for two plans" to "You may have your plan ($plan) and a second one " +
+                        "($subscriptionId). We couldn't check with Stripe. Please look in Billing and cancel the one you " +
+                        "don't need, so that you aren't charged twice."
                 }
                 Told.NOT_OURS ->
-                    "You have two plan subscriptions" to "Besides your plan subscription ($plan), your billing account " +
-                        "has another ($subscriptionId) that wasn't started here, so we left it alone. If you don't need it, cancel it " +
-                        "from the billing portal so you aren't charged twice."
+                    "You're paying for two plans" to "You have your plan ($plan) and a second one ($subscriptionId). " +
+                        "The second one wasn't started here, so we haven't changed it. If you don't need it, cancel it in " +
+                        "Billing so that you aren't charged twice."
             }
             inbox.paymentsAlert(
                 conn, business, title, body, "duplicate-subscription:$subscriptionId:${told.name.lowercase()}",
@@ -208,14 +206,14 @@ class DuplicateSubscriptions(
         val money = outcome.refunded.entries.joinToString(" and ") { (currency, cents) -> Money.format(cents.toInt(), currency, locale) }
         val what = when (reason) {
             Reason.DUPLICATE ->
-                "Two plan checkouts finished at the same time, so you had two subscriptions. We kept one ($plan) " +
-                    "and cancelled the other ($subscriptionId) at once"
+                "You paid for two plans at the same time. We kept one ($plan) and cancelled the other " +
+                    "($subscriptionId) straight away"
             Reason.REPLACED ->
-                "Your plan subscription ($subscriptionId) was past due when another one ($plan) was paid, so $plan " +
-                    "is your plan now and we cancelled $subscriptionId at once"
+                "A payment for your old plan ($subscriptionId) was late when you paid for a new one ($plan). " +
+                    "The new one is your plan now, and we cancelled the old one straight away"
         }
-        return what + (if (outcome.refunded.isEmpty()) "." else ", refunding the $money it charged.") +
-            (if (outcome.notRefunded.isEmpty()) "" else " Part of what it charged couldn't be refunded yet: our team will.")
+        return what + (if (outcome.refunded.isEmpty()) "." else ". We refunded the $money that you paid for it.") +
+            (if (outcome.notRefunded.isEmpty()) "" else " We couldn't refund all of it yet. Our team will do that.")
     }
 
     companion object {

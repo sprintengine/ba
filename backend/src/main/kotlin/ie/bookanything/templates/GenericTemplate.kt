@@ -10,7 +10,7 @@ object GenericTemplate {
     val template = Template(
         key = "generic",
         name = "Appointments (general)",
-        description = "A simple setup for a one-person business: appointments and consultations, paid on the day.",
+        description = "For a business with one person. Customers book appointments and pay on the day.",
         icon = "calendar",
         keywords = listOf("appointment", "consultation"),
         setup = BusinessSetup(
@@ -39,7 +39,7 @@ object GenericTemplate {
                 ),
                 SetupService(
                     name = "Consultation", category = "Appointments", color = "#0ea5e9",
-                    description = "A longer 60-minute consultation to talk through your needs in detail.",
+                    description = "A 60-minute appointment to talk through what you need.",
                     durationMinutes = 60, bufferAfterMinutes = 0, slotIntervalMinutes = 30, priceCents = 5000, paymentMode = "at_venue",
                     requirements = listOf(SetupRequirement("Staff member", 1, resourceKeys = ME)),
                 ),

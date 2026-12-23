@@ -55,7 +55,7 @@ class SiteCopy(private val b: BusinessRow) {
             label != null -> "$label. "
             else -> ""
         }
-        return SiteText.truncate("${lead}Book online with ${b.name}: see services and available times and choose what suits you.", 160)
+        return SiteText.truncate("${lead}Book online with ${b.name}: see services and free times, and choose what suits you.", 160)
     }
 
     private companion object {

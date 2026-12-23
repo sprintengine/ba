@@ -12,16 +12,16 @@ object SiteDiff {
 
     private fun styleChanges(before: SitePlan, after: SitePlan): List<String> = listOfNotNull(
         "Theme: ${before.theme.label} → ${after.theme.label}".takeIf { before.theme != after.theme },
-        "Palette: primary colour changed".takeIf { before.palette.primaryColor != after.palette.primaryColor },
+        "Main colour changed".takeIf { before.palette.primaryColor != after.palette.primaryColor },
         accentChange(before.palette.accent, after.palette.accent),
         "SEO updated".takeIf { before.seo != after.seo },
     )
 
     private fun accentChange(before: String?, after: String?): String? = when {
         before == after -> null
-        after == null -> "Palette: accent colour removed"
-        before == null -> "Palette: accent colour added"
-        else -> "Palette: accent colour changed"
+        after == null -> "Accent colour removed"
+        before == null -> "Accent colour added"
+        else -> "Accent colour changed"
     }
 
     private fun sectionChanges(before: List<SiteSection>, after: List<SiteSection>): List<String> {

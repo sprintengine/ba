@@ -34,7 +34,7 @@ class SmsCards(private val db: Db, private val clock: Clock, private val gateway
 
     /** The Checkout page where the owner adds the card. [capCents] is applied once the card is saved. */
     fun checkout(business: BusinessRow, capCents: Int, returnUrl: String, ownerEmail: String?): String {
-        val gateway = gateway ?: throw Errors.paymentsNotConfigured("Text reminders need Stripe on this server.")
+        val gateway = gateway ?: throw Errors.paymentsNotConfigured("Text reminders aren't ready to use yet.")
         val customer = business.stripeCustomerId ?: gateway.createCustomer(
             CustomerCreateParams.builder()
                 .setName(business.name)

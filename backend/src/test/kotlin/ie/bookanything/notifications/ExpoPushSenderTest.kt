@@ -156,7 +156,7 @@ class ExpoPushSenderTest {
         )
         val m = PushHandler.message(row, "ExponentPushToken[abc]", 4)
         assertEquals("Lumen Physiotherapy", m.title, "the business it is about")
-        assertEquals("Your AI assistant has a change waiting for your approval", m.body, "not what the agent proposes")
+        assertEquals("Your AI app needs you to approve a change", m.body, "not what the agent proposes")
         assertEquals("high", m.priority)
         assertEquals(4, m.badge)
         assertEquals(

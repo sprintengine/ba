@@ -395,7 +395,7 @@ class ConnectExistingTest {
             assertStatus(HttpStatusCode.OK, api.post("/v1/public/manage/${held.s("manageToken")}/cancel"))
             val pending = api.post("${clinic.base}/payments/disconnect", "{}", clinic.owner.token)
             assertError(HttpStatusCode.Conflict, "CONFLICT", pending)
-            assertTrue("A refund on this Stripe account is still being made" in pending.obj().toString())
+            assertTrue("A refund from this Stripe account hasn't finished yet" in pending.obj().toString())
             assertEquals("acct_busy", stripeColumns(clinic)[0])
             assertTrue(s.gateway.deauthorized.isEmpty())
         }

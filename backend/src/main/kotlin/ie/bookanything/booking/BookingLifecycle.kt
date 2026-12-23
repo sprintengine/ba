@@ -54,10 +54,10 @@ class BookingLifecycle(private val engine: BookingEngine, private val refunds: R
         notice: (BookingRow) -> RefundNotice,
     ): BookingRow {
         val by = cancellation.by
-        val b = BookingRepository.get(conn, business.id, bookingId, forUpdate = true) ?: throw Errors.notFound("Booking")
+        val b = BookingRepository.get(conn, business.id, bookingId, forUpdate = true) ?: throw Errors.notFound("booking")
         BookingSupport.requireBlockingStatus(b, BookingStatus.BLOCKING, "cancelled")
         if (by == CancelActor.CUSTOMER && !BookingViews.canCancel(b, business, now)) {
-            throw Errors.policy("This booking can no longer be cancelled online. Please contact ${business.name}.")
+            throw Errors.policy("You can't cancel this booking online any more. Please contact ${business.name}.")
         }
         BookingRepository.markCancelled(conn, business.id, b.id, by, cancellation.reason, now)
         AllocationRepository.release(conn, business.id, b.id)
@@ -80,9 +80,9 @@ class BookingLifecycle(private val engine: BookingEngine, private val refunds: R
     }
 
     fun approve(conn: Connection, business: BusinessRow, bookingId: UUID, actor: Actor, now: Instant): BookingRow {
-        val b = BookingRepository.get(conn, business.id, bookingId, forUpdate = true) ?: throw Errors.notFound("Booking")
+        val b = BookingRepository.get(conn, business.id, bookingId, forUpdate = true) ?: throw Errors.notFound("booking")
         BookingSupport.requireBlockingStatus(b, setOf(BookingStatus.PENDING_APPROVAL), "approved")
-        if (!b.start.isAfter(now)) throw Errors.policy("This request's time has passed, so it can't be approved. Decline it instead.")
+        if (!b.start.isAfter(now)) throw Errors.policy("The time for this request has passed, so you can't approve it. Decline it instead.")
         BookingRepository.setStatus(conn, business.id, b.id, BookingStatus.CONFIRMED, now)
         Notify.booking(conn, NotificationKind.BOOKING_APPROVED, business.id, b.id)
         Audit.record(conn, business.id, actor, "booking.approved", "booking", b.id)
@@ -90,7 +90,7 @@ class BookingLifecycle(private val engine: BookingEngine, private val refunds: R
     }
 
     fun decline(conn: Connection, business: BusinessRow, bookingId: UUID, actor: Actor, reason: String?, now: Instant): BookingRow {
-        val b = BookingRepository.get(conn, business.id, bookingId, forUpdate = true) ?: throw Errors.notFound("Booking")
+        val b = BookingRepository.get(conn, business.id, bookingId, forUpdate = true) ?: throw Errors.notFound("booking")
         BookingSupport.requireBlockingStatus(b, setOf(BookingStatus.PENDING_APPROVAL), "declined")
         // A paid request is refunded in full; the decline email says so once the provider has made the refund.
         cancelAndRefund(
@@ -105,11 +105,11 @@ class BookingLifecycle(private val engine: BookingEngine, private val refunds: R
         conn: Connection, business: BusinessRow, bookingId: UUID, status: BookingStatus, actor: Actor, now: Instant,
     ): BookingRow {
         require(status.isOutcome) { "Not an outcome: $status" }
-        val b = BookingRepository.get(conn, business.id, bookingId, forUpdate = true) ?: throw Errors.notFound("Booking")
+        val b = BookingRepository.get(conn, business.id, bookingId, forUpdate = true) ?: throw Errors.notFound("booking")
         BookingSupport.requireBlockingStatus(
             b, setOf(BookingStatus.CONFIRMED, BookingStatus.COMPLETED, BookingStatus.NO_SHOW), "marked ${status.wire}",
         )
-        if (b.start.isAfter(now)) throw Errors.policy("You can only mark a booking as ${status.label} once it has started.")
+        if (b.start.isAfter(now)) throw Errors.policy("This booking hasn't started yet, so you can't mark it as ${status.label}.")
         BookingRepository.setStatus(conn, business.id, b.id, status, now)
         AllocationRepository.release(conn, business.id, b.id)
         Audit.record(conn, business.id, actor, "booking.${status.wire}", "booking", b.id, mapOf("previous" to b.status.wire))
@@ -121,10 +121,14 @@ class BookingLifecycle(private val engine: BookingEngine, private val refunds: R
      * `in_person` charge in the ledger, counted in the amount paid but never refunded online.
      */
     fun markPaidInPerson(conn: Connection, business: BusinessRow, bookingId: UUID, actor: Actor, now: Instant): BookingRow {
-        val b = BookingRepository.get(conn, business.id, bookingId, forUpdate = true) ?: throw Errors.notFound("Booking")
+        val b = BookingRepository.get(conn, business.id, bookingId, forUpdate = true) ?: throw Errors.notFound("booking")
         BookingSupport.requireBlockingStatus(b, setOf(BookingStatus.CONFIRMED, BookingStatus.COMPLETED), "marked as paid")
         val due = b.priceCents - b.amountPaidCents
-        if (b.paymentStatus !in PAYABLE_IN_PERSON || due <= 0) throw Errors.policy("Nothing is due at the venue for this booking.")
+        if (b.paymentStatus !in PAYABLE_IN_PERSON ||
+            due <= 0
+        ) {
+            throw Errors.policy("There's nothing left to pay in person for this booking.")
+        }
         PaymentRepository.insertInPersonCharge(conn, business.id, b.id, due, b.currency)
         BookingRepository.recordInPersonPayment(conn, business.id, b.id, due, now)
         Audit.record(conn, business.id, actor, "payment.received_in_person", "booking", b.id, mapOf("amountCents" to due))
@@ -137,12 +141,12 @@ class BookingLifecycle(private val engine: BookingEngine, private val refunds: R
      */
     fun paymentSucceeded(conn: Connection, business: BusinessRow, payment: PaymentRow, now: Instant): BookingRow {
         if (payment.kind != "charge") throw Errors.invalid("Not a charge.")
-        val b = BookingRepository.get(conn, business.id, payment.bookingId, forUpdate = true) ?: throw Errors.notFound("Booking")
+        val b = BookingRepository.get(conn, business.id, payment.bookingId, forUpdate = true) ?: throw Errors.notFound("booking")
         // Read the payment again under the booking's lock: the caller's copy may predate a completion committed meanwhile.
-        val current = PaymentRepository.get(conn, payment.id, forUpdate = true) ?: throw Errors.notFound("Payment")
+        val current = PaymentRepository.get(conn, payment.id, forUpdate = true) ?: throw Errors.notFound("payment")
         if (current.status == "succeeded") return b
         // "cancelled" is accepted too: the provider may confirm a payment after we released the hold.
-        if (current.status != "pending" && current.status != "cancelled") throw Errors.policy("This payment is no longer pending.")
+        if (current.status != "pending" && current.status != "cancelled") throw Errors.policy("This payment has already been dealt with.")
         PaymentRepository.setStatus(conn, payment.id, "succeeded")
         BookingRepository.recordPayment(conn, business.id, b.id, payment.amountCents, now)
         Audit.record(
@@ -168,7 +172,7 @@ class BookingLifecycle(private val engine: BookingEngine, private val refunds: R
             if (b.status == BookingStatus.EXPIRED) {
                 BookingRepository.markCancelled(
                     conn, business.id, b.id, CancelActor.SYSTEM,
-                    "Payment arrived after the hold expired and the time was no longer available.", now, clearHold = false,
+                    "The payment came too late, and the time wasn't free any more.", now, clearHold = false,
                 )
                 conn.afterCommit { Telemetry.metrics.holds(AppMetrics.HoldOutcome.PAID_TOO_LATE) }
             }
@@ -187,8 +191,8 @@ class BookingLifecycle(private val engine: BookingEngine, private val refunds: R
      * the payment that failed (`failed`).
      */
     fun paymentCancelled(conn: Connection, business: BusinessRow, payment: PaymentRow, now: Instant, failed: Boolean = false): BookingRow {
-        val b = BookingRepository.get(conn, business.id, payment.bookingId, forUpdate = true) ?: throw Errors.notFound("Booking")
-        val current = PaymentRepository.get(conn, payment.id, forUpdate = true) ?: throw Errors.notFound("Payment")
+        val b = BookingRepository.get(conn, business.id, payment.bookingId, forUpdate = true) ?: throw Errors.notFound("booking")
+        val current = PaymentRepository.get(conn, payment.id, forUpdate = true) ?: throw Errors.notFound("payment")
         if (current.status == "pending" || (failed && current.status == "cancelled")) {
             PaymentRepository.setStatus(conn, payment.id, if (failed) "failed" else "cancelled")
         }

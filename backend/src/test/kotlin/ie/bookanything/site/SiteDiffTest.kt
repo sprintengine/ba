@@ -27,12 +27,12 @@ class SiteDiffTest {
     fun `theme, palette and SEO changes`() {
         assertEquals(listOf("Theme: Calm → Bold"), SiteDiff.changes(base, base.copy(theme = SiteTheme.BOLD)))
         assertEquals(
-            listOf("Palette: primary colour changed", "Palette: accent colour removed"),
+            listOf("Main colour changed", "Accent colour removed"),
             SiteDiff.changes(base, base.copy(palette = SitePalette("#111111", null))),
         )
-        assertEquals(listOf("Palette: accent colour added"), SiteDiff.changes(base.copy(palette = base.palette.copy(accent = null)), base))
+        assertEquals(listOf("Accent colour added"), SiteDiff.changes(base.copy(palette = base.palette.copy(accent = null)), base))
         assertEquals(
-            listOf("Palette: accent colour changed"), SiteDiff.changes(base, base.copy(palette = base.palette.copy(accent = "#c2410c"))),
+            listOf("Accent colour changed"), SiteDiff.changes(base, base.copy(palette = base.palette.copy(accent = "#c2410c"))),
         )
         assertEquals(listOf("SEO updated"), SiteDiff.changes(base, base.copy(seo = SiteSeo("New", null))))
     }

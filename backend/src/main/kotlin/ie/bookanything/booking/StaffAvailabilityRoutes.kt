@@ -5,6 +5,7 @@ import ie.bookanything.auth.Role
 import ie.bookanything.availability.AvailabilityService
 import ie.bookanything.businessAccess
 import ie.bookanything.http.Errors
+import ie.bookanything.http.FILL_IN
 import ie.bookanything.http.queryBool
 import ie.bookanything.http.queryUuid
 import ie.bookanything.http.queryUuidList
@@ -21,7 +22,7 @@ internal fun Route.staffAvailabilityRoutes(ctx: AppContext) {
         val access = call.businessAccess(ctx, Role.STAFF)
         val excludeBookingId = call.queryUuid("excludeBookingId")
         val serviceId = call.queryUuid("serviceId")
-        if (serviceId == null && excludeBookingId == null) throw Errors.field("serviceId", "Required")
+        if (serviceId == null && excludeBookingId == null) throw Errors.field("serviceId", FILL_IN)
         val range = call.requireQueryDateRange().requireValid(AvailabilityService.MAX_RANGE_DAYS)
         val optionId = call.queryUuid("optionId")
         val addonIds = call.queryUuidList("addonIds")

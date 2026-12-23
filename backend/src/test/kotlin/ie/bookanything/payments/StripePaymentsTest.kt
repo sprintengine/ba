@@ -390,7 +390,7 @@ class StripePaymentsTest {
             assertEquals("pi_a", s.gateway.refunds.last().params.paymentIntent)
             s.worker.drain()
             val mail = s.testEnv.email.sent.single { it.to == "cancel.a@example.test" && it.template == "booking_cancelled" }
-            assertTrue(mail.text.contains("A refund of €50.00"), mail.text)
+            assertTrue(mail.text.contains("We're refunding €50.00"), mail.text)
 
             // Stripe is down during the cancellation: the booking is cancelled, the refund is retried by a job.
             val b = paid("${thu}T12:00:00+01:00", "pi_b", "cancel.b@example.test")
@@ -405,7 +405,7 @@ class StripePaymentsTest {
             assertEquals("refunded", after.s("paymentStatus"))
             assertTrue(
                 s.testEnv.email.sent.any {
-                    it.to == "cancel.b@example.test" && it.template == "booking_cancelled" && it.text.contains("being processed")
+                    it.to == "cancel.b@example.test" && it.template == "booking_cancelled" && it.text.contains("working on your refund")
                 },
             )
             assertTrue(s.testEnv.email.sent.any { it.to == "cancel.b@example.test" && it.template == "payment_refunded" })

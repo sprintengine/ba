@@ -90,7 +90,7 @@ class ActionService(
         inbox.notify(
             conn,
             NewNotification(
-                access.user.id, InboxKind.AGENT_APPROVAL, "${row.app?.name ?: "Your AI agent"} wants to: ${row.proposal.title}",
+                access.user.id, InboxKind.AGENT_APPROVAL, "${row.app?.name ?: "Your AI app"} wants to: ${row.proposal.title}",
                 row.proposal.summary, "/dashboard/${access.business.slug}/approvals/${row.id}", access.businessId, row.id,
                 approvalKey(row.id),
             ),
@@ -123,7 +123,7 @@ class ActionService(
         val row = own(conn, access, id, origin, forUpdate = true)
         if (row.effectiveStatus(now) == ActionStatus.CONFIRMED) return row
         requirePending(row, now, origin)
-        val tool = registry.find(row.tool) as? WriteTool<*> ?: throw Errors.conflict("This proposal can no longer be carried out.")
+        val tool = registry.find(row.tool) as? WriteTool<*> ?: throw Errors.conflict("This change can't be made any more.")
         access.requireRole(tool.minRole)
         if (origin is ActionOrigin.App && (row.needsApproval || needsApproval(conn, access, tool, row.input))) {
             // Waits for the member: the rules may have tightened since it was proposed.
@@ -167,16 +167,16 @@ class ActionService(
         when (row.effectiveStatus(now)) {
             ActionStatus.PENDING, ActionStatus.CONFIRMED -> Unit
             ActionStatus.EXPIRED -> throw Errors.conflict(
-                "This proposal has expired. " + if (origin ==
+                "You ran out of time to approve this. " + if (origin ==
                     ActionOrigin.Chat
                 ) {
                     "Ask Bo again."
                 } else {
-                    "Ask your AI app to prepare it again."
+                    "Ask your AI app to do it again."
                 },
             )
-            ActionStatus.REJECTED -> throw Errors.conflict("This proposal was declined.")
-            ActionStatus.FAILED -> throw Errors.conflict("This proposal couldn't be completed: ${row.error ?: "unknown error"}")
+            ActionStatus.REJECTED -> throw Errors.conflict("This change was already turned down.")
+            ActionStatus.FAILED -> throw Errors.conflict("We couldn't make this change: ${row.error ?: "something went wrong"}")
         }
     }
 
@@ -193,7 +193,7 @@ class ActionService(
                 note(conn, access, row, ActionStatus.REJECTED, "The user declined this proposal, so nothing changed.")
             }
             ActionStatus.REJECTED -> Unit
-            ActionStatus.CONFIRMED, ActionStatus.FAILED -> throw Errors.conflict("This proposal was already ${row.status.key}.")
+            ActionStatus.CONFIRMED, ActionStatus.FAILED -> throw Errors.conflict("This change was already ${row.status.key}.")
         }
         return ActionRepository.get(conn, access.businessId, row.id)!!
     }
@@ -206,7 +206,7 @@ class ActionService(
     fun refresh(access: BusinessAccess, id: UUID): Boolean {
         val row = db.txBlocking(access.businessId, readOnly = true) { conn -> own(conn, access, id, ActionOrigin.Approval, false) }
         if (row.effectiveStatus(clock.instant()) != ActionStatus.PENDING) return false
-        val tool = registry.find(row.tool) as? WriteTool<*> ?: throw Errors.conflict("This proposal can no longer be carried out.")
+        val tool = registry.find(row.tool) as? WriteTool<*> ?: throw Errors.conflict("This change can't be made any more.")
         val fresh = ToolInputs.proposeAny(tool, contexts.forMember(access), row.input)
         if (fresh == row.proposal) return false
         db.txBlocking(access.businessId) { conn -> ActionRepository.updatePreview(conn, access.businessId, id, fresh) }
@@ -230,10 +230,10 @@ class ActionService(
     /** The member may still approve an app's proposal: the app is still connected and the business still lets them use apps. */
     private fun checkApprovable(access: BusinessAccess, row: ActionRow) {
         if (row.app == null || row.app.revoked) {
-            throw Errors.conflict("${row.app?.name ?: "This app"} was disconnected, so its proposals can't go ahead.")
+            throw Errors.conflict("${row.app?.name ?: "This app"} was disconnected, so we can't make its changes.")
         }
         if (!access.business.aiAgents.access.allows(access.role)) {
-            throw Errors.forbidden("AI agents aren't allowed for you at ${access.business.name} any more, so this can't go ahead.")
+            throw Errors.forbidden("You can't use AI apps at ${access.business.name} any more, so we can't make this change.")
         }
     }
 
@@ -252,7 +252,7 @@ class ActionService(
                     ActionOrigin.Approval -> it.oauthGrantId != null
                 }
             }
-            ?: throw Errors.notFound("Proposal")
+            ?: throw Errors.notFound("proposal")
 
     /** Tells Bo what happened to a chat proposal (an app's proposal has no thread: the app gets the result directly). */
     private fun note(conn: Connection, access: BusinessAccess, row: ActionRow, status: ActionStatus, detail: String) {

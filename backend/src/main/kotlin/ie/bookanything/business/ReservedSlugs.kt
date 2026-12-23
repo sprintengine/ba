@@ -16,8 +16,8 @@ object ReservedSlugs {
 
     fun problem(slug: String): String? = when {
         !FORMAT.matches(slug) -> "Use 3 to 50 lowercase letters, numbers or hyphens"
-        slug.contains("--") -> "Must not contain consecutive hyphens"
-        slug in ALL || looksLikeId(slug) -> "That address is reserved"
+        slug.contains("--") -> "Don't use two hyphens in a row"
+        slug in ALL || looksLikeId(slug) -> "You can't use that address. Try another one."
         else -> null
     }
 

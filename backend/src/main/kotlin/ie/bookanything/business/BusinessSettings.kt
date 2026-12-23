@@ -45,7 +45,7 @@ object BusinessSettings {
      */
     fun update(conn: Connection, access: BusinessAccess, patch: Patch) {
         if (AI_AGENT_FIELDS.any(patch::has)) access.requireRole(Role.OWNER)
-        val current = BusinessRepository.lockById(conn, access.businessId) ?: throw Errors.notFound("Business")
+        val current = BusinessRepository.lockById(conn, access.businessId) ?: throw Errors.notFound("business")
         save(conn, access, current, apply(current, patch), patch.keys)
     }
 
@@ -67,10 +67,10 @@ object BusinessSettings {
         val access = patch.requiredString("aiAgentsAccess", current.access.key)
         val kinds = patch.stringList("aiAgentsAutoApprove", current.autoApprove.map { it.key })
         val parsedAccess = AiAgentsAccess.entries.firstOrNull { it.key == access }
-        if (parsedAccess == null) v.error("aiAgentsAccess", "Must be off, admins or team")
+        if (parsedAccess == null) v.error("aiAgentsAccess", "Choose off, admins or team")
         val parsedKinds = kinds.mapNotNull(AgentChangeKind::parse)
         if (parsedKinds.size != kinds.size) {
-            v.error("aiAgentsAutoApprove", "Each must be one of ${AgentChangeKind.entries.joinToString { it.key }}")
+            v.error("aiAgentsAutoApprove", "Choose from: ${AgentChangeKind.entries.joinToString { it.key }}")
         }
         return AiAgentsPolicy(parsedAccess ?: current.access, parsedKinds.toSet())
     }

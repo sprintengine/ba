@@ -18,7 +18,7 @@ import java.util.UUID
  */
 object AllocationRepository {
     /** What a caller is told when another booking took the time first. */
-    private const val SLOT_TAKEN = "That time is no longer available."
+    private const val SLOT_TAKEN = "That time isn't free any more. Choose another one."
 
     /** Serialises bookings per resource: locks the resource rows in id order (no deadlocks). */
     fun lockResources(conn: Connection, businessId: UUID, resourceIds: Collection<UUID>) {

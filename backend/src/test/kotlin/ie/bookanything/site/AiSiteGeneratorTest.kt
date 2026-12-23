@@ -204,7 +204,7 @@ class AiSiteGeneratorTest {
         )
             .edit(EditRequest(inputs, refs, base, "looks good", CALLER))
         assertEquals(base, unchanged.plan)
-        assertEquals("No changes were needed for that request.", unchanged.message)
+        assertEquals("Your website is already like that, so nothing changed.", unchanged.message)
 
         val fallback = generator(FakeAiModel { reply("refusal", "") }).edit(EditRequest(inputs, refs, base, "use the bold theme", CALLER))
         assertEquals(GenerationSource.TEMPLATE, fallback.source)

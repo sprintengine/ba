@@ -98,7 +98,7 @@ class BillingDuplicatesTest {
             val refund = s.gateway.refunds.single()
             assertEquals("pi_second_invoice", refund.params.paymentIntent)
             assertEquals(null, refund.options!!.stripeAccount, "on the platform account")
-            assertEquals(listOf("A second plan subscription was cancelled"), alerts(clinic))
+            assertEquals(listOf("We cancelled a second plan"), alerts(clinic))
             assertTrue(second in alertBodies(clinic).single(), alertBodies(clinic).single())
 
             // Its deletion, once cancelled, changes nothing either.
@@ -140,7 +140,7 @@ class BillingDuplicatesTest {
             assertEquals("pro active sub_mine", planOf(clinic))
             assertTrue(s.gateway.cancelledSubscriptions.isEmpty())
             assertTrue(s.gateway.refunds.isEmpty())
-            assertEquals(listOf("You have two plan subscriptions"), alerts(clinic))
+            assertEquals(listOf("You're paying for two plans"), alerts(clinic))
             assertTrue("wasn't started here" in alertBodies(clinic).single() && other in alertBodies(clinic).single())
         }
     }
@@ -179,8 +179,8 @@ class BillingDuplicatesTest {
             s.worker.drain()
             assertEquals("pro active $second", planOf(clinic))
             assertEquals(listOf("sub_overdue"), s.gateway.cancelledSubscriptions.map { it.params })
-            assertEquals(listOf("A second plan subscription was cancelled"), alerts(clinic))
-            assertTrue("sub_overdue) was past due" in alertBodies(clinic).single(), alertBodies(clinic).single())
+            assertEquals(listOf("We cancelled a second plan"), alerts(clinic))
+            assertTrue("sub_overdue) was late" in alertBodies(clinic).single(), alertBodies(clinic).single())
         }
     }
 
@@ -202,7 +202,7 @@ class BillingDuplicatesTest {
             assertEquals(listOf(second), s.gateway.cancelledSubscriptions.map { it.params })
             assertEquals(listOf("pi_refunded_part"), s.gateway.refunds.map { it.params.paymentIntent })
             val body = alertBodies(clinic).single()
-            assertTrue("€7" in body && "couldn't be refunded yet" in body, body)
+            assertTrue("€7" in body && "couldn't refund all of it yet" in body, body)
         }
     }
 
@@ -302,7 +302,7 @@ class BillingDuplicatesTest {
             s.worker.drain()
             assertEquals(1, s.gateway.cancelledSubscriptions.size, "cancelled once")
             assertEquals(listOf("pi_$second"), s.gateway.refunds.map { it.params.paymentIntent })
-            assertEquals(listOf("A second plan subscription was cancelled"), alerts(clinic))
+            assertEquals(listOf("We cancelled a second plan"), alerts(clinic))
         }
     }
 
@@ -318,8 +318,8 @@ class BillingDuplicatesTest {
             s.worker.drain()
             retryJobs(DuplicateSubscriptions.JOB_KIND, lastAttempt = true)
             s.worker.drain()
-            assertEquals(listOf("A second plan subscription was cancelled"), alerts(clinic))
-            assertTrue("couldn't be refunded yet" in alertBodies(clinic).single(), alertBodies(clinic).single())
+            assertEquals(listOf("We cancelled a second plan"), alerts(clinic))
+            assertTrue("couldn't refund all of it yet" in alertBodies(clinic).single(), alertBodies(clinic).single())
         }
     }
 
@@ -334,8 +334,8 @@ class BillingDuplicatesTest {
             s.send(api, s.subscription("customer.subscription.created", second, customer, "active", pro), StripeTest.WEBHOOK_SECRET)
             s.worker.drain()
             assertTrue(s.gateway.refunds.isEmpty())
-            assertEquals(listOf("You have two plan subscriptions"), alerts(clinic))
-            assertTrue("couldn't cancel $second" in alertBodies(clinic).single(), alertBodies(clinic).single())
+            assertEquals(listOf("You're paying for two plans"), alerts(clinic))
+            assertTrue("$second). We couldn't cancel the second one" in alertBodies(clinic).single(), alertBodies(clinic).single())
         }
     }
 
@@ -421,8 +421,8 @@ class BillingDuplicatesTest {
             s.gateway.unreadableSubscriptions.add(second)
             retryJobs(DuplicateSubscriptions.JOB_KIND, lastAttempt = true)
             s.worker.drain()
-            assertEquals(listOf("A second plan subscription was cancelled"), alerts(clinic))
-            assertTrue("couldn't be refunded yet" in alertBodies(clinic).single(), alertBodies(clinic).single())
+            assertEquals(listOf("We cancelled a second plan"), alerts(clinic))
+            assertTrue("couldn't refund all of it yet" in alertBodies(clinic).single(), alertBodies(clinic).single())
         }
     }
 
@@ -440,7 +440,7 @@ class BillingDuplicatesTest {
             retryJobs(DuplicateSubscriptions.JOB_KIND)
             s.worker.drain()
             assertEquals(listOf("pi_$second"), s.gateway.refunds.map { it.params.paymentIntent })
-            assertEquals(listOf("A second plan subscription was cancelled"), alerts(clinic))
+            assertEquals(listOf("We cancelled a second plan"), alerts(clinic))
         }
     }
 
@@ -501,7 +501,7 @@ class BillingDuplicatesTest {
             s.send(api, s.subscription("customer.subscription.deleted", "sub_over", customer, "canceled", pro), StripeTest.WEBHOOK_SECRET)
             s.worker.drain()
             assertEquals("free canceled -", planOf(clinic))
-            assertEquals(listOf("A plan subscription needs checking"), alerts(clinic))
+            assertEquals(listOf("Please check your plan"), alerts(clinic))
             assertTrue("none" !in alertBodies(clinic).single(), alertBodies(clinic).single())
         }
     }

@@ -80,7 +80,7 @@ fun Route.agentRequestRoutes(ctx: AppContext) {
         // The member approves what will happen: if it changed since they saw it, they see it again first.
         if (withContext(Dispatchers.IO) { actions.refresh(access, id) }) {
             throw Errors.conflict(
-                "This change is different now from when it was prepared (a time, a price or a refund changed). Check it again, then approve.",
+                "A time, a price or a refund has changed since you were asked. Check it again, then approve.",
             )
         }
         val row = ctx.db.tx(access.businessId) { conn -> actions.confirmRow(conn, access, id, ActionOrigin.Approval) }
@@ -142,7 +142,7 @@ fun Route.assistantRoutes(ctx: AppContext) {
                 throw e
             } catch (@Suppress("TooGenericExceptionCaught") e: Exception) { // Turn boundary: any failure becomes an error event.
                 log.error("assistant turn failed", e)
-                events.trySend(TurnEvent.Error("INTERNAL_SERVER_ERROR", "Something went wrong. Please try again."))
+                events.trySend(TurnEvent.Error("INTERNAL_SERVER_ERROR", "Something went wrong. Try again in a minute."))
             } finally {
                 events.close()
             }

@@ -45,7 +45,7 @@ class BusinessToolContext(
     suspend fun access(ref: String?): BusinessAccess = access(pick(ref))
 
     suspend fun access(businessId: UUID): BusinessAccess =
-        access(businesses.firstOrNull { it.id == businessId } ?: throw Errors.notFound("Business"))
+        access(businesses.firstOrNull { it.id == businessId } ?: throw Errors.notFound("business"))
 
     private suspend fun access(target: MemberBusiness): BusinessAccess {
         if (!target.agentsAllowed) throw notAllowed(target.name, target.aiAgents)
@@ -61,16 +61,16 @@ class BusinessToolContext(
             return businesses.singleOrNull() ?: throw Errors.field(BusinessTools.BUSINESS_ARG, "Say which business: ${choices()}")
         }
         return businesses.firstOrNull { it.slug.equals(wanted, ignoreCase = true) || it.id.toString().equals(wanted, ignoreCase = true) }
-            ?: throw Errors.field(BusinessTools.BUSINESS_ARG, "Not one of your businesses. It is ${choices()}")
+            ?: throw Errors.field(BusinessTools.BUSINESS_ARG, "That isn't one of your businesses. Choose from: ${choices()}")
     }
 
     private fun choices() = businesses.joinToString(", ") { "\"${it.slug}\" (${it.name})" }.ifEmpty { "none: you aren't a member of any" }
 
     private fun notAllowed(name: String, rules: AiAgentsAccess) = Errors.forbidden(
         if (rules == AiAgentsAccess.OFF) {
-            "AI agents are turned off for $name. Its owner can turn them on in Settings › AI agents on bookanything."
+            "AI apps are turned off for $name. The owner can turn them on in Settings › AI agents on bookanything."
         } else {
-            "At $name, only owners and admins can use AI agents. Its owner can let the whole team use them in Settings › AI " +
+            "At $name, only owners and admins can use AI apps. The owner can let the whole team use them in Settings › AI " +
                 "agents on bookanything."
         },
     )

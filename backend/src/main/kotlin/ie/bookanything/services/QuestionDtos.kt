@@ -52,9 +52,9 @@ fun validateQuestion(q: FormQuestionInput, v: Validator = Validator()): Validato
     v.requireText(q.label, "label", 200)
     v.requireText(q.helpText, "helpText", 500, required = false)
     v.oneOf(q.kind, "kind", QUESTION_KINDS) { it }
-    if (q.kind == "select" && q.options.isEmpty()) v.error("options", "A select question needs at least one option")
-    if (q.options.size > 50) v.error("options", "At most 50 options")
-    q.options.forEachIndexed { i, o -> if (o.isBlank() || o.length > 100) v.error("options[$i]", "Must be 1 to 100 characters") }
+    if (q.kind == "select" && q.options.isEmpty()) v.error("options", "Add at least one choice")
+    if (q.options.size > 50) v.error("options", "Add 50 choices or fewer")
+    q.options.forEachIndexed { i, o -> if (o.isBlank() || o.length > 100) v.error("options[$i]", "Use 1 to 100 letters") }
     v.range(q.sortOrder, "sortOrder", -10000, 10000)
     return v
 }

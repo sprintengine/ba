@@ -45,7 +45,7 @@ data class AvailabilityView(val service: String, val durationMinutes: Int, val f
 
 object CheckAvailability : ReadTool<AvailabilityInput> {
     override val name = "check_availability"
-    override val label = "Checking availability"
+    override val label = "Checking free times"
     override val minRole = Role.STAFF
     override val input = serializer<AvailabilityInput>()
     override val description = "Finds free start times for a service (and optionally one resource) over up to 7 days. Call this before " +
@@ -61,7 +61,7 @@ object CheckAvailability : ReadTool<AvailabilityInput> {
 
     override fun run(ctx: ToolContext, input: AvailabilityInput): ToolOutput {
         val from = parseDate(input.date, "date")
-        if (input.days !in 1..7) throw Errors.field("days", "Must be between 1 and 7")
+        if (input.days !in 1..7) throw Errors.field("days", "Enter a number from 1 to 7")
         val serviceId = parseUuid(input.serviceId, "serviceId")
         val resourceIds = input.resourceId?.let { listOf(parseUuid(it, "resourceId")) }
         val optionId = input.optionId?.let { parseUuid(it, "optionId") }
@@ -111,7 +111,7 @@ data class OverviewView(
 
 object GetOverview : ReadTool<NoInput> {
     override val name = "business_overview"
-    override val label = "Reading the overview"
+    override val label = "Looking at your overview"
     override val minRole = Role.STAFF
     override val input = serializer<NoInput>()
     override val description =
@@ -158,7 +158,7 @@ data class ServiceListView(val services: List<ServiceView>)
 
 object ListServices : ReadTool<NoInput> {
     override val name = "list_services"
-    override val label = "Reading services"
+    override val label = "Looking at your services"
     override val minRole = Role.STAFF
     override val input = serializer<NoInput>()
     override val description =
@@ -192,7 +192,7 @@ data class ResourceListView(val resources: List<ResourceView>)
 
 object ListResources : ReadTool<NoInput> {
     override val name = "list_resources"
-    override val label = "Reading the team and rooms"
+    override val label = "Looking at your staff and rooms"
     override val minRole = Role.STAFF
     override val input = serializer<NoInput>()
     override val description =
@@ -233,7 +233,7 @@ data class PoliciesView(val timezone: String, val currency: String, val policies
 
 object GetPolicies : ReadTool<NoInput> {
     override val name = "get_policies"
-    override val label = "Reading booking policies"
+    override val label = "Looking at your booking rules"
     override val minRole = Role.STAFF
     override val input = serializer<NoInput>()
     override val description =
@@ -259,7 +259,7 @@ object GetPolicies : ReadTool<NoInput> {
                 )
             }
         val view = PoliciesView(ctx.business.timezone, ctx.business.currency, ctx.business.policies, closures)
-        return ToolViews.output(serializer<PoliciesView>(), view, "Read the booking policies")
+        return ToolViews.output(serializer<PoliciesView>(), view, "Read your booking rules")
     }
 }
 
@@ -274,7 +274,7 @@ data class StatsView(
 
 object GetStats : ReadTool<StatsInput> {
     override val name = "get_stats"
-    override val label = "Crunching the numbers"
+    override val label = "Working out your figures"
     override val minRole = Role.ADMIN
     override val input = serializer<StatsInput>()
     override val description =
@@ -295,7 +295,7 @@ object GetStats : ReadTool<StatsInput> {
             s.byService.take(5).map { "${it.name}: ${it.bookings} bookings, ${money(it.revenueCents)}" },
             s.byResource.map { "${it.name}: ${(it.utilisation * 100).toInt()}% booked" },
         )
-        return ToolViews.output(serializer<StatsView>(), view, "Summarised $from to $to")
+        return ToolViews.output(serializer<StatsView>(), view, "Added up $from to $to")
     }
 }
 

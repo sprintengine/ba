@@ -36,8 +36,8 @@ object PlanImageRules {
     private fun upload(n: PlanNode, alt: String): SiteImage? {
         val url = n.text("url", 500, required = true) ?: return null
         val problem = when {
-            n.refs.uploadPrefix == null -> "Image uploads are not available"
-            !isOwnUpload(url, n.refs) -> "Must be an image uploaded to this business"
+            n.refs.uploadPrefix == null -> "You can't upload images yet"
+            !isOwnUpload(url, n.refs) -> "Use an image that you uploaded here"
             else -> null
         }
         problem?.let { n.error("url", it) }

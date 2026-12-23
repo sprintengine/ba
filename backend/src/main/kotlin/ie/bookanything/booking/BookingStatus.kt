@@ -34,8 +34,12 @@ enum class BookingStatus {
     /** The `booking_status` database value and the JSON value. */
     val wire: String get() = name.lowercase()
 
-    /** For messages: "pending approval". */
-    val label: String get() = wire.replace('_', ' ')
+    /** For messages: "waiting for approval". */
+    val label: String get() = when (this) {
+        HELD -> "waiting for payment"
+        PENDING_APPROVAL -> "waiting for approval"
+        else -> wire.replace('_', ' ')
+    }
 
     /** Still holds its time: it can be cancelled and counts as upcoming. */
     val isBlocking: Boolean get() = this in BLOCKING

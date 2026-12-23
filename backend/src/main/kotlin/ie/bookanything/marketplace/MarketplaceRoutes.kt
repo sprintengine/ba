@@ -21,11 +21,11 @@ private val META_MAX_AGE = Duration.ofMinutes(5)
 val MARKETPLACE_SEARCH_LIMIT = RateLimiter.Limit("marketplace-search", 120, 60)
 
 private fun ApplicationCall.queryDouble(name: String): Double? =
-    request.queryParameters[name]?.takeIf { it.isNotBlank() }?.let { it.toDoubleOrNull() ?: throw Errors.field(name, "Must be a number") }
+    request.queryParameters[name]?.takeIf { it.isNotBlank() }?.let { it.toDoubleOrNull() ?: throw Errors.field(name, "Enter a number") }
 
 private fun ApplicationCall.queryInt(name: String): Int? =
     request.queryParameters[name]?.takeIf { it.isNotBlank() }?.let {
-        it.toIntOrNull() ?: throw Errors.field(name, "Must be a whole number")
+        it.toIntOrNull() ?: throw Errors.field(name, "Enter a whole number")
     }
 
 /** `GET /v1/public/marketplace/…` (public, rate-limited). */

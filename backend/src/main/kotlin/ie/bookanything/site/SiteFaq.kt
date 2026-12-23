@@ -18,14 +18,14 @@ object SiteFaq {
                 it.requiresApproval
             }
         ) {
-            " Some requests need to be confirmed by us first; we'll let you know by email."
+            " We need to approve some bookings first. We'll let you know by email."
         } else {
             ""
         }
         out += FaqItem(
             "How do I book?",
-            "Choose a service, pick a time that suits you and enter your details. You'll get an email with the details of your $booking " +
-                "and a link to manage it.$approval",
+            "Choose a service, pick a time that suits you and enter your details. We'll email you the details of your $booking " +
+                "and a link to see it.$approval",
         )
 
         val onlinePayment = services.any { paidOnline(it.paymentMode) && priced(it) }
@@ -38,7 +38,7 @@ object SiteFaq {
 
         if (services.isNotEmpty() && services.none { it.maxAdvanceDays != null }) {
             val notice = if (p.minNoticeMinutes > 0 && services.none { it.minNoticeMinutes != null }) {
-                " Please book at least ${duration(p.minNoticeMinutes)} in advance."
+                " Please book at least ${duration(p.minNoticeMinutes)} before you want to come."
             } else {
                 ""
             }
@@ -55,25 +55,29 @@ object SiteFaq {
     ): FaqItem {
         val question = "Can I change or cancel my $booking?"
         if (!allowCancel && !allowReschedule) {
-            return FaqItem(question, "Please get in touch with us if you need to change or cancel your $booking.")
+            return FaqItem(question, "Please contact us if you need to change or cancel your $booking.")
         }
         val parts = ArrayList<String>()
         parts += when {
-            allowCancel && allowReschedule -> "Yes. Use the link in your confirmation email to reschedule or cancel."
+            allowCancel && allowReschedule -> "Yes. Use the link in your confirmation email to move or cancel it."
             allowCancel ->
-                "You can cancel using the link in your confirmation email. To move your $booking to another time, please get " +
-                    "in touch."
-            else -> "You can reschedule using the link in your confirmation email. To cancel, please get in touch."
+                "You can cancel with the link in your confirmation email. To move your $booking to another time, please " +
+                    "contact us."
+            else -> "You can change the time with the link in your confirmation email. To cancel, please contact us."
         }
-        if (allowReschedule && noticeHours > 0) parts += "Changes can be made up to ${plural(noticeHours, "hour")} before your $booking."
+        if (allowReschedule &&
+            noticeHours > 0
+        ) {
+            parts += "You can change the time up to ${plural(noticeHours, "hour")} before your $booking."
+        }
         if (allowCancel && onlinePayment) {
             parts += if (noticeHours <= 0) {
                 "If you paid online and cancel before your $booking starts, you get a full refund."
             } else {
                 val late = when (latePercent.coerceIn(0, 100)) {
-                    0 -> "; later cancellations are not refunded."
-                    100 -> ", and later cancellations are refunded in full too."
-                    else -> "; later cancellations get a $latePercent% refund."
+                    0 -> ". If you cancel later, you don't get a refund."
+                    100 -> ". You also get a full refund if you cancel later."
+                    else -> ". If you cancel later, you get $latePercent% back."
                 }
                 "If you paid online and cancel at least ${plural(noticeHours, "hour")} before, you get a full refund$late"
             }
@@ -84,15 +88,15 @@ object SiteFaq {
     private fun paymentItem(services: List<ServiceDto>, booking: String): FaqItem? {
         if (services.isEmpty()) return null
         val priced = services.filter(::priced)
-        if (priced.isEmpty()) return FaqItem("Do I need to pay when I book?", "No. There's no payment to make when you book online.")
+        if (priced.isEmpty()) return FaqItem("Do I need to pay when I book?", "No. You don't pay anything when you book online.")
         val modes = priced.map { it.paymentMode }.toSet()
         val answer = when {
             modes == setOf("full") -> "You pay online when you book."
-            modes == setOf("deposit") -> "A deposit is taken online when you book, and the rest is paid at your $booking."
-            modes == setOf("at_venue") -> "You pay at your $booking. Nothing is charged when you book online."
-            else -> "It depends on the service: each one shows whether you pay online when you book, pay a deposit or pay at your $booking."
+            modes == setOf("deposit") -> "You pay a deposit online when you book, and the rest at your $booking."
+            modes == setOf("at_venue") -> "You pay at your $booking. You don't pay anything when you book online."
+            else -> "It depends on the service. Each one says if you pay online, pay a deposit or pay at your $booking."
         }
-        return FaqItem("How does payment work?", answer)
+        return FaqItem("How do I pay?", answer)
     }
 
     private fun plural(n: Int, unit: String) = if (n == 1) "1 $unit" else "$n ${unit}s"

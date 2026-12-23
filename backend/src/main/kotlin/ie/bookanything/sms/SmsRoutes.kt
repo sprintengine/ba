@@ -63,7 +63,7 @@ fun Route.smsRoutes(ctx: AppContext) {
         val input = call.receiveBody<SmsCardInput>()
         val cap = checkCap(input.capCents)
         val returnUrl = checkReturnUrl(ctx, input.returnUrl)
-        if (!ctx.sms.enabled) throw Errors.conflict("Text reminders aren't available on this server yet.")
+        if (!ctx.sms.enabled) throw Errors.conflict("Text reminders aren't ready to use yet.")
         val url = withContext(Dispatchers.IO) { ctx.smsCards.checkout(access.business, cap, returnUrl, access.user.email) }
         call.respond(UrlResponse(url))
     }
@@ -82,7 +82,7 @@ fun Route.smsRoutes(ctx: AppContext) {
         val cap = checkCap(input.capCents)
         val dto = ctx.db.tx(access.businessId) { conn ->
             if (SmsRepository.update(conn, access.businessId, input.enabled, cap, ctx.now()) == 0) {
-                throw Errors.conflict("Add a card to switch text reminders on.")
+                throw Errors.conflict("Add a card to turn on text reminders.")
             }
             Audit.record(
                 conn, access.businessId, access.actor, "sms.settings_updated", "business", access.businessId,
@@ -96,7 +96,7 @@ fun Route.smsRoutes(ctx: AppContext) {
 
 private fun checkCap(cents: Int): Int {
     if (cents !in SmsPricing.MIN_CAP_CENTS..SmsPricing.MAX_CAP_CENTS) {
-        throw Errors.field("capCents", "Must be between €${SmsPricing.MIN_CAP_CENTS / 100} and €${SmsPricing.MAX_CAP_CENTS / 100}")
+        throw Errors.field("capCents", "Enter an amount from €${SmsPricing.MIN_CAP_CENTS / 100} to €${SmsPricing.MAX_CAP_CENTS / 100}")
     }
     return cents
 }
@@ -127,7 +127,7 @@ fun Route.publicShortLinkRoutes(ctx: AppContext) {
     get("/short-links/{code}") {
         ctx.rateLimiter.check(call, RateLimiter.MANAGE, ctx.now())
         val code = call.parameters["code"].orEmpty()
-        val booking = ctx.db.read { ShortLinks.booking(it, code) } ?: throw Errors.notFound("Link")
+        val booking = ctx.db.read { ShortLinks.booking(it, code) } ?: throw Errors.notFound("link")
         call.respond(ShortLinkDto(ctx.tokens.manageToken(booking)))
     }
 }

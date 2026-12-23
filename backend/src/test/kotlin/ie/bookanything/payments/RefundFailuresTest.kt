@@ -76,8 +76,8 @@ class RefundFailuresTest {
             val cancelled = mails(s, p).single()
             assertEquals("booking_cancelled", cancelled.template)
             assertTrue("will arrange your refund with you" in cancelled.text, cancelled.text)
-            assertTrue("being processed" !in cancelled.text && "on its way" !in cancelled.text, cancelled.text)
-            assertEquals(listOf("A refund couldn't be made"), alerts(clinic))
+            assertTrue("working on your refund" !in cancelled.text && "We're refunding" !in cancelled.text, cancelled.text)
+            assertEquals(listOf("We couldn't make a refund"), alerts(clinic))
             val body = Fixtures.sqlAll("SELECT body FROM notifications WHERE business_id = ? AND kind = 'payments_alert'", clinic.id)
             assertTrue("expired or canceled card" in body.single(), body.single())
         }
@@ -96,7 +96,7 @@ class RefundFailuresTest {
             assertEquals(listOf("charge succeeded 5000", "refund failed 5000"), Money.ledger(Money.bookingId(p.booking)))
             assertTrue(pendingRefundJobs(clinic).isEmpty())
             assertTrue("will arrange your refund with you" in mails(s, p).single().text)
-            assertEquals(listOf("A refund couldn't be made"), alerts(clinic))
+            assertEquals(listOf("We couldn't make a refund"), alerts(clinic))
         }
     }
 
@@ -110,7 +110,7 @@ class RefundFailuresTest {
             s.gateway.failRefunds.set(100)
             assertStatus(HttpStatusCode.OK, api.post("/v1/public/manage/${p.booking.s("manageToken")}/cancel"))
             s.worker.drain()
-            assertTrue("being processed" in mails(s, p).single().text, "the first answer: Stripe is unreachable")
+            assertTrue("working on your refund" in mails(s, p).single().text, "the first answer: Stripe is unreachable")
             // The last attempt.
             Fixtures.sql(
                 "UPDATE jobs SET attempts = max_attempts - 1, run_at = now() " +
@@ -122,8 +122,8 @@ class RefundFailuresTest {
             assertTrue(pendingRefundJobs(clinic).isEmpty())
             // Stripe may have made it after all: the owners check first, and the customer hears it is being checked.
             assertEquals(listOf("booking_cancelled", "payment_refund_failed"), mails(s, p).map { it.template })
-            assertTrue("being checked" in mails(s, p).last().text, mails(s, p).last().text)
-            assertEquals(listOf("A refund needs checking"), alerts(clinic))
+            assertTrue("We're checking your refund" in mails(s, p).last().text, mails(s, p).last().text)
+            assertEquals(listOf("Please check a refund"), alerts(clinic))
             val body = Fixtures.sqlAll("SELECT body FROM notifications WHERE business_id = ? AND kind = 'payments_alert'", clinic.id)
             assertTrue("Check the payment in your Stripe dashboard" in body.first(), body.first())
 
@@ -138,7 +138,7 @@ class RefundFailuresTest {
             s.worker.drain()
             assertEquals(5000, Money.view(api, p.booking).i("amountRefundedCents"))
             assertEquals(listOf("booking_cancelled", "payment_refund_failed", "payment_refunded"), mails(s, p).map { it.template })
-            assertEquals(listOf("A refund needs checking"), alerts(clinic))
+            assertEquals(listOf("Please check a refund"), alerts(clinic))
         }
     }
 
@@ -154,7 +154,7 @@ class RefundFailuresTest {
             s.worker.drain()
             // Accepted: on its way, and counted.
             assertEquals(5000, Money.view(api, p.booking).i("amountRefundedCents"))
-            assertTrue("on its way" in mails(s, p).single().text)
+            assertTrue("We're refunding" in mails(s, p).single().text)
             val refundId = Fixtures.sqlAll(
                 "SELECT provider_ref FROM payments WHERE booking_id = ? AND kind = 'refund'", UUID.fromString(Money.bookingId(p.booking)),
             ).single()
@@ -172,7 +172,7 @@ class RefundFailuresTest {
             val view = Money.view(api, p.booking)
             assertEquals(listOf(0, "paid"), listOf(view.i("amountRefundedCents"), view.s("paymentStatus")))
             assertEquals(listOf("booking_cancelled", "payment_refund_failed"), mails(s, p).map { it.template })
-            assertEquals(listOf("A refund couldn't be made"), alerts(clinic))
+            assertEquals(listOf("We couldn't make a refund"), alerts(clinic))
         }
     }
 
@@ -200,7 +200,7 @@ class RefundFailuresTest {
             )
             s.worker.drain()
             assertEquals(0, Money.view(api, p.booking).i("amountRefundedCents"))
-            assertEquals(listOf("A refund couldn't be made"), alerts(clinic))
+            assertEquals(listOf("We couldn't make a refund"), alerts(clinic))
         }
     }
 
@@ -240,8 +240,8 @@ class RefundFailuresTest {
             s.gateway.refusalCode = "charge_already_refunded"
             assertStatus(HttpStatusCode.OK, api.post("/v1/public/manage/${p.booking.s("manageToken")}/cancel"))
             s.worker.drain()
-            assertTrue("We're checking your refund" in mails(s, p).single().text, mails(s, p).single().text)
-            assertEquals(listOf("A refund needs checking"), alerts(clinic))
+            assertTrue("checking whether your refund" in mails(s, p).single().text, mails(s, p).single().text)
+            assertEquals(listOf("Please check a refund"), alerts(clinic))
             // The dashboard refund's own event still records it: ours never reached Stripe.
             val charge = mapOf("id" to "ch_dash", "object" to "charge", "payment_intent" to p.paymentIntent, "amount_refunded" to 5000)
             s.send(api, StripeTest.event("charge.refunded", charge, account).replace(Regex("\"created\":\\d+"), "\"created\":$refundedAt"))
@@ -400,7 +400,7 @@ class RefundFailuresTest {
             s.worker.drain()
             val late = s.env.email.sent.filter { it.template == "payment_refund_failed" }
             assertEquals(1, late.size)
-            assertTrue("reached us after the time" in late.single().text, late.single().text)
+            assertTrue("stopped keeping the time" in late.single().text, late.single().text)
         }
     }
 
@@ -427,7 +427,7 @@ class RefundFailuresTest {
             )
             s.send(api, StripeTest.event("refund.updated", refund, account))
             s.worker.drain()
-            assertEquals(listOf("A payment was refunded", "A payment needs refunding"), alerts(clinic))
+            assertEquals(listOf("A payment was refunded", "You need to refund a payment"), alerts(clinic))
         }
     }
 
@@ -445,7 +445,7 @@ class RefundFailuresTest {
             s.worker.drain()
             assertTrue(pendingRefundJobs(clinic).isEmpty())
             assertTrue("will arrange your refund with you" in mails(s, p).single().text)
-            assertEquals(listOf("A refund couldn't be made"), alerts(clinic))
+            assertEquals(listOf("We couldn't make a refund"), alerts(clinic))
         }
     }
 
@@ -486,7 +486,7 @@ class RefundFailuresTest {
             Fixtures.sql("UPDATE jobs SET run_at = now() WHERE kind = 'payment_refund_retry' AND payload->>'businessId' = ?", clinic.id)
             s.worker.drain()
             assertTrue(s.gateway.refunds.isEmpty(), "not sent again")
-            assertEquals(listOf("A refund needs checking"), alerts(clinic))
+            assertEquals(listOf("Please check a refund"), alerts(clinic))
             assertTrue(pendingRefundJobs(clinic).isEmpty())
         }
     }
@@ -506,7 +506,7 @@ class RefundFailuresTest {
             )
             s.send(api, StripeTest.event("refund.updated", refund, account))
             s.worker.drain()
-            assertEquals(listOf("A payment was refunded", "A payment needs refunding"), alerts(clinic))
+            assertEquals(listOf("A payment was refunded", "You need to refund a payment"), alerts(clinic))
             assertTrue(Fixtures.sqlAll("SELECT error FROM provider_events WHERE error IS NOT NULL").none { "re_dash2" in it })
             assertEquals(1.0, registry.count("payments.refunds.given_up", "certain", "true"))
         }
@@ -530,7 +530,7 @@ class RefundFailuresTest {
                 clinic.id,
             )
             s.worker.drain()
-            assertEquals(listOf("A payment needs refunding"), alerts(clinic))
+            assertEquals(listOf("You need to refund a payment"), alerts(clinic))
             val body = Fixtures.sqlAll("SELECT body FROM notifications WHERE business_id = ? AND kind = 'payments_alert'", clinic.id)
             assertTrue("Stripe didn't answer" in body.single(), body.single())
             assertEquals(1.0, registry.count("payments.refunds.given_up", "certain", "false"))
@@ -582,7 +582,7 @@ class RefundFailuresTest {
                 clinic.id,
             )
             s.worker.drain()
-            assertEquals(listOf("A refund needs checking"), alerts(clinic))
+            assertEquals(listOf("Please check a refund"), alerts(clinic))
             val refundId = Fixtures.sqlAll(
                 "SELECT id::text FROM payments WHERE booking_id = ? AND kind = 'refund'", UUID.fromString(Money.bookingId(p.booking)),
             ).single()
@@ -600,7 +600,7 @@ class RefundFailuresTest {
             s.send(api, failed)
             s.worker.drain()
             assertEquals(0, Money.view(api, p.booking).i("amountRefundedCents"))
-            assertEquals(listOf("A refund needs checking", "A refund couldn't be made"), alerts(clinic))
+            assertEquals(listOf("Please check a refund", "We couldn't make a refund"), alerts(clinic))
             assertEquals("payment_refund_failed", mails(s, p).last().template)
             assertTrue(Fixtures.sqlAll("SELECT error FROM provider_events WHERE error IS NOT NULL").none { "re_gone" in it })
         }

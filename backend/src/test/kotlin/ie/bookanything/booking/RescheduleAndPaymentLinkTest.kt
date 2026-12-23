@@ -351,7 +351,7 @@ class RescheduleAndPaymentLinkTest {
             env.clock.advanceMinutes(2 * 24 * 60 + 4 * 60) // Wednesday 13:00 in Dublin
             val late = api.post("${clinic.base}/bookings/$id/approve", null, clinic.owner.token)
             assertError(HttpStatusCode.Conflict, "POLICY_VIOLATION", late)
-            assertTrue(late.obj()["error"]!!.s("message").contains("time has passed"))
+            assertTrue(late.obj()["error"]!!.s("message").contains("has passed"))
             assertEquals("pending_approval", api.get("${clinic.base}/bookings/$id", clinic.owner.token).obj().s("status"))
             assertStatus(HttpStatusCode.OK, api.post("${clinic.base}/bookings/$id/decline", jsonOf("reason" to null), clinic.owner.token))
         }

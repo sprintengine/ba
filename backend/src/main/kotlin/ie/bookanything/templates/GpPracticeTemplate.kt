@@ -15,7 +15,7 @@ object GpPracticeTemplate {
     val template = Template(
         key = "gp_practice",
         name = "GP practice",
-        description = "Doctor and nurse appointments for private and GMS / medical card patients, paid at the practice.",
+        description = "Doctor and nurse appointments for private and medical card (GMS) patients. Patients pay at the practice.",
         icon = "stethoscope",
         keywords = listOf(
             "gp", "general practice", "doctor", "doctors", "surgery", "medical", "clinic", "practice nurse", "medical card",
@@ -39,7 +39,7 @@ object GpPracticeTemplate {
                 ),
                 SetupGroup(
                     key = "gms", name = "GMS / medical card holder",
-                    description = "Medical card and GP visit card holders. Only appointment times reserved for card holders are shown.",
+                    description = "For people with a medical card or GP visit card. You'll only see the times we keep for card holders.",
                     restricted = true,
                 ),
             ),
@@ -51,20 +51,20 @@ object GpPracticeTemplate {
                 ),
                 SetupResource(
                     key = "doctor-2", kind = "person", name = "Dr Casey Lane",
-                    description = "GP with a special interest in sports medicine and chronic disease management.",
+                    description = "GP with a special interest in sports medicine and long-term conditions.",
                     weeklyHours = T.hours(listOf(1, 2, 3, 4), "10:00", "13:00", ALL_PATIENTS) +
                         T.hours(listOf(2, 3, 4, 5), "14:00", "18:00"),
                 ),
                 SetupResource(
                     key = "nurse-1", kind = "person", name = "Morgan Reid",
-                    description = "Practice nurse: bloods, cervical screening, vaccinations and wound care.",
+                    description = "Practice nurse for blood tests, smear tests, vaccinations and wound care.",
                     weeklyHours = T.hours(T.WEEKDAYS, "08:30", "12:30", ALL_PATIENTS) + T.hours(listOf(1, 3, 4), "13:30", "16:30"),
                 ),
             ),
             services = listOf(
                 SetupService(
                     name = "GP consultation", category = "Doctor", color = "#15803d",
-                    description = "A standard consultation with a GP for a single issue. " +
+                    description = "See a GP about one problem. " +
                         "Please book a separate appointment for each person.",
                     durationMinutes = 15, slotIntervalMinutes = 15, priceCents = 6000, paymentMode = "at_venue",
                     requirements = listOf(SetupRequirement(DOCTOR, 1, customerSelectable = true, resourceKeys = DOCTORS)),
@@ -77,7 +77,7 @@ object GpPracticeTemplate {
                 ),
                 SetupService(
                     name = "Blood test", category = "Nurse", color = "#dc2626",
-                    description = "Blood sample taken by the practice nurse. Follow any fasting instructions from your doctor.",
+                    description = "The practice nurse takes a blood sample. If your doctor told you not to eat beforehand, please don't.",
                     durationMinutes = 10, slotIntervalMinutes = 10, priceCents = 2500, paymentMode = "at_venue",
                     requirements = listOf(SetupRequirement(NURSE, 1, resourceKeys = listOf("nurse-1"))),
                 ),
@@ -92,7 +92,7 @@ object GpPracticeTemplate {
             questions = listOf(
                 SetupQuestion(
                     label = "Reason for visit", kind = "textarea", required = false, sensitive = true,
-                    helpText = "Optional. A brief note helps the clinician prepare. Only practice staff can see this.",
+                    helpText = "You don't have to answer. A short note helps us prepare. Only practice staff can see it.",
                 ),
             ),
         ),

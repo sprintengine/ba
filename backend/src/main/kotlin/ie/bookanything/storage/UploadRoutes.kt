@@ -47,7 +47,7 @@ fun Route.uploadRoutes(ctx: AppContext) {
             // Decoding and re-encoding is CPU work: off the request thread.
             withContext(Dispatchers.Default) { ImageSanitizer.sanitize(file) }
         } catch (e: ImageRejected) {
-            throw Errors.invalid(e.message ?: "The image was rejected.", mapOf("file" to (e.message ?: "Invalid image")))
+            throw Errors.invalid(e.message ?: "We can't use that image.", mapOf("file" to (e.message ?: "We can't use that image.")))
         }
         val fileName = AssetKeys.newFileName(image.format.extension)
         val url = withContext(Dispatchers.IO) {
@@ -72,10 +72,10 @@ fun Route.uploadRoutes(ctx: AppContext) {
 /** `GET /v1/public/uploads/{businessId}/{file}`: files of local-disk storage. */
 fun Route.publicUploadRoutes(ctx: AppContext) {
     get("/uploads/{businessId}/{file}") {
-        val businessId = parseUuidOrNull(call.parameters["businessId"]) ?: throw Errors.notFound("File")
+        val businessId = parseUuidOrNull(call.parameters["businessId"]) ?: throw Errors.notFound("file")
         val file = call.parameters["file"].orEmpty()
-        val type = AssetKeys.contentType(file)?.takeIf { AssetKeys.FILE_NAME.matches(file) } ?: throw Errors.notFound("File")
-        val bytes = withContext(Dispatchers.IO) { ctx.storage.read(businessId, file) } ?: throw Errors.notFound("File")
+        val type = AssetKeys.contentType(file)?.takeIf { AssetKeys.FILE_NAME.matches(file) } ?: throw Errors.notFound("file")
+        val bytes = withContext(Dispatchers.IO) { ctx.storage.read(businessId, file) } ?: throw Errors.notFound("file")
         call.response.header(HttpHeaders.CacheControl, AssetKeys.CACHE_CONTROL)
         call.response.header("X-Content-Type-Options", "nosniff")
         call.response.header("Content-Security-Policy", "default-src 'none'")
@@ -89,7 +89,7 @@ fun Route.publicUploadRoutes(ctx: AppContext) {
  * oversized upload is refused without buffering it.
  */
 private suspend fun ApplicationCall.receiveFilePart(): ByteArray {
-    val tooLarge = "The image is larger than 5 MB."
+    val tooLarge = "Your image is too big. The limit is 5 MB."
     if (!request.contentType().match(ContentType.MultiPart.FormData)) {
         throw Errors.field("file", "Send the image as multipart/form-data in a field named \"file\"")
     }
@@ -113,9 +113,9 @@ private suspend fun ApplicationCall.receiveFilePart(): ByteArray {
         throw e
     } catch (@Suppress("TooGenericExceptionCaught") e: Exception) { // Any unreadable multipart body is a bad request.
         log.debug("multipart upload could not be read: {}", e.message)
-        throw Errors.field("file", "The upload could not be read (images must be at most 5 MB)")
+        throw Errors.field("file", "We couldn't read your image. Try again with one of 5 MB or less.")
     }
-    val result = bytes ?: throw Errors.field("file", "Required")
+    val result = bytes ?: throw Errors.field("file", "Choose an image")
     if (result.size > ImageSanitizer.MAX_BYTES) throw Errors.field("file", tooLarge)
     return result
 }

@@ -44,7 +44,7 @@ fun Route.devPaymentRoutes(ctx: AppContext) {
                 payment.toDto(business), BookingViews.managedView(booking, business, ctx.now()),
                 BusinessViews.toPublic(ctx.payments, conn, business),
             )
-        } ?: throw Errors.notFound("Payment")
+        } ?: throw Errors.notFound("payment")
         call.respond(view)
     }
 
@@ -54,8 +54,8 @@ fun Route.devPaymentRoutes(ctx: AppContext) {
         val input = call.receiveBody<DevPaymentOutcome>()
         if (input.outcome != "succeeded" && input.outcome != "cancelled") throw Errors.field("outcome", "Must be succeeded or cancelled")
         val redirect = ctx.db.tx { conn ->
-            val payment = PaymentRepository.get(conn, paymentId) ?: throw Errors.notFound("Payment")
-            val business = BusinessRepository.findById(conn, payment.businessId) ?: throw Errors.notFound("Payment")
+            val payment = PaymentRepository.get(conn, paymentId) ?: throw Errors.notFound("payment")
+            val business = BusinessRepository.findById(conn, payment.businessId) ?: throw Errors.notFound("payment")
             if (input.outcome == "succeeded") {
                 lifecycle.paymentSucceeded(conn, business, payment, ctx.now())
             } else {

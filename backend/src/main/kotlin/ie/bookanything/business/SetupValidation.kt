@@ -67,7 +67,7 @@ object SetupValidation {
 
     private fun validateGroups(groups: List<SetupGroup>, v: Validator) {
         val keys = groups.map { it.key }
-        if (keys.size != keys.toSet().size) v.error("customerGroups", "Group keys must be unique")
+        if (keys.size != keys.toSet().size) v.error("customerGroups", "Two groups have the same key. Change one of them.")
         groups.forEachIndexed { i, g ->
             v.requireText(g.key, "customerGroups[$i].key", 50)
             v.requireText(g.name, "customerGroups[$i].name", 100)
@@ -77,8 +77,8 @@ object SetupValidation {
 
     private fun validateResources(resources: List<SetupResource>, groupKeys: List<String>, v: Validator) {
         val keys = resources.map { it.key }
-        if (keys.size != keys.toSet().size) v.error("resources", "Resource keys must be unique")
-        if (resources.size > MAX_RESOURCES) v.error("resources", "At most $MAX_RESOURCES resources")
+        if (keys.size != keys.toSet().size) v.error("resources", "Two staff or rooms have the same key. Change one of them.")
+        if (resources.size > MAX_RESOURCES) v.error("resources", "Add $MAX_RESOURCES staff and rooms or fewer")
         resources.forEachIndexed { i, r ->
             val p = "resources[$i]."
             v.requireText(r.key, "${p}key", 50)
@@ -96,15 +96,15 @@ object SetupValidation {
             v.range(h.dayOfWeek, "${q}dayOfWeek", 1, 7)
             val s = v.time(h.startTime, "${q}startTime")
             val e = v.time(h.endTime, "${q}endTime")
-            if (s != null && e != null && !e.isAfter(s)) v.error("${q}endTime", "Must be after startTime")
+            if (s != null && e != null && !e.isAfter(s)) v.error("${q}endTime", "The end must be later than the start")
             h.audienceGroupKeys.forEach { if (it !in groupKeys) v.error("${q}audienceGroupKeys", "Unknown group key '$it'") }
         }
     }
 
     private fun validateServices(services: List<SetupService>, resourceKeys: List<String>, groupKeys: List<String>, v: Validator) {
         val names = services.map { it.name.trim().lowercase() }
-        if (names.size != names.toSet().size) v.error("services", "Service names must be unique")
-        if (services.size > MAX_SERVICES) v.error("services", "At most $MAX_SERVICES services")
+        if (names.size != names.toSet().size) v.error("services", "Two services have the same name. Change one of them.")
+        if (services.size > MAX_SERVICES) v.error("services", "Add $MAX_SERVICES services or fewer")
         services.forEachIndexed { i, s ->
             validateService(SetupInstaller.toServiceInput(s, fakeIds(resourceKeys), fakeIds(groupKeys)), v.nested("services[$i]."))
             s.requirements.forEachIndexed { j, r ->
@@ -114,7 +114,7 @@ object SetupValidation {
                 if (r.resourceKeys.toSet().size <
                     r.quantity
                 ) {
-                    v.error("services[$i].requirements[$j].quantity", "Pool is smaller than quantity")
+                    v.error("services[$i].requirements[$j].quantity", "You need to choose more staff or rooms for this")
                 }
             }
             s.allowedGroupKeys.forEach { if (it !in groupKeys) v.error("services[$i].allowedGroupKeys", "Unknown group key '$it'") }
@@ -126,7 +126,13 @@ object SetupValidation {
             val p = "questions[$i]."
             // The dashboard's rules (label, kind, option count and length), so an onboarded question can be edited later.
             validateQuestion(SetupInstaller.toQuestionInput(q, serviceId = null, sortOrder = i), v.nested(p))
-            q.serviceName?.let { if (it.trim().lowercase() !in serviceNames) v.error("${p}serviceName", "Unknown service '$it'") }
+            q.serviceName?.let {
+                if (it.trim().lowercase() !in
+                    serviceNames
+                ) {
+                    v.error("${p}serviceName", "We couldn't find the service '$it'")
+                }
+            }
         }
     }
 

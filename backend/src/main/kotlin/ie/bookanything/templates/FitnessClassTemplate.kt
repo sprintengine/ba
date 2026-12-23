@@ -13,7 +13,7 @@ object FitnessClassTemplate {
     val template = Template(
         key = "fitness_class",
         name = "Fitness classes",
-        description = "Small group classes such as yoga, HIIT and Pilates, with limited spaces per session and online payment.",
+        description = "Small group classes such as yoga, HIIT and Pilates. Each class has a set number of places, and people pay online.",
         icon = "dumbbell",
         keywords = listOf(
             "fitness", "gym", "class", "classes", "yoga", "pilates", "hiit", "bootcamp", "spinning", "workout", "studio",
@@ -22,7 +22,7 @@ object FitnessClassTemplate {
         setup = BusinessSetup(
             name = "Pulse Fitness Studio",
             industry = "fitness_class",
-            description = "Energising small group classes for every fitness level, before work and in the evening.",
+            description = "Small group classes for every fitness level, before work and in the evening.",
             vocabulary = Vocabulary("Instructor", "Instructors", "Member", "Members", "Booking", "Bookings"),
             branding = Branding(primaryColor = "#ea580c"),
             policies = Policies(
@@ -58,7 +58,7 @@ object FitnessClassTemplate {
             services = listOf(
                 SetupService(
                     name = "Yoga flow", category = "Mind & body", color = "#16a34a",
-                    description = "A flowing vinyasa class linking breath and movement. All levels welcome; mats provided.",
+                    description = "A yoga class where you move from one pose to the next. All levels are welcome, and we have mats.",
                     durationMinutes = 60, slotIntervalMinutes = 60, capacity = 12, priceCents = 1200, paymentMode = "full",
                     requirements = listOf(
                         SetupRequirement(INSTRUCTOR, 1, resourceKeys = INSTRUCTORS),
@@ -67,7 +67,7 @@ object FitnessClassTemplate {
                 ),
                 SetupService(
                     name = "HIIT", category = "Cardio & strength", color = "#ea580c",
-                    description = "High-intensity interval training to build fitness and strength fast. Options given for every level.",
+                    description = "Short bursts of hard exercise with rests in between. There is an easier option for every exercise.",
                     durationMinutes = 45, slotIntervalMinutes = 60, capacity = 15, priceCents = 1200, paymentMode = "full",
                     requirements = listOf(
                         SetupRequirement(INSTRUCTOR, 1, resourceKeys = INSTRUCTORS),
@@ -76,7 +76,7 @@ object FitnessClassTemplate {
                 ),
                 SetupService(
                     name = "Pilates", category = "Mind & body", color = "#0891b2",
-                    description = "Mat Pilates focusing on core strength, posture and control.",
+                    description = "Pilates on a mat to help with strength and posture.",
                     durationMinutes = 50, slotIntervalMinutes = 60, capacity = 10, priceCents = 1400, paymentMode = "full",
                     requirements = listOf(
                         SetupRequirement(INSTRUCTOR, 1, resourceKeys = INSTRUCTORS),
@@ -88,7 +88,7 @@ object FitnessClassTemplate {
                 SetupQuestion(
                     label = "Any injuries or health conditions we should know about?", kind = "textarea", required = false,
                     sensitive = true,
-                    helpText = "Your instructor can suggest modifications.",
+                    helpText = "Your instructor can suggest easier exercises.",
                 ),
             ),
         ),

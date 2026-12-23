@@ -244,7 +244,7 @@ suspend fun ApplicationCall.businessAccessByIdOrSlug(ctx: AppContext, min: Role 
     val slug = raw?.lowercase()?.takeIf { ReservedSlugs.problem(it) == null }
     val businessId = parseUuidOrNull(raw)
         ?: slug?.let { ctx.db.read { conn -> BusinessRepository.idBySlug(conn, it) } }
-        ?: throw Errors.notFound("Business")
+        ?: throw Errors.notFound("business")
     attributes.put(BusinessIdAttribute, businessId.toString())
     return Memberships.require(ctx.db, user, businessId, min)
 }

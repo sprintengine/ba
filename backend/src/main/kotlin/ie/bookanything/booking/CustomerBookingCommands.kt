@@ -58,8 +58,8 @@ class CustomerBookingCommands(
     /** One of [user]'s bookings (through a customer record linked to them), at any business; NOT_FOUND otherwise. */
     fun ownBooking(conn: Connection, user: CurrentUser, bookingId: UUID): OwnBooking {
         val booking = BookingRepository.load(conn, "b.id = ? AND c.user_id = ?", bookingId, user.id).firstOrNull()
-            ?: throw Errors.notFound("Booking")
-        val business = BusinessRepository.findById(conn, booking.businessId) ?: throw Errors.notFound("Booking")
+            ?: throw Errors.notFound("booking")
+        val business = BusinessRepository.findById(conn, booking.businessId) ?: throw Errors.notFound("booking")
         return OwnBooking(business, booking)
     }
 
@@ -86,7 +86,7 @@ class CustomerBookingCommands(
 
     private fun requireMovable(business: BusinessRow, booking: BookingRow, now: Instant) {
         if (!BookingViews.canReschedule(booking, business, now)) {
-            throw Errors.policy("This booking can no longer be moved online. Please contact ${business.name}.")
+            throw Errors.policy("You can't move this booking online any more. Please contact ${business.name}.")
         }
     }
 }

@@ -66,7 +66,7 @@ fun Route.inboxRoutes(ctx: AppContext) {
     post("/me/notifications/{id}/read") {
         val user = ctx.auth.requireUser(call)
         val id = call.pathUuid("id")
-        if (!ctx.db.tx { conn -> InboxRepository.markRead(conn, user.id, id, ctx.now()) }) throw Errors.notFound("Notification")
+        if (!ctx.db.tx { conn -> InboxRepository.markRead(conn, user.id, id, ctx.now()) }) throw Errors.notFound("notification")
         call.respond(HttpStatusCode.NoContent)
     }
 

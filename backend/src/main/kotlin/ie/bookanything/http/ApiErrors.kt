@@ -36,39 +36,42 @@ open class ApiException(
 
 @Suppress("TooManyFunctions") // The error catalogue: one factory per API error code, kept in one place on purpose.
 object Errors {
-    fun invalid(message: String = "The request is invalid.", fields: Map<String, String> = emptyMap()) =
+    private const val CHECK_DETAILS = "Check the details and try again."
+
+    fun invalid(message: String = CHECK_DETAILS, fields: Map<String, String> = emptyMap()) =
         ApiException(HttpStatusCode.BadRequest, "INVALID_REQUEST", message, fields)
-    fun field(field: String, problem: String) = invalid("The request is invalid.", mapOf(field to problem))
+    fun field(field: String, problem: String) = invalid(CHECK_DETAILS, mapOf(field to problem))
     fun unauthenticated(message: String = "Sign in to continue.") =
         ApiException(HttpStatusCode.Unauthorized, "UNAUTHENTICATED", message)
-    fun forbidden(message: String = "You do not have permission to do that.") =
+    fun forbidden(message: String = "Your account can't do that.") =
         ApiException(HttpStatusCode.Forbidden, "FORBIDDEN", message)
-    fun notFound(what: String = "Resource") = ApiException(HttpStatusCode.NotFound, "NOT_FOUND", "$what not found.")
+    fun notFound(what: String = "page") = ApiException(HttpStatusCode.NotFound, "NOT_FOUND", "We couldn't find that $what.")
     fun conflict(message: String) = ApiException(HttpStatusCode.Conflict, "CONFLICT", message)
-    fun slotUnavailable(message: String = "That time is no longer available. Please choose another slot.") =
+    fun slotUnavailable(message: String = "That time isn't free any more. Choose another one.") =
         ApiException(HttpStatusCode.Conflict, "SLOT_UNAVAILABLE", message)
 
     /** The booking would cost [nowPrice] (formatted), not the total the customer was shown: nothing was booked. */
     fun priceChanged(nowPrice: String) = ApiException(
-        HttpStatusCode.Conflict, "PRICE_CHANGED", "The price for this time has changed to $nowPrice. Check it and book again.",
+        HttpStatusCode.Conflict, "PRICE_CHANGED",
+        "The price for this time is now $nowPrice. Check it and book again.",
     )
     fun payloadTooLarge(maxBytes: Long) = ApiException(
-        HttpStatusCode.PayloadTooLarge, "PAYLOAD_TOO_LARGE", "The request body is too large (at most ${maxBytes / 1024} KB).",
+        HttpStatusCode.PayloadTooLarge, "PAYLOAD_TOO_LARGE", "That's too big to send. The limit is ${maxBytes / 1024} KB.",
     )
     fun rateLimited() = ApiException(
-        HttpStatusCode.TooManyRequests, "RATE_LIMITED", "Too many requests. Please wait a moment and try again.",
+        HttpStatusCode.TooManyRequests, "RATE_LIMITED", "You've tried too many times. Wait a minute, then try again.",
     )
     fun planLimit(message: String) = ApiException(HttpStatusCode.Conflict, "PLAN_LIMIT_REACHED", message)
-    fun paymentsNotConfigured(message: String = "Online payments are not set up for this business yet.") =
+    fun paymentsNotConfigured(message: String = "This business hasn't set up online payments yet.") =
         ApiException(HttpStatusCode.Conflict, "PAYMENTS_NOT_CONFIGURED", message)
     fun policy(message: String) = ApiException(HttpStatusCode.Conflict, "POLICY_VIOLATION", message)
     fun slugTaken(suggestion: String?) = ApiException(
-        HttpStatusCode.Conflict, "SLUG_TAKEN", "That web address is already taken.",
-        if (suggestion != null) mapOf("slug" to "Taken. Try $suggestion") else emptyMap(),
+        HttpStatusCode.Conflict, "SLUG_TAKEN", "Another business already uses that web address.",
+        if (suggestion != null) mapOf("slug" to "Already used. Try $suggestion") else emptyMap(),
     )
 
     /** An external provider (Stripe) failed; safe to retry. Details are logged, never returned. */
-    fun providerError(message: String = "The payment provider could not complete the request. Please try again.") =
+    fun providerError(message: String = "Stripe couldn't do that just now. Try again in a minute.") =
         ApiException(HttpStatusCode.BadGateway, "PAYMENT_PROVIDER_ERROR", message)
     fun invalidSignature() = ApiException(HttpStatusCode.BadRequest, "INVALID_SIGNATURE", "Webhook signature verification failed.")
     fun webhooksDisabled(what: String) =
@@ -79,22 +82,22 @@ object Errors {
 
     /** No model is configured, so the assistant can't answer (it still shows nudges and quick actions). */
     fun aiNotConfigured() = ApiException(
-        HttpStatusCode.ServiceUnavailable, "AI_NOT_CONFIGURED", "The AI assistant isn't set up on this server yet.",
+        HttpStatusCode.ServiceUnavailable, "AI_NOT_CONFIGURED", "The assistant isn't ready to use yet.",
     )
     fun uploadsNotConfigured() = ApiException(
         HttpStatusCode.ServiceUnavailable, "UPLOADS_NOT_CONFIGURED",
-        "Image uploads are not set up on this server. Choose a generated background instead.",
+        "You can't upload images yet. Choose one of our backgrounds instead.",
     )
 
     /** The image store failed; safe to retry. Details are logged, never returned. */
-    fun uploadFailed() = ApiException(HttpStatusCode.BadGateway, "UPLOAD_FAILED", "The image could not be stored. Please try again.")
+    fun uploadFailed() = ApiException(HttpStatusCode.BadGateway, "UPLOAD_FAILED", "We couldn't save your image. Try again in a minute.")
 
     /** The stock photo provider failed; safe to retry. */
     fun stockUnavailable() = ApiException(
-        HttpStatusCode.BadGateway, "STOCK_PHOTOS_UNAVAILABLE", "Stock photos are unavailable right now. Please try again shortly.",
+        HttpStatusCode.BadGateway, "STOCK_PHOTOS_UNAVAILABLE", "We can't show stock photos right now. Try again in a minute.",
     )
     fun invalidTimezone(field: String = "timezone") =
-        ApiException(HttpStatusCode.BadRequest, "INVALID_TIMEZONE", "Unknown timezone.", mapOf(field to "Unknown timezone"))
+        ApiException(HttpStatusCode.BadRequest, "INVALID_TIMEZONE", "We don't know that time zone.", mapOf(field to UNKNOWN_TIMEZONE))
 }
 
 /**
@@ -126,26 +129,26 @@ fun Application.configureErrors() {
             )
         }
         exception<NotFoundException> { call, _ ->
-            call.respondError(HttpStatusCode.NotFound, ApiError("NOT_FOUND", "Not found."))
+            call.respondError(HttpStatusCode.NotFound, ApiError("NOT_FOUND", "We couldn't find that page."))
         }
         exception<SQLTransientConnectionException> { call, cause ->
             log.error("Database unavailable: {}", cause.message)
             Telemetry.errors.capture(cause, call.errorTags())
             call.respondError(
                 HttpStatusCode.ServiceUnavailable,
-                ApiError("DATABASE_UNAVAILABLE", "The service is temporarily unavailable. Please try again shortly."),
+                ApiError("DATABASE_UNAVAILABLE", "We're having a problem right now. Try again in a minute."),
             )
         }
         exception<Throwable> { call, cause ->
             when (cause.sqlState()) {
                 PgState.EXCLUSION_VIOLATION -> call.respondError(
-                    HttpStatusCode.Conflict, ApiError("SLOT_UNAVAILABLE", "That time is no longer available."),
+                    HttpStatusCode.Conflict, ApiError("SLOT_UNAVAILABLE", "That time isn't free any more. Choose another one."),
                 )
                 PgState.UNIQUE_VIOLATION -> call.respondError(
-                    HttpStatusCode.Conflict, ApiError("CONFLICT", "That conflicts with an existing record."),
+                    HttpStatusCode.Conflict, ApiError("CONFLICT", "Something with the same details already exists."),
                 )
                 PgState.FOREIGN_KEY_VIOLATION -> call.respondError(
-                    HttpStatusCode.Conflict, ApiError("CONFLICT", "That record is still in use."),
+                    HttpStatusCode.Conflict, ApiError("CONFLICT", "That's still being used, so we can't change it."),
                 )
                 else -> {
                     if (cause is SQLException && cause.sqlState?.startsWith("08") == true) {
@@ -153,24 +156,24 @@ fun Application.configureErrors() {
                         Telemetry.errors.capture(cause, call.errorTags())
                         call.respondError(
                             HttpStatusCode.ServiceUnavailable,
-                            ApiError("DATABASE_UNAVAILABLE", "The service is temporarily unavailable. Please try again shortly."),
+                            ApiError("DATABASE_UNAVAILABLE", "We're having a problem right now. Try again in a minute."),
                         )
                     } else {
                         log.error("Unhandled error", cause)
                         Telemetry.errors.capture(cause, call.errorTags())
                         call.respondError(
                             HttpStatusCode.InternalServerError,
-                            ApiError("INTERNAL_SERVER_ERROR", "Something went wrong. Please try again."),
+                            ApiError("INTERNAL_SERVER_ERROR", "Something went wrong on our side. Try again in a minute."),
                         )
                     }
                 }
             }
         }
         status(HttpStatusCode.NotFound) { call, status ->
-            call.respondError(status, ApiError("NOT_FOUND", "Not found."))
+            call.respondError(status, ApiError("NOT_FOUND", "We couldn't find that page."))
         }
         status(HttpStatusCode.MethodNotAllowed) { call, status ->
-            call.respondError(status, ApiError("NOT_FOUND", "Not found."))
+            call.respondError(status, ApiError("NOT_FOUND", "We couldn't find that page."))
         }
         status(HttpStatusCode.UnsupportedMediaType) { call, status ->
             call.respondError(status, ApiError("INVALID_REQUEST", "Send JSON with Content-Type: application/json."))

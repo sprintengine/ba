@@ -12,7 +12,7 @@ object PhysioTemplate {
     val template = Template(
         key = "physio",
         name = "Physiotherapy clinic",
-        description = "Assessments, follow-ups and sports massage with a therapist and a treatment room. Paid online when booking.",
+        description = "First visits, follow-ups and sports massage. Each booking has a therapist and a room, and customers pay online.",
         icon = "activity",
         keywords = listOf(
             "physio", "physiotherapy", "physiotherapist", "sports massage", "massage", "rehab", "osteopath", "chiropract",
@@ -21,7 +21,7 @@ object PhysioTemplate {
         setup = BusinessSetup(
             name = "Riverside Physiotherapy",
             industry = "physio",
-            description = "Evidence-based physiotherapy for sports injuries, back and neck pain, and post-surgery rehabilitation.",
+            description = "Physiotherapy for sports injuries, back and neck pain, and recovery after surgery.",
             vocabulary = Vocabulary("Therapist", "Therapists", "Client", "Clients", "Appointment", "Appointments"),
             branding = Branding(primaryColor = "#0f766e"),
             policies = Policies(
@@ -31,12 +31,12 @@ object PhysioTemplate {
             resources = listOf(
                 SetupResource(
                     key = "therapist-1", kind = "person", name = "Sam Rivers",
-                    description = "Chartered physiotherapist. Special interest in running injuries and knee rehab.",
+                    description = "Chartered physiotherapist. Special interest in running and knee injuries.",
                     weeklyHours = T.hours(listOf(1, 2, 3, 4), "09:00", "17:30") + T.day(5, "09:00", "13:00"),
                 ),
                 SetupResource(
                     key = "therapist-2", kind = "person", name = "Robin Ashby",
-                    description = "Physiotherapist and sports massage therapist. Works with field-sport athletes.",
+                    description = "Physiotherapist and sports massage therapist. Works with people who play field sports.",
                     weeklyHours = T.hours(listOf(2, 3, 4, 5), "12:00", "20:00") + T.day(6, "09:00", "13:00"),
                 ),
                 SetupResource(
@@ -51,7 +51,7 @@ object PhysioTemplate {
             services = listOf(
                 SetupService(
                     name = "Initial assessment", category = "Physiotherapy", color = "#0f766e",
-                    description = "A full assessment of your injury or pain, a clear diagnosis and a treatment plan. Your first visit.",
+                    description = "Your first visit. We look at your injury or pain, tell you what we find and agree a treatment plan.",
                     durationMinutes = 60, bufferAfterMinutes = 10, slotIntervalMinutes = 30, priceCents = 7000, paymentMode = "full",
                     requirements = listOf(
                         SetupRequirement(THERAPIST, 1, customerSelectable = true, resourceKeys = listOf("therapist-1", "therapist-2")),
@@ -60,7 +60,7 @@ object PhysioTemplate {
                 ),
                 SetupService(
                     name = "Follow-up treatment", category = "Physiotherapy", color = "#14b8a6",
-                    description = "Hands-on treatment and exercise progression for existing clients.",
+                    description = "Treatment and exercises for people who have already had a first visit.",
                     durationMinutes = 45, bufferAfterMinutes = 5, slotIntervalMinutes = 15, priceCents = 6000, paymentMode = "full",
                     requirements = listOf(
                         SetupRequirement(THERAPIST, 1, customerSelectable = true, resourceKeys = listOf("therapist-1", "therapist-2")),
@@ -69,7 +69,7 @@ object PhysioTemplate {
                 ),
                 SetupService(
                     name = "Sports massage", category = "Massage", color = "#0ea5e9",
-                    description = "Deep tissue sports massage to aid recovery and reduce muscle tension.",
+                    description = "A deep massage to ease tight muscles and help you recover.",
                     durationMinutes = 30, bufferAfterMinutes = 5, slotIntervalMinutes = 15, priceCents = 4000, paymentMode = "full",
                     options = listOf(
                         ServiceOptionInput(name = "30 minutes", durationMinutes = 30, priceCents = 4000, sortOrder = 0),

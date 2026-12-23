@@ -140,14 +140,14 @@ object ServiceRepository {
             val found = conn.query(
                 "SELECT id FROM resources WHERE business_id = ? AND id = ANY(?)", businessId, UuidArray(resourceIds),
             ) { it.uuid("id") }.toSet()
-            if (found.size != resourceIds.size) throw Errors.field("requirements", "Unknown resource in requirements")
+            if (found.size != resourceIds.size) throw Errors.field("requirements", "We couldn't find one of the staff or rooms")
         }
         val groupIds = input.allowedGroupIds.map(UUID::fromString).toSet()
         if (groupIds.isNotEmpty()) {
             val found = conn.query(
                 "SELECT id FROM customer_groups WHERE business_id = ? AND id = ANY(?)", businessId, UuidArray(groupIds),
             ) { it.uuid("id") }.toSet()
-            if (found.size != groupIds.size) throw Errors.field("allowedGroupIds", "Unknown customer group")
+            if (found.size != groupIds.size) throw Errors.field("allowedGroupIds", "We couldn't find that customer group")
         }
     }
 

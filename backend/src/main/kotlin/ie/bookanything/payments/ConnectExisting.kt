@@ -156,10 +156,10 @@ class ConnectExisting(
     /** Owner only (the caller checks). Returns Stripe's authorize URL. */
     fun start(business: BusinessRow, userId: UUID, returnUrl: String, actor: Actor): String {
         if (!provider.canConnectExisting) {
-            throw Errors.paymentsNotConfigured("Connecting an existing Stripe account isn't available on this server.")
+            throw Errors.paymentsNotConfigured("You can't connect a Stripe account that you already have here yet.")
         }
         if (business.stripeAccountId != null) {
-            throw Errors.conflict("This business already has a Stripe account. Disconnect it first to connect a different one.")
+            throw Errors.conflict("This business already has a Stripe account. To use a different one, disconnect this one first.")
         }
         val now = clock.instant()
         val claims = ConnectStateClaims(business.id, userId, TokenService.randomToken(), now.plus(StripeConnectState.TTL))
@@ -343,7 +343,7 @@ class ConnectExisting(
                 AccountPayments.openCheckouts(it, business.id, provider.name, accountId)
             }
             if (open.any { provider.expireCheckout(business, it.providerRef!!, accountId) }) {
-                throw Errors.conflict("A customer has just paid on this Stripe account. Try again in a few minutes, once it is confirmed.")
+                throw Errors.conflict("A customer has just paid through this Stripe account. Try again in a few minutes.")
             }
         }
         val open = db.txBlocking(business.id) { conn ->
@@ -353,7 +353,7 @@ class ConnectExisting(
                 val paid = AccountPayments.refundableUpcoming(conn, business.id, accountId, clock.instant())
                 if (paid > 0) throw Errors.conflict(refundsNeedAccount(paid))
                 if (AccountPayments.pendingRefunds(conn, business.id, accountId) > 0) {
-                    throw Errors.conflict("A refund on this Stripe account is still being made. Try again once it has gone through.")
+                    throw Errors.conflict("A refund from this Stripe account hasn't finished yet. Try again when it has.")
                 }
             }
             StripeAccountRepository.unlink(conn, business.id, accountId)
@@ -395,7 +395,7 @@ class ConnectExisting(
         private const val ACCOUNT_UNIQUE = "businesses_stripe_account_uq"
 
         fun refundsNeedAccount(bookings: Int): String =
-            "$bookings upcoming ${if (bookings == 1) "booking was" else "bookings were"} paid online through this Stripe account, " +
-                "and refunding a cancellation needs it connected. Disconnect it once they have taken place."
+            "$bookings upcoming ${if (bookings == 1) "booking was" else "bookings were"} paid online through this Stripe account. " +
+                "If one is cancelled, we need the account to refund it. You can disconnect it when they're over."
     }
 }
