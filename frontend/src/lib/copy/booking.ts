@@ -106,7 +106,7 @@ export const timeStep = {
   title: "Pick a time",
   justTaken: "Someone just booked that time. Pick another one.",
   justTakenNext: "Someone just booked that time. Here's the next one that's free.",
-  timeZone: (city: string, zone: string) => `Times are in ${city} time (${zone}).`,
+  timeZone: (cityTime: string) => `Times are in ${cityTime}.`,
   timeZoneDiffers: "Your device is set to a different time zone.",
 
   // The calendar

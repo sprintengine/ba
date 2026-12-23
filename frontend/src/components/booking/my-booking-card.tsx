@@ -20,7 +20,7 @@ import {
   showsPaymentStatus,
 } from "@/lib/booking/booking";
 import { formatCountdown } from "@/lib/booking/copy";
-import { formatDate, formatDuration, formatMoney, formatTime, timeZoneLabel } from "@/lib/format";
+import { formatDate, formatDuration, formatMoney, formatTime, cityTime } from "@/lib/format";
 import { useCountdown } from "@/lib/hooks/use-now";
 import { isBlockingStatus, isReleasedStatus } from "@/lib/status";
 import { BusinessThemeProvider } from "@/lib/theme/business-theme";
@@ -159,7 +159,7 @@ function CardTime({ booking: b }: { booking: CustomerBooking }) {
   return (
     <div className="tnum flex w-14 shrink-0 flex-col sm:w-16">
       <span className="text-base font-semibold tracking-tight">{formatTime(b.start, b.timezone)}</span>
-      {elsewhere && <span className="text-xs text-muted-foreground">{timeZoneLabel(b.timezone)}</span>}
+      {elsewhere && <span className="text-xs text-muted-foreground">{cityTime(b.timezone)}</span>}
       <span className="text-xs text-muted-foreground">{formatDuration(bookingMinutes(b))}</span>
     </div>
   );

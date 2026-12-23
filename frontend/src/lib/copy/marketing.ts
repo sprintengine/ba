@@ -15,7 +15,7 @@ export const startForFree = "Start for free";
 /** The box where an owner describes their business. */
 export const describeForm = {
   label: "Describe your business",
-  placeholder: "What do you do? Or paste a link",
+  placeholder: "What do you do?",
 };
 
 /** For an owner whose kind of business isn't shown. */

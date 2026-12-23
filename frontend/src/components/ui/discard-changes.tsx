@@ -5,7 +5,7 @@ import { ConfirmDialog } from "./confirm-dialog";
 import { discardChanges } from "@/lib/copy/shared";
 
 /**
- * Asks "Discard changes?" before a dialog or sheet with unsaved edits closes (Escape, the overlay, the close button
+ * Asks "Leave without saving?" before a dialog or sheet with unsaved edits closes (Escape, the overlay, the close button
  * or Cancel). Pass the dialog the returned `onOpenChange` and render `confirm` inside it; close it with the original
  * `onOpenChange` once its changes are saved.
  *

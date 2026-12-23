@@ -273,9 +273,9 @@ describe("WeeklyHours", () => {
     expect(screen.queryByRole("textbox", { name: "Monday start" })).not.toBeInTheDocument();
     expect(screen.getByText("0 min a week")).toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: "Discard" }));
+    await user.click(screen.getByRole("button", { name: "Undo changes" }));
     expect(await dayButton("Monday")).toHaveTextContent("09:00–17:00");
-    expect(screen.queryByRole("button", { name: "Discard" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Undo changes" })).not.toBeInTheDocument();
   });
 
   it("copies a day to the weekdays with the keyboard", async () => {

@@ -245,7 +245,12 @@ export function formatDuration(minutes: number): string {
   return m === 0 ? timeWords.hours(h) : timeWords.hoursAndMinutes(h, m);
 }
 
-/** Short zone label for the UI, e.g. "Europe/Dublin" → "IST" / "GMT+1". */
+/** The clock that a time is on, in words: "Europe/Dublin" → "Dublin time". */
+export function cityTime(timeZone: string): string {
+  return timeWords.inCity(timeZone.split("/").pop()?.replace(/_/g, " ") ?? timeZone);
+}
+
+/** Short zone label for a list of zones, e.g. "Europe/Dublin" → "IST" / "GMT+1". */
 export function timeZoneLabel(timeZone: string, at: Date = new Date(), locale = DEFAULT_LOCALE): string {
   const part = dtf(locale, timeZone, { timeZoneName: "short" })
     .formatToParts(at)

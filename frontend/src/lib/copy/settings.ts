@@ -17,7 +17,7 @@ export const settingsFrame = {
   },
   save: {
     unsaved: "Unsaved changes",
-    discard: "Discard",
+    discard: "Undo changes",
     save: "Save changes",
     saved: "Changes saved",
     savedAloud: "Your changes are saved",

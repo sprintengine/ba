@@ -112,7 +112,7 @@ export const SETTINGS_NAV: SettingsNavItem[] = [
   },
   {
     segment: "policies",
-    label: (v) => settingsMenu.policies.label(v("booking", { title: true })),
+    label: settingsMenu.policies.label,
     minRole: "admin",
     description: settingsMenu.policies.description,
   },

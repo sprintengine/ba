@@ -9,7 +9,7 @@ import type { BookingAlert } from "@/lib/booking/errors";
 import type { Quote } from "@/lib/booking/quote";
 import { ANY_RESOURCE, chosenExtras, resourceChoiceName, type Selection } from "@/lib/booking/selection";
 import type { StepId } from "@/lib/booking/steps";
-import { formatDate, formatDuration, formatTimeRange, timeZoneLabel, zonedToIso } from "@/lib/format";
+import { formatDate, formatDuration, formatTimeRange, cityTime, zonedToIso } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { useVocabulary } from "@/lib/vocabulary";
 import { detailsStep, reviewStep as copy } from "@/lib/copy/booking";
@@ -108,7 +108,7 @@ function WhenSection({
       </p>
       <p className="tnum text-sm text-muted-foreground">
         {formatTimeRange(start, bookingEnd(start, quote.durationMinutes), tz, business.locale)} ·{" "}
-        {formatDuration(quote.durationMinutes)} · {timeZoneLabel(tz)}
+        {formatDuration(quote.durationMinutes)} · {cityTime(tz)}
       </p>
     </Section>
   );

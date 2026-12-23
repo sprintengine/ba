@@ -54,7 +54,7 @@ describe("PoliciesSettings", () => {
   it("shows the current policies and a plain-language summary, axe-clean", async () => {
     api();
     const { container } = renderDashboard(<PoliciesSettings />);
-    expect(screen.getByRole("heading", { name: "Appointment rules" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Booking rules" })).toBeInTheDocument();
     expect(screen.getByRole("combobox", { name: bookingRules.when.notice })).toHaveTextContent("1 hour");
     expect(screen.getByRole("textbox", { name: bookingRules.when.ahead })).toHaveValue("60");
     expect(screen.getByRole("switch", { name: bookingRules.when.phone })).not.toBeChecked();
@@ -169,8 +169,8 @@ describe("PoliciesSettings", () => {
     renderDashboard(<PoliciesSettings />);
     await user.click(screen.getByRole("switch", { name: bookingRules.cancelling.move }));
     expect(screen.getByRole("switch", { name: bookingRules.cancelling.move })).not.toBeChecked();
-    await user.click(screen.getByRole("button", { name: "Discard" }));
+    await user.click(screen.getByRole("button", { name: "Undo changes" }));
     expect(screen.getByRole("switch", { name: bookingRules.cancelling.move })).toBeChecked();
-    expect(screen.queryByRole("button", { name: "Discard" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Undo changes" })).not.toBeInTheDocument();
   });
 });

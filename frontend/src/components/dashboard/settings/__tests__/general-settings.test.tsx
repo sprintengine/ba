@@ -260,7 +260,7 @@ describe("GeneralSettings", () => {
     renderDashboard(<GeneralSettings />);
     await user.type(textbox(/about/i), "Sports injuries");
     expect(screen.getByText("Unsaved changes")).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Discard" }));
+    await user.click(screen.getByRole("button", { name: "Undo changes" }));
     expect(textbox(/about/i)).toHaveValue("");
     expect(screen.queryByText("Unsaved changes")).not.toBeInTheDocument();
   });

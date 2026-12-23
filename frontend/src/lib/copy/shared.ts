@@ -257,4 +257,6 @@ export const timeWords = {
   afternoon: "Good afternoon",
   evening: "Good evening",
   free: "Free",
+  /** "Dublin time" */
+  inCity: (city: string) => `${city} time`,
 };

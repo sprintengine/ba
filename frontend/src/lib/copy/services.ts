@@ -376,7 +376,7 @@ export const weeklyHours = {
     "Drag the end of a bar to change it. Click an empty space to add hours, or click a bar to type the times.",
   howToTouch: "Tap the name of a day to change its hours.",
   unsaved: "Unsaved changes",
-  discard: "Discard",
+  discard: "Undo changes",
   save: "Save hours",
   saved: "Hours saved",
   /** Hours for some dates only, added to the regular ones. */

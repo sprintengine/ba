@@ -165,7 +165,7 @@ describe("BrandingSettings", () => {
     const user = userEvent.setup();
     renderDashboard(<BrandingSettings />);
     await user.type(field(brandingSettings.look.coverAddress), "https://cdn.example.test/c.jpg");
-    await user.click(screen.getByRole("button", { name: "Discard" }));
+    await user.click(screen.getByRole("button", { name: "Undo changes" }));
     expect(field(brandingSettings.look.coverAddress)).toHaveValue("");
   });
 });

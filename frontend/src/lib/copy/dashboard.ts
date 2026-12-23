@@ -39,7 +39,7 @@ export const settingsMenu = {
     description: "Your colour, logo, cover photo and the words you use.",
   },
   policies: {
-    label: (Booking: string) => `${Booking} rules`,
+    label: "Booking rules",
     description: "How late people can book or cancel, refunds, and time to pay.",
   },
   releaseSchedules: {
