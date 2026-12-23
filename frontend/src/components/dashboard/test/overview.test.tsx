@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Booking, Overview } from "@/lib/api/types";
 import { BusinessContextProvider } from "@/lib/business/business-context";
+import * as copy from "@/lib/copy/dashboard";
 import { VocabularyProvider } from "@/lib/vocabulary";
 import { expectNoAxeViolations } from "@/test/axe";
 import { must } from "@/test/must";
@@ -154,12 +155,12 @@ describe("OverviewView", () => {
     api({ data: { ...overview, today: [] }, pending: [] });
     const user = userEvent.setup();
     renderOverview();
-    expect(await screen.findByText("A quiet day")).toBeInTheDocument();
+    expect(await screen.findByText(copy.overview.stats.nothingBooked)).toBeInTheDocument();
     const today = await card("Today's appointments");
     expect(today.getByRole("heading", { name: "Nothing booked today" })).toBeInTheDocument();
     await user.click(today.getByRole("button", { name: "New appointment" }));
     expect(await screen.findByRole("dialog", { name: "New appointment" }, LOAD)).toBeInTheDocument();
-    expect(screen.queryByText("Needs you")).not.toBeInTheDocument();
+    expect(screen.queryByText(copy.overview.approvals.title)).not.toBeInTheDocument();
   });
 
   it("shows the server's message with a retry when the overview fails", async () => {
@@ -220,7 +221,7 @@ describe("OverviewView", () => {
   it("approves a booking waiting for approval, naming whose it is", async () => {
     const calls = api();
     renderOverview();
-    const pending = await card("Needs you");
+    const pending = await card(copy.overview.approvals.title);
     await userEvent.click(pending.getByRole("button", { name: "Approve Riley Quinn" }));
     await waitFor(() => expect(requests(calls)).toContain("POST /v1/businesses/b1/bookings/p1/approve"));
     await waitFor(() => expect(toast.success).toHaveBeenCalledWith("Appointment approved"));
@@ -234,7 +235,7 @@ describe("OverviewView", () => {
       return { items: [pendingBooking], nextCursor: null };
     });
     renderOverview();
-    const pending = await card("Needs you");
+    const pending = await card(copy.overview.approvals.title);
     await userEvent.click(pending.getByRole("button", { name: "Approve Riley Quinn" }));
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith("Already declined"));
   });
@@ -243,7 +244,7 @@ describe("OverviewView", () => {
     const calls = api();
     const user = userEvent.setup();
     renderOverview();
-    const pending = await card("Needs you");
+    const pending = await card(copy.overview.approvals.title);
     expect(pending.getByText("1")).toBeInTheDocument();
     await user.click(pending.getByRole("button", { name: "Decline Riley Quinn" }));
     const dialog = await screen.findByRole("alertdialog", { name: "Decline this appointment?" });
@@ -259,7 +260,7 @@ describe("OverviewView", () => {
       return { items: [pendingBooking], nextCursor: "next" };
     });
     renderOverview();
-    const pending = await card("Needs you");
+    const pending = await card(copy.overview.approvals.title);
     expect(pending.getByText("1+")).toBeInTheDocument();
     expect(pending.getByRole("link", { name: /See all/ })).toHaveAttribute(
       "href",
@@ -271,7 +272,7 @@ describe("OverviewView", () => {
     api();
     const user = userEvent.setup();
     renderOverview();
-    const pending = await card("Needs you");
+    const pending = await card(copy.overview.approvals.title);
     await user.click(pending.getByRole("button", { name: /^Riley Quinn/ }));
     expect(await screen.findByRole("dialog", {}, LOAD)).toBeInTheDocument();
   });
@@ -279,7 +280,7 @@ describe("OverviewView", () => {
   it("has no accessibility violations", async () => {
     api();
     const { container } = renderOverview();
-    await screen.findByText("Needs you");
+    await screen.findByText(copy.overview.approvals.title);
     await expectNoAxeViolations(container);
   });
 });
@@ -311,20 +312,20 @@ describe("ShareCard", () => {
     expect(toast.success).toHaveBeenCalledWith("Link copied");
     await user.click(screen.getByRole("button", { name: "Open booking page" }));
     expect(open).toHaveBeenCalledWith("/lumen-physio", "_blank", "noopener");
-    expect(screen.queryByRole("link", { name: "Publish settings" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: copy.overview.share.publish })).not.toBeInTheDocument();
     await expectNoAxeViolations(container);
   });
 
   it("says a draft page is private, and links to publishing for those who can", async () => {
     const { unmount } = renderCard("draft");
-    expect(screen.getByText("Draft")).toBeInTheDocument();
-    expect(screen.getByText("Only your team can see it until you publish.")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Publish settings" })).toHaveAttribute(
+    expect(screen.getByText(copy.overview.share.draft)).toBeInTheDocument();
+    expect(screen.getByText(copy.overview.share.draftBody)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: copy.overview.share.publish })).toHaveAttribute(
       "href",
       "/dashboard/lumen-physio/settings/general",
     );
     unmount();
     renderCard("draft", "staff");
-    expect(screen.queryByRole("link", { name: "Publish settings" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: copy.overview.share.publish })).not.toBeInTheDocument();
   });
 });

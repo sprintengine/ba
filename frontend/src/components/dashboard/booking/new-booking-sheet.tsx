@@ -7,6 +7,8 @@ import type { CreatedBooking, FormQuestion, Resource, Service } from "@/lib/api/
 import { errorMessage, newIdempotencyKey } from "@/lib/api/client";
 import { useCreateBooking, useQuestions, useResources, useServices } from "@/lib/api/hooks";
 import { useBusinessContext, usePermissions } from "@/lib/business/business-context";
+import { newBooking as words } from "@/lib/copy/dashboard";
+import { controls } from "@/lib/copy/shared";
 import {
   answerErrors,
   buildStaffBooking,
@@ -108,7 +110,7 @@ export function NewBookingSheet({
       <SheetContent className="sm:max-w-[30rem]" aria-describedby={undefined}>
         <Form form={form} onSubmit={submit} className="flex min-h-0 flex-1 flex-col gap-0">
           <SheetHeader>
-            <SheetTitle>New {v("booking")}</SheetTitle>
+            <SheetTitle>{words.title(v("booking"))}</SheetTitle>
             <SheetDescription>
               <Context resources={resources.data ?? []} />
             </SheetDescription>
@@ -127,9 +129,7 @@ export function NewBookingSheet({
                 <Skeleton className="h-40" />
               </div>
             ) : activeServices.length === 0 ? (
-              <p className="text-sm text-muted-foreground">
-                Add a service first. Every {v("booking")} is for a service.
-              </p>
+              <p className="text-sm text-muted-foreground">{words.noServices(v("booking"))}</p>
             ) : (
               <NewBookingSteps
                 services={activeServices}
@@ -145,7 +145,7 @@ export function NewBookingSheet({
             <Summary service={service} />
             <div className="flex gap-2 max-sm:flex-1 max-sm:[&>button]:flex-1">
               <Button variant="secondary" onClick={() => onOpenChange(false)}>
-                Cancel
+                {controls.cancel}
               </Button>
               <Button
                 type="submit"
@@ -153,7 +153,7 @@ export function NewBookingSheet({
                 loading={form.formState.isSubmitting}
                 disabled={!service || failed.length > 0}
               >
-                Create {v("booking")}
+                {words.footer.create(v("booking"))}
               </Button>
             </div>
           </SheetFooter>
@@ -227,12 +227,12 @@ function useSubmitNewBooking({
       });
       return;
     }
-    toast.success(`${v("booking", { title: true })} created`, {
+    toast.success(words.created.title(v("booking", { title: true })), {
       description:
         booking.status === "held"
-          ? `Held for ${business.policies.holdMinutes} min while the ${v("customer")} pays.`
+          ? words.created.waiting(business.policies.holdMinutes, v("customer"))
           : `${fmt.date(booking.start, "dayMonth")}, ${fmt.time(booking.start)} · ${booking.customer.name}`,
-      action: onCreated ? { label: "View", onClick: () => onCreated(booking.id) } : undefined,
+      action: onCreated ? { label: words.created.view, onClick: () => onCreated(booking.id) } : undefined,
     });
     onOpenChange(false);
   };
@@ -242,15 +242,15 @@ function useSubmitNewBooking({
     switch (failure.kind) {
       case "slot_taken":
         form.setValue("slotStart", null);
-        form.setError("slotStart", { message: "That time was just taken. Pick another one." });
-        toast.error("That time is no longer free.");
+        form.setError("slotStart", { message: words.errors.taken });
+        toast.error(words.errors.takenToast);
         return;
       case "plan_limit":
         form.setError("root", { message: failure.message });
         return;
       case "payments_not_configured":
         form.setError("paymentMode", {
-          message: "Online payments aren't set up yet. Choose “At venue” or connect payments in Settings.",
+          message: words.errors.paymentsNotConnected,
         });
         return;
       case "other":
@@ -262,7 +262,7 @@ function useSubmitNewBooking({
   return async (values: Values) => {
     if (!service) return;
     if (service.options.length > 0 && !values.optionId) {
-      form.setError("optionId", { message: "Choose an option" });
+      form.setError("optionId", { message: words.errors.option });
       return;
     }
     const answerProblems = Object.entries(answerErrors(values, service.id, questions));

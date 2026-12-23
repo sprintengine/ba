@@ -2,6 +2,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { MemberRole } from "@/lib/api/types";
+import { searchMenu } from "@/lib/copy/shared";
 import { expectNoAxeViolations } from "@/test/axe";
 import { CommandMenu } from "@/components/shells/command-menu";
 import { DashboardCommandSearch } from "../command-search";
@@ -105,7 +106,7 @@ describe("⌘K search", () => {
     renderSearch("staff");
     const user = userEvent.setup();
     await user.type(screen.getByRole("combobox"), "billing");
-    await waitFor(() => expect(screen.getByText("Nothing found.")).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText(searchMenu.nothing)).toBeInTheDocument());
     expect(screen.queryByRole("option", { name: /Billing/ })).not.toBeInTheDocument();
   });
 });

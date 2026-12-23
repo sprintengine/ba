@@ -1,5 +1,7 @@
 "use client";
 
+import { dashboardPage } from "@/lib/copy/dashboard";
+import { notFound } from "@/lib/copy/shared";
 import { DeadEndMark } from "@/components/brand/logo";
 import Link from "next/link";
 import { dashboardHref } from "@/components/shells/dashboard-nav";
@@ -14,11 +16,11 @@ export default function DashboardNotFound() {
       size="md"
       headingLevel={1}
       icon={<DeadEndMark />}
-      title="Page not found"
-      description="This page doesn't exist or has moved."
+      title={notFound.title}
+      description={notFound.body}
       action={
         <Button asChild variant="primary">
-          <Link href={dashboardHref(business.slug)}>Back to Today</Link>
+          <Link href={dashboardHref(business.slug)}>{dashboardPage.backToToday}</Link>
         </Button>
       }
     />

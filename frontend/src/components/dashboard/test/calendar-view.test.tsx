@@ -3,6 +3,8 @@ import userEvent from "@testing-library/user-event";
 import { useReducer } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Booking, ResourceAvailability } from "@/lib/api/types";
+import * as copy from "@/lib/copy/dashboard";
+import { errorState } from "@/lib/copy/shared";
 import { expectNoAxeViolations } from "@/test/axe";
 import { must } from "@/test/must";
 import { CalendarView } from "../calendar/calendar-view";
@@ -117,7 +119,9 @@ describe("CalendarView", () => {
       expect.stringMatching(/^Sam Rivers, /),
       expect.stringMatching(/^Old Room, /),
     ]);
-    expect(screen.getByText("Old Room").parentElement).toHaveTextContent("Inactive · 1 booked");
+    expect(screen.getByText("Old Room").parentElement).toHaveTextContent(
+      `${copy.calendar.column.inactive} · 1 booked`,
+    );
     expect(within(must(columns()[1])).getByRole("button", { name: /Alex Morgan/ })).toBeInTheDocument();
   });
 
@@ -150,7 +154,7 @@ describe("CalendarView", () => {
     await user.click(screen.getByRole("radio", { name: "Week" }));
     expect(lastUrl()).toBe(`${PATH}?date=2099-10-01&view=week`);
     await user.click(screen.getByRole("button", { name: "View options" }));
-    await user.click(await screen.findByRole("switch", { name: "Cancelled" }));
+    await user.click(await screen.findByRole("switch", { name: copy.calendar.toolbar.showCancelled }));
     expect(lastUrl()).toBe(`${PATH}?date=2099-10-01&cancelled=1`);
     await user.keyboard("{Escape}");
     await user.click(screen.getByRole("button", { name: /^Filter by therapist/ }));
@@ -433,14 +437,18 @@ describe("CalendarView", () => {
     const first = render();
     await screen.findByRole("button", { name: /Alex Morgan/ });
     await user.click(screen.getByRole("button", { name: "View options" }));
-    expect(await screen.findByRole("radio", { name: /Comfortable/ })).toBeChecked();
-    await user.click(screen.getByRole("radio", { name: /Fit the day/ }));
-    expect(screen.getByRole("radio", { name: /Fit the day/ })).toBeChecked();
+    expect(
+      await screen.findByRole("radio", { name: new RegExp(copy.calendar.size.comfortable.label) }),
+    ).toBeChecked();
+    await user.click(screen.getByRole("radio", { name: new RegExp(copy.calendar.size.fit.label) }));
+    expect(screen.getByRole("radio", { name: new RegExp(copy.calendar.size.fit.label) })).toBeChecked();
     first.unmount();
     render();
     await screen.findByRole("button", { name: /Alex Morgan/ });
     await user.click(screen.getByRole("button", { name: "View options" }));
-    expect(await screen.findByRole("radio", { name: /Fit the day/ })).toBeChecked();
+    expect(
+      await screen.findByRole("radio", { name: new RegExp(copy.calendar.size.fit.label) }),
+    ).toBeChecked();
     window.localStorage.clear();
   });
 
@@ -465,7 +473,7 @@ describe("CalendarView", () => {
     const user = userEvent.setup();
     render();
     expect(await screen.findByText("Calendar is down")).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "This didn’t load", level: 2 })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: errorState.title, level: 2 })).toBeInTheDocument();
     fail = false;
     await user.click(screen.getByRole("button", { name: /try again/i }));
     await waitFor(() => expect(columns()).toHaveLength(1));

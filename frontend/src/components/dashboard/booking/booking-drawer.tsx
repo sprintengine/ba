@@ -4,6 +4,7 @@ import { CircleSlash } from "lucide-react";
 import type { BookingStatus } from "@/lib/api/types";
 import { useBooking } from "@/lib/api/hooks";
 import { useCurrentBusiness } from "@/lib/business/business-context";
+import { bookingDetail as words } from "@/lib/copy/dashboard";
 import { useVocabulary } from "@/lib/vocabulary";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ResponsivePanel } from "@/components/ui/responsive-panel";
@@ -45,7 +46,7 @@ export function BookingDrawer({
           <span className="flex items-center gap-2.5">
             <Skeleton className="size-8 rounded-full" />
             <Skeleton className="h-5 w-40" />
-            <span className="sr-only">{`${v("booking", { title: true })} details`}</span>
+            <span className="sr-only">{words.title(v("booking", { title: true }))}</span>
           </span>
         )
       }
@@ -63,8 +64,8 @@ export function BookingDrawer({
         detail.error.isNotFound || detail.error.isForbidden ? (
           <EmptyState
             icon={<CircleSlash />}
-            title={`This ${v("booking")} isn't available`}
-            description={`It may have been removed, or it's on a calendar you don't have access to.`}
+            title={words.noAccess.title(v("booking"))}
+            description={words.noAccess.body}
           />
         ) : (
           <ErrorState error={detail.error} onRetry={() => detail.refetch()} />

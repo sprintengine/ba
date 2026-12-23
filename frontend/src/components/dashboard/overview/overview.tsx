@@ -5,6 +5,7 @@ import { AppLink } from "@/components/ui/app-link";
 import { CalendarDays, Plus } from "lucide-react";
 import { useOverview } from "@/lib/api/hooks";
 import { useBusinessContext, usePermissions } from "@/lib/business/business-context";
+import { overview as words } from "@/lib/copy/dashboard";
 import { firstName, todaysBookings } from "@/lib/dashboard/overview";
 import { greetingAt, todayInTz } from "@/lib/format/datetime";
 import { useNow } from "@/lib/hooks/use-now";
@@ -47,11 +48,11 @@ export function OverviewView() {
           <>
             <Button asChild variant="secondary">
               <AppLink href={dashboardHref(business.slug, "calendar")}>
-                <CalendarDays /> Calendar
+                <CalendarDays /> {words.calendar}
               </AppLink>
             </Button>
             <Button variant="primary" onClick={() => openNewBooking()}>
-              <Plus /> New {v("booking")}
+              <Plus /> {words.newBooking(v("booking"))}
             </Button>
           </>
         }

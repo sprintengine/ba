@@ -6,6 +6,7 @@ import * as z from "zod";
 import type { CreateStaffBooking, FormQuestion, Service, SlotOffer } from "@/lib/api/types";
 import { isApiError } from "@/lib/api/client";
 import { answerIssues, isAnswered } from "@/lib/booking/details-schema";
+import { customerForm, newBooking } from "@/lib/copy/dashboard";
 import { isSlotUnavailable } from "@/lib/booking/errors";
 import { zonedToIso, type PlainDate } from "@/lib/format/datetime";
 import { PHONE_PATTERN } from "@/lib/validation/limits";
@@ -20,9 +21,11 @@ export type NewBookingPrefill = {
   customer?: { id: string; name: string; email?: string | null; phone?: string | null };
 };
 
+const { errors } = newBooking;
+
 export const newBookingSchema = z
   .object({
-    serviceId: z.string().min(1, "Choose a service"),
+    serviceId: z.string().min(1, errors.service),
     optionId: z.string().nullable(),
     addonIds: z.array(z.string()),
     withResource: z.string(),
@@ -43,9 +46,9 @@ export const newBookingSchema = z
   })
   .superRefine((v, ctx) => {
     if (v.timeMode === "slots" && !v.slotStart)
-      ctx.addIssue({ code: "custom", path: ["slotStart"], message: "Pick a time" });
+      ctx.addIssue({ code: "custom", path: ["slotStart"], message: errors.time });
     if (v.timeMode === "exact" && !v.exactTime)
-      ctx.addIssue({ code: "custom", path: ["exactTime"], message: "Enter a start time" });
+      ctx.addIssue({ code: "custom", path: ["exactTime"], message: errors.exactTime });
     if (v.newCustomer) {
       // The same rules as the customer form.
       const contact = customerContactSchema.safeParse(v.customer);
@@ -55,9 +58,9 @@ export const newBookingSchema = z
       // Optional for staff bookings, but the backend rejects a malformed one (`Validator.phone`).
       const phone = v.customer.phone.trim();
       if (phone && !PHONE_PATTERN.test(phone))
-        ctx.addIssue({ code: "custom", path: ["customer", "phone"], message: "Enter a valid phone number" });
+        ctx.addIssue({ code: "custom", path: ["customer", "phone"], message: customerForm.errors.phone });
     } else if (!v.customerId) {
-      ctx.addIssue({ code: "custom", path: ["customerId"], message: "Choose who this is for" });
+      ctx.addIssue({ code: "custom", path: ["customerId"], message: errors.customer });
     }
   });
 
@@ -87,7 +90,7 @@ export function newBookingDefaults(prefill: NewBookingPrefill, today: PlainDate)
 }
 
 /**
- * Whether a service costs anything (so there is something to pay online or at the venue): not a "free" service, and
+ * Whether a service costs anything (so there is something to pay online or in person): not a "free" service, and
  * its price or any option's price is above zero. (Unlike lib/booking `priceRange`, the service's own price counts even
  * when it has options.)
  */
@@ -99,7 +102,7 @@ export function isPricedService(service: Service | undefined): boolean {
   );
 }
 
-/** The payment choice preselected for a service: "Free" when it is free, else "At venue". */
+/** The payment choice preselected for a service: "Free" when it is free, else "In person". */
 export function defaultPaymentMode(service: Service | undefined): NewBookingValues["paymentMode"] {
   return isPricedService(service) ? "at_venue" : "none";
 }
@@ -119,14 +122,14 @@ export function answerErrors(
   serviceId: string,
   questions: readonly FormQuestion[],
 ): Record<string, string> {
-  const errors: Record<string, string> = {};
+  const problems: Record<string, string> = {};
   for (const q of questionsFor(questions, serviceId)) {
     const raw = values.answers[q.id];
     if (!isAnswered(q, raw)) continue;
     const [issue] = answerIssues(q, (raw ?? "").trim());
-    if (issue) errors[q.id] = issue;
+    if (issue) problems[q.id] = issue;
   }
-  return errors;
+  return problems;
 }
 
 /**
@@ -191,7 +194,7 @@ export function createBookingFailure(err: unknown, bookingsNoun: string): Create
   if (err.code === "PLAN_LIMIT_REACHED") {
     return {
       kind: "plan_limit",
-      message: `${err.message} Upgrade in Settings → Billing to keep taking ${bookingsNoun}.`,
+      message: errors.planLimit(err.message, bookingsNoun),
     };
   }
   if (err.code === "PAYMENTS_NOT_CONFIGURED") return { kind: "payments_not_configured" };

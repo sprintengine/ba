@@ -2,12 +2,15 @@
 
 import type { ReportSummary } from "@/lib/api/types";
 import { useState } from "react";
+import { reports } from "@/lib/copy/dashboard";
 import { percentOf } from "@/lib/dashboard/reports";
 import { useVocabulary } from "@/lib/vocabulary";
 import { cn } from "@/lib/utils";
 import { StatCard } from "@/components/ui/stat";
 import { useFmt } from "../common";
 import type { Measure } from "./day-chart";
+
+const words = reports.totals;
 
 /** A number that drives the chart below it: choosing it is how the chart changes. */
 function ChartNumber({
@@ -46,37 +49,37 @@ function QuietFigures({
   const fmt = useFmt();
   const share = (n: number) => {
     const pct = t ? percentOf(n, t.bookings) : null;
-    return pct === null ? undefined : `${pct}% of ${v("bookings")}`;
+    return pct === null ? undefined : words.share(pct, v("bookings"));
   };
   return (
     <>
       <StatCard
         className="p-3"
-        label="Cancelled"
+        label={words.cancelled}
         value={t?.cancelled ?? 0}
         loading={loading}
         hint={share(t?.cancelled ?? 0)}
       />
       <StatCard
         className="p-3"
-        label="No-shows"
+        label={words.noShows}
         value={t?.noShows ?? 0}
         loading={loading}
         hint={share(t?.noShows ?? 0)}
       />
       <StatCard
         className="p-3"
-        label={`New ${v("customers")}`}
+        label={words.newCustomers(v("customers"))}
         value={t?.newCustomers ?? 0}
         loading={loading}
-        hint="First visit in this period"
+        hint={words.newCustomersHint}
       />
       <StatCard
         className="p-3"
-        label="Refunded"
+        label={words.refunded}
         value={fmt.money(t?.refundedCents ?? 0)}
         loading={loading}
-        hint="Back to customers"
+        hint={words.refundedHint(v("customers"))}
       />
     </>
   );
@@ -113,15 +116,15 @@ export function ReportTotals({
           label={v("bookings", { title: true })}
           value={t?.bookings ?? 0}
           loading={loading}
-          hint={t ? `${t.confirmed} confirmed` : undefined}
+          hint={t ? words.confirmed(t.confirmed) : undefined}
         />
       </ChartNumber>
       <ChartNumber selected={measure === "revenue"} onSelect={() => onMeasure("revenue")}>
         <StatCard
-          label="Revenue"
+          label={words.revenue}
           value={fmt.money(t?.revenueCents ?? 0)}
           loading={loading}
-          hint={t && days > 0 ? `${fmt.money(Math.round(t.revenueCents / days))} a day` : undefined}
+          hint={t && days > 0 ? words.perDay(fmt.money(Math.round(t.revenueCents / days))) : undefined}
         />
       </ChartNumber>
       <QuietFigures totals={t} loading={loading} />
@@ -131,7 +134,7 @@ export function ReportTotals({
         onClick={() => setExpanded((e) => !e)}
         className="focus-ring col-span-2 min-h-11 rounded-lg text-left text-sm font-medium text-muted-foreground sm:hidden"
       >
-        {expanded ? "Fewer figures" : "More figures"}
+        {expanded ? words.fewer : words.more}
       </button>
     </div>
   );

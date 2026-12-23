@@ -1,6 +1,7 @@
 "use client";
 
 import type { FormQuestion } from "@/lib/api/types";
+import { newBooking } from "@/lib/copy/dashboard";
 import type { NewBookingValues as Values } from "@/lib/dashboard/new-booking";
 import { FormField } from "@/components/ui/form";
 import { Switch } from "@/components/ui/switch";
@@ -13,9 +14,7 @@ export function QuestionFields({ questions }: { questions: FormQuestion[] }) {
   const sorted = [...questions].sort((a, b) => a.sortOrder - b.sortOrder);
   return (
     <>
-      <p className="text-xs text-muted-foreground">
-        All optional when you book for someone. Fill in what you know.
-      </p>
+      <p className="text-xs text-muted-foreground">{newBooking.questions.help}</p>
       {sorted.map((q) => (
         <FormField<Values, `answers.${string}`>
           key={q.id}

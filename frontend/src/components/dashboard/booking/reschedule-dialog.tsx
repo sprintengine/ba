@@ -5,6 +5,8 @@ import type { Booking, Slot } from "@/lib/api/types";
 import { errorMessage, isApiError } from "@/lib/api/client";
 import { useRescheduleBooking } from "@/lib/api/hooks";
 import { useBusinessContext, usePermissions } from "@/lib/business/business-context";
+import { moveBooking as words, timePicker } from "@/lib/copy/dashboard";
+import { controls } from "@/lib/copy/shared";
 import { toPlainDate, todayInTz, zonedToIso } from "@/lib/format/datetime";
 import { useVocabulary } from "@/lib/vocabulary";
 import { Button } from "@/components/ui/button";
@@ -90,11 +92,11 @@ function RescheduleForm({
           notifyCustomer: notify,
         },
       });
-      toast.success(`Moved to ${fmt.date(start, "dayMonth")}, ${fmt.time(start)}`);
+      toast.success(words.done(`${fmt.date(start, "dayMonth")}, ${fmt.time(start)}`));
       onOpenChange(false);
     } catch (err) {
       if (isApiError(err) && err.code === "SLOT_UNAVAILABLE") {
-        toast.error("That time was just taken. Pick another one.");
+        toast.error(words.taken);
         setSlot(null);
       } else {
         toast.error(errorMessage(err));
@@ -105,16 +107,16 @@ function RescheduleForm({
   return (
     <>
       <DialogHeader>
-        <DialogTitle>Reschedule</DialogTitle>
+        <DialogTitle>{words.title}</DialogTitle>
         <DialogDescription>
           {booking.customer.name} · {booking.service.name}
-          {booking.option ? ` (${booking.option.name})` : ""} · currently{" "}
-          {fmt.date(booking.start, "dayMonth")}, {fmt.time(booking.start)}
+          {booking.option ? ` (${booking.option.name})` : ""} ·{" "}
+          {words.now(`${fmt.date(booking.start, "dayMonth")}, ${fmt.time(booking.start)}`)}
         </DialogDescription>
       </DialogHeader>
       <DialogBody className="flex flex-col gap-5">
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Date">
+          <Field label={words.date}>
             <DatePicker
               value={date}
               onValueChange={(d) => {
@@ -126,7 +128,7 @@ function RescheduleForm({
             />
           </Field>
           {booking.resources.length > 0 && (
-            <Field label="With">
+            <Field label={words.with}>
               <Select
                 value={keep}
                 onValueChange={(val) => {
@@ -138,8 +140,8 @@ function RescheduleForm({
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {primary && <SelectItem value={primary.id}>{primary.name} (same as now)</SelectItem>}
-                  <SelectItem value="any">Any available {v("resource")}</SelectItem>
+                  {primary && <SelectItem value={primary.id}>{words.sameAsNow(primary.name)}</SelectItem>}
+                  <SelectItem value="any">{words.anyone(v("resource"))}</SelectItem>
                 </SelectContent>
               </Select>
             </Field>
@@ -147,15 +149,15 @@ function RescheduleForm({
         </div>
         <div className="flex flex-col gap-3">
           <div className="flex items-center justify-between gap-3">
-            <span className="text-sm font-medium">Time</span>
+            <span className="text-sm font-medium">{words.time}</span>
             <SegmentedControl
               size="sm"
-              aria-label="How to pick the time"
+              aria-label={timePicker.mode}
               value={mode}
               onValueChange={setMode}
               options={[
-                { value: "slots", label: "Free times" },
-                { value: "exact", label: "Exact time" },
+                { value: "slots", label: timePicker.freeTimes },
+                { value: "exact", label: timePicker.exactTime },
               ]}
             />
           </div>
@@ -176,27 +178,23 @@ function RescheduleForm({
               excludeBookingId={booking.id}
             />
           ) : (
-            <Field help="We still check the time is free. Use this for times between the usual slots.">
+            <Field help={timePicker.exactHelp}>
               <div className="w-32 shrink-0">
-                <TimeInput value={exact} onValueChange={setExact} aria-label="Start time" />
+                <TimeInput value={exact} onValueChange={setExact} aria-label={timePicker.exactLabel} />
               </div>
             </Field>
           )}
         </div>
-        <Field
-          orientation="horizontal"
-          label={`Email the ${v("customer")}`}
-          help="Sends the new date and time."
-        >
+        <Field orientation="horizontal" label={words.email(v("customer"))} help={words.emailHelp}>
           <Switch checked={notify} onCheckedChange={setNotify} />
         </Field>
       </DialogBody>
       <DialogFooter>
         <Button variant="secondary" onClick={() => onOpenChange(false)}>
-          Cancel
+          {controls.cancel}
         </Button>
         <Button variant="primary" disabled={!start} loading={reschedule.isPending} onClick={submit}>
-          {start ? `Move to ${fmt.time(start)}` : "Pick a time"}
+          {start ? words.confirm(fmt.time(start)) : words.pickTime}
         </Button>
       </DialogFooter>
     </>

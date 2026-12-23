@@ -2,6 +2,7 @@
 
 import { useApproveBooking } from "@/lib/api/hooks";
 import { useCurrentBusiness } from "@/lib/business/business-context";
+import { bookingActions } from "@/lib/copy/dashboard";
 import { useVocabulary } from "@/lib/vocabulary";
 import { withToast } from "@/components/common/with-toast";
 
@@ -17,7 +18,7 @@ export function useApproveAction(onApproved?: () => void) {
     approve: async (bookingId: string) => {
       const ok = await withToast(
         () => mutation.mutateAsync(bookingId),
-        `${v("booking", { title: true })} approved`,
+        bookingActions.approved(v("booking", { title: true })),
       );
       if (ok) onApproved?.();
     },

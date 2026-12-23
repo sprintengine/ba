@@ -6,6 +6,7 @@ import type { Business, Me, Membership, MemberRole } from "@/lib/api/types";
 import type { ApiError } from "@/lib/api/client";
 import { useBusiness, useBusinessBySlug, useMe } from "@/lib/api/hooks";
 import { BusinessContextProvider } from "@/lib/business/business-context";
+import { dashboardPage } from "@/lib/copy/dashboard";
 import { VocabularyProvider } from "@/lib/vocabulary";
 import { ErrorState, NoAccess } from "@/components/common/feedback";
 import { LogoMark } from "@/components/brand/logo";
@@ -113,9 +114,9 @@ export function DashboardRoot({ Chrome, children }: { Chrome: DashboardChrome; c
     case "not-member":
       return (
         <NoAccess
-          title="Business not found"
+          title={dashboardPage.businessNotFound.title}
           icon={<LogoMark mono title="" />}
-          description={`We can't find “${boot.slug}” on this account. Check the address, or sign in with the account that runs it.`}
+          description={dashboardPage.businessNotFound.body(boot.slug)}
         />
       );
     case "no-access":

@@ -2,6 +2,7 @@ import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ReportSummary } from "@/lib/api/types";
+import * as copy from "@/lib/copy/dashboard";
 import { ReportsView } from "../reports/reports-view";
 import { mockApi, renderDashboard } from "./render";
 
@@ -54,10 +55,9 @@ describe("ReportsView", () => {
     expect(screen.getByText("€90 a day")).toBeInTheDocument();
     expect(screen.getByText("25% of appointments")).toBeInTheDocument();
     expect(screen.getByText(/2 days/)).toBeInTheDocument();
-    expect(screen.getByRole("meter", { name: "Sam Rivers utilisation" })).toHaveAttribute(
-      "aria-valuenow",
-      "38",
-    );
+    expect(
+      screen.getByRole("meter", { name: copy.reports.howBusy.meterLabel("Sam Rivers") }),
+    ).toHaveAttribute("aria-valuenow", "38");
     expect(await screen.findByRole("img", { name: /Appointments per day, 2 days/ })).toBeInTheDocument();
     const url = new URL(String(api.mock.calls[0]?.[0]), "http://x");
     expect(url.searchParams.get("from")).toBe("2026-03-01");
@@ -82,12 +82,12 @@ describe("ReportsView", () => {
       byService: [],
     }));
     renderDashboard(<ReportsView />);
-    expect(await screen.findByText("Nothing in this period")).toBeInTheDocument();
+    expect(await screen.findByText(copy.reports.perDay.empty.title)).toBeInTheDocument();
   });
 
   it("is for admins only", () => {
     mockApi(() => summary);
     renderDashboard(<ReportsView />, "staff");
-    expect(screen.getByText("Reports are for admins")).toBeInTheDocument();
+    expect(screen.getByText(copy.reports.noAccess.title)).toBeInTheDocument();
   });
 });

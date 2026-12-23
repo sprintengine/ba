@@ -2,6 +2,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from "vitest";
 import type { CreatedBooking, FormQuestion, Service } from "@/lib/api/types";
+import * as copy from "@/lib/copy/dashboard";
 import type { NewBookingPrefill } from "@/lib/dashboard/new-booking";
 import { expectNoAxeViolations } from "@/test/axe";
 import { must } from "@/test/must";
@@ -142,6 +143,8 @@ const submit = () => userEvent.click(screen.getByRole("button", { name: "Create 
 const fieldOf = (control: HTMLElement) =>
   control.closest("[data-slot=field]") ?? control.parentElement ?? control;
 
+const words = copy.newBooking;
+
 describe("NewBookingSheet", () => {
   it("creates a prefilled booking at an exact time and closes", async () => {
     const calls = api();
@@ -264,7 +267,7 @@ describe("NewBookingSheet", () => {
     await user.click(screen.getByRole("button", { name: /^Payment/ }));
     await user.click(screen.getByRole("radio", { name: /Online/ }));
     await user.click(screen.getByRole("button", { name: /^Notes/ }));
-    await user.type(screen.getByRole("textbox", { name: /Internal notes/ }), "Regular");
+    await user.type(screen.getByRole("textbox", { name: /^Team notes/ }), "Regular");
     await submit();
 
     await waitFor(() => expect(createBody(calls)).toBeDefined());
@@ -296,7 +299,7 @@ describe("NewBookingSheet", () => {
     expect(screen.getByRole("combobox", { name: "With" })).toHaveTextContent("Sam Rivers");
     await user.click(screen.getByRole("button", { name: /^Payment/ }));
     expect(screen.getByRole("radio", { name: /Nothing to pay/ })).toBeChecked();
-    expect(screen.getByRole("radio", { name: /At venue/ })).toBeDisabled();
+    expect(screen.getByRole("radio", { name: /In person/ })).toBeDisabled();
     await submit();
     await waitFor(() =>
       expect(createBody(calls)).toMatchObject({ paymentMode: "none", resourceIds: ["r1"] }),
@@ -358,7 +361,7 @@ describe("NewBookingSheet", () => {
     await userEvent.click(await screen.findByRole("radio", { name: "10:00" }));
     await submit();
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith("That time is no longer free."));
-    expect(await screen.findByText("That time was just taken. Pick another one.")).toBeInTheDocument();
+    expect(await screen.findByText(words.errors.taken)).toBeInTheDocument();
     expect(toast.success).not.toHaveBeenCalled();
   });
 
@@ -370,7 +373,7 @@ describe("NewBookingSheet", () => {
     await screen.findByRole("combobox", { name: /find a patient/i });
     await submit();
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "Your plan's monthly limit is used. Upgrade in Settings → Billing to keep taking appointments.",
+      words.errors.planLimit("Your plan's monthly limit is used.", "appointments"),
     );
   });
 
@@ -379,7 +382,7 @@ describe("NewBookingSheet", () => {
     renderSheet();
     await screen.findByRole("combobox", { name: /find a patient/i });
     await submit();
-    expect(await screen.findByText(/Online payments aren't set up yet/)).toBeInTheDocument();
+    expect(await screen.findByText(words.errors.paymentsNotConnected)).toBeInTheDocument();
   });
 
   it("checks a new customer's details with the customer form's rules", async () => {
@@ -398,10 +401,10 @@ describe("NewBookingSheet", () => {
     expect(name).toHaveAccessibleDescription("Enter a name");
     expect(name).toHaveFocus();
     expect(screen.getByRole("textbox", { name: /email/i })).toHaveAccessibleDescription(
-      /Enter a valid email/,
+      expect.stringContaining(copy.customerForm.errors.email),
     );
     expect(screen.getByRole("textbox", { name: /phone/i })).toHaveAccessibleDescription(
-      /Enter a valid phone number/,
+      expect.stringContaining(copy.customerForm.errors.phone),
     );
     expect(createBody(calls)).toBeUndefined();
   });
@@ -416,7 +419,7 @@ describe("NewBookingSheet", () => {
     await user.click(await screen.findByRole("button", { name: /new patient: “sam@example.test”/i }));
     expect(screen.getByRole("textbox", { name: /email/i })).toHaveValue("sam@example.test");
     expect(screen.getByRole("textbox", { name: /name/i })).toHaveValue("");
-    await user.click(screen.getByRole("button", { name: /search existing/i }));
+    await user.click(screen.getByRole("button", { name: words.customer.searchExisting("patients") }));
     expect(screen.getByRole("combobox", { name: /find a patient/i })).toBeInTheDocument();
 
     await user.click(screen.getByRole("combobox", { name: /find a patient/i }));
@@ -485,8 +488,10 @@ describe("NewBookingSheet", () => {
     await user.click(screen.getByRole("radio", { name: /Online/ }));
     await submit();
 
-    expect(await screen.findByRole("dialog", { name: "Appointment held for payment" })).toBeInTheDocument();
-    expect(screen.getByText(/held until 09:30/)).toHaveTextContent("the €20 deposit");
+    expect(
+      await screen.findByRole("dialog", { name: copy.bookingToPay.title("Appointment") }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/until 09:30/)).toHaveTextContent("the €20 deposit");
     expect(screen.getByRole("textbox", { name: "Payment link" })).toHaveValue("https://pay.example.test/c/1");
     expect(screen.getByText(/We've emailed this link to alex@example.test/)).toBeInTheDocument();
     await expectNoAxeViolations(document.body);
@@ -515,7 +520,7 @@ describe("NewBookingSheet", () => {
     expect(await screen.findByText(/Copy the link and send it to the patient/)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "View appointment" })).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: /copy payment link/i }));
-    expect(toast.error).toHaveBeenCalledWith("Couldn't copy. Select the link and copy it instead.");
+    expect(toast.error).toHaveBeenCalledWith(copy.bookingDetail.paymentLink.copyFailed);
     await user.click(screen.getByRole("button", { name: "Done" }));
     expect(onOpenChange).toHaveBeenCalledWith(false);
   });
@@ -527,7 +532,7 @@ describe("NewBookingSheet", () => {
     await submit();
     await waitFor(() =>
       expect(toast.success).toHaveBeenCalledWith("Appointment created", {
-        description: "Held for 30 min while the patient pays.",
+        description: words.created.waiting(30, "patient"),
         action: undefined,
       }),
     );

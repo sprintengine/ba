@@ -1,6 +1,7 @@
 "use client";
 
 import type { BookingStatus } from "@/lib/api/types";
+import { bookingsList } from "@/lib/copy/dashboard";
 import { BOOKING_STATUS_OPTIONS } from "@/lib/status";
 import { Checkbox } from "@/components/ui/checkbox";
 
@@ -14,7 +15,9 @@ export function StatusFilter({
 }) {
   return (
     <fieldset className="flex flex-col gap-1">
-      <legend className="pb-1 text-xs font-medium text-muted-foreground">Status</legend>
+      <legend className="pb-1 text-xs font-medium text-muted-foreground">
+        {bookingsList.filters.status}
+      </legend>
       <div className="grid grid-cols-2 gap-x-2">
         {BOOKING_STATUS_OPTIONS.map((o) => (
           <label

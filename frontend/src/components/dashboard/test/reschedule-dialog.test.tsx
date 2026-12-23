@@ -3,6 +3,7 @@ import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Booking, MemberRole } from "@/lib/api/types";
+import * as copy from "@/lib/copy/dashboard";
 import { expectNoAxeViolations } from "@/test/axe";
 import { RescheduleDialog } from "../booking/reschedule-dialog";
 import { availability, requestBody, requestUrl, slot } from "./booking-builders";
@@ -70,8 +71,8 @@ describe("RescheduleDialog", () => {
     const user = userEvent.setup();
     renderDialog({}, "owner", onOpenChange);
 
-    expect(screen.getByRole("dialog", { name: "Reschedule" })).toHaveTextContent(
-      /Alex Morgan · Follow-up · currently .*1 Oct, 09:00/,
+    expect(screen.getByRole("dialog", { name: copy.moveBooking.title })).toHaveTextContent(
+      /Alex Morgan · Follow-up · now .*1 Oct, 09:00/,
     );
     await screen.findByRole("radio", { name: "11:00" });
     expect(screen.queryByRole("radio", { name: "09:00" })).not.toBeInTheDocument();
@@ -103,7 +104,7 @@ describe("RescheduleDialog", () => {
     await screen.findByRole("radio", { name: "11:00" });
 
     await user.click(screen.getByRole("combobox", { name: "With" }));
-    await user.click(await screen.findByRole("option", { name: "Any available therapist" }));
+    await user.click(await screen.findByRole("option", { name: copy.moveBooking.anyone("therapist") }));
     await waitFor(() => expect(availabilityQuery(calls).some((q) => !("resourceId" in q))).toBe(true));
 
     await user.click(await screen.findByRole("button", { name: /^Afternoon/ }));
@@ -141,7 +142,7 @@ describe("RescheduleDialog", () => {
     const user = userEvent.setup();
     renderDialog();
     await user.click(screen.getByRole("combobox", { name: "With" }));
-    await user.click(await screen.findByRole("option", { name: "Any available therapist" }));
+    await user.click(await screen.findByRole("option", { name: copy.moveBooking.anyone("therapist") }));
     await user.click(screen.getByRole("radio", { name: "Exact time" }));
     await user.type(screen.getByRole("textbox", { name: "Start time" }), "1430");
     await user.tab();
@@ -160,9 +161,7 @@ describe("RescheduleDialog", () => {
     renderDialog();
     await user.click(await screen.findByRole("radio", { name: "11:00" }));
     await user.click(screen.getByRole("button", { name: "Move to 11:00" }));
-    await waitFor(() =>
-      expect(toast.error).toHaveBeenCalledWith("That time was just taken. Pick another one."),
-    );
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith(copy.moveBooking.taken));
     expect(screen.getByRole("button", { name: "Pick a time" })).toBeDisabled();
     expect(screen.getByRole("radio", { name: "11:00" })).toHaveAttribute("aria-checked", "false");
   });
@@ -220,7 +219,7 @@ describe("RescheduleDialog", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
 
     await user.click(screen.getByRole("button", { name: "Reschedule again" }));
-    await screen.findByRole("dialog", { name: "Reschedule" });
+    await screen.findByRole("dialog", { name: copy.moveBooking.title });
     expect(screen.getByRole("button", { name: "Pick a time" })).toBeDisabled();
     expect(calls.mock.calls.filter(([u]) => String(u).endsWith("/reschedule"))).toHaveLength(1);
   });

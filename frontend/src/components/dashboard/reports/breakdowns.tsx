@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReportSummary } from "@/lib/api/types";
+import { reports } from "@/lib/copy/dashboard";
 import { rankResources, rankServices } from "@/lib/dashboard/reports";
 import { useVocabulary } from "@/lib/vocabulary";
 import { useFmt } from "../common";
@@ -12,7 +13,7 @@ export function ServiceBars({ data }: { data: ReportSummary }) {
   const rows = rankServices(data.byService);
   const max = Math.max(1, ...rows.map((r) => r.bookings));
   if (rows.length === 0)
-    return <p className="text-sm text-subtle-foreground">No {v("bookings")} in this period.</p>;
+    return <p className="text-sm text-subtle-foreground">{reports.byService.empty(v("bookings"))}</p>;
   return (
     <ul className="flex flex-col gap-1">
       {rows.map((r) => (
@@ -39,7 +40,7 @@ export function ServiceBars({ data }: { data: ReportSummary }) {
 export function UtilisationBars({ data }: { data: ReportSummary }) {
   const fmt = useFmt();
   const rows = rankResources(data.byResource);
-  if (rows.length === 0) return <p className="text-sm text-subtle-foreground">Nothing to show yet.</p>;
+  if (rows.length === 0) return <p className="text-sm text-subtle-foreground">{reports.howBusy.empty}</p>;
   return (
     <ul className="flex flex-col gap-1">
       {rows.map((r) => {
@@ -50,7 +51,10 @@ export function UtilisationBars({ data }: { data: ReportSummary }) {
               <span className="truncate font-medium">{r.name}</span>
               <span className="tnum shrink-0 text-muted-foreground">
                 <span className="font-medium text-foreground">{pct}%</span> ·{" "}
-                {fmt.duration(Math.round(r.bookedMinutes))} of {fmt.duration(Math.round(r.availableMinutes))}
+                {reports.howBusy.share(
+                  fmt.duration(Math.round(r.bookedMinutes)),
+                  fmt.duration(Math.round(r.availableMinutes)),
+                )}
               </span>
             </div>
             <div
@@ -59,7 +63,7 @@ export function UtilisationBars({ data }: { data: ReportSummary }) {
               aria-valuenow={pct}
               aria-valuemin={0}
               aria-valuemax={100}
-              aria-label={`${r.name} utilisation`}
+              aria-label={reports.howBusy.meterLabel(r.name)}
             >
               <div className="h-full rounded-full bg-chart-1" style={{ width: `${Math.min(100, pct)}%` }} />
             </div>

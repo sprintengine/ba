@@ -11,6 +11,7 @@ import {
   YAxis,
 } from "recharts";
 import type { ReportSummary } from "@/lib/api/types";
+import { reports } from "@/lib/copy/dashboard";
 import { chartTickInterval, chartTicks } from "@/lib/dashboard/reports";
 import { useVocabulary } from "@/lib/vocabulary";
 import { useFmt } from "../common";
@@ -50,7 +51,12 @@ export function DayChart({ data, measure }: { data: ReportSummary; measure: Meas
     <div
       className="h-52 w-full"
       role="img"
-      aria-label={`${measure === "bookings" ? v("bookings", { title: true }) : "Revenue"} per day, ${rows.length} days. Switch to the table for exact values.`}
+      aria-label={reports.perDay.chartLabel(
+        measure === "bookings"
+          ? reports.perDay.bookings(v("bookings", { title: true }))
+          : reports.perDay.revenue,
+        rows.length,
+      )}
     >
       <ResponsiveContainer width="100%" height="100%" onResize={(w) => setWidth(w)}>
         <BarChart

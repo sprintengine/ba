@@ -4,6 +4,7 @@ import { useState } from "react";
 import dynamic from "next/dynamic";
 import { BarChart3, Table2 } from "lucide-react";
 import type { ReportSummary } from "@/lib/api/types";
+import { reports } from "@/lib/copy/dashboard";
 import { isEmptyReport } from "@/lib/dashboard/reports";
 import { useVocabulary } from "@/lib/vocabulary";
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -12,6 +13,8 @@ import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { Measure } from "./day-chart";
 import { DayTable } from "./day-table";
+
+const words = reports.perDay;
 
 /** Recharts only loads when a chart is shown (it is most of the reports page's JavaScript). */
 const DayChart = dynamic(() => import("./day-chart").then((m) => m.DayChart), {
@@ -36,17 +39,17 @@ export function PerDayCard({
     <Card>
       <CardHeader>
         <CardTitle>
-          {measure === "bookings" ? `${v("bookings", { title: true })} per day` : "Revenue per day"}
+          {measure === "bookings" ? words.bookings(v("bookings", { title: true })) : words.revenue}
         </CardTitle>
         <CardAction wrap className="flex flex-wrap items-center gap-2">
           <SegmentedControl
             size="sm"
-            aria-label="Display"
+            aria-label={words.display}
             value={asTable ? "table" : "chart"}
             onValueChange={(x) => setAsTable(x === "table")}
             options={[
-              { value: "chart", label: "Chart", icon: <BarChart3 aria-hidden /> },
-              { value: "table", label: "Table", icon: <Table2 aria-hidden /> },
+              { value: "chart", label: words.chart, icon: <BarChart3 aria-hidden /> },
+              { value: "table", label: words.table, icon: <Table2 aria-hidden /> },
             ]}
           />
         </CardAction>
@@ -58,8 +61,8 @@ export function PerDayCard({
           <EmptyState
             size="sm"
             icon={<BarChart3 />}
-            title="Nothing in this period"
-            description={`Try a longer range once ${v("bookings")} start coming in.`}
+            title={words.empty.title}
+            description={words.empty.body(v("bookings"))}
           />
         ) : asTable ? (
           <DayTable data={data} />

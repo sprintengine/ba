@@ -3,6 +3,7 @@
 import { ListFilter } from "lucide-react";
 import type { Resource, Service } from "@/lib/api/types";
 import { useCurrentBusiness } from "@/lib/business/business-context";
+import { bookingsList } from "@/lib/copy/dashboard";
 import type { BookingFilters } from "@/lib/dashboard/booking-filters";
 import { BOOKING_RANGE_LABEL, BOOKING_RANGES } from "@/lib/dashboard/date-ranges";
 import type { UrlParamsPatch } from "@/lib/hooks/use-url-params";
@@ -22,6 +23,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { StatusFilter } from "./status-filter";
+
+const words = bookingsList.filters;
 
 /** Search box and the filters above the bookings list; every change goes to the URL through `setParams`. */
 export function BookingsToolbar({
@@ -49,12 +52,12 @@ export function BookingsToolbar({
   return (
     <div className="flex min-w-0 items-center gap-2 sm:ml-auto">
       <SearchInput
-        placeholder="Search"
+        placeholder={words.search}
         value={search}
         onValueChange={onSearchChange}
         className="min-w-0 flex-1 transition-[width] sm:w-44 sm:flex-none sm:focus-within:w-64"
-        title="Name, email, phone or reference"
-        aria-label={`Search ${v("bookings")}`}
+        title={words.searchHelp}
+        aria-label={words.searchLabel(v("bookings"))}
       />
       <Popover>
         <PopoverTrigger asChild>
@@ -63,7 +66,7 @@ export function BookingsToolbar({
             variant="secondary"
             className={cn("shrink-0", active > 0 && "border-brand-border")}
           >
-            <ListFilter /> Filters
+            <ListFilter /> {words.button}
             {active > 0 && (
               <Badge tone="brand" className="h-5 px-1.5">
                 {active}
@@ -83,11 +86,11 @@ export function BookingsToolbar({
                 value={filters.resourceId}
                 onValueChange={(r) => setParams({ resource: r === "all" ? null : r })}
               >
-                <SelectTrigger size="sm" aria-label={`Filter by ${v("resource")}`}>
+                <SelectTrigger size="sm" aria-label={words.resourceLabel(v("resource"))}>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">All {v("resources")}</SelectItem>
+                  <SelectItem value="all">{words.allResources(v("resources"))}</SelectItem>
                   <SelectSeparator />
                   {resources.map((r) => (
                     <SelectItem key={r.id} value={r.id}>
@@ -99,16 +102,16 @@ export function BookingsToolbar({
             </FilterField>
           )}
           {services.length > 1 && (
-            <FilterField label="Service">
+            <FilterField label={words.service}>
               <Select
                 value={filters.serviceId}
                 onValueChange={(s) => setParams({ service: s === "all" ? null : s })}
               >
-                <SelectTrigger size="sm" aria-label="Filter by service">
+                <SelectTrigger size="sm" aria-label={words.serviceLabel}>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">All services</SelectItem>
+                  <SelectItem value="all">{words.allServices}</SelectItem>
                   <SelectSeparator />
                   {services.map((s) => (
                     <SelectItem key={s.id} value={s.id}>
@@ -123,7 +126,7 @@ export function BookingsToolbar({
       </Popover>
       {filtered && (
         <Button size="sm" variant="ghost" className="shrink-0" onClick={onReset}>
-          Clear filters
+          {words.clear}
         </Button>
       )}
     </div>
@@ -159,12 +162,12 @@ function RangeFilter({
 }) {
   const business = useCurrentBusiness();
   return (
-    <FilterField label="Dates">
+    <FilterField label={words.dates}>
       <Select
         value={filters.range}
         onValueChange={(r) => setParams({ range: r === "upcoming" ? null : r, from: null, to: null })}
       >
-        <SelectTrigger size="sm" aria-label="Date range">
+        <SelectTrigger size="sm" aria-label={words.datesLabel}>
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
@@ -181,7 +184,7 @@ function RangeFilter({
             size="sm"
             value={filters.customFrom}
             onValueChange={(d) => setParams({ from: d })}
-            placeholder="From"
+            placeholder={words.from}
             max={filters.customTo ?? undefined}
             timeZone={business.timezone}
             className="min-w-0 flex-1"
@@ -191,7 +194,7 @@ function RangeFilter({
             size="sm"
             value={filters.customTo}
             onValueChange={(d) => setParams({ to: d })}
-            placeholder="To"
+            placeholder={words.to}
             min={filters.customFrom ?? undefined}
             timeZone={business.timezone}
             className="min-w-0 flex-1"

@@ -5,6 +5,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import type { Customer, CustomerInput } from "@/lib/api/types";
 import { useCustomerGroups } from "@/lib/api/hooks";
 import { useCurrentBusiness } from "@/lib/business/business-context";
+import { customerForm as words } from "@/lib/copy/dashboard";
 import {
   customerSchema,
   customerToValues,
@@ -50,32 +51,27 @@ export function CustomerForm({
         }
       }}
     >
-      <FormField<CustomerFormValues, "name"> name="name" label="Name" required>
+      <FormField<CustomerFormValues, "name"> name="name" label={words.name} required>
         {(field) => <Input {...field} autoComplete="off" />}
       </FormField>
-      <FormField<CustomerFormValues, "email"> name="email" label="Email" optional>
+      <FormField<CustomerFormValues, "email"> name="email" label={words.email} optional>
         {(field) => <Input {...field} type="email" autoComplete="off" />}
       </FormField>
-      <FormField<CustomerFormValues, "phone"> name="phone" label="Phone" optional>
+      <FormField<CustomerFormValues, "phone"> name="phone" label={words.phone} optional>
         {(field) => <Input {...field} type="tel" autoComplete="off" />}
       </FormField>
       {activeGroups.length > 0 && (
-        <FormField<CustomerFormValues, "groupId">
-          name="groupId"
-          label="Group"
-          help="A group can have its own hours or services."
-        >
+        <FormField<CustomerFormValues, "groupId"> name="groupId" label={words.group} help={words.groupHelp}>
           {(field) => (
             <Select value={field.value} onValueChange={field.onChange}>
               <SelectTrigger ref={field.ref}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="none">No group</SelectItem>
+                <SelectItem value="none">{words.noGroup}</SelectItem>
                 {activeGroups.map((g) => (
                   <SelectItem key={g.id} value={g.id}>
-                    {g.name}
-                    {g.restricted ? " (restricted)" : ""}
+                    {g.restricted ? words.ownTimesOnly(g.name) : g.name}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -86,9 +82,9 @@ export function CustomerForm({
       {showNotes && (
         <FormField<CustomerFormValues, "notes">
           name="notes"
-          label="Notes"
+          label={words.notes}
           optional
-          help="Private to your team."
+          help={words.notesHelp}
         >
           {(field) => <Textarea {...field} rows={3} />}
         </FormField>

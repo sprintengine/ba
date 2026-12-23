@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CalendarPlus } from "lucide-react";
 import type { BlockedInterval } from "@/lib/availability/windows";
 import { useCurrentBusiness } from "@/lib/business/business-context";
+import { calendar as words } from "@/lib/copy/dashboard";
 import {
   minutesToTime,
   timeToMinutes,
@@ -99,7 +100,7 @@ export function CalendarView() {
     const fits =
       width > 0 ? Math.max(1, Math.floor((el.clientWidth - HOUR_GUTTER_PX) / width + 0.05)) : count;
     const first = width > 0 ? Math.min(count - fits, Math.round(el.scrollLeft / width)) : 0;
-    setPosition(fits < count ? `${first + 1}–${first + fits} of ${count}` : null);
+    setPosition(fits < count ? words.column.range(first + 1, first + fits, count) : null);
   }, [count]);
   const { ready, days, firstOpen } = data;
   useEffect(() => {
@@ -185,7 +186,7 @@ export function CalendarView() {
   return (
     <PageContainer size="full" className="flex h-full min-h-0 flex-col">
       {/* The toolbar's date is the visible title; the page still needs a top-level heading. */}
-      <h1 className="sr-only">Calendar</h1>
+      <h1 className="sr-only">{words.title}</h1>
       <CalendarToolbar
         date={date}
         view={view}
@@ -213,8 +214,8 @@ export function CalendarView() {
         <EmptyState
           headingLevel={2}
           icon={<CalendarPlus />}
-          title={`No ${v("resources")} yet`}
-          description={`The calendar shows one column per ${v("resource")}. Add your first one to start taking ${v("bookings")}.`}
+          title={words.empty.title(v("resources"))}
+          description={words.empty.body(v("resource"), v("bookings"))}
         />
       ) : (
         <div className="relative flex min-h-0 flex-1 flex-col border-t border-border">
@@ -225,7 +226,7 @@ export function CalendarView() {
               // Keyboard users scroll the grid too (it is a scroll container, not just its content).
               tabIndex={0}
               role="region"
-              aria-label="Calendar"
+              aria-label={words.title}
               className="@container relative h-full snap-x scroll-pl-14 scrollbar-thin overflow-auto overscroll-contain"
             >
               <div className="flex min-w-full" style={{ width: "max-content" }}>
@@ -336,24 +337,24 @@ function CalendarFooter({
       )}
     >
       <span data-tally="day" className="tnum transition-opacity">
-        {updating ? "Updating…" : `${count} ${v("booking", { count })}`} ·{" "}
+        {updating ? words.footer.updating : `${count} ${v("booking", { count })}`} ·{" "}
         {business.timezone.split("/").at(-1)?.replace(/_/g, " ")}
       </span>
-      <span className="hidden pointer-coarse:inline">Tap a free time to book</span>
+      <span className="hidden pointer-coarse:inline">{words.footer.tapToBook}</span>
       <span className="flex gap-3">
         <span className="inline-flex items-center gap-1.5 max-sm:hidden">
           <span aria-hidden className="size-3 rounded-sm bg-muted ring-1 ring-border dark:bg-background" />
-          Not working
+          {words.footer.notWorking}
         </span>
         {blocked.some((b) => b.kind === "closed") && (
           <span className="inline-flex items-center gap-1.5 max-sm:hidden">
             <span aria-hidden className={cn("size-3 rounded-sm ring-1 ring-border", CLOSED_FILL)} />
-            Closed
+            {words.footer.closed}
           </span>
         )}
         <span className="inline-flex items-center gap-1.5">
           <span aria-hidden className="size-3 rounded-sm" style={{ backgroundImage: PREPARATION_HATCH }} />
-          Preparation time
+          {words.footer.gap}
         </span>
       </span>
     </div>

@@ -1,6 +1,7 @@
 "use client";
 
 import type { Resource } from "@/lib/api/types";
+import { calendar } from "@/lib/copy/dashboard";
 import type { CalendarMode } from "@/lib/dashboard/calendar";
 import type { PlainDate } from "@/lib/format/datetime";
 import { cn } from "@/lib/utils";
@@ -19,6 +20,8 @@ export const colMin = (view: CalendarMode) =>
       ? "max-sm:min-w-[calc(100cqw-3.5rem)] sm:min-w-52"
       : "max-sm:min-w-[calc((100cqw-3.5rem)/3)] sm:min-w-28",
   );
+
+const words = calendar.column;
 
 const shownCount = (c: CalendarColumn) => c.bookings.filter((b) => b.status !== "cancelled").length;
 
@@ -56,7 +59,7 @@ export function CalendarHeaderRow({
                 resource={c.resource}
                 count={shownCount(c)}
                 off={c.off}
-                position={columns.length > 1 ? `${i + 1} of ${columns.length}` : null}
+                position={columns.length > 1 ? words.position(i + 1, columns.length) : null}
                 className={colMin(view)}
               />
             ) : (
@@ -75,16 +78,16 @@ export function CalendarHeaderRow({
 }
 
 const OFF_LABEL: Record<ColumnOff, string> = {
-  closed: "Closed",
-  "time-off": "Time off",
-  "not-working": "Not working",
+  closed: words.closed,
+  "time-off": words.timeOff,
+  "not-working": words.notWorking,
 };
 
 /** What the header says beside the name; bookings that remain on a day off are still counted. */
 function columnNote(resource: Resource, count: number, off: ColumnOff | null): string {
-  if (!resource.isActive) return `Inactive · ${count} booked`;
-  if (!off) return `${count} booked`;
-  return count > 0 ? `${OFF_LABEL[off]} · ${count} booked` : OFF_LABEL[off];
+  if (!resource.isActive) return `${words.inactive} · ${words.booked(count)}`;
+  if (!off) return words.booked(count);
+  return count > 0 ? `${OFF_LABEL[off]} · ${words.booked(count)}` : OFF_LABEL[off];
 }
 
 function ResourceHeader({
@@ -163,7 +166,7 @@ function DayHeader({
           data-tally="column"
           className="tnum text-xs leading-4 whitespace-nowrap text-muted-foreground transition-opacity"
         >
-          {count} booked
+          {words.booked(count)}
         </span>
       </span>
     </button>

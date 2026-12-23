@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Booking, BookingStatus } from "@/lib/api/types";
+import { overview } from "@/lib/copy/dashboard";
 import {
   checklistProgress,
   checklistSteps,
@@ -57,7 +58,7 @@ describe("todayHint", () => {
     expect(todayHint([morning, evening], NOW, time)).toBe("Next at 18:00");
     expect(nextBooking([morning, evening], NOW)?.id).toBe("b");
     expect(todayHint([morning], NOW, time)).toBe("All done for today");
-    expect(todayHint([], NOW, time)).toBe("A quiet day");
+    expect(todayHint([], NOW, time)).toBe(overview.stats.nothingBooked);
   });
 });
 

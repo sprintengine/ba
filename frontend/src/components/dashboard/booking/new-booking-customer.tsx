@@ -5,6 +5,7 @@ import { useFormContext, useWatch } from "react-hook-form";
 import { Search, UserPlus } from "lucide-react";
 import { useCustomers } from "@/lib/api/hooks";
 import { useCurrentBusiness } from "@/lib/business/business-context";
+import { newBooking } from "@/lib/copy/dashboard";
 import type { NewBookingPrefill, NewBookingValues as Values } from "@/lib/dashboard/new-booking";
 import { useDebouncedValue } from "@/lib/hooks/use-debounced-value";
 import { useVocabulary } from "@/lib/vocabulary";
@@ -12,6 +13,8 @@ import { Button } from "@/components/ui/button";
 import { Combobox } from "@/components/ui/combobox";
 import { FormField } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
+
+const words = newBooking.customer;
 
 /** Find an existing customer, or switch to entering a new one (prefilled from the search). */
 export function CustomerFields({ prefill }: { prefill?: NewBookingPrefill["customer"] }) {
@@ -39,26 +42,28 @@ export function CustomerFields({ prefill }: { prefill?: NewBookingPrefill["custo
     return (
       <div className="flex flex-col gap-3.5 rounded-xl border border-border bg-surface-sunken/50 p-4">
         <div className="flex items-center justify-between">
-          <span className="text-sm font-medium">New {v("customer")}</span>
+          <span className="text-sm font-medium">{words.addNew(v("customer"))}</span>
           <Button size="xs" variant="ghost" onClick={() => form.setValue("newCustomer", false)}>
-            <Search /> Search existing
+            <Search /> {words.searchExisting(v("customers"))}
           </Button>
         </div>
-        <FormField<Values, "customer.name"> name="customer.name" label="Name" required>
-          {(field) => <Input {...field} autoComplete="off" placeholder="Alex Morgan" />}
+        <FormField<Values, "customer.name"> name="customer.name" label={words.name} required>
+          {(field) => <Input {...field} autoComplete="off" placeholder={words.namePlaceholder} />}
         </FormField>
         <div className="grid gap-3.5 sm:grid-cols-2">
           <FormField<Values, "customer.email">
             name="customer.email"
-            label="Email"
+            label={words.email}
             optional
-            help="For confirmations and reminders."
+            help={words.emailHelp}
           >
-            {(field) => <Input {...field} type="email" autoComplete="off" placeholder="alex@example.com" />}
+            {(field) => (
+              <Input {...field} type="email" autoComplete="off" placeholder={words.emailPlaceholder} />
+            )}
           </FormField>
           <FormField<Values, "customer.phone">
             name="customer.phone"
-            label="Phone"
+            label={words.phone}
             optional={!business.policies.requireCustomerPhone}
           >
             {(field) => <Input {...field} type="tel" autoComplete="off" />}
@@ -69,7 +74,7 @@ export function CustomerFields({ prefill }: { prefill?: NewBookingPrefill["custo
   }
 
   return (
-    <FormField<Values, "customerId"> name="customerId" label={`Find a ${v("customer")}`} required>
+    <FormField<Values, "customerId"> name="customerId" label={words.find(v("customer"))} required>
       {(field) => (
         <Combobox
           options={options}
@@ -79,11 +84,11 @@ export function CustomerFields({ prefill }: { prefill?: NewBookingPrefill["custo
             const c = customers.data?.items.find((x) => x.id === id);
             if (c) setPicked({ id: c.id, name: c.name, email: c.email, phone: c.phone });
           }}
-          placeholder={`Search by name, email or phone`}
-          searchPlaceholder="Name, email or phone…"
+          placeholder={words.findPlaceholder}
+          searchPlaceholder={words.searchPlaceholder}
           shouldFilter={false}
           onSearchChange={setSearch}
-          emptyText={customers.isFetching ? "Searching…" : `No ${v("customers")} found.`}
+          emptyText={customers.isFetching ? words.searching : words.noneFound(v("customers"))}
           footer={
             <Button
               size="sm"
@@ -97,8 +102,8 @@ export function CustomerFields({ prefill }: { prefill?: NewBookingPrefill["custo
                 if (s.includes("@")) form.setValue("customer.email", s);
               }}
             >
-              <UserPlus /> New {v("customer")}
-              {search.trim() ? `: “${search.trim()}”` : ""}
+              <UserPlus />
+              {search.trim() ? words.addNewNamed(v("customer"), search.trim()) : words.addNew(v("customer"))}
             </Button>
           }
         />

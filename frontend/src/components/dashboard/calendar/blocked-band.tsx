@@ -1,4 +1,5 @@
 import type { BlockedInterval } from "@/lib/availability/windows";
+import { calendar } from "@/lib/copy/dashboard";
 import { cn } from "@/lib/utils";
 
 /** Closed for everyone: a deeper fill than the sunken not-working hours. */
@@ -13,7 +14,7 @@ export const PREPARATION_HATCH =
  * the business can still book over it, as with any closed hours.
  */
 export function BlockedBand({ block, top, height }: { block: BlockedInterval; top: number; height: number }) {
-  const word = block.kind === "closed" ? "Closed" : "Time off";
+  const word = block.kind === "closed" ? calendar.column.closed : calendar.column.timeOff;
   return (
     <div
       aria-hidden

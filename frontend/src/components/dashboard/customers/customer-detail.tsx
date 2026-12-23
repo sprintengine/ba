@@ -6,6 +6,8 @@ import { Download, Mail, MoreHorizontal, Pencil, Phone, Plus, ShieldAlert, Trash
 import type { CustomerDetail } from "@/lib/api/types";
 import { useCustomer, useCustomerGroups, useUpdateCustomer } from "@/lib/api/hooks";
 import { useBusinessContext, usePermissions } from "@/lib/business/business-context";
+import { customerDetail as words } from "@/lib/copy/dashboard";
+import { controls } from "@/lib/copy/shared";
 import { useVocabulary } from "@/lib/vocabulary";
 import { ErrorState } from "@/components/common/feedback";
 import { PageContainer } from "@/components/ui/page-container";
@@ -56,12 +58,12 @@ export function CustomerDetailView({ customerId }: { customerId: string }) {
     if (customer.error.isNotFound || customer.error.isForbidden) {
       return (
         <PageContainer>
-          <PageHeader back={back} title={`${v("customer", { title: true })} not found`} />
+          <PageHeader back={back} title={words.notFound(v("customer", { title: true }))} />
           <EmptyState
             headingLevel={2}
             icon={<ShieldAlert />}
-            title={`This ${v("customer")} isn't available`}
-            description={`They may have been erased, or they only have ${v("bookings")} on calendars you can't see.`}
+            title={words.noAccess.title(v("customer"))}
+            description={words.noAccess.body(v("bookings"))}
           />
         </PageContainer>
       );
@@ -82,9 +84,9 @@ export function CustomerDetailView({ customerId }: { customerId: string }) {
   const coming = new Set(upcoming.map((b) => b.id));
   const history = [...upcoming, ...c.bookings.filter((b) => !coming.has(b.id))];
   const story = [
-    `${c.bookingCount} ${v("booking", { count: c.bookingCount })}, ${upcoming.length} upcoming.`,
-    upcoming[0] && `Next ${fmt.dateTime(upcoming[0].start)}.`,
-    `${v("customer", { title: true })} since ${fmt.date(c.createdAt, "monthYear")}.`,
+    words.story.count(c.bookingCount, v("booking", { count: c.bookingCount }), upcoming.length),
+    upcoming[0] && words.story.next(fmt.dateTime(upcoming[0].start)),
+    words.story.since(v("customer", { title: true }), fmt.date(c.createdAt, "monthYear")),
   ]
     .filter(Boolean)
     .join(" ");
@@ -118,7 +120,7 @@ export function CustomerDetailView({ customerId }: { customerId: string }) {
               </a>
             )}
             {group && <Badge tone="brand">{group.name}</Badge>}
-            {c.hasAccount && <Badge tone="brand">Account</Badge>}
+            {c.hasAccount && <Badge tone="brand">{words.hasAccount}</Badge>}
           </span>
         }
         actions={
@@ -126,17 +128,17 @@ export function CustomerDetailView({ customerId }: { customerId: string }) {
             {perms.manageCustomerData && (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <IconButton ref={setMenuButton} variant="secondary" size="md" label="More actions">
+                  <IconButton ref={setMenuButton} variant="secondary" size="md" label={words.more}>
                     <MoreHorizontal />
                   </IconButton>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
                   <DropdownMenuItem onSelect={exportData.download}>
-                    <Download /> Export data (JSON)
+                    <Download /> {words.download}
                   </DropdownMenuItem>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem destructive onSelect={() => setEraseOpen(true)}>
-                    <Trash2 /> Erase {v("customer")}…
+                    <Trash2 /> {words.erase(v("customer"))}
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
@@ -147,7 +149,7 @@ export function CustomerDetailView({ customerId }: { customerId: string }) {
                 openNewBooking({ customer: { id: c.id, name: c.name, email: c.email, phone: c.phone } })
               }
             >
-              <Plus /> New {v("booking")}
+              <Plus /> {words.newBooking(v("booking"))}
             </Button>
           </>
         }
@@ -166,8 +168,8 @@ export function CustomerDetailView({ customerId }: { customerId: string }) {
                 <EmptyState
                   headingLevel={3}
                   size="sm"
-                  title={`No ${v("bookings")} yet`}
-                  description={`Book something for ${c.name.split(" ")[0]}.`}
+                  title={words.bookings.emptyTitle(v("bookings"))}
+                  description={words.bookings.emptyBody(c.name.split(" ")[0] ?? c.name)}
                 />
               </CardContent>
             ) : mobile ? (
@@ -210,11 +212,11 @@ function DetailsCard({
   return (
     <Card>
       <CardHeader>
-        <CardTitle headingLevel={2}>Details</CardTitle>
+        <CardTitle headingLevel={2}>{words.details.title}</CardTitle>
         {!editing && (
           <CardAction>
             <Button size="sm" variant="ghost" onClick={() => setEditing(true)}>
-              <Pencil /> Edit details
+              <Pencil /> {words.details.edit}
             </Button>
           </CardAction>
         )}
@@ -224,15 +226,15 @@ function DetailsCard({
           <CustomerForm
             key={c.id + c.name + (c.email ?? "")}
             initial={c}
-            submitLabel="Save changes"
+            submitLabel={words.details.save}
             footer={
               <Button variant="ghost" onClick={() => setEditing(false)}>
-                Cancel
+                {controls.cancel}
               </Button>
             }
             onSubmit={async (input) => {
               await update.mutateAsync({ id: c.id, input });
-              toast.success("Saved");
+              toast.success(words.details.saved);
               setEditing(false);
             }}
           />
@@ -240,19 +242,21 @@ function DetailsCard({
           <PropertyList>
             {/* Set, they're under the name already, as links. */}
             {!c.email && (
-              <PropertyRow label="Email">
+              <PropertyRow label={words.details.email}>
                 <NotSet />
               </PropertyRow>
             )}
             {!c.phone && (
-              <PropertyRow label="Phone">
+              <PropertyRow label={words.details.phone}>
                 <NotSet />
               </PropertyRow>
             )}
             {(groupName || hasGroups) && (
-              <PropertyRow label="Group">{groupName ?? <NotSet>No group</NotSet>}</PropertyRow>
+              <PropertyRow label={words.details.group}>
+                {groupName ?? <NotSet>{words.details.noGroup}</NotSet>}
+              </PropertyRow>
             )}
-            <PropertyRow label="Notes">
+            <PropertyRow label={words.details.notes}>
               {c.notes ? <span className="whitespace-pre-wrap">{c.notes}</span> : <NotSet />}
             </PropertyRow>
           </PropertyList>

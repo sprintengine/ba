@@ -4,6 +4,7 @@ import { useMemo } from "react";
 import { Box, DoorOpen, Lock, User, type LucideIcon } from "lucide-react";
 import type { ResourceKind } from "@/lib/api/types";
 import { useCurrentBusiness } from "@/lib/business/business-context";
+import { sensitive } from "@/lib/copy/dashboard";
 import {
   DEFAULT_LOCALE,
   formatDate,
@@ -91,7 +92,7 @@ export function PanelSection({
 /** Marks sensitive data (health details etc.). */
 export function SensitiveMark({ className }: { className?: string }) {
   return (
-    <Tooltip content="Sensitive: never emailed or shared with AI">
+    <Tooltip content={sensitive.help}>
       <span
         className={cn(
           "inline-flex h-5 items-center gap-1 rounded-full border border-warning-border bg-warning-soft px-1.5 text-2xs font-medium text-warning-soft-foreground",
@@ -99,7 +100,7 @@ export function SensitiveMark({ className }: { className?: string }) {
         )}
       >
         <Lock className="size-3" aria-hidden />
-        Sensitive
+        {sensitive.label}
       </span>
     </Tooltip>
   );

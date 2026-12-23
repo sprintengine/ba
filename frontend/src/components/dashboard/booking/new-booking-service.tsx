@@ -3,6 +3,7 @@
 import { useMemo, useRef } from "react";
 import { useFormContext } from "react-hook-form";
 import type { Service } from "@/lib/api/types";
+import { newBooking } from "@/lib/copy/dashboard";
 import { defaultPaymentMode, type NewBookingValues as Values } from "@/lib/dashboard/new-booking";
 import { formatDuration } from "@/lib/format";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -19,6 +20,8 @@ import {
 } from "@/components/ui/select";
 import { ColorDot, useFmt } from "../common";
 
+const words = newBooking.service;
+
 /** The service (grouped by category), then its option and add-ons. Changing any of them clears the time. */
 export function ServiceFields({ services, service }: { services: Service[]; service: Service | undefined }) {
   const fmt = useFmt();
@@ -27,7 +30,7 @@ export function ServiceFields({ services, service }: { services: Service[]; serv
   const byCategory = useMemo(() => {
     const map = new Map<string, Service[]>();
     for (const s of [...services].sort((a, b) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name))) {
-      const key = s.category?.trim() || "Services";
+      const key = s.category?.trim() || words.otherServices;
       map.set(key, [...(map.get(key) ?? []), s]);
     }
     return [...map.entries()];
@@ -44,7 +47,7 @@ export function ServiceFields({ services, service }: { services: Service[]; serv
 
   return (
     <>
-      <FormField<Values, "serviceId"> name="serviceId" label="Service" required>
+      <FormField<Values, "serviceId"> name="serviceId" label={words.label} required>
         {(field) =>
           // Every choice on show until one is made, then the sheet's first line, where it can still be changed.
           field.value ? (
@@ -63,7 +66,7 @@ export function ServiceFields({ services, service }: { services: Service[]; serv
                           {s.name}
                           <span className="text-subtle-foreground">
                             {formatDuration(s.durationMinutes)}
-                            {!s.isPublic ? " · private" : ""}
+                            {!s.isPublic ? ` · ${words.private.toLowerCase()}` : ""}
                           </span>
                         </span>
                       </SelectItem>
@@ -75,7 +78,7 @@ export function ServiceFields({ services, service }: { services: Service[]; serv
           ) : (
             <div
               role="group"
-              aria-label="Choose a service"
+              aria-label={words.choose}
               className="flex max-h-80 flex-col overflow-y-auto rounded-xl border border-border bg-surface"
             >
               {byCategory.map(([cat, list]) => (
@@ -96,7 +99,7 @@ export function ServiceFields({ services, service }: { services: Service[]; serv
                     >
                       <ColorDot color={s.color} />
                       <span className="min-w-0 flex-1 truncate font-medium">{s.name}</span>
-                      {!s.isPublic && <span className="text-xs text-subtle-foreground">Private</span>}
+                      {!s.isPublic && <span className="text-xs text-subtle-foreground">{words.private}</span>}
                       <span className="tnum shrink-0 text-xs text-muted-foreground">
                         {formatDuration(s.durationMinutes)}
                       </span>
@@ -112,7 +115,7 @@ export function ServiceFields({ services, service }: { services: Service[]; serv
         }
       </FormField>
       {service && service.options.length > 0 && (
-        <FormField<Values, "optionId"> name="optionId" label="Option" required>
+        <FormField<Values, "optionId"> name="optionId" label={words.option} required>
           {(field) => (
             <RadioCards
               value={field.value ?? ""}
@@ -137,7 +140,7 @@ export function ServiceFields({ services, service }: { services: Service[]; serv
         </FormField>
       )}
       {service && service.addons.length > 0 && (
-        <FormField<Values, "addonIds"> name="addonIds" label="Add-ons" optional>
+        <FormField<Values, "addonIds"> name="addonIds" label={words.addons} optional>
           {(field) => (
             <div className="flex flex-col divide-y divide-border-subtle rounded-xl border border-border">
               {service.addons.map((a) => {
@@ -161,7 +164,7 @@ export function ServiceFields({ services, service }: { services: Service[]; serv
                       ) : null}
                     </span>
                     <span className="tnum text-muted-foreground">
-                      {a.priceCents ? fmt.money(a.priceCents, { signed: true }) : "Free"}
+                      {a.priceCents ? fmt.money(a.priceCents, { signed: true }) : words.free}
                     </span>
                   </label>
                 );

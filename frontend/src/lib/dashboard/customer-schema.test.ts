@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { customerForm } from "@/lib/copy/dashboard";
 import {
   customerContactSchema,
   customerSchema,
@@ -19,7 +20,7 @@ describe("customer schema", () => {
 
   it("checks the email after trimming", () => {
     expect(messages(customerContactSchema.safeParse({ name: "Alex", email: "alex@" }))).toEqual({
-      email: "Enter a valid email",
+      email: customerForm.errors.email,
     });
     expect(customerContactSchema.parse({ name: " Alex ", email: " alex@example.com " })).toEqual({
       name: "Alex",

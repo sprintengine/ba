@@ -2,6 +2,7 @@
 
 import type { Booking, Overview } from "@/lib/api/types";
 import { usePermissions } from "@/lib/business/business-context";
+import { overview as words } from "@/lib/copy/dashboard";
 import { todayHint } from "@/lib/dashboard/overview";
 import { cn } from "@/lib/utils";
 import { useVocabulary } from "@/lib/vocabulary";
@@ -34,16 +35,16 @@ export function OverviewStats({
       )}
     >
       <StatCard
-        label="Today"
+        label={words.stats.today}
         value={todays.length}
         loading={loading}
-        // Not "A quiet day" before the bookings are in; a blank line keeps the tile's height. What's waiting for a
+        // Not "Nothing booked" before the bookings are in; a blank line keeps the tile's height. What's waiting for a
         // decision is counted in one place, the list that holds it, so two numbers never disagree.
         hint={
           loading
             ? "\u00a0"
             : running > 0
-              ? `${running} in progress`
+              ? words.stats.happeningNow(running)
               : todayHint(
                   todays.filter((b) => b.status !== "pending_approval"),
                   now,
@@ -52,26 +53,26 @@ export function OverviewStats({
         }
       />
       <StatCard
-        label="Next 7 days"
+        label={words.stats.nextSevenDays}
         value={overview?.upcomingCount7d ?? 0}
         loading={loading}
-        hint={`Upcoming ${v("bookings")}`}
+        hint={words.stats.upcoming(v("bookings"))}
       />
       {/* Labels stay short enough for a phone's half-width tile (they don't wrap); the period is in the hint. */}
       <StatCard
         label={v("bookings", { title: true })}
         value={overview?.bookings30d ?? 0}
         loading={loading}
-        hint="Booked in the last 30 days"
+        hint={words.stats.bookedLastThirtyDays}
         // Without revenue there are three tiles: the third takes the whole row rather than leaving a gap.
         className={cn(!perms.viewRevenue && "max-sm:col-span-2")}
       />
       {perms.viewRevenue && (
         <StatCard
-          label="Revenue"
+          label={words.stats.revenue}
           value={fmt.money(overview?.revenueCents30d ?? 0)}
           loading={loading}
-          hint="Last 30 days, after refunds"
+          hint={words.stats.revenueHint}
         />
       )}
     </div>

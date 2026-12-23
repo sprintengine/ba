@@ -3,6 +3,7 @@
 import { Fragment, useCallback, useMemo, useRef, useState } from "react";
 import { CalendarPlus, Plus, CalendarSearch } from "lucide-react";
 import type { Booking } from "@/lib/api/types";
+import { bookingsList } from "@/lib/copy/dashboard";
 import { useVocabulary } from "@/lib/vocabulary";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -23,6 +24,8 @@ import {
   SkeletonRow,
 } from "./booking-rows";
 import { groupBookings } from "./group-bookings";
+
+const words = bookingsList.table;
 
 /** The pieces of `useInfiniteBookings` the results need. */
 type Paging = InfinitePaging & { isPending: boolean };
@@ -69,18 +72,18 @@ export function BookingsResults({
           <EmptyState
             headingLevel={2}
             icon={<CalendarSearch />}
-            title={`No ${v("bookings")} match`}
-            description="Try clearing the search or filters."
+            title={bookingsList.noMatch.title(v("bookings"))}
+            description={bookingsList.noMatch.body}
           />
         ) : (
           <EmptyState
             headingLevel={2}
             icon={<CalendarPlus />}
-            title={`No upcoming ${v("bookings")}`}
-            description={`${v("bookings", { title: true })} made on your booking page or added here show up in this list.`}
+            title={bookingsList.empty.title(v("bookings"))}
+            description={bookingsList.empty.body(v("bookings", { title: true }))}
             action={
               <Button variant="primary" onClick={() => openNewBooking()}>
-                <Plus /> New {v("booking")}
+                <Plus /> {bookingsList.newBooking(v("booking"))}
               </Button>
             }
           />
@@ -97,19 +100,19 @@ export function BookingsResults({
         // A scroll container keyboard users can focus and scroll.
         tabIndex={0}
         role="region"
-        aria-label="Results"
+        aria-label={words.label}
         className="relative max-h-[calc(100dvh-11rem)] scrollbar-thin overflow-auto border-y border-border [&_td]:h-10"
       >
         <Table>
           <TableHeader className="sticky top-0 z-10 bg-surface-sunken/95 backdrop-blur-sm">
             <TableRow>
-              <TableHead>Time</TableHead>
+              <TableHead>{words.time}</TableHead>
               <TableHead>{v("customer", { title: true })}</TableHead>
-              <TableHead>Service</TableHead>
-              <TableHead className="hidden xl:table-cell">With</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead align="right">Price</TableHead>
-              <TableHead className="hidden 2xl:table-cell">Reference</TableHead>
+              <TableHead>{words.service}</TableHead>
+              <TableHead className="hidden xl:table-cell">{words.with}</TableHead>
+              <TableHead>{words.status}</TableHead>
+              <TableHead align="right">{words.price}</TableHead>
+              <TableHead className="hidden 2xl:table-cell">{words.reference}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -187,7 +190,7 @@ export function BookingsResults({
           loading={paging.isFetchingNextPage}
           onClick={() => paging.fetchNextPage()}
         >
-          Load more
+          {words.loadMore}
         </Button>
       )}
     </>

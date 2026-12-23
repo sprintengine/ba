@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { ApiError } from "@/lib/api/client";
 import type { FormQuestion, Service } from "@/lib/api/types";
+import { detailsStep } from "@/lib/copy/booking";
+import { customerForm, newBooking } from "@/lib/copy/dashboard";
 import {
   answerErrors,
   buildStaffBooking,
@@ -92,7 +94,7 @@ describe("newBookingSchema", () => {
       valid({ newCustomer: true, customerId: null, customer: { name, email, phone: "" } });
     expect(errors(newCustomer(" ", "nope"))).toEqual({
       "customer.name": "Enter a name",
-      "customer.email": "Enter a valid email",
+      "customer.email": customerForm.errors.email,
     });
     expect(errors(newCustomer("Alex", " alex@example.com "))).toEqual({});
   });
@@ -100,8 +102,8 @@ describe("newBookingSchema", () => {
   it("checks a new customer's phone like the backend (optional, but well-formed)", () => {
     const withPhone = (phone: string) =>
       valid({ newCustomer: true, customerId: null, customer: { name: "Alex", email: "", phone } });
-    expect(errors(withPhone("call me"))).toEqual({ "customer.phone": "Enter a valid phone number" });
-    expect(errors(withPhone("087"))).toEqual({ "customer.phone": "Enter a valid phone number" });
+    expect(errors(withPhone("call me"))).toEqual({ "customer.phone": customerForm.errors.phone });
+    expect(errors(withPhone("087"))).toEqual({ "customer.phone": customerForm.errors.phone });
     expect(errors(withPhone(" +353 (87) 123-4567 "))).toEqual({});
     expect(errors(withPhone("  "))).toEqual({});
   });
@@ -155,7 +157,7 @@ describe("answerErrors", () => {
       ),
     ).toEqual({
       age: "Enter a number",
-      email: "Enter a valid email address",
+      email: detailsStep.errors.emailWrong,
       visit: "Choose one of the options",
     });
     expect(
@@ -253,7 +255,7 @@ describe("createBookingFailure", () => {
       createBookingFailure(new ApiError(402, "PLAN_LIMIT_REACHED", "Limit reached."), "appointments"),
     ).toEqual({
       kind: "plan_limit",
-      message: "Limit reached. Upgrade in Settings → Billing to keep taking appointments.",
+      message: newBooking.errors.planLimit("Limit reached.", "appointments"),
     });
     expect(createBookingFailure(new ApiError(400, "PAYMENTS_NOT_CONFIGURED", "No"), "x")).toEqual({
       kind: "payments_not_configured",

@@ -1,6 +1,7 @@
 "use client";
 
 import { useCurrentBusiness } from "@/lib/business/business-context";
+import { reports } from "@/lib/copy/dashboard";
 import {
   REPORT_RANGE_LABEL,
   REPORT_RANGES,
@@ -54,7 +55,7 @@ export function ReportRangePicker({
           })
         }
       >
-        <SelectTrigger size="sm" className="w-40" aria-label="Date range">
+        <SelectTrigger size="sm" className="w-40" aria-label={reports.ranges.label}>
           <SelectValue />
         </SelectTrigger>
         <SelectContent align="end">

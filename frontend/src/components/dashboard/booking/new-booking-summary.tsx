@@ -4,6 +4,7 @@ import { useFormContext, useWatch } from "react-hook-form";
 import type { Service } from "@/lib/api/types";
 import { quote } from "@/lib/booking/quote";
 import { useCurrentBusiness } from "@/lib/business/business-context";
+import { newBooking } from "@/lib/copy/dashboard";
 import type { NewBookingValues as Values } from "@/lib/dashboard/new-booking";
 import { formatDuration } from "@/lib/format";
 import { DealPrice } from "@/components/offers/deal-price";
@@ -25,7 +26,7 @@ export function Context({ resources }: { resources: { id: string; name: string }
     <>
       {fmt.date(date, "dayMonth")}
       {time && `, ${time}`}
-      {who && ` with ${who}`} · {city} time
+      {who && newBooking.who(who)} · {newBooking.timeZone(city ?? "")}
     </>
   );
 }
@@ -52,7 +53,7 @@ export function Summary({ service }: { service: Service | undefined }) {
         : null;
   return (
     <span className="min-w-0 truncate text-sm">
-      <span className="font-medium">{when ?? "No time yet"}</span>
+      <span className="font-medium">{when ?? newBooking.footer.noTime}</span>
       <span className="text-muted-foreground">
         {" "}
         · {formatDuration(minutes)} ·{" "}

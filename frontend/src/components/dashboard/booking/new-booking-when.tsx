@@ -4,6 +4,7 @@ import { useMemo } from "react";
 import { useFormContext, useWatch } from "react-hook-form";
 import type { Service } from "@/lib/api/types";
 import { useCurrentBusiness } from "@/lib/business/business-context";
+import { newBooking, timePicker } from "@/lib/copy/dashboard";
 import type { NewBookingValues as Values } from "@/lib/dashboard/new-booking";
 import { useVocabulary } from "@/lib/vocabulary";
 import { DatePicker } from "@/components/ui/date-picker";
@@ -12,6 +13,8 @@ import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { TimeInput } from "@/components/ui/time-input";
 import { SlotPicker } from "./slot-picker";
+
+const words = newBooking.when;
 
 /** The date, who with (when several can do it), and a free time or an exact time. */
 export function WhenFields({
@@ -40,7 +43,7 @@ export function WhenFields({
   return (
     <div className="flex flex-col gap-4">
       <div className="grid gap-4">
-        <FormField<Values, "date"> name="date" label="Date">
+        <FormField<Values, "date"> name="date" label={words.date}>
           {(field) => (
             <DatePicker
               value={field.value}
@@ -54,7 +57,7 @@ export function WhenFields({
           )}
         </FormField>
         {pool.length > 1 && (
-          <FormField<Values, "withResource"> name="withResource" label="With">
+          <FormField<Values, "withResource"> name="withResource" label={words.with}>
             {(field) => (
               <Select
                 value={withValid ? field.value : "any"}
@@ -67,7 +70,7 @@ export function WhenFields({
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="any">Any available {v("resource")}</SelectItem>
+                  <SelectItem value="any">{words.anyone(v("resource"))}</SelectItem>
                   {pool.map((r) => (
                     <SelectItem key={r.id} value={r.id}>
                       {r.name}
@@ -80,21 +83,21 @@ export function WhenFields({
         )}
       </div>
       <div className="flex items-center justify-between gap-3">
-        <span className="text-sm font-medium">Start time</span>
+        <span className="text-sm font-medium">{words.startTime}</span>
         <SegmentedControl
           size="sm"
-          aria-label="How to pick the time"
+          aria-label={timePicker.mode}
           value={timeMode}
           onValueChange={(m) => form.setValue("timeMode", m)}
           options={[
-            { value: "slots", label: "Free times" },
-            { value: "exact", label: "Exact time" },
+            { value: "slots", label: timePicker.freeTimes },
+            { value: "exact", label: timePicker.exactTime },
           ]}
         />
       </div>
       {timeMode === "slots" ? (
         needsOption ? (
-          <p className="text-sm text-subtle-foreground">Choose an option to see free times.</p>
+          <p className="text-sm text-subtle-foreground">{words.optionFirst}</p>
         ) : (
           <FormField<Values, "slotStart"> name="slotStart">
             {() => (
@@ -116,13 +119,14 @@ export function WhenFields({
           </FormField>
         )
       ) : (
-        <FormField<Values, "exactTime">
-          name="exactTime"
-          help="Any time you like. We still check nobody is double-booked."
-        >
+        <FormField<Values, "exactTime"> name="exactTime" help={timePicker.exactHelp}>
           {(field) => (
             <div className="w-32 shrink-0">
-              <TimeInput value={field.value} onValueChange={field.onChange} aria-label="Start time" />
+              <TimeInput
+                value={field.value}
+                onValueChange={field.onChange}
+                aria-label={timePicker.exactLabel}
+              />
             </div>
           )}
         </FormField>
