@@ -2,6 +2,7 @@ import { FlashList } from "@shopify/flash-list";
 import { useCallback, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { MessageSquareText, Plus } from "lucide-react-native";
+import { questionSettings as copy } from "@shared/copy/settings";
 import type { FormQuestion, Service } from "@shared/api/types";
 import { useQuestions, useUpdateQuestion } from "@shared/api/hooks/use-business";
 import { useServices } from "@shared/api/hooks/use-services";
@@ -48,7 +49,7 @@ export function QuestionsSettings() {
   const list = filterQuestions(all, filter);
   const serviceList = services.data ?? [];
   const serviceName = (id: string | null) =>
-    id ? (serviceList.find((s) => s.id === id)?.name ?? "A service") : "All services";
+    id ? (serviceList.find((s) => s.id === id)?.name ?? copy.oneService) : copy.allServices;
 
   const open = useCallback(
     (question: FormQuestion | null) => setEditing((e) => ({ key: (e?.key ?? 0) + 1, question })),
@@ -93,7 +94,7 @@ export function QuestionsSettings() {
         <HeaderActions business={business.slug}>
           <IconButton
             icon={Plus}
-            accessibilityLabel="New question"
+            accessibilityLabel={copy.add}
             color="brand"
             onPress={() => open(null)}
             testID="question-new"
@@ -149,17 +150,17 @@ function Header({
     <View style={[styles.width, styles.header]}>
       <SettingsPageHeader segment="questions" />
       <Text variant="callout" tone="muted">
-        Asked after people pick a time. Name, email and phone are always collected.
+        {copy.body}
       </Text>
       {services.length > 0 ? (
         <Select
-          label="Show"
+          label={copy.filter.label}
           testID="questions-filter"
           value={filter}
           onChange={onFilter}
           options={[
-            { value: "all", label: "Every question" },
-            { value: "global", label: "Asked for all services" },
+            { value: "all", label: copy.filter.all },
+            { value: "global", label: copy.filter.allServices },
             ...services.map((s) => ({ value: s.id, label: s.name })),
           ]}
         />
@@ -175,9 +176,9 @@ function Empty({ onAdd }: { onAdd: () => void }) {
         <EmptyState
           testID="questions-empty"
           icon={MessageSquareText}
-          title="No questions"
-          description="Ask for what you need to prepare — a vehicle registration, an instrument, the reason for a visit."
-          action={{ label: "New question", icon: Plus, onPress: onAdd }}
+          title={copy.empty.title}
+          description="Ask for anything that you need to know first, like a car registration or the reason for a visit."
+          action={{ label: copy.add, icon: Plus, onPress: onAdd }}
         />
       </Card>
     </View>

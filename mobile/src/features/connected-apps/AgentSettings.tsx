@@ -1,5 +1,6 @@
 import { router } from "expo-router";
 import { StyleSheet, View } from "react-native";
+import { appChanges, approvals } from "@shared/copy/account";
 import { errorMessage } from "@shared/api/client";
 import { useMyAgentSettings, useUpdateMyAgentSettings } from "@shared/api/hooks/use-notifications";
 import type { CustomerAutoApprove } from "@shared/api/types";
@@ -9,13 +10,13 @@ import { space } from "~/ui/tokens";
 export const AUTO_APPROVE_KINDS: { value: CustomerAutoApprove; label: string; description: string }[] = [
   {
     value: "bookings",
-    label: "Booking and moving",
-    description: "New bookings, and moving one to another time.",
+    label: appChanges.bookings,
+    description: appChanges.bookingsHelp,
   },
   {
     value: "cancellations",
-    label: "Cancelling",
-    description: "Cancelling a booking, with the refund the business's policy gives.",
+    label: appChanges.cancellations,
+    description: appChanges.cancellationsHelp,
   },
 ];
 
@@ -30,7 +31,7 @@ export function nextAutoApprove(
 }
 
 /**
- * "What your AI apps can do without asking" (the website's AgentSettingsCard, §20.9): an AI app can only prepare a
+ * "What your AI apps can do" (the website's AgentSettingsCard, §20.9): an AI app can only prepare a
  * booking, a move or a cancellation; it goes ahead once approved here. The person may let some kinds go ahead once
  * they say yes in the app instead. Nothing by default.
  */
@@ -41,26 +42,26 @@ export function AgentSettings() {
   const on = settings.data?.autoApprove ?? [];
   const toggle = (kind: CustomerAutoApprove, value: boolean) =>
     update.mutate(nextAutoApprove(on, kind, value), {
-      onSuccess: () => toast.show("Saved"),
+      onSuccess: () => toast.show(appChanges.saved),
       onError: (err) => toast.show(errorMessage(err), "danger"),
     });
   return (
     <Card testID="agent-settings">
       <Text variant="headline" accessibilityRole="header">
-        What your AI apps can do without asking
+        {appChanges.title}
       </Text>
       <Text variant="callout" tone="muted" style={styles.description}>
-        An AI app can only prepare a booking, a move or a cancellation. It goes ahead once you approve it on
-        bookanything: the app gives you a link, and it's under{" "}
+        When an AI app wants to book, move or cancel something, you approve it on bookanything first. The app
+        gives you a link, and you can also find it under{" "}
         <Text
           variant="callout"
           tone="brand"
           accessibilityRole="link"
           onPress={() => router.navigate("/my/approvals")}
         >
-          Approvals
+          {approvals.title}
         </Text>
-        . Turn on what an app may do once you say yes in the app instead.
+        . Turn on the changes that can go ahead when you say yes in the app instead.
       </Text>
       <View style={styles.list}>
         {settings.isError && !settings.data ? (

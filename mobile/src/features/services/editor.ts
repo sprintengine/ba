@@ -1,4 +1,5 @@
 /** Pure helpers for the service editor (the website's service-editor/* rules). */
+import { noticeTimes, serviceForm } from "@shared/copy/services";
 import type { CustomerGroup, FormQuestion, ReleaseSchedule, Resource, Service } from "@shared/api/types";
 import { nextSortOrder } from "@shared/dashboard/sort-order";
 import { formatDuration } from "@shared/format";
@@ -13,18 +14,18 @@ export const INTERVALS = [5, 10, 15, 20, 30, 45, 60, 90, 120] as const;
 
 /** "Minimum notice": the website's choices. */
 export const NOTICE = [
-  { value: 0, label: "No notice needed" },
-  { value: 30, label: "30 minutes" },
-  { value: 60, label: "1 hour" },
-  { value: 120, label: "2 hours" },
-  { value: 240, label: "4 hours" },
-  { value: 720, label: "12 hours" },
-  { value: 1440, label: "1 day" },
-  { value: 2880, label: "2 days" },
-  { value: 10080, label: "1 week" },
+  { value: 0, label: noticeTimes.none },
+  { value: 30, label: noticeTimes.minutes(30) },
+  { value: 60, label: noticeTimes.hours(1) },
+  { value: 120, label: noticeTimes.hours(2) },
+  { value: 240, label: noticeTimes.hours(4) },
+  { value: 720, label: noticeTimes.hours(12) },
+  { value: 1440, label: noticeTimes.days(1) },
+  { value: 2880, label: noticeTimes.days(2) },
+  { value: 10080, label: noticeTimes.week },
 ] as const;
 
-/** The select value for "no value" (null): "Same as duration", "Business default". */
+/** The select value for "no value" (null): the choices that leave the value to the app or to the booking rules. */
 export const NONE = "none";
 
 /** A nullable number as a select value, and back. */
@@ -39,7 +40,7 @@ export function intervalOptions(current: number | null): SelectOption<string>[] 
   const values: number[] = [...INTERVALS];
   if (current !== null && !values.includes(current)) values.push(current);
   return [
-    { value: NONE, label: "Same as duration" },
+    { value: NONE, label: serviceForm.timing.startAuto },
     ...values.sort((a, b) => a - b).map((m) => ({ value: String(m), label: formatDuration(m) })),
   ];
 }
@@ -51,7 +52,7 @@ export function noticeOptions(current: number | null): SelectOption<string>[] {
     options.push({ value: current, label: formatDuration(current) });
   }
   return [
-    { value: NONE, label: "Business default" },
+    { value: NONE, label: serviceForm.timing.sameAsRules },
     ...options.sort((a, b) => a.value - b.value).map((o) => ({ value: String(o.value), label: o.label })),
   ];
 }
@@ -84,7 +85,11 @@ export function groupChoices(
 
 /** A group's chip: its name, and whether it's restricted or inactive (in words, not just colour). */
 export function groupChipLabel(g: CustomerGroup): string {
-  return [g.name, g.restricted ? "Restricted" : null, g.isActive ? null : "Inactive"]
+  return [
+    g.name,
+    g.restricted ? serviceForm.rules.ownHours : null,
+    g.isActive ? null : serviceForm.rules.groupOff,
+  ]
     .filter(Boolean)
     .join(" · ");
 }
@@ -98,7 +103,7 @@ export function resourceChoices(
 }
 
 export function resourceChipLabel(r: Resource): string {
-  return r.isActive ? r.name : `${r.name} · Inactive`;
+  return r.isActive ? r.name : `${r.name} · ${serviceForm.needs.choiceOff}`;
 }
 
 /** The active release schedules that decide when this service's days open. */
@@ -113,6 +118,6 @@ export function coveringSchedules(
 /** "Let the customer choose" help: names what they pick. */
 export function chooseHint(label: string | undefined): string {
   return label?.trim()
-    ? `They pick their ${label.trim().toLowerCase()} when booking.`
-    : "They pick who they see when booking.";
+    ? serviceForm.needs.letChooseNamed(label.trim().toLowerCase())
+    : serviceForm.needs.letChooseHelp;
 }

@@ -1,6 +1,8 @@
 import { memo } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { ArrowDown, ArrowUp, ChevronRight, Lock } from "lucide-react-native";
+import { questionSettings as copy } from "@shared/copy/settings";
+import { sensitive } from "@shared/copy/dashboard";
 import type { FormQuestion } from "@shared/api/types";
 import { Badge, Icon, IconButton, Text, useTheme } from "~/ui";
 import { MIN_TOUCH, radius, space } from "~/ui/tokens";
@@ -32,9 +34,9 @@ export const QuestionRow = memo(function QuestionRow({
   const { colors } = useTheme();
   const label = [
     q.label,
-    q.required ? "required" : null,
-    q.sensitive ? "sensitive" : null,
-    q.isActive ? null : "off",
+    q.required ? copy.required : null,
+    q.sensitive ? sensitive.label : null,
+    q.isActive ? null : copy.off,
   ]
     .filter(Boolean)
     .join(", ");
@@ -51,7 +53,7 @@ export const QuestionRow = memo(function QuestionRow({
           <IconButton
             icon={ArrowUp}
             size={18}
-            accessibilityLabel={`Move “${q.label}” up`}
+            accessibilityLabel={copy.moveUp(q.label)}
             disabled={!canUp}
             color={canUp ? "mutedForeground" : "border"}
             onPress={() => onMove(q, -1)}
@@ -60,7 +62,7 @@ export const QuestionRow = memo(function QuestionRow({
           <IconButton
             icon={ArrowDown}
             size={18}
-            accessibilityLabel={`Move “${q.label}” down`}
+            accessibilityLabel={copy.moveDown(q.label)}
             disabled={!canDown}
             color={canDown ? "mutedForeground" : "border"}
             onPress={() => onMove(q, 1)}
@@ -72,7 +74,7 @@ export const QuestionRow = memo(function QuestionRow({
         testID={`question-${q.id}`}
         accessibilityRole="button"
         accessibilityLabel={`${label}. ${summary}`}
-        accessibilityHint="Edit or delete the question"
+        accessibilityHint="Change or delete the question"
         accessibilityActions={actions}
         onAccessibilityAction={(e) => onMove(q, e.nativeEvent.actionName === "moveUp" ? -1 : 1)}
         onPress={() => onPress(q)}
@@ -87,9 +89,9 @@ export const QuestionRow = memo(function QuestionRow({
             <Text weight="medium" style={styles.name}>
               {q.label}
             </Text>
-            {q.required ? <Badge label="Required" /> : null}
+            {q.required ? <Badge label={copy.required} /> : null}
             {q.sensitive ? <SensitiveMark /> : null}
-            {q.isActive ? null : <Badge label="Off" />}
+            {q.isActive ? null : <Badge label={copy.off} />}
           </View>
           <Text variant="footnote" tone="muted" numberOfLines={2}>
             {summary}
@@ -108,7 +110,7 @@ function SensitiveMark() {
     <View style={[styles.sensitive, { backgroundColor: colors.warningSoft }]}>
       <Icon icon={Lock} size={12} color="warningSoftForeground" />
       <Text variant="footnote" weight="semibold" style={{ color: colors.warningSoftForeground }}>
-        Sensitive
+        {sensitive.label}
       </Text>
     </View>
   );

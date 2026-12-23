@@ -12,6 +12,7 @@ import {
   Store,
   Unplug,
 } from "lucide-react-native";
+import { connectedApps as copy } from "@shared/copy/account";
 import { errorMessage } from "@shared/api/client";
 import { useConnectedApps, useRevokeConnectedApp } from "@shared/api/hooks/use-oauth";
 import type { ConnectedApp } from "@shared/api/types";
@@ -68,11 +69,10 @@ export function ConnectedAppsScreen() {
   const timeZone = viewerTimeZone();
   return (
     <>
-      <Stack.Screen options={{ title: "Connected apps" }} />
+      <Stack.Screen options={{ title: copy.title }} />
       <ScreenScroll testID="connected-apps" refreshing={refreshing} onRefresh={() => void onRefresh()}>
         <Text variant="body" tone="muted">
-          Apps and AI assistants you've allowed to use your bookanything account. Disconnect one and it loses
-          access straight away.
+          {copy.intro}
         </Text>
         {apps.isError && !apps.data ? (
           <ErrorState error={apps.error} onRetry={() => void refetch()} />
@@ -80,7 +80,7 @@ export function ConnectedAppsScreen() {
           <View
             style={styles.list}
             accessible
-            accessibilityLabel="Loading connected apps"
+            accessibilityLabel={copy.loading}
             accessibilityRole="progressbar"
           >
             <Skeleton height={128} radius="2xl" />
@@ -91,9 +91,9 @@ export function ConnectedAppsScreen() {
             <EmptyState
               testID="connected-apps-empty"
               icon={Plug}
-              title="No connected apps"
-              description="When you connect an AI assistant such as Claude or ChatGPT to bookanything, it shows up here with what it's allowed to do. You can disconnect it at any time."
-              action={{ label: "Use bookanything in your AI assistant", onPress: connectAi }}
+              title={copy.emptyTitle}
+              description={copy.empty}
+              action={{ label: copy.how, onPress: connectAi }}
             />
           </Card>
         ) : (
@@ -108,7 +108,7 @@ export function ConnectedAppsScreen() {
               testID="connect-another"
               variant="secondary"
               icon={Plug}
-              label="Connect another AI assistant"
+              label="Connect another AI app"
               onPress={connectAi}
             />
           </>
@@ -124,23 +124,17 @@ function AppCard({ app, timeZone }: { app: ConnectedApp; timeZone: string }) {
   const website = urlHost(app.clientUri);
   const disconnect = () =>
     Alert.alert(
-      `Disconnect ${app.name}?`,
-      app.audience === "business"
-        ? `${app.name} will lose access to your businesses straight away. What it already changed stays as it is, and you can connect it again from the app at any time.`
-        : `${app.name} will lose access to your bookanything account straight away. Your bookings stay as they are, and you can connect it again from the app at any time.`,
+      copy.disconnectTitle(app.name),
+      app.audience === "business" ? copy.disconnectBusiness(app.name) : copy.disconnectCustomer(app.name),
       [
         { text: "Cancel", style: "cancel" },
         {
-          text: "Disconnect",
+          text: copy.disconnect,
           style: "destructive",
           onPress: () =>
             revoke.mutate(app.id, {
-              onSuccess: () => toast.show(`${app.name} disconnected`),
-              onError: (err) =>
-                toast.show(
-                  errorMessage(err, `We couldn't disconnect ${app.name}. Please try again.`),
-                  "danger",
-                ),
+              onSuccess: () => toast.show(copy.disconnected(app.name)),
+              onError: (err) => toast.show(errorMessage(err, copy.disconnectFailed(app.name)), "danger"),
             }),
         },
       ],
@@ -152,17 +146,17 @@ function AppCard({ app, timeZone }: { app: ConnectedApp; timeZone: string }) {
         <View style={styles.flex}>
           <Text variant="headline">{app.name}</Text>
           <Badge
-            label={app.audience === "business" ? "Your businesses" : "Your bookings"}
+            label={app.audience === "business" ? copy.forBusinesses : copy.forBookings}
             tone={app.audience === "business" ? "brand" : "neutral"}
           />
         </View>
       </View>
       <View style={styles.meta}>
         {website ? <Meta icon={Globe} text={website} /> : null}
-        <Meta icon={CornerDownLeft} text={`Returns to ${app.redirectHost}`} />
+        <Meta icon={CornerDownLeft} text={copy.returnsTo(app.redirectHost)} />
       </View>
       {app.scopes.length > 0 ? (
-        <View style={styles.scopes} accessibilityLabel="Permissions">
+        <View style={styles.scopes} accessibilityLabel={copy.can}>
           {app.scopes.map((scope) => (
             <View
               key={scope.key}
@@ -192,8 +186,8 @@ function AppCard({ app, timeZone }: { app: ConnectedApp; timeZone: string }) {
           variant="secondary"
           size="sm"
           icon={Unplug}
-          label="Disconnect"
-          accessibilityLabel={`Disconnect ${app.name}`}
+          label={copy.disconnect}
+          accessibilityLabel={copy.disconnectApp(app.name)}
           loading={revoke.isPending}
           onPress={disconnect}
         />

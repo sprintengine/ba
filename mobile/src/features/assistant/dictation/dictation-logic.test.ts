@@ -1,3 +1,4 @@
+import { dictation as speech } from "@shared/copy/account";
 import {
   DICTATION_LIMIT_MS,
   dictatedDraft,
@@ -69,10 +70,10 @@ describe("words", () => {
     expect(dictationErrorMessage("not-allowed", "ios")).toMatch(/speech recognition/);
     expect(dictationErrorMessage("not-allowed", "android")).toMatch(/microphone/);
     expect(dictationErrorMessage("service-not-allowed", "android")).toMatch(/Google app/);
-    expect(dictationErrorMessage("network", "ios")).toMatch(/connection/);
-    expect(dictationErrorMessage("audio-capture", "ios")).toMatch(/in use/);
-    expect(dictationErrorMessage("busy", "ios")).toMatch(/finishing/);
-    expect(dictationErrorMessage("whatever", "ios")).toMatch(/stopped/);
+    expect(dictationErrorMessage("network", "ios")).toBe(speech.errors.network);
+    expect(dictationErrorMessage("audio-capture", "ios")).toMatch(/Another app is using the microphone/);
+    expect(dictationErrorMessage("busy", "ios")).toMatch(/still busy/);
+    expect(dictationErrorMessage("whatever", "ios")).toBe(speech.errors.failed);
   });
 
   it("keeps dictating through pauses until stopped, the limit, or a recogniser that can't listen", () => {

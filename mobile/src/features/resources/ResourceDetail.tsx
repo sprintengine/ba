@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { Link2, Pencil } from "lucide-react-native";
+import { staffPage, weeklyHours } from "@shared/copy/services";
 import type { Resource } from "@shared/api/types";
 import { useResourceAvailability } from "@shared/api/hooks/use-resources";
 import { useBusinessContext, usePermissions } from "@shared/business/business-context";
@@ -45,14 +46,14 @@ export function ResourceDetail({ resource, onDeleted }: { resource: Resource; on
             <Text variant="title2" style={styles.name}>
               {resource.name}
             </Text>
-            {!resource.isActive ? <Badge label="Inactive" /> : null}
+            {!resource.isActive ? <Badge label={staffPage.note.off} /> : null}
           </View>
           <View style={styles.meta}>
             <Text variant="callout" tone="muted">
               {RESOURCE_KIND_LABEL[resource.kind]}
             </Text>
             {linkedTo ? (
-              <View style={styles.linked} accessible accessibilityLabel={`Linked to ${linkedTo}`}>
+              <View style={styles.linked} accessible accessibilityLabel={staffPage.note.signsInAs(linkedTo)}>
                 <Icon icon={Link2} size={14} color="mutedForeground" />
                 <Text variant="callout" tone="muted">
                   {linkedTo}
@@ -72,21 +73,19 @@ export function ResourceDetail({ resource, onDeleted }: { resource: Resource; on
             size="sm"
             variant="secondary"
             icon={Pencil}
-            label="Edit"
+            label={staffPage.edit}
             accessibilityLabel={`Edit ${resource.name}`}
             onPress={() => setEditing(true)}
           />
         ) : null}
       </View>
-      {!editable ? (
-        <Banner tone="neutral">View only — you can edit hours for your own calendar.</Banner>
-      ) : null}
+      {!editable ? <Banner tone="neutral">{staffPage.viewOnly}</Banner> : null}
       <SegmentedControl<Tab>
-        accessibilityLabel={`${resource.name}'s availability`}
+        accessibilityLabel={`Hours for ${resource.name}`}
         value={tab}
         onChange={setTab}
         segments={[
-          { value: "hours", label: "Weekly hours" },
+          { value: "hours", label: weeklyHours.title },
           { value: "exceptions", label: "Time off" },
         ]}
       />

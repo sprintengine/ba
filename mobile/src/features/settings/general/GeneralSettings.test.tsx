@@ -1,5 +1,6 @@
 import { act, fireEvent, screen, waitFor } from "@testing-library/react-native";
 import { Alert, View } from "react-native";
+import { websiteEditor } from "@shared/copy/website";
 import { business } from "@shared/api/__tests__/fixtures/business";
 import { json, mockApi } from "~/test/api-mock";
 import { renderBusinessScreen } from "~/test/render-business";
@@ -111,7 +112,7 @@ describe("Settings › General", () => {
     api();
     renderBusinessScreen(<GeneralSettings />, { path: "settings/general" });
     fireEvent.changeText(await screen.findByTestId("general-name"), "Something else");
-    fireEvent.press(screen.getByRole("button", { name: "Discard" }));
+    fireEvent.press(screen.getByRole("button", { name: websiteEditor.discard }));
     expect(screen.getByTestId("general-name")).toHaveDisplayValue(business.name);
     expect(screen.getByTestId("settings-save")).toBeDisabled();
   });

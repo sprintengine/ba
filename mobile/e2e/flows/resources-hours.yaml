@@ -20,7 +20,7 @@ name: Resource weekly hours and time off
 # Add a room.
 - tapOn:
     id: "resource-add"
-- tapOn: "Room / space"
+- tapOn: "Room or space"
 - tapOn:
     id: "resource-name"
 - inputText: ${output.name}

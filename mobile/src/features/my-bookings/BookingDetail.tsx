@@ -10,9 +10,9 @@ import {
   formatMoney,
   formatPrice,
   formatTimeRange,
+  cityTime,
 } from "@shared/format";
 import { BOOKING_STATUS, PAYMENT_STATUS } from "@shared/status";
-import { cityTime } from "~/features/booking/time/TimezoneNote";
 import { callNumber, openMaps, sendEmail } from "~/lib/links";
 import { Badge, BrandScope, BusinessAvatar, Card, Divider, ListRow, ScreenScroll, Text } from "~/ui";
 import { space } from "~/ui/tokens";

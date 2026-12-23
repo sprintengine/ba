@@ -29,7 +29,7 @@ name: Settings › Questions
 - inputText: ${output.label}
 - tapOn:
     id: "question-kind"
-- tapOn: "Choice"
+- tapOn: "Pick from a list"
 - tapOn:
     id: "question-choices"
 - inputText: "Morning"
@@ -45,7 +45,7 @@ name: Settings › Questions
     element:
       text: "${output.label}.*"
     direction: DOWN
-- assertVisible: "Choice: Morning, Afternoon · All services"
+- assertVisible: "Pick from a list: Morning, Afternoon · All services"
 # Clean up: open it and delete it.
 - tapOn:
     text: "${output.label}.*"
@@ -55,7 +55,7 @@ name: Settings › Questions
     direction: DOWN
 - tapOn:
     id: "question-delete"
-- tapOn: "Delete"
+- tapOn: "Delete question"
 - extendedWaitUntil:
     visible: "Question deleted"
     timeout: 20000

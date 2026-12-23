@@ -1,6 +1,7 @@
 import { memo } from "react";
 import { StyleSheet, View } from "react-native";
 import { CalendarClock, ChevronRight } from "lucide-react-native";
+import { openingRules } from "@shared/copy/settings";
 import type { CustomerGroup, ReleaseSchedule, Service } from "@shared/api/types";
 import { scheduleSummary, servicesLabel, whoLabel } from "@shared/releases/text";
 import { Badge, Card, Icon, Text, useTheme } from "~/ui";
@@ -22,14 +23,14 @@ export const ScheduleCard = memo(function ScheduleCard({
 }) {
   const { colors } = useTheme();
   const paused = schedule.status === "paused";
-  const status = paused ? "Paused" : "Active";
+  const status = paused ? openingRules.list.off : openingRules.list.on;
   const summary = scheduleSummary(schedule, locale);
   const covers = `${servicesLabel(schedule.serviceIds, services)} · ${whoLabel(schedule, groups)}`;
   return (
     <Card
       onPress={() => onEdit(schedule)}
       accessibilityLabel={`${schedule.name}, ${status}. ${summary} ${covers}`}
-      accessibilityHint="Edit the schedule"
+      accessibilityHint="Change the rule"
       testID={`release-schedule-${schedule.id}`}
     >
       <View style={styles.row}>

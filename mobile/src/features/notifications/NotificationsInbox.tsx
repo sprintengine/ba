@@ -5,6 +5,7 @@
 import { router, Stack } from "expo-router";
 import { StyleSheet, View } from "react-native";
 import { CheckCheck } from "lucide-react-native";
+import { notifications as copy } from "@shared/copy/account";
 import { useMarkAllNotificationsRead, useNotifications } from "@shared/api/hooks/use-notifications";
 import { Button, IconButton, Screen } from "~/ui";
 import { space } from "~/ui/tokens";
@@ -19,12 +20,12 @@ export function NotificationsInbox() {
     <Screen testID="notifications-inbox">
       <Stack.Screen
         options={{
-          title: "Notifications",
+          title: copy.title,
           headerRight: () =>
             unread > 0 ? (
               <IconButton
                 icon={CheckCheck}
-                accessibilityLabel="Mark all read"
+                accessibilityLabel={copy.markAllRead}
                 disabled={readAll.isPending}
                 onPress={() => readAll.mutate()}
                 testID="mark-all-read"
@@ -39,7 +40,7 @@ export function NotificationsInbox() {
           <View style={styles.footer}>
             <Button
               variant="ghost"
-              label="See all and choose what's emailed"
+              label="All notifications and email settings"
               onPress={() => {
                 if (router.canGoBack()) router.back();
                 router.navigate("/my/notifications");

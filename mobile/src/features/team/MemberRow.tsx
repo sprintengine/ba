@@ -1,6 +1,7 @@
 import { memo } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { ChevronRight, Mail } from "lucide-react-native";
+import { teamPage as copy } from "@shared/copy/settings";
 import type { TeamMember } from "@shared/api/types";
 import { formatDate } from "@shared/format";
 import { Badge, Icon, Text, useTheme } from "~/ui";
@@ -32,14 +33,14 @@ export const MemberRow = memo(function MemberRow({
   const title = m.name || m.email;
   const details = [
     m.name ? m.email : null,
-    invited ? `Invited ${formatDate(m.createdAt, timezone, "short", locale)}` : null,
+    invited ? copy.invitedOn(formatDate(m.createdAt, timezone, "short", locale)) : null,
     calendar,
   ].filter((x): x is string => !!x);
   const label = [
     title,
     isMe ? "you" : null,
     ROLE_LABEL[m.role],
-    invited ? "invitation pending" : null,
+    invited ? "not joined yet" : null,
     ...details.slice(m.name ? 1 : 0),
   ]
     .filter(Boolean)
@@ -62,7 +63,7 @@ export const MemberRow = memo(function MemberRow({
           <Text weight="medium" numberOfLines={1} style={styles.title}>
             {title}
           </Text>
-          {isMe ? <Badge label="You" /> : null}
+          {isMe ? <Badge label={copy.you} /> : null}
         </View>
         {details.length > 0 ? (
           <Text variant="callout" tone="muted" numberOfLines={2}>
@@ -71,7 +72,7 @@ export const MemberRow = memo(function MemberRow({
         ) : null}
         <View style={styles.badges}>
           <Badge label={ROLE_LABEL[m.role]} tone={m.role === "owner" ? "brand" : "neutral"} />
-          {invited ? <Badge label="Invited" tone="warning" /> : null}
+          {invited ? <Badge label={copy.invited} tone="warning" /> : null}
         </View>
       </View>
       {onPress ? <Icon icon={ChevronRight} size={18} color="subtleForeground" /> : null}
@@ -89,7 +90,7 @@ export const MemberRow = memo(function MemberRow({
       testID={`member-${m.email}`}
       accessibilityRole="button"
       accessibilityLabel={label}
-      accessibilityHint={invited ? "Change or revoke the invitation" : "Change their role or calendar"}
+      accessibilityHint={invited ? "Change or cancel the invite" : "Change their role or calendar"}
       onPress={() => onPress(m)}
       style={({ pressed }) => [styles.row, pressed ? { backgroundColor: colors.muted } : null]}
     >

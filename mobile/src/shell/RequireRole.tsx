@@ -1,13 +1,14 @@
 import type { ReactNode } from "react";
 import { Lock } from "lucide-react-native";
+import { noAccess } from "@shared/copy/shared";
 import type { MemberRole } from "@shared/api/types";
 import { usePermissions } from "@shared/business/business-context";
 import { EmptyState, Screen } from "~/ui";
 
 const WHO: Record<MemberRole, string> = {
-  owner: "the owner",
+  owner: "owners",
   admin: "owners and admins",
-  staff: "members",
+  staff: "people on the team",
 };
 
 /**
@@ -19,11 +20,7 @@ export function RequireRole({ min, children }: { min: MemberRole; children: Reac
   if (can(min)) return <>{children}</>;
   return (
     <Screen testID="forbidden">
-      <EmptyState
-        icon={Lock}
-        title="Not available for your role"
-        description={`Only ${WHO[min]} can see this.`}
-      />
+      <EmptyState icon={Lock} title={noAccess.title} description={`Only ${WHO[min]} can open it.`} />
     </Screen>
   );
 }

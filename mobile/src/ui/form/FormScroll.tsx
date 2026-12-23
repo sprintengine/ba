@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { websiteEditor } from "@shared/copy/website";
 import { Button } from "../Button";
 import { Text } from "../Text";
 import { useTheme } from "../theme";
@@ -90,7 +91,7 @@ export type SaveBarProps = {
 };
 
 /**
- * The end of a form with unsaved changes (the website's SaveBar): Discard and Save changes, for people who scroll to
+ * The end of a form with unsaved changes (the website's SaveBar): Undo changes and Save changes, for people who scroll to
  * the bottom rather than reach for the header's Save. Hidden while there is nothing to save.
  */
 export function SaveBar({ dirty, saving, onSave, onDiscard, saveLabel = "Save changes" }: SaveBarProps) {
@@ -105,7 +106,7 @@ export function SaveBar({ dirty, saving, onSave, onDiscard, saveLabel = "Save ch
         You have unsaved changes
       </Text>
       <View style={styles.saveButtons}>
-        <Button label="Discard" variant="ghost" onPress={onDiscard} disabled={saving} />
+        <Button label={websiteEditor.discard} variant="ghost" onPress={onDiscard} disabled={saving} />
         <Button label={saveLabel} onPress={onSave} loading={saving} testID="save-bar-save" />
       </View>
     </View>

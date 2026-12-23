@@ -4,6 +4,7 @@
  */
 import { Stack } from "expo-router";
 import { StyleSheet, View } from "react-native";
+import { notifications as copy } from "@shared/copy/account";
 import { errorMessage } from "@shared/api/client";
 import { useMe } from "@shared/api/hooks/use-me";
 import {
@@ -24,20 +25,19 @@ export function NotificationSettingsScreen() {
   const unread = list.data?.unreadCount ?? 0;
   return (
     <Screen testID="notification-settings">
-      <Stack.Screen options={{ title: "Notifications" }} />
+      <Stack.Screen options={{ title: copy.title }} />
       <NotificationList
         header={
           <View style={styles.header}>
             <Text variant="callout" tone="muted">
-              What happened that you should know about. You always see them here; you choose which are also
-              emailed.
+              We always tell you here when something needs you. You choose what we email you about too.
             </Text>
             <PushPermissionCard always />
             {unread > 0 ? (
               <Button
                 size="sm"
                 variant="secondary"
-                label="Mark all read"
+                label={copy.markAllRead}
                 loading={readAll.isPending}
                 onPress={() => readAll.mutate()}
               />
@@ -62,17 +62,16 @@ function EmailSettings() {
     update.mutate(
       { [kind]: on },
       {
-        onSuccess: () => toast.show(on ? "You'll get these by email" : "No more emails for these"),
+        onSuccess: () => toast.show(on ? copy.email.on : copy.email.off),
         onError: (err) => toast.show(errorMessage(err), "danger"),
       },
     );
 
   return (
     <View style={styles.email} testID="email-settings">
-      <Text variant="title3">Email me about</Text>
+      <Text variant="title3">{copy.email.title}</Text>
       <Text variant="callout" tone="muted">
-        Sent to {me.data?.user.email ?? "your account email"}, a minute later, unless you&apos;ve opened it
-        here by then.
+        {copy.email.help(me.data?.user.email ?? copy.email.yourEmail)}
       </Text>
       <Card>
         {settings.isError ? (

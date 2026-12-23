@@ -2,7 +2,7 @@ import { StyleSheet, View } from "react-native";
 import { Icon, Text, useTheme, type IconComponent } from "~/ui";
 import { borderWidth, radius, space } from "~/ui/tokens";
 
-/** A small fact under the payments status ("0% platform fee"): a brand icon, a title and a sentence. */
+/** A small fact under the payments status ("We don't take a cut"): a brand icon, a title and a sentence. */
 export function Note({ icon, title, text }: { icon: IconComponent; title: string; text: string }) {
   const { colors } = useTheme();
   return (

@@ -1,6 +1,7 @@
 import { Stack } from "expo-router";
 import { createContext, useContext, type ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
+import { settingsFrame } from "@shared/copy/settings";
 import { SETTINGS_NAV, settingsNavText } from "@shared/dashboard/nav";
 import { useBusinessContext } from "@shared/business/business-context";
 import { useVocabulary } from "@shared/vocabulary";
@@ -47,7 +48,7 @@ export function SettingsPage({
     <>
       <Stack.Screen
         options={{
-          title: embedded ? "Settings" : text.label,
+          title: embedded ? settingsFrame.title : text.label,
           headerRight: headerRight ?? (() => <HeaderActions business={business.slug} />),
         }}
       />

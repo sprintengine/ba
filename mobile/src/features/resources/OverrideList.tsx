@@ -1,6 +1,7 @@
 import { memo, type ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
 import { Trash2 } from "lucide-react-native";
+import { timeOff } from "@shared/copy/services";
 import type { AvailabilityOverride } from "@shared/api/types";
 import { useDeleteOverride } from "@shared/api/hooks/use-resources";
 import { OVERRIDE_KIND_LABEL, overrideKind, type OverrideKind } from "@shared/availability/time-off";
@@ -37,12 +38,12 @@ export function OverrideList({
   const onRemove = async (o: AvailabilityOverride) => {
     const date = formatDate(o.date, business.timezone, "medium", business.locale);
     const ok = await confirmAction({
-      title: `Remove ${date}?`,
+      title: `${timeOff.removeDate(date)}?`,
       message: `${OVERRIDE_KIND_LABEL[overrideKind(o)]}, ${overrideDetail(o)}.`,
-      confirmLabel: "Remove",
+      confirmLabel: timeOff.remove,
       destructive: true,
     });
-    if (ok) await feedback.run(() => remove.mutateAsync(o.id), "Removed");
+    if (ok) await feedback.run(() => remove.mutateAsync(o.id), timeOff.removed);
   };
 
   if (items.length === 0) return <Card>{empty}</Card>;
@@ -101,7 +102,7 @@ const OverrideRow = memo(function OverrideRow({
       {onRemove ? (
         <IconButton
           icon={Trash2}
-          accessibilityLabel={`Remove ${date}`}
+          accessibilityLabel={timeOff.removeDate(date)}
           color="mutedForeground"
           testID={`override-remove-${o.id}`}
           disabled={removing}

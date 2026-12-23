@@ -1,3 +1,4 @@
+import { weeklyHours as copy } from "@shared/copy/services";
 import type { CustomerGroup } from "@shared/api/types";
 import { Button, Checkbox, Sheet, Text } from "~/ui";
 
@@ -25,20 +26,20 @@ export function AudienceSheet({
     <Sheet
       visible={visible}
       onClose={onClose}
-      title="Who can book these hours"
+      title={copy.who.title}
       testID="audience-sheet"
       footer={<Button testID="audience-done" label="Done" fullWidth onPress={onClose} />}
     >
       <Text weight="medium">{label}</Text>
       <Text variant="callout" tone="muted">
-        Leave empty for everyone. Restricted groups can only book hours that list them.
+        {copy.who.help}
       </Text>
       {groups.map((g) => (
         <Checkbox
           key={g.id}
           testID={`audience-${g.id}`}
           label={g.name}
-          description={g.restricted ? "Restricted" : undefined}
+          description={g.restricted ? copy.who.ownHours : undefined}
           checked={value.includes(g.id)}
           onChange={(on) => onChange(on ? [...value, g.id] : value.filter((x) => x !== g.id))}
         />

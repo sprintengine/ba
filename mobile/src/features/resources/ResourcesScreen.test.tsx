@@ -1,6 +1,8 @@
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react-native";
 import { router } from "expo-router";
 import { Alert, View } from "react-native";
+import { discardChanges } from "@shared/copy/shared";
+import { staffPage, timeOff, weeklyHours } from "@shared/copy/services";
 import { business, me, teamMember } from "@shared/api/__tests__/fixtures/business";
 import { customerGroup, resource } from "@shared/api/__tests__/fixtures/catalog";
 import type {
@@ -148,10 +150,10 @@ describe("Resources list", () => {
     api();
     renderList();
     const alexRow = await screen.findByTestId(`resource-${alex.id}`);
-    expect(alexRow).toHaveProp("accessibilityLabel", "Alex Morgan, Person, Linked to Avery Morgan");
-    expect(screen.getByTestId("resource-r_room")).toHaveTextContent(/Space · 4 places/);
-    expect(screen.getByRole("header", { name: "INACTIVE" })).toBeOnTheScreen();
-    expect(screen.getByTestId("resource-r_laser")).toHaveTextContent(/Inactive/);
+    expect(alexRow).toHaveProp("accessibilityLabel", "Alex Morgan, Person, Signs in as Avery Morgan");
+    expect(screen.getByTestId("resource-r_room")).toHaveTextContent(/Room or space · 4 places/);
+    expect(screen.getByRole("header", { name: "TURNED OFF" })).toBeOnTheScreen();
+    expect(screen.getByTestId("resource-r_laser")).toHaveTextContent(/Off/);
     // Admins add resources and manage the business's closed days.
     expect(screen.getByTestId("resource-add")).toBeOnTheScreen();
     expect(await screen.findByTestId("override-cl1")).toHaveTextContent(/Christmas/);
@@ -169,7 +171,7 @@ describe("Resources list", () => {
   it("tells staff with no calendar to ask an admin", async () => {
     api({ resources: [] });
     renderList("staff");
-    expect(await screen.findByText("You're not linked to a calendar")).toBeOnTheScreen();
+    expect(await screen.findByText(staffPage.empty.staffTitle)).toBeOnTheScreen();
     expect(screen.queryByRole("button", { name: /Add/ })).toBeNull();
   });
 
@@ -177,7 +179,7 @@ describe("Resources list", () => {
     api({ resources: [] });
     renderList("admin");
     expect(await screen.findByText("No therapists yet")).toBeOnTheScreen();
-    fireEvent.press(screen.getByRole("button", { name: "Add therapist" }));
+    fireEvent.press(screen.getAllByRole("button", { name: staffPage.add("therapist") }).at(-1)!);
     expect(await screen.findByTestId("resource-sheet")).toBeOnTheScreen();
   });
 
@@ -245,7 +247,7 @@ describe("Resources list", () => {
     await screen.findByTestId("closure-sheet");
     fireEvent.changeText(screen.getByTestId("closure-reason"), "Bank holiday");
     await act(async () => fireEvent.press(screen.getByTestId("closure-save")));
-    expect(await screen.findByText("Closure added")).toBeOnTheScreen();
+    expect(await screen.findByText(timeOff.closures.added)).toBeOnTheScreen();
     expect(sent.at(-1)).toMatchObject({
       method: "POST",
       body: { isAvailable: false, reason: "Bank holiday" },
@@ -287,7 +289,7 @@ describe("Resources on a large screen", () => {
     fireEvent.press(screen.getByTestId("resource-r_room"));
     await waitFor(() =>
       expect(alert).toHaveBeenCalledWith(
-        "Discard changes?",
+        discardChanges.title,
         expect.anything(),
         expect.anything(),
         expect.anything(),
@@ -327,7 +329,7 @@ describe("Resources on a large screen", () => {
   it("asks admins to choose a resource when none is open", async () => {
     api({ resources: [] });
     renderList();
-    expect(await screen.findByText("Choose a therapist")).toBeOnTheScreen();
+    expect(await screen.findByText("Choose therapist")).toBeOnTheScreen();
   });
 });
 
@@ -344,7 +346,7 @@ describe("A resource's weekly hours", () => {
     expect(screen.getByTestId("hours-unsaved")).toBeOnTheScreen();
     expect(screen.getByTestId("hours-total")).toHaveTextContent("12 h a week");
     await act(async () => fireEvent.press(screen.getByTestId("hours-save")));
-    expect(await screen.findByText("Hours saved")).toBeOnTheScreen();
+    expect(await screen.findByText(weeklyHours.saved)).toBeOnTheScreen();
     expect(sent.at(-1)).toEqual({
       method: "PUT",
       path: `${BASE}/resources/${alex.id}/rules`,
@@ -377,7 +379,9 @@ describe("A resource's weekly hours", () => {
     fireEvent.press(await screen.findByTestId("hours-monday-add"));
     expect(screen.getByTestId("hours-monday-1")).toBeOnTheScreen();
     fireEvent(screen.getByTestId("hours-monday-1-start-picker"), "change", at(16));
-    expect(screen.getByTestId("hours-monday-1-error")).toHaveTextContent(/Overlaps 09:00–17:00/);
+    expect(screen.getByTestId("hours-monday-1-error")).toHaveTextContent(
+      weeklyHours.errors.overlaps("09:00–17:00"),
+    );
     expect(screen.getByTestId("hours-save")).toBeDisabled();
     fireEvent.press(screen.getByRole("button", { name: /Remove Monday 16:00/ }));
     expect(screen.queryByTestId("hours-monday-1")).toBeNull();
@@ -445,7 +449,7 @@ describe("A resource's weekly hours", () => {
     fireEvent(screen.getByTestId("period-until-picker"), "change", {
       nativeEvent: { timestamp: new Date(2099, 4, 1, 12).getTime() },
     });
-    expect(screen.getByText("The end is before the start")).toBeOnTheScreen();
+    expect(screen.getByText(weeklyHours.season.endBeforeStart)).toBeOnTheScreen();
     fireEvent(screen.getByTestId("period-until-picker"), "change", {
       nativeEvent: { timestamp: new Date(2099, 7, 31, 12).getTime() },
     });
@@ -498,14 +502,12 @@ describe("A resource's weekly hours", () => {
     api();
     const { unmount } = renderResource(alex.id, "staff");
     expect(await screen.findByTestId("hours-save")).toBeOnTheScreen();
-    expect(screen.queryByText(/View only/)).toBeNull();
+    expect(screen.queryByText(staffPage.viewOnly)).toBeNull();
     expect(screen.queryByTestId("resource-edit")).toBeNull();
     unmount();
 
     renderResource("r_room", "staff");
-    expect(
-      await screen.findByText("View only — you can edit hours for your own calendar."),
-    ).toBeOnTheScreen();
+    expect(await screen.findByText(staffPage.viewOnly)).toBeOnTheScreen();
     expect(await screen.findByTestId("hours-monday-open")).toHaveProp("disabled", true);
     expect(screen.queryByTestId("hours-save")).toBeNull();
     expect(screen.queryByTestId("hours-monday-add")).toBeNull();
@@ -548,7 +550,7 @@ describe("A resource's time off", () => {
     expect(await screen.findByTestId("override-ov1")).toHaveTextContent(/All day · Holiday/);
     fireEvent.press(screen.getByTestId("time-off-add"));
     const sheet = await screen.findByTestId("time-off-sheet");
-    fireEvent.press(within(sheet).getByRole("radio", { name: "Part of the day" }));
+    fireEvent.press(within(sheet).getByRole("radio", { name: timeOff.kinds.partial }));
     fireEvent(within(sheet).getByTestId("time-off-start-picker"), "change", at(14));
     fireEvent(within(sheet).getByTestId("time-off-end-picker"), "change", at(12));
     expect(within(sheet).getByTestId("time-off-time-error")).toBeOnTheScreen();
@@ -580,7 +582,7 @@ describe("A resource's time off", () => {
     fireEvent(await screen.findByTestId("hours-friday-open"), "valueChange", true);
     await openTimeOff();
     expect(await screen.findByText("Nothing planned")).toBeOnTheScreen();
-    fireEvent.press(screen.getByRole("tab", { name: "Weekly hours" }));
+    fireEvent.press(screen.getByRole("tab", { name: weeklyHours.title }));
     expect(screen.getByTestId("hours-friday-0")).toBeOnTheScreen();
   });
 
@@ -603,7 +605,7 @@ describe("A resource's time off", () => {
     expect(await within(sheet).findByText("Already off that day")).toBeOnTheScreen();
     await act(async () => fireEvent.press(within(sheet).getByRole("button", { name: "Close" })));
     expect(alert).toHaveBeenCalledWith(
-      "Discard changes?",
+      discardChanges.title,
       expect.anything(),
       expect.anything(),
       expect.anything(),
@@ -684,7 +686,7 @@ describe("A resource on a phone", () => {
     const sheet = await screen.findByTestId("audience-sheet");
     const box = within(sheet).getByRole("checkbox", { name: "VIP" });
     expect(box).toBeChecked();
-    expect(within(sheet).getByText("Restricted")).toBeOnTheScreen();
+    expect(within(sheet).getByText(weeklyHours.who.ownHours)).toBeOnTheScreen();
     fireEvent.press(box);
     fireEvent.press(within(sheet).getByTestId("audience-done"));
     expect(screen.getByTestId("hours-monday-0-audience")).toHaveProp(
@@ -701,12 +703,12 @@ describe("A resource on a phone", () => {
     fireEvent(await screen.findByTestId("hours-period-until-picker"), "change", {
       nativeEvent: { timestamp: new Date(2099, 4, 1, 12).getTime() },
     });
-    expect(screen.getByText("The end date is before the start date")).toBeOnTheScreen();
+    expect(screen.getByText(weeklyHours.season.endBeforeStart)).toBeOnTheScreen();
     expect(screen.getByTestId("hours-save")).toBeDisabled();
     fireEvent(screen.getByTestId("hours-period-from-picker"), "change", {
       nativeEvent: { timestamp: new Date(2099, 3, 1, 12).getTime() },
     });
-    expect(screen.queryByText("The end date is before the start date")).toBeNull();
+    expect(screen.queryByText(weeklyHours.season.endBeforeStart)).toBeNull();
     expect(screen.getByTestId("hours-save")).toBeEnabled();
   });
 });

@@ -1,6 +1,7 @@
 import { router, type Href } from "expo-router";
 import { useState } from "react";
 import { Layers, Plus } from "lucide-react-native";
+import { servicesPage } from "@shared/copy/services";
 import type { Service } from "@shared/api/types";
 import { useServices } from "@shared/api/hooks/use-services";
 import { useBusinessContext, usePermissions } from "@shared/business/business-context";
@@ -75,8 +76,8 @@ function ServicesSplit() {
       <EmptyState
         icon={Layers}
         title="Choose a service"
-        description="Its details, prices and rules show here."
-        action={{ label: "New service", icon: Plus, onPress: () => void select(NEW_SERVICE) }}
+        description="You'll see its details, prices and rules here."
+        action={{ label: servicesPage.add, icon: Plus, onPress: () => void select(NEW_SERVICE) }}
       />
     );
 

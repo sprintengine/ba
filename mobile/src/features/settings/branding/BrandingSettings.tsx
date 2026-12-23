@@ -1,6 +1,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { StyleSheet, View } from "react-native";
+import { brandingSettings as copy } from "@shared/copy/settings";
 import { useUpdateBusiness } from "@shared/api/hooks/use-business";
 import { useBusinessContext } from "@shared/business/business-context";
 import { flattenFieldErrors } from "@shared/settings/api-fields";
@@ -30,12 +31,12 @@ import { ImageField } from "./ImageField";
 import { BrandingPreview } from "./Preview";
 
 const WORDS = [
-  ["booking", "What's booked (one)"],
-  ["bookings", "What's booked (many)"],
-  ["customer", "Who books (one)"],
-  ["customers", "Who books (many)"],
-  ["resource", "Who or what is booked (one)"],
-  ["resources", "Who or what is booked (many)"],
+  ["booking", copy.words.one(copy.words.booking)],
+  ["bookings", copy.words.many(copy.words.booking)],
+  ["customer", copy.words.one(copy.words.customer)],
+  ["customers", copy.words.many(copy.words.customer)],
+  ["resource", copy.words.one(copy.words.resource)],
+  ["resources", copy.words.many(copy.words.resource)],
 ] as const;
 
 /**
@@ -77,18 +78,15 @@ export function BrandingSettings() {
         />
       )}
     >
-      <Section title="Preview" description="Your booking page header, live as you edit.">
+      <Section title={copy.preview.title} description={copy.preview.body}>
         <BrandingPreview control={form.control} />
       </Section>
 
-      <Section
-        title="Colour and images"
-        description="Buttons, selected dates and links use your colour. We adjust it automatically so text stays readable in light and dark mode."
-      >
+      <Section title={copy.look.title} description={`${copy.look.colourHelp} ${copy.look.body}`}>
         <FormColorField
           control={form.control}
           name="primaryColor"
-          label="Brand colour"
+          label={copy.look.colour}
           testID="branding-color"
           swatches={BRAND_SWATCHES}
           custom
@@ -97,8 +95,8 @@ export function BrandingSettings() {
           control={form.control}
           name="logoUrl"
           businessId={business.id}
-          label="Logo"
-          help="A square image works best. Choose one from your photos, or paste an image address."
+          label={copy.look.logo}
+          help="A square picture works best. Choose one from your photos, or paste its web address."
           shape="square"
           testID="branding-logo"
         />
@@ -106,12 +104,8 @@ export function BrandingSettings() {
           control={form.control}
           name="coverImageUrl"
           businessId={business.id}
-          label="Cover image"
-          help={
-            business.sitesEnabled
-              ? "Wide photo (3:1) used when your site has no hero image of its own."
-              : "Wide photo (3:1) shown at the top of your booking page."
-          }
+          label={copy.look.cover}
+          help={business.sitesEnabled ? copy.look.coverHelpWithSite : copy.look.coverHelp}
           shape="wide"
           testID="branding-cover"
         />
@@ -119,10 +113,7 @@ export function BrandingSettings() {
 
       {/* With a site, the booking pages wear the site's theme (chosen in the site editor) instead. */}
       {business.sitesEnabled ? null : (
-        <Section
-          title="Booking page style"
-          description="Fonts, corners and surfaces for your booking page. Your colour, logo and cover go on top."
-        >
+        <Section title={copy.style.title} description={copy.style.body}>
           <FormRadioGroup
             control={form.control}
             name="portalStyle"
@@ -138,10 +129,7 @@ export function BrandingSettings() {
         </Section>
       )}
 
-      <Section
-        title="Wording"
-        description="Use the words your customers use — a physio has patients and appointments, a school has students and lessons."
-      >
+      <Section title={copy.words.title} description={copy.words.body}>
         <View style={styles.words}>
           {WORDS.map(([key, label]) => (
             <FormTextField

@@ -13,6 +13,8 @@ import {
   ShieldCheck,
   Sparkles,
 } from "lucide-react-native";
+import { paymentSettings as copy } from "@shared/copy/settings";
+import { controls } from "@shared/copy/shared";
 import type { PaymentsStatus } from "@shared/api/types";
 import {
   useCompleteConnectExisting,
@@ -138,12 +140,12 @@ export function PaymentsSettings() {
   const openDashboard = () => void WebBrowser.openBrowserAsync(STRIPE_DASHBOARD).catch(() => undefined);
 
   const confirmDisconnect = (oauth: boolean) =>
-    Alert.alert("Disconnect Stripe?", disconnectWarning(business.name, oauth), [
-      { text: "Cancel", style: "cancel" },
+    Alert.alert(copy.disconnect.confirmTitle, disconnectWarning(business.name, oauth), [
+      { text: controls.cancel, style: "cancel" },
       {
-        text: "Disconnect",
+        text: copy.disconnect.button,
         style: "destructive",
-        onPress: () => void feedback.run(() => disconnect.mutateAsync(), "Stripe is disconnected"),
+        onPress: () => void feedback.run(() => disconnect.mutateAsync(), copy.disconnect.done),
       },
     ]);
 
@@ -167,16 +169,8 @@ export function PaymentsSettings() {
         />
       )}
       <View style={styles.notes}>
-        <Note
-          icon={BadgePercent}
-          title="0% platform fee"
-          text="We never take a cut of your bookings. You only pay Stripe's standard card fees."
-        />
-        <Note
-          icon={ShieldCheck}
-          title="You're the merchant"
-          text="Money goes to your own Stripe account, and your name appears on statements."
-        />
+        <Note icon={BadgePercent} title={copy.how.fee} text={copy.how.feeHelp} />
+        <Note icon={ShieldCheck} title={copy.how.money} text={copy.how.moneyHelp} />
       </View>
     </SettingsPage>
   );
@@ -201,31 +195,15 @@ function StatusCard({
 }) {
   if (s.provider === "none") {
     return (
-      <Section
-        title="Payments aren't available yet"
-        description="This server isn't set up to take card payments."
-      >
-        <StatusLine
-          tone="neutral"
-          icon={Plug}
-          title="Not configured"
-          text="Services can still be free or paid at the venue. Online payment will appear here once it's switched on for your account."
-        />
+      <Section title={copy.notReady.title} description={copy.notReady.body}>
+        <StatusLine tone="neutral" icon={Plug} title={copy.notReady.label} text={copy.notReady.help} />
       </Section>
     );
   }
   if (s.provider === "dev") {
     return (
-      <Section
-        title="Test payments"
-        description="You're on a development server. Checkouts use a pretend payment page — no real money moves."
-      >
-        <StatusLine
-          tone="info"
-          icon={FlaskConical}
-          title="Test mode is on"
-          text="Try the full flow: book a paid service on your page and you'll see a test checkout where you can succeed or cancel the payment."
-        />
+      <Section title={copy.test.title} description={copy.test.body}>
+        <StatusLine tone="info" icon={FlaskConical} title={copy.test.label} text={copy.test.help} />
       </Section>
     );
   }
@@ -234,37 +212,33 @@ function StatusCard({
     const account = s.accountName ?? s.accountId;
     return (
       <Section
-        title={s.chargesEnabled ? "Stripe is connected" : "Connect Stripe"}
-        description={
-          s.chargesEnabled
-            ? "Payments go straight to your Stripe account."
-            : "Take deposits and full payments when people book. Stripe handles cards, Apple Pay and Google Pay."
-        }
+        title={s.chargesEnabled ? copy.account.title : copy.connect.title}
+        description={s.chargesEnabled ? copy.account.body : copy.connect.body}
       >
         {s.chargesEnabled ? (
           <StatusLine
             tone="success"
             icon={CircleCheck}
-            title="Ready to take payments"
-            text="Refunds for cancellations are sent automatically, following your booking policies."
+            title={copy.account.ready}
+            text={copy.account.readyHelp}
           />
         ) : (
           <StatusLine
             tone="warning"
             icon={CircleAlert}
-            title="Almost there"
+            title={copy.account.waiting}
             text={
               s.detailsSubmitted
-                ? "Stripe is reviewing your details. This usually takes a few minutes."
+                ? copy.account.waitingReview
                 : oauth
-                  ? "Finish setting up your account in your Stripe dashboard to start taking payments."
-                  : "Finish your Stripe setup to start taking payments."
+                  ? copy.account.waitingInStripe
+                  : copy.account.waitingSetup
             }
           />
         )}
         {account ? (
           <Text variant="callout" tone="muted">
-            {`Stripe account ${account}${oauth ? " · connected from your existing Stripe account" : ""}`}
+            {`${copy.account.name}: ${account}${oauth ? `. ${copy.account.nameHelp}` : ""}`}
           </Text>
         ) : null}
         {canManage ? (
@@ -272,14 +246,14 @@ function StatusCard({
             {oauth ? (
               <Button
                 testID="payments-dashboard"
-                label="Open Stripe dashboard"
+                label={copy.account.open}
                 variant={s.chargesEnabled ? "secondary" : "brand"}
                 onPress={onOpenDashboard}
               />
             ) : (
               <Button
                 testID="payments-connect"
-                label={s.chargesEnabled ? "Update Stripe details" : "Continue setup"}
+                label={s.chargesEnabled ? copy.account.update : copy.account.finish}
                 variant={s.chargesEnabled ? "secondary" : "brand"}
                 loading={starting === "create"}
                 onPress={() => onStart("create")}
@@ -287,7 +261,7 @@ function StatusCard({
             )}
             <Button
               testID="payments-disconnect"
-              label="Disconnect"
+              label={copy.disconnect.label}
               variant="ghost"
               loading={disconnecting}
               onPress={() => onDisconnect(oauth)}
@@ -295,30 +269,23 @@ function StatusCard({
           </View>
         ) : !s.chargesEnabled ? (
           <Text variant="callout" tone="muted">
-            Only an owner can connect payments.
+            {copy.connect.ownerOnly}
           </Text>
         ) : null}
       </Section>
     );
   }
   return (
-    <Section
-      title="Connect Stripe"
-      description="Take deposits and full payments when people book. Stripe handles cards, Apple Pay and Google Pay."
-    >
+    <Section title={copy.connect.title} description={copy.connect.body}>
       <StatusLine
         tone="neutral"
         icon={CreditCard}
-        title="Not connected"
-        text={
-          s.canConnectExisting
-            ? "Use the Stripe account you already have, or create a new one."
-            : "Takes about five minutes. You'll need your bank details and ID."
-        }
+        title={copy.connect.chip}
+        text={s.canConnectExisting ? copy.connect.helpWithChoice : copy.connect.help}
       />
       {!canManage ? (
         <Text variant="callout" tone="muted">
-          Only an owner can connect payments.
+          {copy.connect.ownerOnly}
         </Text>
       ) : s.canConnectExisting ? (
         <View>
@@ -348,7 +315,7 @@ function StatusCard({
       ) : (
         <Button
           testID="payments-connect"
-          label="Connect with Stripe"
+          label={copy.connect.start}
           variant="brand"
           loading={starting === "create"}
           onPress={() => onStart("create")}

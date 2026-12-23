@@ -1,6 +1,7 @@
 import { memo, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { ArrowDown, ArrowUp, ChevronRight } from "lucide-react-native";
+import { servicesPage } from "@shared/copy/services";
 import type { Service } from "@shared/api/types";
 import { useReplaceService } from "@shared/api/hooks/use-services";
 import { useBusinessContext } from "@shared/business/business-context";
@@ -137,24 +138,30 @@ export const ServiceRow = memo(function ServiceRow({
         {canEdit ? (
           <View style={styles.toggles}>
             <RowToggle
-              label="Public"
+              label="On booking page"
               name={s.name}
-              hint={shown.isPublic ? "Shown on your booking page" : "Hidden from your booking page"}
+              hint={shown.isPublic ? "People see it on your booking page" : "Only your team can book it"}
               value={shown.isPublic}
               disabled={replace.isPending || !shown.isActive}
               onChange={(c) =>
-                void toggle({ isPublic: c }, c ? `${s.name} is on your page` : `${s.name} is now private`)
+                void toggle(
+                  { isPublic: c },
+                  c ? servicesPage.done.shown(s.name) : servicesPage.done.hidden(s.name),
+                )
               }
               testID={`service-public-${s.id}`}
             />
             <RowToggle
-              label="Active"
+              label="Turned on"
               name={s.name}
-              hint={shown.isActive ? "Bookable" : "Can't be booked"}
+              hint={shown.isActive ? "It can be booked" : "Nobody can book it"}
               value={shown.isActive}
               disabled={replace.isPending}
               onChange={(c) =>
-                void toggle({ isActive: c }, c ? `${s.name} activated` : `${s.name} deactivated`)
+                void toggle(
+                  { isActive: c },
+                  c ? servicesPage.done.turnedOn(s.name) : servicesPage.done.turnedOff(s.name),
+                )
               }
               testID={`service-active-${s.id}`}
             />
@@ -188,5 +195,5 @@ const styles = StyleSheet.create({
   text: { flex: 1, gap: space[1] },
   titleRow: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: space[1.5] },
   title: { flexShrink: 1 },
-  toggles: { flexDirection: "row", gap: space[4], paddingRight: space[2] },
+  toggles: { flexDirection: "row", flexWrap: "wrap", gap: space[4], paddingRight: space[2] },
 });

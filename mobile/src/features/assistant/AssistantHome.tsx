@@ -1,6 +1,7 @@
 /** Bo's home: a greeting, anything that needs attention (nudges), quick actions and recent conversations. */
 import { ScrollView, StyleSheet, View } from "react-native";
 import { ArrowUpRight, MessageSquare, Sparkles, X } from "lucide-react-native";
+import { assistant as copy } from "@shared/copy/account";
 import { errorMessage } from "@shared/api/client";
 import { useDismissNudge } from "@shared/api/hooks/use-assistant";
 import type { Nudge } from "@shared/api/types";
@@ -45,7 +46,7 @@ function NudgeCard({ nudge }: { nudge: Nudge }) {
           <IconButton
             icon={X}
             size={18}
-            accessibilityLabel={`Dismiss: ${nudge.title}`}
+            accessibilityLabel={copy.dismiss(nudge.title)}
             disabled={dismiss.isPending}
             onPress={() => dismiss.mutate(nudge.id)}
           />
@@ -57,7 +58,7 @@ function NudgeCard({ nudge }: { nudge: Nudge }) {
             size="sm"
             variant="secondary"
             icon={Sparkles}
-            label={`Ask ${ASSISTANT_NAME}`}
+            label={copy.ask(ASSISTANT_NAME)}
             accessibilityHint={nudge.prompt}
             onPress={() => ask(nudge.prompt)}
           />
@@ -79,7 +80,7 @@ function NudgeCard({ nudge }: { nudge: Nudge }) {
 function SectionTitle({ children }: { children: string }) {
   return (
     <Text variant="caption" tone="subtle" accessibilityRole="header">
-      {children.toUpperCase()}
+      {children}
     </Text>
   );
 }
@@ -104,9 +105,7 @@ export function AssistantHome() {
           {first ? `, ${first}` : ""}.
         </Text>
         <Text variant="callout" tone="muted">
-          {nudges.length > 0
-            ? `${nudges.length === 1 ? "One thing needs" : `${nudges.length} things need`} a look.`
-            : "All quiet. What can I do for you?"}
+          {nudges.length > 0 ? copy.needYou(nudges.length) : copy.nothingNeeded}
         </Text>
       </View>
 
@@ -119,7 +118,7 @@ export function AssistantHome() {
 
       {nudges.length > 0 ? (
         <View style={styles.section}>
-          <SectionTitle>Needs attention</SectionTitle>
+          <SectionTitle>{copy.needsYouTitle}</SectionTitle>
           {nudges.map((n) => (
             <NudgeCard key={n.id} nudge={n} />
           ))}
@@ -127,19 +126,19 @@ export function AssistantHome() {
       ) : null}
 
       <View style={styles.section}>
-        <SectionTitle>Quick actions</SectionTitle>
+        <SectionTitle>{copy.shortcuts}</SectionTitle>
         <QuickActions />
       </View>
 
       {state?.threads.length ? (
         <View style={styles.section}>
-          <SectionTitle>Recent conversations</SectionTitle>
+          <SectionTitle>{copy.recent}</SectionTitle>
           <View>
             {state.threads.slice(0, 6).map((t) => (
               <ListRow
                 key={t.id}
                 icon={MessageSquare}
-                title={t.title || "New conversation"}
+                title={t.title || copy.untitledChat}
                 subtitle={`${formatRelativeDay(t.updatedAt, business.timezone)} ${formatTime(t.updatedAt, business.timezone, business.locale)}`}
                 onPress={() => openThread(t.id)}
                 testID={`thread-${t.id}`}

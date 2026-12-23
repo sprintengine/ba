@@ -1,6 +1,7 @@
 import { useWatch, type UseFormReturn } from "react-hook-form";
 import { StyleSheet, View } from "react-native";
 import { ArrowRight, Sparkles } from "lucide-react-native";
+import { businessPart, describeStep, startStep } from "@shared/copy/setup";
 import { errorMessage } from "@shared/api/client";
 import { useMe } from "@shared/api/hooks/use-me";
 import { useTemplates } from "@shared/api/hooks/use-public";
@@ -34,22 +35,19 @@ export function DescribeStep({
     <FormScroll testID="onboarding-describe">
       <View style={styles.header}>
         <Text variant="callout" tone="brand" weight="medium">
-          {firstName ? `Welcome, ${firstName}` : "Welcome"}
+          {firstName ? startStep.welcomeName(firstName) : startStep.welcome}
         </Text>
-        <Text variant="title1">Set up your business</Text>
-        <Text tone="muted">
-          Tell us what you do and we&apos;ll draft your services, prices and opening hours. You review
-          everything before anything is created.
-        </Text>
+        <Text variant="title1">{startStep.title}</Text>
+        <Text tone="muted">{startStep.intro}</Text>
       </View>
 
       <FormTextField
         control={form.control}
         name="name"
-        label="Business name"
-        hint="Optional. You can change it on the next step."
+        label={businessPart.name}
+        hint="You can leave this empty and add it on the next step."
         testID="onboarding-name"
-        placeholder="Lumen Physiotherapy"
+        placeholder={businessPart.namePlaceholder}
         autoComplete="organization"
         textContentType="organizationName"
         returnKeyType="next"
@@ -57,17 +55,17 @@ export function DescribeStep({
       <FormTextField
         control={form.control}
         name="description"
-        label="What do you do?"
-        hint="What people book, how long it takes, what it costs and when you're open. Plain words are perfect."
+        label={describeStep.about}
+        hint={describeStep.intro}
         testID="onboarding-description"
-        placeholder="We're a two-bay car wash in Galway, open Mon–Sat 8–6, valets from €40…"
+        placeholder={describeStep.aboutPlaceholder}
         multiline
         numberOfLines={5}
         textAlignVertical="top"
       />
       <View style={styles.examples}>
         <Text variant="footnote" tone="subtle">
-          Need inspiration? Try an example
+          {describeStep.examplesTitle}
         </Text>
         <View style={styles.exampleRow}>
           {EXAMPLES.map((ex) => (
@@ -92,10 +90,10 @@ export function DescribeStep({
       <FormTextField
         control={form.control}
         name="websiteUrl"
-        label="Your website (optional)"
-        hint="If you have one, we'll use it for context."
+        label={`${describeStep.website} (optional)`}
+        hint={describeStep.websiteHelp}
         testID="onboarding-website"
-        placeholder="example.ie"
+        placeholder={describeStep.websitePlaceholder}
         keyboardType="url"
         autoCapitalize="none"
         autoCorrect={false}
@@ -103,7 +101,7 @@ export function DescribeStep({
       />
       <Button
         testID="onboarding-draft"
-        label="Draft my setup"
+        label={describeStep.submit}
         variant="brand"
         size="lg"
         icon={Sparkles}
@@ -116,7 +114,7 @@ export function DescribeStep({
   );
 }
 
-/** "Or start from a template": the website's template cards as a list, and a blank setup. */
+/** "Start from a template": the website's template cards as a list, and a blank setup. */
 function Templates({ onPick }: { onPick: (key: string) => void }) {
   const templates = useTemplates();
   const { colors } = useTheme();
@@ -127,7 +125,7 @@ function Templates({ onPick }: { onPick: (key: string) => void }) {
     <View style={styles.templates}>
       <View style={styles.divider}>
         <Text variant="callout" tone="muted" weight="medium">
-          Or start from a template
+          {startStep.templates}
         </Text>
         <View style={[styles.rule, { backgroundColor: colors.border }]} />
       </View>
@@ -135,7 +133,7 @@ function Templates({ onPick }: { onPick: (key: string) => void }) {
         <View
           accessible
           accessibilityRole="progressbar"
-          accessibilityLabel="Loading templates"
+          accessibilityLabel={startStep.loadingTemplates}
           style={styles.loading}
         >
           {[0, 1, 2].map((i) => (
@@ -145,11 +143,10 @@ function Templates({ onPick }: { onPick: (key: string) => void }) {
       ) : templates.isError ? (
         <View style={styles.list}>
           <Text variant="callout" tone="muted">
-            {errorMessage(templates.error, "We couldn't load the templates.")} You can still describe your
-            business above.
+            {errorMessage(templates.error, startStep.templatesError)} {startStep.templatesErrorHelp}
           </Text>
           <Button
-            label="Try again"
+            label={startStep.tryAgain}
             variant="secondary"
             size="sm"
             testID="onboarding-templates-retry"
@@ -176,8 +173,8 @@ function Templates({ onPick }: { onPick: (key: string) => void }) {
             <ListRow
               testID={`onboarding-template-${GENERIC}`}
               icon={ArrowRight}
-              title="Something else?"
-              subtitle="Start from a simple, blank setup"
+              title={startStep.blank}
+              subtitle={startStep.blankHelp}
               onPress={() => onPick(generic.key)}
             />
           ) : null}

@@ -8,6 +8,7 @@
 import { useEffect, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { ArrowUp, Mic, Square } from "lucide-react-native";
+import { assistant as copy, dictation as speech } from "@shared/copy/account";
 import { ASSISTANT_NAME } from "@shared/assistant/constants";
 import { Button, Icon, MessageField, Text, useTheme } from "~/ui";
 import { MIN_TOUCH, radius, space } from "~/ui/tokens";
@@ -37,7 +38,7 @@ export function Composer({
   onSend,
   disabled,
   busy,
-  placeholder = `Ask ${ASSISTANT_NAME} anything…`,
+  placeholder = copy.placeholder(ASSISTANT_NAME),
   lang,
   onTyping,
   onListen,
@@ -79,8 +80,8 @@ export function Composer({
       <View style={styles.field}>
         <View style={styles.flex}>
           <MessageField
-            accessibilityLabel={`Message ${ASSISTANT_NAME}`}
-            accessibilityHint={listening ? "Listening. Editing stops dictation." : undefined}
+            accessibilityLabel={copy.messageLabel(ASSISTANT_NAME)}
+            accessibilityHint={listening ? "Listening. If you type, we stop listening." : undefined}
             value={shown}
             editable={!disabled}
             maxLength={MAX_MESSAGE}
@@ -107,7 +108,7 @@ export function Composer({
         <DictationButton dictation={dictation} disabled={disabled} />
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Send"
+          accessibilityLabel={copy.send}
           accessibilityState={{ disabled: !canSend, busy }}
           disabled={!canSend}
           onPress={submit}
@@ -134,9 +135,11 @@ function DictationButton({ dictation, disabled }: { dictation: Dictation; disabl
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={live ? "Stop dictating" : "Dictate"}
+      accessibilityLabel={live ? "Stop listening" : speech.label}
       accessibilityHint={
-        live ? "Stops listening and keeps what was heard." : "Speak instead of typing. Or hold to talk."
+        live
+          ? "Keeps the words that you said."
+          : "Speak instead of typing. You can also hold the button while you speak."
       }
       accessibilityState={{ disabled, busy: dictation.state.status === "starting", selected: live }}
       disabled={disabled}
@@ -190,7 +193,7 @@ function DictationStatus({ dictation }: { dictation: Dictation }) {
         <Text variant="footnote" tone="muted" testID="dictation-status">
           {state.mode === "hold"
             ? "Listening while you hold the microphone."
-            : "Listening. Tap the microphone to stop; nothing is sent until you press Send."}
+            : "Listening. Tap the microphone to stop. We don't send anything until you press Send."}
         </Text>
       </View>
     );

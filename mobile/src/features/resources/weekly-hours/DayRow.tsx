@@ -1,6 +1,7 @@
 import { memo } from "react";
 import { StyleSheet, View } from "react-native";
 import { Copy, Plus, Users, X } from "lucide-react-native";
+import { weeklyHours as copy } from "@shared/copy/services";
 import type { CustomerGroup, DayOfWeek } from "@shared/api/types";
 import { nextRange, validateDay, type TimeRange } from "@shared/availability/weekly-hours";
 import { Button, IconButton, Switch, Text, TimeField } from "~/ui";
@@ -27,7 +28,7 @@ export const dayTestID = (label: string) => `hours-${label.toLowerCase()}`;
 
 /** Who can book a range: "Everyone" or the chosen groups' names. */
 export function audienceText(groups: readonly CustomerGroup[], ids: readonly string[]): string {
-  if (ids.length === 0) return "Everyone";
+  if (ids.length === 0) return copy.who.everyone;
   return groups
     .filter((g) => ids.includes(g.id))
     .map((g) => g.name)
@@ -62,7 +63,7 @@ export const DayRow = memo(function DayRow({
           <Switch
             testID={`${id}-open`}
             label={label}
-            description={open ? undefined : "Closed"}
+            description={open ? undefined : copy.day.closed}
             value={open}
             disabled={!editable}
             onValueChange={(on) => {
@@ -77,7 +78,7 @@ export const DayRow = memo(function DayRow({
               <IconButton
                 icon={Plus}
                 size={20}
-                accessibilityLabel={`Add hours to ${label}`}
+                accessibilityLabel={copy.day.addTo(label)}
                 testID={`${id}-add`}
                 onPress={() => set([...ranges, nextRange(ranges)])}
               />
@@ -129,7 +130,7 @@ export const DayRow = memo(function DayRow({
                     variant={r.audienceGroupIds.length ? "secondary" : "ghost"}
                     icon={Users}
                     label={who}
-                    accessibilityLabel={`Who can book ${span}: ${who}`}
+                    accessibilityLabel={copy.who.label(span, who)}
                     disabled={!editable}
                     onPress={() => onAudience(day, i)}
                   />

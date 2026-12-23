@@ -6,6 +6,7 @@
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { ArrowRight, CircleAlert, CircleCheck, CircleSlash, Clock, TriangleAlert } from "lucide-react-native";
+import { changeCard } from "@shared/copy/account";
 import { errorMessage } from "@shared/api/client";
 import type { AssistantAction, AssistantActionStatus } from "@shared/api/types";
 import { Badge, Button, Card, Icon, Text, useTheme } from "~/ui";
@@ -16,11 +17,11 @@ export const PROPOSAL_STATUS: Record<
   AssistantActionStatus,
   { label: string; tone: "neutral" | "success" | "warning" | "danger" | "info" }
 > = {
-  pending: { label: "Needs your OK", tone: "info" },
-  confirmed: { label: "Done", tone: "success" },
-  rejected: { label: "Declined", tone: "neutral" },
-  expired: { label: "Expired", tone: "neutral" },
-  failed: { label: "Didn't work", tone: "danger" },
+  pending: { label: changeCard.status.pending, tone: "info" },
+  confirmed: { label: changeCard.status.confirmed, tone: "success" },
+  rejected: { label: changeCard.status.rejected, tone: "neutral" },
+  expired: { label: changeCard.status.expired, tone: "neutral" },
+  failed: { label: changeCard.status.failed, tone: "danger" },
 };
 
 /** Approving or declining: a mutation keyed by the action id. */
@@ -127,7 +128,7 @@ export function ProposalView({
         {p.items.length > 0 ? (
           <View
             style={[styles.items, { borderColor: colors.borderSubtle }]}
-            accessibilityLabel="Affected"
+            accessibilityLabel={changeCard.affected}
             testID="proposal-items"
           >
             {p.items.map((item, i) => (
@@ -172,7 +173,7 @@ export function ProposalView({
               />
               <Button
                 testID="decline-request"
-                label="Decline"
+                label={changeCard.decline}
                 variant="ghost"
                 loading={reject.isPending}
                 disabled={confirm.isPending}
@@ -182,7 +183,7 @@ export function ProposalView({
             <View style={styles.until}>
               <Icon icon={Clock} size={12} color="subtleForeground" />
               <Text variant="footnote" tone="subtle" numeric>
-                until {formatTime(action.expiresAt)}
+                {changeCard.until(formatTime(action.expiresAt))}
               </Text>
             </View>
           </View>
@@ -218,16 +219,12 @@ export function ProposalView({
 
         {action.status === "failed" ? (
           <Callout tone="danger" icon={CircleAlert} testID="proposal-failed">
-            {`${action.error ?? "This couldn't be completed."} ${retryHint}`}
+            {`${action.error ?? changeCard.failed} ${retryHint}`}
           </Callout>
         ) : null}
-        {action.status === "expired" ? (
-          <ClosedNote icon={Clock}>
-            This proposal expired before it was confirmed, so nothing changed.
-          </ClosedNote>
-        ) : null}
+        {action.status === "expired" ? <ClosedNote icon={Clock}>{changeCard.expired}</ClosedNote> : null}
         {action.status === "rejected" ? (
-          <ClosedNote icon={CircleSlash}>Declined. Nothing changed.</ClosedNote>
+          <ClosedNote icon={CircleSlash}>{changeCard.declined}</ClosedNote>
         ) : null}
 
         {error ? (

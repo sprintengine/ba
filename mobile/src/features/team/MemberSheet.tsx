@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { Trash2 } from "lucide-react-native";
+import { inviteForm, teamPage as copy } from "@shared/copy/settings";
 import type { MemberRole, TeamMember } from "@shared/api/types";
 import { useRemoveTeamMember, useUpdateTeamMember } from "@shared/api/hooks/use-team";
 import { useBusinessContext } from "@shared/business/business-context";
@@ -51,22 +52,22 @@ export function MemberSheet({ member, onClose, isMe, lastOwner, canManage, peopl
     const ok = await confirmAction(
       invited
         ? {
-            title: `Revoke the invite for ${member.email}?`,
-            message: "The invite link stops working.",
-            confirmLabel: "Revoke",
+            title: copy.cancelInvite.title(member.email),
+            message: copy.cancelInvite.body,
+            confirmLabel: copy.cancelInvite.confirm,
             destructive: true,
           }
         : {
-            title: `Remove ${title}?`,
-            message: "They lose access straight away. Their bookings and calendar stay.",
-            confirmLabel: "Remove",
+            title: copy.remove.title(title),
+            message: copy.remove.body,
+            confirmLabel: copy.remove.confirm,
             destructive: true,
           },
     );
     if (!ok) return;
     const done = await feedback.run(
       () => remove.mutateAsync(member.id),
-      invited ? "Invite revoked" : "Removed from the team",
+      invited ? copy.cancelInvite.done : copy.remove.done,
     );
     if (done) onClose();
   };
@@ -81,7 +82,7 @@ export function MemberSheet({ member, onClose, isMe, lastOwner, canManage, peopl
       {lock || !canManage ? (
         <View style={styles.block}>
           <Text variant="callout" weight="medium">
-            Role
+            {inviteForm.role}
           </Text>
           <Text>{ROLE_LABEL[member.role]}</Text>
           {lock ? (
@@ -92,7 +93,7 @@ export function MemberSheet({ member, onClose, isMe, lastOwner, canManage, peopl
         </View>
       ) : (
         <RadioGroup
-          label="Role"
+          label={inviteForm.role}
           testID="member-role"
           value={role}
           disabled={update.isPending}
@@ -101,36 +102,36 @@ export function MemberSheet({ member, onClose, isMe, lastOwner, canManage, peopl
             .reverse()
             .map((r) => ({ value: r, label: info[r].label, description: info[r].summary }))}
           onChange={(r) => {
-            if (r !== role) void patch({ role: r }, "Role updated");
+            if (r !== role) void patch({ role: r }, copy.roleSaved);
           }}
         />
       )}
       {canManage && people.length > 0 ? (
         <Select
-          label={`Linked ${v("resource")}`}
+          label={inviteForm.calendar}
           testID="member-calendar"
           value={resourceId ?? "none"}
           options={[
-            { value: "none", label: "No calendar" },
+            { value: "none", label: copy.noCalendar },
             ...people.map((p) => ({ value: p.id, label: p.name })),
           ]}
           onChange={(value) => {
             const next = value === "none" ? null : value;
             if (next !== resourceId)
-              void patch({ resourceId: next }, next ? "Calendar linked" : "Calendar unlinked");
+              void patch({ resourceId: next }, next ? copy.calendarLinked : copy.calendarUnlinked);
           }}
         />
       ) : null}
       {canManage && !isMe ? (
         lastOwner ? (
-          <Banner tone="neutral">The last owner can&apos;t be removed.</Banner>
+          <Banner tone="neutral">{copy.lastOwnerStays}</Banner>
         ) : (
           <View style={styles.remove}>
             <Button
               testID="member-remove"
               variant="destructive"
               icon={Trash2}
-              label={invited ? "Revoke invite" : "Remove from team"}
+              label={invited ? copy.cancelInvite.button : copy.remove.confirm}
               loading={remove.isPending}
               onPress={() => void removeMember()}
             />

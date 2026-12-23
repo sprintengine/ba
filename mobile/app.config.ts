@@ -138,9 +138,9 @@ export default ({ config }: ConfigContext): ExpoConfig => {
         "expo-speech-recognition",
         {
           microphonePermission:
-            "bookanything uses the microphone only while you dictate a message to Bo. Audio isn't recorded or stored.",
+            "This lets you speak to Bo instead of typing. We use the microphone only while you speak, and we don't keep the sound.",
           speechRecognitionPermission:
-            "bookanything turns what you say to Bo into text, on your device where it can. Nothing is sent until you press Send.",
+            "This turns what you say to Bo into text, on your device when it can. Bo doesn't get it until you press Send.",
           androidSpeechServicePackages: ["com.google.android.googlequicksearchbox"],
         },
       ],
@@ -182,7 +182,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       [
         "expo-image-picker",
         {
-          photosPermission: "Choose a logo or cover photo for your business from your photo library.",
+          photosPermission: "This lets you choose a logo or a cover photo for your business.",
           cameraPermission: false,
           // Not `microphonePermission: false`: that removes the microphone app-wide, and Bo's dictation needs it.
         },

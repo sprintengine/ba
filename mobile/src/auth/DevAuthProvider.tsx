@@ -10,7 +10,7 @@ import { devSignOut, readDevToken, subscribeDevToken } from "./dev-session";
 /** Dev sign-ins are made-up identities: there's no account to delete (Clerk builds delete it in the app). */
 const NO_DELETION: AccountDeletion = {
   available: false,
-  reason: "Development sign-in has no account to delete. Builds that sign in with Clerk delete it here.",
+  reason: "You're using a test sign-in, so there is no account to delete.",
 };
 
 /** Dev auth (development builds without Clerk): the same `AuthState` the website's dev mode provides. */

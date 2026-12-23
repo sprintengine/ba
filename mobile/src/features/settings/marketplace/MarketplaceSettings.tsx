@@ -2,6 +2,7 @@ import { router, type Href } from "expo-router";
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { CircleAlert, ExternalLink, Loader, MapPin, MapPinOff, Search } from "lucide-react-native";
+import { listingSettings as copy } from "@shared/copy/settings";
 import type { MarketplaceSettings as Settings } from "@shared/api/types";
 import { isApiError } from "@shared/api/client";
 import { useMarketplaceSettings, useUpdateMarketplaceSettings } from "@shared/api/hooks/use-marketplace";
@@ -29,12 +30,7 @@ export function MarketplaceSettings() {
       ) : settings.data ? (
         <MarketplaceForm settings={settings.data} />
       ) : (
-        <View
-          style={styles.gap}
-          accessible
-          accessibilityLabel="Loading marketplace settings"
-          testID="marketplace-loading"
-        >
+        <View style={styles.gap} accessible accessibilityLabel={copy.loading} testID="marketplace-loading">
           <Skeleton height={208} radius="2xl" />
           <Skeleton height={112} radius="2xl" />
         </View>
@@ -56,11 +52,7 @@ function MarketplaceForm({ settings: s }: { settings: Settings }) {
     try {
       await update.mutateAsync({ listed, category: nextCategory });
       feedback.saved(
-        listed
-          ? s.listed
-            ? "Category saved"
-            : `${business.name} is on the marketplace`
-          : "Removed from the marketplace",
+        listed ? (s.listed ? copy.done.category : copy.done.listed(business.name)) : copy.done.removed,
       );
     } catch (err) {
       if (isApiError(err) && err.code === "PLAN_LIMIT_REACHED") setPlanLimit(true);
@@ -78,30 +70,23 @@ function MarketplaceForm({ settings: s }: { settings: Settings }) {
       {eligible ? null : (
         // App Store 3.1.1 / Google Play payments policy: the website's "See plans" card sells an upgrade; the app
         // only says the listing isn't in the plan, with no price, button or pointer to buy elsewhere.
-        <Banner tone="info" title="Not included in your plan" testID="marketplace-plan">
-          Marketplace listing isn&apos;t part of this business&apos;s current plan.
+        <Banner tone="info" title="Explore isn't in your plan" testID="marketplace-plan">
+          You can&apos;t list your business on Explore with the plan that you have now.
         </Banner>
       )}
-      <Section
-        title="Marketplace listing"
-        description="People searching bookanything.ie/explore by service, place and time can find you and book straight away."
-      >
+      <Section title={copy.listing.title} description={copy.listing.body}>
         <Switch
           testID="marketplace-listed"
-          label="List on the bookanything marketplace"
-          description={
-            eligible
-              ? "Commission-free: bookings from the marketplace cost you nothing extra."
-              : "Not included in your current plan."
-          }
+          label={copy.listing.show}
+          description={eligible ? copy.listing.showHelp : "Your plan doesn't include this."}
           value={s.listed}
           disabled={!eligible || update.isPending}
           onValueChange={(on) => void save(on)}
         />
         <Select
           testID="marketplace-category"
-          label="Category"
-          placeholder="Choose a category"
+          label={copy.listing.category}
+          placeholder={copy.listing.categoryPlaceholder}
           value={category || null}
           options={s.categories.map((c) => ({ value: c.key, label: c.label }))}
           onChange={onCategory}
@@ -111,28 +96,19 @@ function MarketplaceForm({ settings: s }: { settings: Settings }) {
           variant="ghost"
           size="sm"
           icon={s.listed ? Search : ExternalLink}
-          label={s.listed ? "Find yourself on the marketplace" : "Browse the marketplace"}
-          accessibilityHint="Opens the marketplace in a browser"
+          label={s.listed ? copy.listing.findMine : copy.listing.browse}
+          accessibilityHint="Opens Explore in your browser"
           onPress={() =>
             void openWebsite(s.listed ? `/explore?q=${encodeURIComponent(business.name)}` : "/explore")
           }
         />
       </Section>
-      <Section
-        title="Location"
-        description="Your address puts you on the map for “near me” and city searches."
-      >
+      <Section title={copy.place.title} description={copy.place.body}>
         <LocationStatus settings={s} slug={business.slug} />
       </Section>
     </View>
   );
 }
-
-const PRECISION: Record<string, string> = {
-  address: "to your street address",
-  postcode: "to your Eircode / postcode area",
-  city: "to your town or city",
-};
 
 function LocationStatus({ settings: s, slug }: { settings: Settings; slug: string }) {
   const general = (
@@ -141,7 +117,7 @@ function LocationStatus({ settings: s, slug }: { settings: Settings; slug: strin
       variant="secondary"
       size="sm"
       icon={MapPin}
-      label="Open General settings"
+      label={copy.place.action}
       onPress={() => router.push(`/dashboard/${slug}/settings/general` as Href)}
     />
   );
@@ -152,8 +128,8 @@ function LocationStatus({ settings: s, slug }: { settings: Settings; slug: strin
           testID="marketplace-location"
           tone="success"
           icon={MapPin}
-          title="You're on the map"
-          text={`We found your address and placed you ${PRECISION[s.location?.precision ?? ""] ?? "on the map"}.`}
+          title={copy.place.found}
+          text={copy.place.foundHelp(s.location?.precision)}
         />
       );
     case "pending":
@@ -162,8 +138,8 @@ function LocationStatus({ settings: s, slug }: { settings: Settings; slug: strin
           testID="marketplace-location"
           tone="info"
           icon={Loader}
-          title="We're locating your address"
-          text="This usually takes a minute or two. You can list now in the meantime."
+          title={copy.place.checking}
+          text={copy.place.checkingHelp}
         />
       );
     case "not_found":
@@ -173,8 +149,8 @@ function LocationStatus({ settings: s, slug }: { settings: Settings; slug: strin
             testID="marketplace-location"
             tone="warning"
             icon={CircleAlert}
-            title="We couldn't find your address"
-            text="Check it in General settings — a street and town (or Eircode) works best."
+            title={copy.place.notFound}
+            text={copy.place.notFoundHelp}
           />
           {general}
         </>
@@ -186,8 +162,8 @@ function LocationStatus({ settings: s, slug }: { settings: Settings; slug: strin
             testID="marketplace-location"
             tone="warning"
             icon={MapPinOff}
-            title="Add your address"
-            text="Without one you won't show up in location searches. Add it in General settings."
+            title={copy.place.missing}
+            text={copy.place.missingHelp}
           />
           {general}
         </>

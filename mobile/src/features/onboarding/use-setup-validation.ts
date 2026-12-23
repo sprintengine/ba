@@ -2,6 +2,7 @@
  * The review step's validation (the website's use-setup-validation and slug-field's useSlugCheck): the shared
  * client rules, the last server errors (until the next edit) and a taken address from the live availability check.
  */
+import { webAddress } from "@shared/copy/setup";
 import { useSlugAvailability } from "@shared/api/hooks/use-onboarding";
 import type { BusinessSetup } from "@shared/api/types";
 import { useDebouncedValue } from "@shared/hooks/use-debounced-value";
@@ -14,7 +15,7 @@ export type SlugCheck =
   | { status: "empty" | "invalid" | "checking" | "available" | "unknown" }
   | { status: "taken"; suggestion: string | null };
 
-export const TAKEN_MESSAGE = "That address is already taken";
+export const TAKEN_MESSAGE = webAddress.taken;
 
 /** Debounced live availability for a slug; no request while the format is already wrong. */
 export function useSlugCheck(slug: string): SlugCheck {

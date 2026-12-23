@@ -1,6 +1,7 @@
 import { memo } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { ChevronRight } from "lucide-react-native";
+import { groupSettings as copy } from "@shared/copy/settings";
 import type { CustomerGroup } from "@shared/api/types";
 import { Badge, Icon, Text, useTheme } from "~/ui";
 import { MIN_TOUCH, space } from "~/ui/tokens";
@@ -14,7 +15,7 @@ export const GroupRow = memo(function GroupRow({
   onPress: (group: CustomerGroup) => void;
 }) {
   const { colors } = useTheme();
-  const label = [g.name, g.restricted ? "restricted" : null, g.isActive ? null : "inactive", g.description]
+  const label = [g.name, g.restricted ? copy.ownHours : null, g.isActive ? null : copy.off, g.description]
     .filter(Boolean)
     .join(", ");
   return (
@@ -22,7 +23,7 @@ export const GroupRow = memo(function GroupRow({
       testID={`group-${g.id}`}
       accessibilityRole="button"
       accessibilityLabel={label}
-      accessibilityHint="Edit or delete the group"
+      accessibilityHint="Change or delete the group"
       onPress={() => onPress(g)}
       style={({ pressed }) => [styles.row, pressed ? { backgroundColor: colors.muted } : null]}
     >
@@ -31,8 +32,8 @@ export const GroupRow = memo(function GroupRow({
           <Text weight="medium" style={styles.name}>
             {g.name}
           </Text>
-          {g.restricted ? <Badge label="Restricted" tone="warning" /> : null}
-          {g.isActive ? null : <Badge label="Inactive" />}
+          {g.restricted ? <Badge label={copy.ownHours} tone="warning" /> : null}
+          {g.isActive ? null : <Badge label={copy.off} />}
         </View>
         {g.description ? (
           <Text variant="callout" tone="muted" numberOfLines={2}>

@@ -2,6 +2,7 @@
  * Pure helpers for Settings › Release schedules (the website's release-settings.tsx and release-controls.tsx rules,
  * which live in components there and so can't be imported).
  */
+import { openingControls, openingRules } from "@shared/copy/settings";
 import type { ReleaseDay, ReleaseSchedule, Service } from "@shared/api/types";
 import { addDaysToPlainDate, toPlainDate, toTimeOfDay, zonedToIso, type PlainDate } from "@shared/format";
 import { liveDay } from "@shared/releases/text";
@@ -29,9 +30,7 @@ export function uncoveredNote(
   const covered = new Set(schedules.filter((s) => s.status === "active").flatMap((s) => s.serviceIds));
   const names = services.filter((s) => !covered.has(s.id)).map((s) => s.name);
   if (names.length === 0) return null;
-  const list =
-    names.length === 1 ? names[0] : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
-  return `${list} ${names.length === 1 ? "isn't" : "aren't"} in an active schedule: they can be booked as far ahead as your policies allow.`;
+  return openingRules.notCovered(names);
 }
 
 /** What's still to come and anything changed by hand, as of `now`; days with nothing to open are left out. */
@@ -45,10 +44,10 @@ export function upcomingDays(days: readonly ReleaseDay[], now: Date): ReleaseDay
 /** "Moved from 17:00 by Demo Owner" / "Opened early by …" / "Held by …", or null for an unchanged release. */
 export function changeNote(day: ReleaseDay, scheduledLabel: string): string | null {
   if (!day.changed) return null;
-  const by = day.changedBy ? ` by ${day.changedBy}` : "";
-  if (day.state === "held") return `Held${by}`;
-  if (day.state === "open") return `Opened early${by} · scheduled ${scheduledLabel}`;
-  return `Moved from ${scheduledLabel}${by}`;
+  const by = day.changedBy ?? null;
+  if (day.state === "held") return openingControls.note.closed(by);
+  if (day.state === "open") return openingControls.note.openedEarly(by, scheduledLabel);
+  return openingControls.note.moved(by, scheduledLabel);
 }
 
 /** Where the move fields start: the release's current opening (or its scheduled one when held). */
@@ -68,9 +67,9 @@ export function moveTarget(
   const dayEnds = zonedToIso(addDaysToPlainDate(day.date, 1), "00:00", timeZone);
   return {
     opensAt,
-    error: Date.parse(opensAt) >= Date.parse(dayEnds) ? "It has to open before the day ends" : null,
+    error: Date.parse(opensAt) >= Date.parse(dayEnds) ? openingControls.fields.tooLate : null,
   };
 }
 
 /** "12 times" / "1 time". */
-export const timesLabel = (n: number) => `${n} ${n === 1 ? "time" : "times"}`;
+export const timesLabel = (n: number) => openingRules.upcoming.times(n);

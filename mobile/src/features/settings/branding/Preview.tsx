@@ -2,6 +2,7 @@ import { Image } from "expo-image";
 import { useWatch, type Control } from "react-hook-form";
 import { StyleSheet, View } from "react-native";
 import { CalendarDays } from "lucide-react-native";
+import { brandingSettings } from "@shared/copy/settings";
 import { useBusinessContext } from "@shared/business/business-context";
 import type { BrandingValues } from "@shared/settings/branding-form";
 import { HEX_COLOR } from "@shared/theme/color";
@@ -10,6 +11,7 @@ import { BrandScope, BusinessAvatar, Icon, Text, useTheme } from "~/ui";
 import { borderWidth, radius, space } from "~/ui/tokens";
 import { isImageUrl } from "./ImageField";
 
+const copy = brandingSettings.preview;
 const TIMES = ["09:00", "09:45", "10:30", "11:15"];
 
 /**
@@ -50,13 +52,13 @@ function PreviewBody({
   bookings: string;
 }) {
   const { colors } = useTheme();
-  const article = /^[aeiou]/i.test(booking) ? "an" : "a";
+
   return (
     <View
       testID="branding-preview"
       accessible
       accessibilityRole="image"
-      accessibilityLabel={`Booking page preview: ${name}, in your colour${logo ? ", with your logo" : ""}${cover ? " and cover image" : ""}.`}
+      accessibilityLabel={`${copy.label}: ${name}, in your colour${logo ? ", with your logo" : ""}${cover ? " and cover photo" : ""}.`}
       style={[styles.frame, { backgroundColor: colors.background, borderColor: colors.border }]}
     >
       <View style={[styles.header, { borderBottomColor: colors.border }]}>
@@ -65,7 +67,7 @@ function PreviewBody({
           {name}
         </Text>
         <Text variant="caption" tone="muted">
-          My {bookings}
+          {copy.myBookings(bookings)}
         </Text>
       </View>
       {cover ? (
@@ -80,18 +82,16 @@ function PreviewBody({
         </View>
       ) : null}
       <View style={styles.body}>
-        <Text variant="headline">
-          Book {article} {booking}
-        </Text>
+        <Text variant="headline">{copy.bookOne(booking)}</Text>
         <View
           style={[styles.service, { backgroundColor: colors.brandSoft, borderColor: colors.brandBorder }]}
         >
           <Icon icon={CalendarDays} size={16} color="brand" />
           <Text variant="callout" weight="medium" style={styles.flex}>
-            Initial consultation
+            {copy.service}
           </Text>
           <Text variant="caption" tone="muted">
-            45 min
+            {copy.length}
           </Text>
         </View>
         <View style={styles.times}>
@@ -113,7 +113,7 @@ function PreviewBody({
         </View>
         <View style={[styles.button, { backgroundColor: colors.brand }]}>
           <Text variant="callout" weight="semibold" tone="brandForeground">
-            Continue
+            {copy.next}
           </Text>
         </View>
       </View>

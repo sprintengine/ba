@@ -9,6 +9,9 @@ import * as Haptics from "expo-haptics";
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { AccessibilityInfo, Linking, StyleSheet, View } from "react-native";
 import { Copy, ExternalLink, TriangleAlert } from "lucide-react-native";
+import { aiAppSettings } from "@shared/copy/settings";
+import { businessAiHelp, customerAiHelp } from "@shared/copy/help";
+import { connectedApps } from "@shared/copy/account";
 import { env } from "~/config/env";
 import { logError } from "~/lib/logger";
 import { openWebsite } from "~/lib/links";
@@ -27,19 +30,19 @@ import {
 
 const INTRO: Record<McpServer, { lead: string; points: string[] }> = {
   customer: {
-    lead: "Connect bookanything to Claude, ChatGPT or another AI assistant, then find, book and manage appointments just by asking.",
+    lead: customerAiHelp.lead,
     points: [
-      "Finds businesses and free times, and books, moves or cancels for you, as you.",
-      "Nothing is booked, moved or cancelled until you approve it here: you get a notification with the change.",
-      "Disconnect it any time in Connected apps.",
+      "It can find businesses and free times. It can book, move and cancel for you.",
+      "Nothing changes until you say yes. We send you a notification when something is waiting for you.",
+      "You can disconnect it at any time in Connected apps.",
     ],
   },
   business: {
-    lead: "Run your business from your own AI agent: ask about your day, handle bookings, keep the diary and your clients' details right.",
+    lead: businessAiHelp.lead,
     points: [
-      "It works as you, with your role at each business; staff see and change only their own calendar.",
-      "Looking things up is instant. Every change waits for you to approve it here, from a notification.",
-      "One connection covers every business you belong to. Disconnect it any time in Connected apps.",
+      businessAiHelp.whatItDoes.role,
+      "It can look things up straight away. We send you a notification when a change needs your OK.",
+      "You only connect once, even if you belong to more than one business. You can disconnect it at any time in Connected apps.",
     ],
   },
 };
@@ -68,25 +71,24 @@ export function ConnectAiScreen() {
   const url = mcpServerUrl(env.webUrl, server);
   const intro = INTRO[server];
   const reachable = reachableByAiApps(url);
+  const addressLabel = (server === "business" ? businessAiHelp : customerAiHelp).address.label;
 
   const copy = async () => {
     await Clipboard.setStringAsync(url);
     void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => undefined);
-    toast.show("Server URL copied");
-    AccessibilityInfo.announceForAccessibility("Server URL copied");
+    toast.show(connectedApps.addressCopied);
+    AccessibilityInfo.announceForAccessibility(connectedApps.addressCopied);
   };
 
   const open = (link: string) =>
     Linking.openURL(link).catch((e: unknown) => {
       logError(e, { link: "ai-app" });
-      toast.show("Couldn't open it. Copy the server URL and add it in the app.", "danger");
+      toast.show("We couldn't open it. Copy the address and add it in the app yourself.", "danger");
     });
 
   return (
     <ScreenScroll testID="connect-ai">
-      <Stack.Screen
-        options={{ title: server === "business" ? "Connect your AI agent" : "Connect an AI app" }}
-      />
+      <Stack.Screen options={{ title: aiAppSettings.connect.title }} />
       <Text variant="body">{intro.lead}</Text>
       <View style={styles.points}>
         {intro.points.map((p) => (
@@ -98,11 +100,11 @@ export function ConnectAiScreen() {
 
       <Card>
         <View style={styles.section}>
-          <Text variant="title3">{server === "business" ? "Business server URL" : "Your server URL"}</Text>
+          <Text variant="title3">{addressLabel}</Text>
           <View
             style={[styles.url, { backgroundColor: colors.surfaceSunken, borderColor: colors.border }]}
             accessible
-            accessibilityLabel={`Server URL: ${url}`}
+            accessibilityLabel={`${addressLabel}: ${url}`}
           >
             <Text variant="callout" selectable testID="mcp-server-url">
               {url}
@@ -110,7 +112,7 @@ export function ConnectAiScreen() {
           </View>
           <Button
             icon={Copy}
-            label="Copy server URL"
+            label="Copy address"
             variant="secondary"
             onPress={() => void copy()}
             testID="copy-url"
@@ -119,14 +121,13 @@ export function ConnectAiScreen() {
             <View style={styles.warning} testID="unreachable-warning">
               <Icon icon={TriangleAlert} size={16} color="warningSoftForeground" />
               <Text variant="footnote" tone="warning" style={styles.flex}>
-                This is a development address: AI apps reach bookanything from the internet, so connect them
-                to the live site&apos;s server instead.
+                This is a test address, so AI apps can&apos;t reach it. Use the address from the real
+                bookanything app instead.
               </Text>
             </View>
           )}
           <Text variant="footnote" tone="muted">
-            The first time you use it, the app opens bookanything so you can sign in and approve what it may
-            do.
+            The first time that you use it, your AI app opens bookanything. Sign in there, then tap Allow.
           </Text>
         </View>
       </Card>
@@ -135,8 +136,8 @@ export function ConnectAiScreen() {
         <View style={styles.section}>
           <Text variant="title3">Claude</Text>
           <Text variant="callout" tone="muted">
-            Opens Claude&apos;s &quot;Add custom connector&quot; with bookanything filled in. Connectors work
-            in claude.ai, Claude Desktop and the Claude apps.
+            This opens Claude with bookanything already filled in. It then works on the Claude website, on
+            your computer and on your phone.
           </Text>
           <Button
             icon={ExternalLink}
@@ -146,9 +147,9 @@ export function ConnectAiScreen() {
           />
           <Steps
             steps={[
-              "Check the name and URL, leave the OAuth client fields empty, and tap Add.",
-              "Tap Connect, then sign in and approve on the bookanything page.",
-              "In a chat, turn bookanything on from + › Connectors.",
+              "Check the name and address, then tap Add. If you see boxes for a client ID or a secret, leave them empty.",
+              "Tap Connect. Sign in to bookanything, then tap Allow.",
+              "In a chat, tap +, then Connectors, and turn on bookanything.",
             ]}
           />
         </View>
@@ -158,37 +159,42 @@ export function ConnectAiScreen() {
         <View style={styles.section}>
           <Text variant="title3">ChatGPT</Text>
           <Text variant="callout" tone="muted">
-            ChatGPT has no link that fills this in, so this copies the server URL and opens ChatGPT&apos;s
-            plugins.
+            This copies the address and opens ChatGPT, where you paste it. Some ChatGPT plans don&apos;t allow
+            it.
           </Text>
           <Button
             icon={ExternalLink}
-            label="Copy URL and open ChatGPT"
+            label="Copy address and open ChatGPT"
             variant="secondary"
             onPress={() => void copy().then(() => open(CHATGPT_PLUGINS_URL))}
             testID="open-chatgpt"
           />
           <Steps
             steps={[
-              "If you don't see the + button, turn on Developer mode in Settings › Security and login (it depends on your plan).",
-              "Tap +, choose Add custom MCP server, and name it bookanything.",
-              "Under Connection, choose a public endpoint and paste the server URL.",
-              "Create it, then sign in and approve on the bookanything page.",
-              "In a new chat, add bookanything from the tools menu.",
+              "Tap +, then Add custom MCP server. If you don't see it, first turn on Developer mode in Settings › Security and login.",
+              "Type “bookanything” as the name.",
+              "Under Connection, choose a public endpoint and paste the address.",
+              "Tap Create as a plugin, then install it. Sign in to bookanything and tap Allow.",
+              "Start a new chat. Type @ and choose bookanything.",
             ]}
           />
         </View>
       </Card>
 
       <Text variant="callout" tone="muted">
-        Other assistants that support remote MCP servers with OAuth sign-in work too: add the server URL where
-        they ask for one. The apps change their menus often; the full guide has more detail.
+        Other AI apps work too, if they support “remote MCP servers” with “OAuth” sign-in. Paste the address
+        where the app asks for a server URL. Menus in these apps change often. If yours look different, see
+        the full guide.
       </Text>
       <View style={styles.links}>
-        <Button variant="ghost" label="Full guide" onPress={() => void openWebsite(HELP_PATHS[server])} />
         <Button
           variant="ghost"
-          label="Connected apps"
+          label="See the full guide"
+          onPress={() => void openWebsite(HELP_PATHS[server])}
+        />
+        <Button
+          variant="ghost"
+          label={connectedApps.title}
           onPress={() => {
             if (router.canGoBack()) router.back();
             router.navigate("/my/connected-apps");

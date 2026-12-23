@@ -27,7 +27,7 @@ import {
 } from "@shared/format";
 import { useNow } from "@shared/hooks/use-now";
 import { useVocabulary } from "@shared/vocabulary";
-import { cityTime } from "~/features/booking/time/TimezoneNote";
+import { cityTime } from "@shared/format";
 import {
   EmptyState,
   ErrorState,

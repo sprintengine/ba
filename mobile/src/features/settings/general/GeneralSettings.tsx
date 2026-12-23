@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { ActivityIndicator, StyleSheet, View } from "react-native";
 import { Check, CircleAlert } from "lucide-react-native";
+import { generalSettings as copy } from "@shared/copy/settings";
 import { useDeleteBusiness, useUpdateBusiness } from "@shared/api/hooks/use-business";
 import { useSlugAvailability } from "@shared/api/hooks/use-onboarding";
 import { useBusinessContext, usePermissions } from "@shared/business/business-context";
@@ -63,13 +64,13 @@ export function GeneralSettings() {
 
   const submit = form.handleSubmit(async (values) => {
     if (taken) {
-      form.setError("slug", { message: "That address is taken" });
+      form.setError("slug", { message: copy.errors.addressTaken });
       return;
     }
     try {
       const saved = await update.mutateAsync(generalValuesToUpdate(values));
       form.reset(businessToGeneralValues(saved));
-      feedback.saved("Settings saved");
+      feedback.saved(copy.saved);
       if (saved.slug !== business.slug) {
         leave(() => router.replace(`/dashboard/${saved.slug}/settings/general` as Href));
       }
@@ -80,15 +81,15 @@ export function GeneralSettings() {
 
   const deleteBusiness = async () => {
     const ok = await confirmAction({
-      title: `Delete ${business.name}?`,
-      message: `The booking page goes offline immediately, and you can't undo this from your dashboard. Your ${v("customers")} can only see and cancel their ${v("bookings")}.`,
-      confirmLabel: "Delete business",
+      title: copy.remove.confirmTitle(business.name),
+      message: copy.remove.confirmBody(v("customers"), v("bookings")),
+      confirmLabel: copy.remove.confirm,
       destructive: true,
     });
     if (!ok) return;
     try {
       await remove.mutateAsync();
-      feedback.saved("Business deleted");
+      feedback.saved(copy.remove.done);
       leave(() => router.replace("/dashboard"));
     } catch (err) {
       feedback.failed(err);
@@ -111,11 +112,11 @@ export function GeneralSettings() {
         />
       )}
     >
-      <Section title="Your business" description="How you appear on your booking page and in emails.">
+      <Section title={copy.details.title}>
         <FormTextField
           control={form.control}
           name="name"
-          label="Business name"
+          label={copy.details.name}
           testID="general-name"
           autoComplete="organization"
           textContentType="organizationName"
@@ -124,15 +125,15 @@ export function GeneralSettings() {
           <FormTextField
             control={form.control}
             name="slug"
-            label="Booking page address"
+            label={copy.details.address}
             testID="general-slug"
             autoCapitalize="none"
             autoCorrect={false}
             transform={(text) => text.toLowerCase().replace(/\s+/g, "-")}
             hint={
               slug !== business.slug
-                ? `${host}/${slug}. Changing it breaks links you've already shared.`
-                : `${host}/${slug}. Lowercase letters, numbers and hyphens.`
+                ? `${host}/${slug}. ${copy.details.addressChanged}`
+                : `${host}/${slug}. ${copy.details.addressHelp}`
             }
           />
           <SlugStatus
@@ -143,13 +144,13 @@ export function GeneralSettings() {
         {taken ? (
           <View style={styles.taken}>
             <Text variant="footnote" tone="danger">
-              Taken.
+              {copy.details.takenShort}
             </Text>
             {availability.data?.suggestion ? (
               <Button
                 size="sm"
                 variant="ghost"
-                label={`Use ${availability.data.suggestion}`}
+                label={copy.details.useInstead(availability.data.suggestion)}
                 onPress={() =>
                   form.setValue("slug", availability.data!.suggestion!, {
                     shouldDirty: true,
@@ -163,8 +164,8 @@ export function GeneralSettings() {
         <FormTextField
           control={form.control}
           name="description"
-          label="About (optional)"
-          hint="A sentence or two at the top of your booking page."
+          label={`${copy.details.about} (optional)`}
+          hint={copy.details.aboutHelp}
           multiline
           numberOfLines={3}
           textAlignVertical="top"
@@ -172,46 +173,43 @@ export function GeneralSettings() {
         <FormSwitch
           control={form.control}
           name="published"
-          label="Published"
+          label={copy.details.page}
           testID="general-published"
-          description="When off, your booking page is hidden from the public and only your team can preview it."
+          description="Anyone with the link can book. When this is off, only your team can see it."
         />
       </Section>
 
-      <Section title="Region" description="Times on your calendar and in emails use this timezone.">
+      <Section title={copy.region.title} description="Your calendar and emails use this time zone.">
         <FormSearchSelect
           control={form.control}
           name="timezone"
-          label="Timezone"
+          label={copy.region.timezone}
           testID="general-timezone"
           options={zones}
-          searchPlaceholder="Search cities…"
+          searchPlaceholder={copy.region.timezoneSearch}
           custom={(query) =>
             isValidTimeZone(query)
-              ? { value: query, label: query.replace(/_/g, " "), hint: "Use this timezone" }
+              ? { value: query, label: query.replace(/_/g, " "), hint: "Use this time zone" }
               : null
           }
         />
         <FormSelect
           control={form.control}
           name="currency"
-          label="Currency"
+          label={copy.region.currency}
           options={CURRENCIES.map((c) => ({ value: c, label: c }))}
         />
         <Text variant="footnote" tone="subtle">
-          Changing the currency doesn&apos;t convert existing prices.
+          {copy.region.currencyHelp}
         </Text>
-        <FormSelect control={form.control} name="locale" label="Date and number format" options={LOCALES} />
+        <FormSelect control={form.control} name="locale" label={copy.region.format} options={LOCALES} />
       </Section>
 
-      <Section
-        title="Contact and address"
-        description="Shown on your booking page and in confirmation emails."
-      >
+      <Section title={copy.contact.title} description={copy.contact.body}>
         <FormTextField
           control={form.control}
           name="contactEmail"
-          label="Email (optional)"
+          label={`${copy.contact.email} (optional)`}
           keyboardType="email-address"
           autoCapitalize="none"
           autoCorrect={false}
@@ -220,14 +218,14 @@ export function GeneralSettings() {
         <FormTextField
           control={form.control}
           name="contactPhone"
-          label="Phone (optional)"
+          label={`${copy.contact.phone} (optional)`}
           keyboardType="phone-pad"
           textContentType="telephoneNumber"
         />
         <FormTextField
           control={form.control}
           name="websiteUrl"
-          label="Website (optional)"
+          label={`${copy.contact.website} (optional)`}
           placeholder="https://"
           keyboardType="url"
           autoCapitalize="none"
@@ -237,25 +235,25 @@ export function GeneralSettings() {
         <FormTextField
           control={form.control}
           name="line1"
-          label="Address line 1 (optional)"
+          label={`${copy.contact.line1} (optional)`}
           textContentType="streetAddressLine1"
         />
         <FormTextField
           control={form.control}
           name="line2"
-          label="Address line 2 (optional)"
+          label={`${copy.contact.line2} (optional)`}
           textContentType="streetAddressLine2"
         />
         <FormTextField
           control={form.control}
           name="city"
-          label="Town or city (optional)"
+          label={`${copy.contact.city} (optional)`}
           textContentType="addressCity"
         />
         <FormTextField
           control={form.control}
           name="postcode"
-          label="Postcode / Eircode (optional)"
+          label={`${copy.contact.postcode} (optional)`}
           textContentType="postalCode"
           autoCapitalize="characters"
         />
@@ -271,13 +269,13 @@ export function GeneralSettings() {
 
       {perms.deleteBusiness ? (
         <Section
-          title="Delete business"
+          title={copy.remove.title}
           description={deleteBusinessDescription({ customers: v("customers"), bookings: v("bookings") })}
         >
           <Button
             testID="general-delete"
             variant="destructive"
-            label={`Delete ${business.name}`}
+            label={copy.remove.buttonAloud(business.name)}
             loading={remove.isPending}
             onPress={() => void deleteBusiness()}
           />
@@ -292,7 +290,7 @@ function SlugStatus({ checking, available }: { checking: boolean; available: boo
   const { colors } = useTheme();
   if (checking) {
     return (
-      <View style={styles.status} accessibilityLiveRegion="polite" accessibilityLabel="Checking the address">
+      <View style={styles.status} accessibilityLiveRegion="polite" accessibilityLabel={copy.details.checking}>
         <ActivityIndicator size="small" color={colors.mutedForeground} />
       </View>
     );
@@ -303,12 +301,12 @@ function SlugStatus({ checking, available }: { checking: boolean; available: boo
       style={styles.status}
       accessible
       accessibilityLiveRegion="polite"
-      accessibilityLabel={available ? "Address available" : "Address taken"}
+      accessibilityLabel={available ? copy.details.free : copy.details.taken}
       testID={available ? "slug-available" : "slug-taken"}
     >
       <Icon icon={available ? Check : CircleAlert} size={18} color={available ? "success" : "danger"} />
       <Text variant="footnote" tone={available ? "success" : "danger"}>
-        {available ? "Available" : "Taken"}
+        {available ? "Not taken" : "Taken"}
       </Text>
     </View>
   );

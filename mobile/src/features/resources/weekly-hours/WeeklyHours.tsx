@@ -1,4 +1,5 @@
 import { StyleSheet, View } from "react-native";
+import { weeklyHours as copy } from "@shared/copy/services";
 import type { Resource } from "@shared/api/types";
 import { useResourceAvailability } from "@shared/api/hooks/use-resources";
 import { rulesToSchedules, WEEKDAYS } from "@shared/availability/weekly-hours";
@@ -17,7 +18,7 @@ export function WeeklyHours({ resource, editable }: { resource: Resource; editab
         style={styles.loading}
         accessible
         accessibilityRole="progressbar"
-        accessibilityLabel="Loading hours"
+        accessibilityLabel={copy.loading}
       >
         {WEEKDAYS.map((d) => (
           <Skeleton key={d.day} height={52} radius="lg" />

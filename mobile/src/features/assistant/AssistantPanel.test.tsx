@@ -1,6 +1,8 @@
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react-native";
 import * as Speech from "expo-speech";
 import { AccessibilityInfo } from "react-native";
+import { aiCredits } from "@shared/copy/settings";
+import { assistant as copy, assistantNotes, changeCard, dictation } from "@shared/copy/account";
 import { business as businessFixture, me as meFixture } from "@shared/api/__tests__/fixtures/business";
 import type { Business, Me, MemberRole } from "@shared/api/types";
 import { BusinessContextProvider } from "@shared/business/business-context";
@@ -47,7 +49,7 @@ const input = () => screen.getByTestId("assistant-input");
 const ready = () => screen.findByText(/AI credits left/);
 const send = (text: string) => {
   fireEvent.changeText(input(), text);
-  fireEvent.press(screen.getByRole("button", { name: "Send" }));
+  fireEvent.press(screen.getByRole("button", { name: copy.send }));
 };
 
 beforeEach(() => {
@@ -63,11 +65,13 @@ describe("Bo's home", () => {
     });
     const { navigate } = renderPanel();
     expect(await screen.findByText("2 appointments waiting for approval")).toBeOnTheScreen();
-    expect(screen.getByText("One thing needs a look.")).toBeOnTheScreen();
+    expect(screen.getByText(copy.needYou(1))).toBeOnTheScreen();
     expect(screen.getByTestId("assistant-subtitle")).toHaveTextContent(/AI credits left/);
     fireEvent.press(screen.getByRole("button", { name: "Review" }));
     expect(navigate).toHaveBeenCalledWith("/dashboard/lumen-physio/bookings?status=pending_approval");
-    fireEvent.press(screen.getByRole("button", { name: "Dismiss: 2 appointments waiting for approval" }));
+    fireEvent.press(
+      screen.getByRole("button", { name: copy.dismiss("2 appointments waiting for approval") }),
+    );
     await waitFor(() =>
       expect(api.calls).toContain("POST /v1/businesses/" + business.id + "/assistant/nudges/n1/dismiss"),
     );
@@ -80,19 +84,19 @@ describe("Bo's home", () => {
     fakeAssistantApi({ configured: false });
     renderPanel();
     expect(await screen.findByTestId("assistant-not-configured")).toBeOnTheScreen();
-    expect(screen.getByTestId("assistant-subtitle")).toHaveTextContent("AI not connected");
+    expect(screen.getByTestId("assistant-subtitle")).toHaveTextContent(copy.notConnected);
     expect(screen.queryByTestId("quick-today")).toBeNull();
     expect(screen.getByTestId("quick-new")).toBeOnTheScreen();
-    expect(screen.getByRole("button", { name: "Send" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: copy.send })).toBeDisabled();
   });
 
   it("warns when credits run low or out, with the way to plans for owners", async () => {
     fakeAssistantApi({ credits: credits({ remaining: 0, used: 1000, limitReached: true }) });
     const { navigate } = renderPanel();
-    expect(await screen.findByText(/used up/)).toBeOnTheScreen();
-    fireEvent.press(screen.getByRole("button", { name: "See plans" }));
+    expect(await screen.findByText(/You've used all your AI credits/)).toBeOnTheScreen();
+    fireEvent.press(screen.getByRole("button", { name: aiCredits.seePlans }));
     expect(navigate).toHaveBeenCalledWith("/dashboard/lumen-physio/settings/billing");
-    expect(input()).toHaveProp("placeholder", "Out of AI credits this month");
+    expect(input()).toHaveProp("placeholder", copy.outOfCredits);
   });
 });
 
@@ -165,14 +169,14 @@ describe("chatting with Bo", () => {
       );
     });
     const card = await screen.findByTestId("proposal-act1");
-    expect(within(card).getByText("Needs your OK")).toBeOnTheScreen();
+    expect(within(card).getByText(changeCard.status.pending)).toBeOnTheScreen();
     expect(
       within(card).getByText("A new customer record will be created for Robin Example."),
     ).toBeOnTheScreen();
     expect(within(card).getByLabelText("Price: €40 to €45")).toBeOnTheScreen();
     fireEvent.press(within(card).getByRole("button", { name: "Book it" }));
     expect(await within(card).findByText("Booked Consult for Robin Example (BA-NEW001).")).toBeOnTheScreen();
-    expect(within(card).getByText("Done")).toBeOnTheScreen();
+    expect(within(card).getByText(changeCard.status.confirmed)).toBeOnTheScreen();
     expect(api.calls).toContain(`POST /v1/businesses/${business.id}/assistant/actions/act1/confirm`);
     fireEvent.press(within(card).getByRole("button", { name: "Open calendar" }));
     expect(navigate).toHaveBeenCalledWith("/dashboard/lumen-physio/calendar?date=2026-10-06");
@@ -196,8 +200,8 @@ describe("chatting with Bo", () => {
         credits: credits(),
       });
     });
-    fireEvent.press(await screen.findByRole("button", { name: "Decline" }));
-    expect(await screen.findByText("Declined. Nothing changed.")).toBeOnTheScreen();
+    fireEvent.press(await screen.findByRole("button", { name: changeCard.decline }));
+    expect(await screen.findByText(changeCard.declined)).toBeOnTheScreen();
     expect(api.calls).toContain(`POST /v1/businesses/${business.id}/assistant/actions/act1/reject`);
   });
 
@@ -207,9 +211,9 @@ describe("chatting with Bo", () => {
     await ready();
     api.next = apiError(409, "AI_LIMIT_REACHED", "This month's AI credits are used up.");
     send("How was last week?");
-    expect(await screen.findByText("Out of AI credits for this month")).toBeOnTheScreen();
+    expect(await screen.findByText(copy.outOfCredits)).toBeOnTheScreen();
     expect(screen.getByText("This month's AI credits are used up.")).toBeOnTheScreen();
-    expect(screen.getByRole("button", { name: "See usage and plans" })).toBeOnTheScreen();
+    expect(screen.getByRole("button", { name: copy.seePlans })).toBeOnTheScreen();
     expect(input()).toHaveProp("value", "How was last week?");
   });
 
@@ -228,7 +232,7 @@ describe("chatting with Bo", () => {
     await act(async () => {
       turn.end({ type: "text", delta: "Looking at Sam's" });
     });
-    expect(await screen.findByText(/stopped before finishing/)).toBeOnTheScreen();
+    expect(await screen.findByText(copy.unfinished)).toBeOnTheScreen();
     expect(screen.getByText("Looking at Sam's")).toBeOnTheScreen();
   });
 
@@ -264,19 +268,19 @@ describe("dictation", () => {
     renderPanel({ recognizer });
     await ready();
     fireEvent.changeText(input(), "Hi Bo.");
-    fireEvent.press(screen.getByRole("button", { name: "Dictate" }));
+    fireEvent.press(screen.getByRole("button", { name: dictation.label }));
     await waitFor(() => expect(recognizer.started).toHaveLength(1));
     expect(recognizer.started[0]).toMatchObject({ lang: "en-IE", requiresOnDeviceRecognition: true });
     act(() => recognizer.emit("start"));
-    expect(screen.getByRole("button", { name: "Stop dictating" })).toBeOnTheScreen();
+    expect(screen.getByRole("button", { name: "Stop listening" })).toBeOnTheScreen();
     expect(input()).toHaveProp("placeholder", "Listening on this device…");
     act(() => recognizer.emit("result", { transcript: "what's on", isFinal: false }));
     expect(input()).toHaveProp("value", "Hi Bo. What's on");
     act(() => recognizer.emit("result", { transcript: "what's on today?", isFinal: true }));
-    fireEvent.press(screen.getByRole("button", { name: "Stop dictating" }));
+    fireEvent.press(screen.getByRole("button", { name: "Stop listening" }));
     expect(recognizer.calls).toContain("stop");
     act(() => recognizer.emit("end"));
-    expect(screen.getByRole("button", { name: "Dictate" })).toBeOnTheScreen();
+    expect(screen.getByRole("button", { name: dictation.label })).toBeOnTheScreen();
     expect(input()).toHaveProp("value", "Hi Bo. What's on today?");
     expect(api.sent).toEqual([]);
     expect(recognizer.listeners()).toBe(0);
@@ -288,11 +292,11 @@ describe("dictation", () => {
     renderPanel({ recognizer });
     await ready();
     api.next = new Turn();
-    fireEvent.press(screen.getByRole("button", { name: "Dictate" }));
+    fireEvent.press(screen.getByRole("button", { name: dictation.label }));
     await waitFor(() => expect(recognizer.started).toHaveLength(1));
     act(() => recognizer.emit("start"));
     act(() => recognizer.emit("result", { transcript: "block Friday afternoon", isFinal: false }));
-    fireEvent.press(screen.getByRole("button", { name: "Send" }));
+    fireEvent.press(screen.getByRole("button", { name: copy.send }));
     await waitFor(() => expect(api.sent).toEqual(["Block Friday afternoon"]));
     expect(recognizer.calls).toContain("abort");
     expect(input()).toHaveProp("value", "");
@@ -302,7 +306,7 @@ describe("dictation", () => {
     fakeAssistantApi();
     renderPanel({ recognizer: fakeRecognizer({ granted: false }) });
     await ready();
-    fireEvent.press(screen.getByRole("button", { name: "Dictate" }));
+    fireEvent.press(screen.getByRole("button", { name: dictation.label }));
     expect(await screen.findByTestId("dictation-error")).toHaveTextContent(/Settings/);
     expect(screen.getByRole("button", { name: "Open Settings" })).toBeOnTheScreen();
   });
@@ -312,12 +316,12 @@ describe("memory", () => {
   it("owners add what Bo should remember; staff only read it", async () => {
     const api = fakeAssistantApi();
     renderPanel();
-    fireEvent.press(await screen.findByRole("tab", { name: "Memory" }));
-    expect(await screen.findByText(/Nothing saved yet/)).toBeOnTheScreen();
+    fireEvent.press(await screen.findByRole("tab", { name: copy.memory }));
+    expect(await screen.findByText(/No notes yet/)).toBeOnTheScreen();
     fireEvent.changeText(screen.getByTestId("memory-input"), "We close early on Fridays");
-    fireEvent.press(screen.getByRole("button", { name: "Add" }));
+    fireEvent.press(screen.getByRole("button", { name: assistantNotes.addAction }));
     expect(await screen.findByText("We close early on Fridays")).toBeOnTheScreen();
-    fireEvent.press(screen.getByRole("button", { name: "Forget: We close early on Fridays" }));
+    fireEvent.press(screen.getByRole("button", { name: assistantNotes.remove("We close early on Fridays") }));
     await waitFor(() => expect(api.memory).toEqual([]));
   });
 
@@ -325,7 +329,7 @@ describe("memory", () => {
     const api = fakeAssistantApi();
     api.memory = [{ id: "mem1", text: "Parking at the back", createdBy: null, createdAt: "", updatedAt: "" }];
     renderPanel({ role: "staff" });
-    fireEvent.press(await screen.findByRole("tab", { name: "Memory" }));
+    fireEvent.press(await screen.findByRole("tab", { name: copy.memory }));
     expect(await screen.findByText("Parking at the back")).toBeOnTheScreen();
     expect(screen.getByText(/Owners and admins can change them/)).toBeOnTheScreen();
     expect(screen.queryByTestId("memory-input")).toBeNull();

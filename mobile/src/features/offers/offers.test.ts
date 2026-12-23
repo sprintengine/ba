@@ -32,7 +32,7 @@ describe("offers helpers", () => {
     const list = [svc("1", "One"), svc("2", "Two"), svc("3", "Three"), svc("4", "Four")];
     expect(serviceNames(["1"], list)).toBe("One");
     expect(serviceNames(["1", "2"], list)).toBe("One, Two");
-    expect(serviceNames(["1", "2", "3", "4"], list)).toBe("One, Two +2 more");
+    expect(serviceNames(["1", "2", "3", "4"], list)).toBe("One, Two and 2 more");
     expect(serviceNames(["x"], [])).toBe("1 service");
     expect(serviceNames(["x", "y"], [])).toBe("2 services");
   });
@@ -62,7 +62,7 @@ describe("offers helpers", () => {
         date: (d) => d,
       }),
     ).toBe(
-      "Quiet Tuesdays, 20% off, Active. Off-peak: Tue, 13:00–17:00. Initial assessment. 3 of 50 used. 2026-10-01 – 2026-12-31",
+      "Quiet Tuesdays, 20% off, On. Quiet times: Tue, 13:00–17:00. Initial assessment. 3 of 50 used. 2026-10-01 – 2026-12-31",
     );
     expect(
       offerCardLabel({
@@ -71,7 +71,7 @@ describe("offers helpers", () => {
         today: "2026-10-15",
         date: (d) => d,
       }),
-    ).toBe("Quiet Tuesdays, €5 off, Paused. Always on: Tue, 13:00–17:00. 1 service. 3 used");
+    ).toBe("Quiet Tuesdays, €5 off, Paused. Any time: Tue, 13:00–17:00. 1 service. 3 used");
   });
 
   it("adds the next time window after the last one, or in the afternoon", () => {

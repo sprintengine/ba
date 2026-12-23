@@ -2,6 +2,8 @@ import { fireEvent, screen, waitFor } from "@testing-library/react-native";
 import * as Clipboard from "expo-clipboard";
 import { renderRouter } from "expo-router/testing-library";
 import { Linking } from "react-native";
+import { businessAiHelp } from "@shared/copy/help";
+import { connectedApps } from "@shared/copy/account";
 import { Providers } from "~/test/render";
 import {
   CHATGPT_PLUGINS_URL,
@@ -51,9 +53,9 @@ describe("ConnectAiScreen", () => {
     expect(await screen.findByTestId("mcp-server-url")).toHaveTextContent(url);
     // A development address can't be reached by AI apps: said so.
     expect(screen.getByTestId("unreachable-warning")).toBeOnTheScreen();
-    fireEvent.press(screen.getByRole("button", { name: "Copy server URL" }));
+    fireEvent.press(screen.getByRole("button", { name: "Copy address" }));
     await waitFor(() => expect(Clipboard.setStringAsync).toHaveBeenCalledWith(url));
-    expect(await screen.findByText("Server URL copied")).toBeOnTheScreen();
+    expect(await screen.findByText(connectedApps.addressCopied)).toBeOnTheScreen();
     fireEvent.press(screen.getByRole("button", { name: "Add to Claude" }));
     expect(Linking.openURL).toHaveBeenCalledWith(claudeConnectorLink("bookanything", url));
   });
@@ -63,8 +65,8 @@ describe("ConnectAiScreen", () => {
     expect(await screen.findByTestId("mcp-server-url")).toHaveTextContent(
       "http://localhost:3000/mcp/business",
     );
-    expect(screen.getByText("Business server URL")).toBeOnTheScreen();
-    fireEvent.press(screen.getByRole("button", { name: "Copy URL and open ChatGPT" }));
+    expect(screen.getByText(businessAiHelp.address.label)).toBeOnTheScreen();
+    fireEvent.press(screen.getByRole("button", { name: "Copy address and open ChatGPT" }));
     await waitFor(() => expect(Linking.openURL).toHaveBeenCalledWith(CHATGPT_PLUGINS_URL));
     expect(Clipboard.setStringAsync).toHaveBeenCalledWith("http://localhost:3000/mcp/business");
   });
@@ -73,6 +75,6 @@ describe("ConnectAiScreen", () => {
     jest.spyOn(Linking, "openURL").mockRejectedValue(new Error("no handler"));
     renderConnect("customer");
     fireEvent.press(await screen.findByRole("button", { name: "Add to Claude" }));
-    expect(await screen.findByText(/Couldn't open it/)).toBeOnTheScreen();
+    expect(await screen.findByText(/We couldn't open it/)).toBeOnTheScreen();
   });
 });

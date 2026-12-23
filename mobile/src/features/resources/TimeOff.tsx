@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { CalendarOff, Plus, SunMedium } from "lucide-react-native";
+import { timeOff as copy } from "@shared/copy/services";
 import {
   useClosures,
   useCreateClosure,
@@ -27,7 +28,7 @@ export function TimeOff({ resourceId, editable }: { resourceId: string; editable
 
   if (availability.isPending) {
     return (
-      <View accessible accessibilityRole="progressbar" accessibilityLabel="Loading time off">
+      <View accessible accessibilityRole="progressbar" accessibilityLabel={copy.loading}>
         <Skeleton height={160} radius="xl" />
       </View>
     );
@@ -39,7 +40,7 @@ export function TimeOff({ resourceId, editable }: { resourceId: string; editable
     <View style={styles.root} testID="time-off">
       <View style={styles.header}>
         <Text variant="callout" tone="muted" style={styles.intro}>
-          Holidays, appointments, one-off late nights. These override the weekly hours on that date.
+          {copy.body}
         </Text>
         {editable ? (
           <Button
@@ -47,8 +48,8 @@ export function TimeOff({ resourceId, editable }: { resourceId: string; editable
             size="sm"
             variant="secondary"
             icon={Plus}
-            label="Add"
-            accessibilityLabel="Add time off or extra hours"
+            label={copy.add}
+            accessibilityLabel={copy.form.title}
             onPress={() => setAdding(true)}
           />
         ) : null}
@@ -69,11 +70,11 @@ export function TimeOff({ resourceId, editable }: { resourceId: string; editable
           visible={adding}
           onClose={() => setAdding(false)}
           allowExtra
-          title="Add time off or extra hours"
+          title={copy.form.title}
           testID="time-off"
           onSubmit={async (input) => {
             await create.mutateAsync(input);
-            feedback.saved("Added");
+            feedback.saved(copy.added);
           }}
         />
       ) : null}
@@ -94,9 +95,9 @@ export function Closures({ editable }: { editable: boolean }) {
     <View style={styles.root} testID="closures">
       <View style={styles.header}>
         <View style={styles.intro}>
-          <Text variant="title3">Closed days</Text>
+          <Text variant="title3">{copy.closures.title}</Text>
           <Text variant="callout" tone="muted">
-            When the whole business is closed — nobody can be booked.
+            {copy.closures.body}
           </Text>
         </View>
         {editable ? (
@@ -105,13 +106,13 @@ export function Closures({ editable }: { editable: boolean }) {
             size="sm"
             variant="secondary"
             icon={CalendarOff}
-            label="Add closure"
+            label={copy.closures.add}
             onPress={() => setAdding(true)}
           />
         ) : null}
       </View>
       {closures.isPending ? (
-        <View accessible accessibilityRole="progressbar" accessibilityLabel="Loading closed days">
+        <View accessible accessibilityRole="progressbar" accessibilityLabel={copy.closures.loading}>
           <Skeleton height={96} radius="xl" />
         </View>
       ) : closures.isError ? (
@@ -123,8 +124,8 @@ export function Closures({ editable }: { editable: boolean }) {
           empty={
             <EmptyState
               icon={CalendarOff}
-              title="No closures planned"
-              description="Add bank holidays or a team day out."
+              title={copy.closures.emptyTitle}
+              description={copy.closures.emptyBody}
             />
           }
         />
@@ -133,11 +134,11 @@ export function Closures({ editable }: { editable: boolean }) {
         <OverrideSheet
           visible={adding}
           onClose={() => setAdding(false)}
-          title="Close the business"
+          title={copy.closures.formTitle}
           testID="closure"
           onSubmit={async (input) => {
             await create.mutateAsync(input);
-            feedback.saved("Closure added");
+            feedback.saved(copy.closures.added);
           }}
         />
       ) : null}

@@ -1,5 +1,6 @@
 import { Stack, useLocalSearchParams } from "expo-router";
 import { PanelsTopLeft } from "lucide-react-native";
+import { websiteEditor } from "@shared/copy/website";
 import { openWebsiteInBrowser } from "~/lib/links";
 import { RequireRole } from "~/shell/RequireRole";
 import { EmptyState, ScreenScroll } from "~/ui";
@@ -13,12 +14,12 @@ export function SiteScreen() {
   const { slug } = useLocalSearchParams<{ slug: string }>();
   return (
     <RequireRole min="admin">
-      <Stack.Screen options={{ title: "Site" }} />
+      <Stack.Screen options={{ title: websiteEditor.title }} />
       <ScreenScroll testID="site">
         <EmptyState
           icon={PanelsTopLeft}
-          title="Edit your site on the web"
-          description="Themes, sections, images and AI changes need a bigger screen. The site editor opens in your browser (sign in there if it asks); your changes publish from there."
+          title="Change your website in your browser"
+          description="It works best on a bigger screen. You may need to sign in again there. You can then change the design, words and photos, and publish them."
           action={{
             label: "Open in your browser",
             onPress: () => void openWebsiteInBrowser(`/dashboard/${slug}/site`),

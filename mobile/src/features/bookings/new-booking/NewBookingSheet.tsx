@@ -21,9 +21,8 @@ import {
   type NewBookingPrefill,
   type NewBookingValues as Values,
 } from "@shared/dashboard/new-booking";
-import { formatDuration, todayInTz } from "@shared/format";
+import { formatDuration, todayInTz, cityTime } from "@shared/format";
 import { useVocabulary } from "@shared/vocabulary";
-import { cityTime } from "~/features/booking/time/TimezoneNote";
 import { Button, ErrorState, Sheet, Skeleton, Text, useToast } from "~/ui";
 import { space } from "~/ui/tokens";
 import { FieldGroup } from "../fields";

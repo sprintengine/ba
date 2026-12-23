@@ -47,6 +47,7 @@ import {
   formatRelativeDay,
   formatTimeRange,
   toPlainDate,
+  cityTime,
 } from "@shared/format";
 import { useCountdown, useNow } from "@shared/hooks/use-now";
 import { BOOKING_STATUS, isBlockingStatus, PAYMENT_STATUS } from "@shared/status";
@@ -72,7 +73,6 @@ import {
 import { radius, space } from "~/ui/tokens";
 import { openCheckout } from "~/features/booking/checkout";
 import { DealBadge, DealPrice } from "~/features/booking/deals";
-import { cityTime } from "~/features/booking/time/TimezoneNote";
 import { addToCalendar } from "./calendar";
 import { CancelSheet } from "./CancelSheet";
 import { CHECKING_MS, contextFromOutcome, heroContext, POLL_MS, type ViewContext } from "./manage-context";

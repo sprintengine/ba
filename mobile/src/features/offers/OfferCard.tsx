@@ -1,6 +1,7 @@
 import { memo } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { Pause, Play, Trash2 } from "lucide-react-native";
+import { offersPage as copy } from "@shared/copy/services";
 import type { Offer, Service } from "@shared/api/types";
 import { useDeleteOffer, usePauseOffer, useResumeOffer } from "@shared/api/hooks/use-offers";
 import { useBusinessContext } from "@shared/business/business-context";
@@ -47,18 +48,19 @@ export const OfferCard = memo(function OfferCard({
 
   const toggle = () =>
     void (paused
-      ? feedback.run(() => resume.mutateAsync(offer.id), `${offer.name} resumed`)
-      : feedback.run(() => pause.mutateAsync(offer.id), `${offer.name} paused`));
+      ? feedback.run(() => resume.mutateAsync(offer.id), copy.resumed(offer.name))
+      : feedback.run(() => pause.mutateAsync(offer.id), copy.paused(offer.name)));
 
   const del = async () => {
     const ok = await confirmAction({
-      title: `Delete ${offer.name}?`,
-      message: "It stops applying straight away. Bookings that already have the deal keep their price.",
-      confirmLabel: "Delete offer",
+      title: copy.remove.title(offer.name),
+      message: copy.remove.body,
+      confirmLabel: copy.remove.confirm,
       destructive: true,
     });
     if (!ok) return;
-    if (await feedback.run(() => remove.mutateAsync(offer.id), `${offer.name} deleted`)) onDeleted?.(offer);
+    if (await feedback.run(() => remove.mutateAsync(offer.id), copy.remove.done(offer.name)))
+      onDeleted?.(offer);
   };
 
   return (
@@ -101,8 +103,8 @@ export const OfferCard = memo(function OfferCard({
           size="sm"
           variant="secondary"
           icon={paused ? Play : Pause}
-          label={paused ? "Resume" : "Pause"}
-          accessibilityLabel={`${paused ? "Resume" : "Pause"} ${offer.name}`}
+          label={paused ? copy.resume : copy.pause}
+          accessibilityLabel={paused ? copy.resumeOffer(offer.name) : copy.pauseOffer(offer.name)}
           loading={pause.isPending || resume.isPending}
           onPress={toggle}
         />
@@ -111,7 +113,7 @@ export const OfferCard = memo(function OfferCard({
           icon={Trash2}
           size={20}
           color="danger"
-          accessibilityLabel={`Delete ${offer.name}`}
+          accessibilityLabel={copy.delete(offer.name)}
           disabled={remove.isPending}
           onPress={() => void del()}
         />

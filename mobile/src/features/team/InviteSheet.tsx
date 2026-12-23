@@ -3,6 +3,7 @@ import { router } from "expo-router";
 import { useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import * as z from "zod";
+import { inviteForm as copy } from "@shared/copy/settings";
 import { isApiError } from "@shared/api/client";
 import { useInviteTeamMember } from "@shared/api/hooks/use-team";
 import { useBusinessContext, usePermissions } from "@shared/business/business-context";
@@ -21,7 +22,7 @@ import {
 
 /** The website's invite-dialog schema. */
 const inviteSchema = z.object({
-  email: z.email("Enter a valid email"),
+  email: z.email(copy.emailMissing),
   role: z.enum(["owner", "admin", "staff"]),
   resourceId: z.string(),
 });
@@ -65,7 +66,7 @@ export function InviteSheet({
         role: values.role,
         resourceId: values.resourceId === "none" ? null : values.resourceId,
       });
-      feedback.saved(`Invite sent to ${values.email.trim()}`);
+      feedback.saved(copy.sent(values.email.trim()));
       form.reset();
       onClose();
     } catch (err) {
@@ -78,27 +79,25 @@ export function InviteSheet({
     <Sheet
       visible={visible}
       onClose={() => void close()}
-      title={`Invite to ${business.name}`}
+      title={copy.title(business.name)}
       testID="invite-sheet"
       footer={
         <Button
           testID="invite-send"
-          label="Send invite"
+          label={copy.send}
           fullWidth
           loading={form.formState.isSubmitting}
           onPress={() => void submit()}
         />
       }
     >
-      <Banner tone="neutral">
-        They get an email with a link. The invite is accepted when they sign in with this address.
-      </Banner>
+      <Banner tone="neutral">{copy.body}</Banner>
       <FormTextField
         control={form.control}
         name="email"
-        label="Email"
+        label={copy.email}
         testID="invite-email"
-        placeholder="jordan@example.com"
+        placeholder={copy.emailPlaceholder}
         keyboardType="email-address"
         autoCapitalize="none"
         autoCorrect={false}
@@ -111,7 +110,7 @@ export function InviteSheet({
       <FormRadioGroup
         control={form.control}
         name="role"
-        label="Role"
+        label={copy.role}
         testID="invite-role"
         options={assignableRoles(perms.role)
           .slice()
@@ -122,19 +121,17 @@ export function InviteSheet({
         <FormSelect
           control={form.control}
           name="resourceId"
-          label="Their calendar (optional)"
+          label={`${copy.calendar} (optional)`}
           testID="invite-calendar"
           options={[
-            { value: "none", label: "No calendar" },
+            { value: "none", label: copy.noCalendar },
             ...people.map((p) => ({ value: p.id, label: p.name })),
           ]}
         />
       ) : null}
       {people.length > 0 ? (
         <Text variant="footnote" tone="subtle">
-          {role === "staff"
-            ? `Staff see ${v("bookings")} on this calendar only.`
-            : "Link them to their own calendar column."}
+          {role === "staff" ? copy.calendarHelpStaff(v("bookings")) : copy.calendarHelp}
         </Text>
       ) : null}
       {limit ? (
@@ -144,7 +141,7 @@ export function InviteSheet({
           action={
             perms.manageBilling ? (
               <Button
-                label="See plans"
+                label={copy.seePlans}
                 variant="secondary"
                 size="sm"
                 onPress={() => {

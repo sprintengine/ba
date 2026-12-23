@@ -1,5 +1,6 @@
 import { StyleSheet, View } from "react-native";
 import { Trash2 } from "lucide-react-native";
+import { resourcesPart } from "@shared/copy/setup";
 import type { BusinessSetup } from "@shared/api/types";
 import type { SetupAction } from "@shared/onboarding/actions";
 import { describeProblem } from "@shared/onboarding/problems";
@@ -40,7 +41,7 @@ export function ResourceSheet({
     if (!resource) return;
     const ok = await confirmAction({
       title: `Remove ${resource.name.trim() || `this ${noun.toLowerCase()}`}?`,
-      message: "Services that needed it no longer will.",
+      message: "Your services won't use it anymore.",
       confirmLabel: "Remove",
       destructive: true,
     });
@@ -60,7 +61,7 @@ export function ResourceSheet({
       {resource ? (
         <>
           <TextField
-            label="Name"
+            label={resourcesPart.name}
             testID="onboarding-resource-name"
             value={resource.name}
             onChangeText={(name) => dispatch({ type: "updateResource", key: resource.key, patch: { name } })}
@@ -77,7 +78,7 @@ export function ResourceSheet({
             dispatch={dispatch}
           />
           {others.length > 0 ? (
-            <Banner tone="warning" title="Also needs fixing" testID="onboarding-resource-other-problems">
+            <Banner tone="warning" title="Something else to fix" testID="onboarding-resource-other-problems">
               <View style={styles.problems}>
                 {others.map(([field, message]) => (
                   <Text key={field} variant="callout">
@@ -88,10 +89,10 @@ export function ResourceSheet({
             </Banner>
           ) : null}
           <Text variant="footnote" tone="subtle">
-            Its type and capacity can be changed in Resources after you create your business.
+            After you create your business, you can change its type and how many people fit.
           </Text>
           <Button
-            label={`Remove ${noun.toLowerCase()}`}
+            label={resourcesPart.remove(noun.toLowerCase())}
             variant="ghost"
             icon={Trash2}
             testID="onboarding-resource-remove"

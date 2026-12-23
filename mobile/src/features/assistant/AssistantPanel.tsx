@@ -5,6 +5,7 @@
 import { KeyboardAvoidingView, Platform, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { SquarePen, Volume2, VolumeX, X } from "lucide-react-native";
+import { assistant as copy } from "@shared/copy/account";
 import { formatCredits } from "@shared/ai/credits";
 import { ASSISTANT_NAME } from "@shared/assistant/constants";
 import { useCurrentBusiness } from "@shared/business/business-context";
@@ -20,9 +21,9 @@ import { MemoryView } from "./MemoryView";
 import { useReadAloud, type ReadAloud } from "./read-aloud";
 
 const VIEWS: { value: AssistantView; label: string }[] = [
-  { value: "home", label: "Home" },
+  { value: "home", label: copy.home },
   { value: "chat", label: "Chat" },
-  { value: "memory", label: "Memory" },
+  { value: "memory", label: copy.memory },
 ];
 
 export type AssistantPanelProps = {
@@ -55,12 +56,12 @@ export function AssistantPanel({ closable = false, recognizer }: AssistantPanelP
             <Text variant="headline">{ASSISTANT_NAME}</Text>
             <Text variant="footnote" tone="muted" testID="assistant-subtitle">
               {!state
-                ? "Your assistant"
+                ? copy.yourAssistant
                 : !configured
-                  ? "AI not connected"
+                  ? copy.notConnected
                   : credits
-                    ? `${formatCredits(credits.remaining, business.locale)} AI credits left`
-                    : "Your assistant"}
+                    ? copy.creditsLeft(formatCredits(credits.remaining, business.locale))
+                    : copy.yourAssistant}
             </Text>
           </View>
           <IconButton
@@ -73,7 +74,7 @@ export function AssistantPanel({ closable = false, recognizer }: AssistantPanelP
           />
           <IconButton
             icon={SquarePen}
-            accessibilityLabel="New chat"
+            accessibilityLabel={copy.newChat}
             disabled={!configured}
             onPress={() => openThread(null)}
             testID="assistant-new-chat"
@@ -91,7 +92,7 @@ export function AssistantPanel({ closable = false, recognizer }: AssistantPanelP
           segments={VIEWS}
           value={view}
           onChange={setView}
-          accessibilityLabel={`${ASSISTANT_NAME} views`}
+          accessibilityLabel={copy.views(ASSISTANT_NAME)}
         />
       </View>
 
@@ -132,9 +133,9 @@ function PanelComposer({ voice, recognizer }: { voice: ReadAloud; recognizer?: R
         !state
           ? undefined
           : !configured
-            ? "AI isn't configured"
+            ? copy.notConnected
             : credits?.limitReached
-              ? "Out of AI credits this month"
+              ? copy.outOfCredits
               : undefined
       }
       onTyping={setTyping}

@@ -1,5 +1,6 @@
 import { Share, StyleSheet, View } from "react-native";
 import { ArrowRight, Check, Share2 } from "lucide-react-native";
+import { doneStep } from "@shared/copy/setup";
 import { env } from "~/config/env";
 import { Button, Card, Icon, Text, useTheme } from "~/ui";
 import { FormScroll } from "~/ui/form";
@@ -19,16 +20,16 @@ export function SuccessStep({ business, onOpen }: { business: CreatedBusiness; o
           <Icon icon={Check} size={30} color="successForeground" strokeWidth={2.5} />
         </View>
         <Text variant="title1" align="center" accessibilityLiveRegion="polite">
-          {business.name} is ready
+          {doneStep.title(business.name)}
         </Text>
         <Text tone="muted" align="center">
-          Your booking page is live. Share the link and customers can book straight away.
+          {doneStep.intro}
         </Text>
       </View>
       <Card>
         <View style={styles.link}>
           <Text variant="footnote" tone="muted">
-            Your booking page
+            {doneStep.address}
           </Text>
           <Text weight="medium" selectable testID="onboarding-success-url">
             {publicHost()}/{business.slug}
@@ -43,7 +44,7 @@ export function SuccessStep({ business, onOpen }: { business: CreatedBusiness; o
         </View>
       </Card>
       <Button
-        label="Open dashboard"
+        label={doneStep.dashboard}
         variant="brand"
         size="lg"
         icon={ArrowRight}
@@ -52,7 +53,7 @@ export function SuccessStep({ business, onOpen }: { business: CreatedBusiness; o
         onPress={onOpen}
       />
       <Text variant="footnote" tone="muted" align="center">
-        Invite your team and fine-tune services, staff and hours from your dashboard.
+        {doneStep.dashboardHelp}
       </Text>
     </FormScroll>
   );

@@ -4,6 +4,7 @@ import { usePreventRemove } from "expo-router/react-navigation";
 import { useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { Alert } from "react-native";
+import { controls, discardChanges } from "@shared/copy/shared";
 import { useAiBusinessDraft } from "@shared/api/hooks/use-onboarding";
 import type { BusinessSetup } from "@shared/api/types";
 import { useAuth } from "@shared/auth/context";
@@ -35,21 +36,21 @@ type LeaveChoice = "stay" | "keep" | "discard";
 function askToLeave(step: WizardStep): Promise<LeaveChoice> {
   if (step !== "review") {
     return confirmAction({
-      title: "Discard this business?",
-      message: "What you've entered so far will be lost.",
-      confirmLabel: "Discard",
-      cancelLabel: "Keep editing",
+      title: "Leave setup?",
+      message: "You'll lose what you've entered so far.",
+      confirmLabel: discardChanges.leave,
+      cancelLabel: discardChanges.stay,
       destructive: true,
     }).then((discard) => (discard ? "discard" : "stay"));
   }
   return new Promise((resolve) => {
     Alert.alert(
       "Leave setup?",
-      "Keep this draft on this phone to finish later, or discard it.",
+      "We can keep your setup on this phone, so that you can finish it later.",
       [
-        { text: "Keep editing", style: "cancel", onPress: () => resolve("stay") },
+        { text: discardChanges.stay, style: "cancel", onPress: () => resolve("stay") },
         { text: "Save for later", onPress: () => resolve("keep") },
-        { text: "Discard draft", style: "destructive", onPress: () => resolve("discard") },
+        { text: "Delete it", style: "destructive", onPress: () => resolve("discard") },
       ],
       { cancelable: true, onDismiss: () => resolve("stay") },
     );
@@ -81,7 +82,7 @@ export function OnboardingScreen() {
   // A draft left from last time: say so once.
   const resumed = useRef(state.step === "review");
   useEffect(() => {
-    if (resumed.current) toast.show("Picked up your draft where you left off");
+    if (resumed.current) toast.show("We kept your setup from last time");
     resumed.current = false;
   }, [toast]);
 
@@ -157,7 +158,7 @@ export function OnboardingScreen() {
           title: STEP_TITLE[state.step],
           headerLeft: () =>
             state.step === "success" ? null : (
-              <HeaderButton label="Cancel" testID="onboarding-cancel" onPress={close} />
+              <HeaderButton label={controls.cancel} testID="onboarding-cancel" onPress={close} />
             ),
         }}
       />

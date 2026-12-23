@@ -7,6 +7,7 @@ import * as Haptics from "expo-haptics";
 import { useState } from "react";
 import { AccessibilityInfo, StyleSheet, View } from "react-native";
 import { ArrowRight, CircleAlert, CircleCheck, CircleSlash, Clock, TriangleAlert } from "lucide-react-native";
+import { changeCard } from "@shared/copy/account";
 import { errorMessage } from "@shared/api/client";
 import { useConfirmAction, useRejectAction } from "@shared/api/hooks/use-assistant";
 import type { AssistantAction, AssistantActionStatus } from "@shared/api/types";
@@ -18,11 +19,11 @@ import { Badge, Button, Icon, Text, useTheme } from "~/ui";
 import { radius, space } from "~/ui/tokens";
 
 export const PROPOSAL_STATUS: Record<AssistantActionStatus, { label: string; tone: Tone }> = {
-  pending: { label: "Needs your OK", tone: "info" },
-  confirmed: { label: "Done", tone: "success" },
-  rejected: { label: "Declined", tone: "neutral" },
-  expired: { label: "Expired", tone: "neutral" },
-  failed: { label: "Didn't work", tone: "danger" },
+  pending: { label: changeCard.status.pending, tone: "info" },
+  confirmed: { label: changeCard.status.confirmed, tone: "success" },
+  rejected: { label: changeCard.status.rejected, tone: "neutral" },
+  expired: { label: changeCard.status.expired, tone: "neutral" },
+  failed: { label: changeCard.status.failed, tone: "danger" },
 };
 
 type Decide = {
@@ -50,7 +51,7 @@ export function ProposalCard({
   });
   const reject = useRejectAction(business.id, {
     onSuccess: (a) => {
-      AccessibilityInfo.announceForAccessibility("Declined. Nothing changed.");
+      AccessibilityInfo.announceForAccessibility(changeCard.declined);
       onUpdated(a);
     },
   });
@@ -73,7 +74,7 @@ export function ProposalView({
   timezone,
   locale,
   onLink,
-  retryHint = "Ask Bo to try again.",
+  retryHint = changeCard.askBoAgain,
 }: {
   action: AssistantAction;
   confirm: Decide;
@@ -164,7 +165,7 @@ export function ProposalView({
       {p.items.length > 0 ? (
         <View
           style={[styles.items, { borderColor: colors.borderSubtle }]}
-          accessibilityLabel="Affected"
+          accessibilityLabel={changeCard.affected}
           accessibilityRole="list"
         >
           {p.items.map((item, i) => (
@@ -211,7 +212,7 @@ export function ProposalView({
           />
           <Button
             size="sm"
-            label="Decline"
+            label={changeCard.decline}
             variant="ghost"
             loading={reject.isPending}
             disabled={confirm.isPending}
@@ -221,7 +222,7 @@ export function ProposalView({
           <View style={[styles.row, styles.expiry]}>
             <Icon icon={Clock} size={12} color="subtleForeground" />
             <Text variant="footnote" tone="subtle" numeric>
-              until {formatTime(action.expiresAt, timezone, locale)}
+              {changeCard.until(formatTime(action.expiresAt, timezone, locale))}
             </Text>
           </View>
         </View>
@@ -258,7 +259,7 @@ export function ProposalView({
         <View style={styles.row}>
           <Icon icon={CircleAlert} size={16} color="danger" />
           <Text variant="callout" tone="danger" style={styles.flex}>
-            {action.error ?? "This couldn't be completed."} {retryHint}
+            {action.error ?? changeCard.failed} {retryHint}
           </Text>
         </View>
       ) : null}
@@ -266,7 +267,7 @@ export function ProposalView({
         <View style={styles.row}>
           <Icon icon={Clock} size={16} color="mutedForeground" />
           <Text variant="callout" tone="muted" style={styles.flex}>
-            This proposal expired before it was confirmed, so nothing changed.
+            {changeCard.expired}
           </Text>
         </View>
       ) : null}
@@ -274,7 +275,7 @@ export function ProposalView({
         <View style={styles.row}>
           <Icon icon={CircleSlash} size={16} color="mutedForeground" />
           <Text variant="callout" tone="muted" style={styles.flex}>
-            Declined. Nothing changed.
+            {changeCard.declined}
           </Text>
         </View>
       ) : null}

@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import { useWatch, type Control } from "react-hook-form";
 import { StyleSheet, View } from "react-native";
 import { CalendarSearch } from "lucide-react-native";
+import { offerForm } from "@shared/copy/services";
 import type { OfferPreview, OfferPreviewInput } from "@shared/api/types";
 import { useOfferPreview } from "@shared/api/hooks/use-offers";
 import { useBusinessContext } from "@shared/business/business-context";
@@ -15,6 +16,7 @@ import { DealPrice } from "./DealPrice";
 
 /** Slots listed per day before collapsing into "+N more". */
 const PER_DAY = 6;
+const copy = offerForm.preview;
 
 /**
  * Live "Affected times" (the website's AffectedSlotsPreview): once the draft is valid, asks the API which bookable
@@ -43,21 +45,18 @@ export function AffectedSlotsPreview({
 
   return (
     <Section
-      title="Affected times"
+      title={copy.title}
       testID="offer-preview"
       action={
         key && settling && preview.data ? (
           <Text variant="footnote" tone="subtle" accessibilityLiveRegion="polite">
-            Updating…
+            {copy.updating}
           </Text>
         ) : null
       }
     >
       {!key ? (
-        <Hint
-          title="Nothing to preview yet"
-          text="Pick at least one service and a valid discount and schedule to see which times this deal would discount."
-        />
+        <Hint title={copy.notReady} text={copy.notReadyBody} />
       ) : preview.isError && !preview.data ? (
         <ErrorState error={preview.error} onRetry={() => void preview.refetch()} />
       ) : !preview.data ? (
@@ -65,7 +64,7 @@ export function AffectedSlotsPreview({
           style={styles.list}
           accessible
           accessibilityRole="progressbar"
-          accessibilityLabel="Loading affected times"
+          accessibilityLabel={copy.loading}
         >
           <Skeleton height={64} radius="lg" />
           <Skeleton height={16} width="40%" />
@@ -84,7 +83,7 @@ function PreviewResult({ preview }: { preview: OfferPreview }) {
   const { affectedSlots: affected, totalSlots: total } = preview;
   const pct = total > 0 ? Math.round((affected / total) * 100) : 0;
   const listed = preview.days.reduce((n, d) => n + d.slots.length, 0);
-  const summary = `${affected} of ${total} times in the next ${PREVIEW_DAYS} days`;
+  const summary = `${affected} ${copy.ofTotal(String(total), PREVIEW_DAYS)}`;
   return (
     <View style={styles.list}>
       <View style={styles.summary}>
@@ -92,21 +91,18 @@ function PreviewResult({ preview }: { preview: OfferPreview }) {
           <Text variant="title2" numeric accessibilityRole="text">
             {affected}
           </Text>{" "}
-          of {total} times in the next {PREVIEW_DAYS} days
+          {copy.ofTotal(String(total), PREVIEW_DAYS)}
         </Text>
         <Meter
           percent={pct}
-          accessibilityLabel="Share of times discounted"
+          accessibilityLabel={copy.share}
           value={{ min: 0, max: 100, now: pct, text: `${pct}%, ${summary}` }}
         />
       </View>
       {total === 0 ? (
-        <Hint
-          title="Nothing bookable this week"
-          text={`None of these services has free times in the next ${PREVIEW_DAYS} days, so there's nothing to discount yet.`}
-        />
+        <Hint title={copy.noTimes} text={copy.noTimesBody} />
       ) : affected === 0 ? (
-        <Hint title="No times match" text="Try more days, wider hours or a longer last-minute window." />
+        <Hint title={copy.noMatch} text={copy.noMatchBody} />
       ) : (
         <>
           {preview.days.map((day) => (
@@ -147,7 +143,7 @@ function PreviewResult({ preview }: { preview: OfferPreview }) {
                     tone="muted"
                     style={[styles.more, { borderTopColor: colors.borderSubtle }]}
                   >
-                    + {day.slots.length - PER_DAY} more
+                    {copy.more(day.slots.length - PER_DAY)}
                   </Text>
                 ) : null}
               </View>
@@ -155,7 +151,7 @@ function PreviewResult({ preview }: { preview: OfferPreview }) {
           ))}
           {listed < affected ? (
             <Text variant="footnote" tone="muted">
-              Showing the first {listed} times.
+              {copy.first(listed)}
             </Text>
           ) : null}
         </>

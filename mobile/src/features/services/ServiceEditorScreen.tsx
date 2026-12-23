@@ -1,6 +1,7 @@
 import { router, Stack } from "expo-router";
 import { StyleSheet, View } from "react-native";
 import { SearchX } from "lucide-react-native";
+import { serviceForm } from "@shared/copy/services";
 import { useServices } from "@shared/api/hooks/use-services";
 import { useBusinessContext } from "@shared/business/business-context";
 import { EmptyState, ErrorState, Screen, Skeleton } from "~/ui";
@@ -23,7 +24,7 @@ export function ServiceEditorScreen({ id }: { id: string }) {
   if (!services.data) {
     return (
       <Screen testID="service-screen">
-        <Stack.Screen options={{ title: isNew ? "New service" : "Service" }} />
+        <Stack.Screen options={{ title: isNew ? serviceForm.newTitle : "Service" }} />
         {services.isError ? (
           <ErrorState error={services.error} onRetry={() => void services.refetch()} />
         ) : (
@@ -50,8 +51,8 @@ export function ServiceEditorScreen({ id }: { id: string }) {
         <EmptyState
           testID="service-missing"
           icon={SearchX}
-          title="Service not found"
-          description="It may have been deleted."
+          title="We couldn't find this service"
+          description="Someone on your team may have deleted it."
           action={{ label: "All services", onPress: back }}
         />
       </Screen>

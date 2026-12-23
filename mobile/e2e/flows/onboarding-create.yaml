@@ -47,7 +47,7 @@ name: Create a business
     visible:
       id: "onboarding-success"
     timeout: 30000
-- assertVisible: "${output.name} is ready"
+- assertVisible: "${output.name} is ready for bookings"
 - tapOn:
     id: "onboarding-open-dashboard"
 - extendedWaitUntil:

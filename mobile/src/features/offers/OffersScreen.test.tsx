@@ -1,6 +1,8 @@
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react-native";
 import { useLocalSearchParams } from "expo-router";
 import { Alert } from "react-native";
+import { discardChanges } from "@shared/copy/shared";
+import { offerForm, offersPage as copy } from "@shared/copy/services";
 import { business } from "@shared/api/__tests__/fixtures/business";
 import { service } from "@shared/api/__tests__/fixtures/catalog";
 import { offer, offerPreview, offerSparse } from "@shared/api/__tests__/fixtures/offers";
@@ -92,15 +94,15 @@ describe("Offers", () => {
     expect(card).toHaveProp(
       "accessibilityLabel",
       expect.stringMatching(
-        /^Quiet Tuesdays, 20% off, (Active|Ended|Scheduled|Limit reached)\. Off-peak: Tue, 13:00–17:00\. Initial assessment\. 3 of 50 used\. 1 Oct 2026 – 31 Dec 2026$/,
+        /^Quiet Tuesdays, 20% off, (On|Ended|Starts later|Fully used)\. Quiet times: Tue, 13:00–17:00\. Initial assessment\. 3 of 50 used\. 1 Oct 2026 – 31 Dec 2026$/,
       ),
     );
     expect(screen.getByTestId(`offer-${lastMinute.id}`)).toHaveTextContent(
       /Last-minute fill.*€5 off.*Paused/,
     );
-    expect(screen.getByText("Last-minute · Starting within 3 hours")).toBeOnTheScreen();
-    expect(screen.getByRole("button", { name: "Resume Last-minute fill" })).toBeOnTheScreen();
-    expect(screen.getByRole("button", { name: "Pause Quiet Tuesdays" })).toBeOnTheScreen();
+    expect(screen.getByText(`${copy.kinds.lastMinute} · Starting within 3 hours`)).toBeOnTheScreen();
+    expect(screen.getByRole("button", { name: copy.resumeOffer("Last-minute fill") })).toBeOnTheScreen();
+    expect(screen.getByRole("button", { name: copy.pauseOffer("Quiet Tuesdays") })).toBeOnTheScreen();
     const ids = screen.getAllByTestId(/^offer-open-/).map((el) => el.props.testID);
     expect(ids).toEqual([`offer-open-${quiet.id}`, `offer-open-${lastMinute.id}`]);
   });
@@ -108,10 +110,10 @@ describe("Offers", () => {
   it("pauses and resumes a deal", async () => {
     const { sent } = api();
     render();
-    fireEvent.press(await screen.findByRole("button", { name: "Pause Quiet Tuesdays" }));
-    expect(await screen.findByText("Quiet Tuesdays paused")).toBeOnTheScreen();
-    fireEvent.press(screen.getByRole("button", { name: "Resume Last-minute fill" }));
-    expect(await screen.findByText("Last-minute fill resumed")).toBeOnTheScreen();
+    fireEvent.press(await screen.findByRole("button", { name: copy.pauseOffer("Quiet Tuesdays") }));
+    expect(await screen.findByText(copy.paused("Quiet Tuesdays"))).toBeOnTheScreen();
+    fireEvent.press(screen.getByRole("button", { name: copy.resumeOffer("Last-minute fill") }));
+    expect(await screen.findByText(copy.resumed("Last-minute fill"))).toBeOnTheScreen();
     expect(sent.map((s) => `${s.method} ${s.path}`)).toEqual([
       `POST ${BASE}/offers/${quiet.id}/pause`,
       `POST ${BASE}/offers/o_last/resume`,
@@ -125,7 +127,7 @@ describe("Offers", () => {
         : undefined,
     );
     render();
-    fireEvent.press(await screen.findByRole("button", { name: "Pause Quiet Tuesdays" }));
+    fireEvent.press(await screen.findByRole("button", { name: copy.pauseOffer("Quiet Tuesdays") }));
     expect(await screen.findByText("Not allowed")).toBeOnTheScreen();
   });
 
@@ -138,8 +140,8 @@ describe("Offers", () => {
     fireEvent.press(await screen.findByRole("button", { name: "Delete Quiet Tuesdays" }));
     await waitFor(() =>
       expect(alert).toHaveBeenCalledWith(
-        "Delete Quiet Tuesdays?",
-        "It stops applying straight away. Bookings that already have the deal keep their price.",
+        copy.remove.title("Quiet Tuesdays"),
+        copy.remove.body,
         expect.any(Array),
         expect.any(Object),
       ),
@@ -149,7 +151,7 @@ describe("Offers", () => {
     alert.mockRestore();
     confirmAlerts();
     fireEvent.press(screen.getByRole("button", { name: "Delete Quiet Tuesdays" }));
-    expect(await screen.findByText("Quiet Tuesdays deleted")).toBeOnTheScreen();
+    expect(await screen.findByText(copy.remove.done("Quiet Tuesdays"))).toBeOnTheScreen();
     expect(calls(fetch)).toContain(`DELETE ${BASE}/offers/${quiet.id}`);
   });
 
@@ -157,10 +159,10 @@ describe("Offers", () => {
     api([]);
     render();
     const empty = await screen.findByTestId("offers-empty");
-    expect(within(empty).getByText("No offers yet")).toBeOnTheScreen();
-    expect(within(empty).getByText(/Turn empty slots into appointments/)).toBeOnTheScreen();
+    expect(within(empty).getByText(copy.empty.title)).toBeOnTheScreen();
+    expect(within(empty).getByText(/Get more appointments at quiet times/)).toBeOnTheScreen();
     expect(
-      within(empty).getByLabelText("Off-peak: e.g. 20% off Tuesday and Wednesday afternoons."),
+      within(empty).getByLabelText(/^Quiet times.*20% off on Tuesday and Wednesday afternoons/),
     ).toBeOnTheScreen();
     expect(screen.queryByTestId("offers-new")).toBeNull();
     await waitFor(() => expect(screen.getByTestId("offers-create")).toBeEnabled());
@@ -171,7 +173,7 @@ describe("Offers", () => {
   it("shows skeletons while loading", async () => {
     mockApi(() => pending());
     render();
-    expect(await screen.findByLabelText("Loading offers")).toBeOnTheScreen();
+    expect(await screen.findByLabelText(copy.loading)).toBeOnTheScreen();
   });
 
   it("shows an error with a retry", async () => {
@@ -191,7 +193,7 @@ describe("Offers", () => {
   it("tells staff offers are for admins", async () => {
     const { fetch } = api();
     render({ role: "staff" });
-    expect(await screen.findByText("Offers are for admins")).toBeOnTheScreen();
+    expect(await screen.findByText(copy.noAccess.title)).toBeOnTheScreen();
     expect(calls(fetch)).not.toContain(`GET ${BASE}/offers`);
   });
 
@@ -235,7 +237,7 @@ describe("Offers", () => {
       fireEvent.press(screen.getByTestId(`offer-open-${lastMinute.id}`));
       await waitFor(() =>
         expect(alert).toHaveBeenCalledWith(
-          "Discard changes?",
+          discardChanges.title,
           expect.any(String),
           expect.any(Array),
           expect.any(Object),
@@ -255,7 +257,7 @@ describe("Offers", () => {
       await screen.findByText("Edit Quiet Tuesdays");
       await waitFor(() => expect(screen.getByTestId("offers-new")).toBeEnabled());
       fireEvent.press(screen.getByTestId("offers-new"));
-      expect(await screen.findByText("New offer")).toBeOnTheScreen();
+      expect(await screen.findByText(offerForm.newTitle)).toBeOnTheScreen();
       fireEvent.changeText(screen.getByTestId("offer-name"), "Launch week");
       await act(async () => fireEvent.press(screen.getByTestId("offer-save")));
       expect(await screen.findByText("Launch week created")).toBeOnTheScreen();
@@ -277,7 +279,7 @@ describe("Offers", () => {
       render();
       fireEvent.press(await screen.findByTestId(`offer-open-${quiet.id}`));
       fireEvent.press(screen.getByRole("button", { name: "Delete Quiet Tuesdays" }));
-      expect(await screen.findByText("No offer open")).toBeOnTheScreen();
+      expect(await screen.findByText("Nothing to show yet")).toBeOnTheScreen();
       fireEvent.press(screen.getAllByRole("button", { name: "New offer" }).at(-1)!);
       expect(await screen.findByTestId("offer-name")).toHaveDisplayValue("");
     });

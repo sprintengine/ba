@@ -1,4 +1,5 @@
 /** Pure helpers for the Services screens (the website's services-list.tsx rules, and the app's reordering). */
+import { servicesPage as copy } from "@shared/copy/services";
 import type { Service } from "@shared/api/types";
 import { durationLabel, priceLabel } from "@shared/booking/quote";
 import { PAYMENT_MODE_SHORT } from "@shared/services/service-form";
@@ -9,21 +10,21 @@ export function sortServices(services: readonly Service[]): Service[] {
 }
 
 export type ServiceGroups = {
-  /** Active services by category, in the order categories first appear; a lone "Other" group has no title (""). */
+  /** Active services by category, in the order categories first appear; a lone group without a category has no title (""). */
   entries: [string, Service[]][];
   inactive: Service[];
 };
 
-/** Active services grouped by category (uncategorised ones under "Other"), inactive ones on their own. */
+/** Active services grouped by category (uncategorised ones under the heading for other services), inactive ones on their own. */
 export function serviceGroups(sorted: readonly Service[]): ServiceGroups {
   const map = new Map<string, Service[]>();
   for (const s of sorted.filter((s) => s.isActive)) {
-    const key = s.category?.trim() || "Other";
+    const key = s.category?.trim() || copy.otherCategory;
     map.set(key, [...(map.get(key) ?? []), s]);
   }
   const entries = [...map.entries()];
   const only = entries.length === 1 ? entries[0] : undefined;
-  if (only?.[0] === "Other") only[0] = "";
+  if (only?.[0] === copy.otherCategory) only[0] = "";
   return { entries, inactive: sorted.filter((s) => !s.isActive) };
 }
 
@@ -56,7 +57,7 @@ function groupRows(list: Service[], dashed: boolean): ServiceListRow[] {
   }));
 }
 
-/** The list's rows: titled category groups, then "Inactive" (dashed). */
+/** The list's rows: titled category groups, then "Turned off" (dashed). */
 export function serviceRows(sorted: readonly Service[]): ServiceListRow[] {
   const { entries, inactive } = serviceGroups(sorted);
   const rows: ServiceListRow[] = [];
@@ -65,7 +66,7 @@ export function serviceRows(sorted: readonly Service[]): ServiceListRow[] {
     rows.push(...groupRows(list, false));
   }
   if (inactive.length > 0) {
-    rows.push({ kind: "header", key: "h:inactive", title: "Inactive", first: rows.length === 0 });
+    rows.push({ kind: "header", key: "h:inactive", title: copy.offTitle, first: rows.length === 0 });
     rows.push(...groupRows(inactive, true));
   }
   return rows;
@@ -135,25 +136,24 @@ export function serviceSummary(s: Service, currency: string, locale: string): st
   const price = priceLabel(s, currency, { locale });
   const mode = PAYMENT_MODE_SHORT[s.paymentMode];
   const parts = [durationLabel(s), price];
-  if (mode !== price) parts.push(s.allowPayAtVenue ? `${mode} or at venue` : mode);
-  if (s.options.length > 0)
-    parts.push(`${s.options.length} ${s.options.length === 1 ? "option" : "options"}`);
-  if (s.addons.length > 0) parts.push(`${s.addons.length} ${s.addons.length === 1 ? "add-on" : "add-ons"}`);
+  if (mode !== price) parts.push(s.allowPayAtVenue ? copy.row.orInPerson(mode) : mode);
+  if (s.options.length > 0) parts.push(copy.row.options(s.options.length));
+  if (s.addons.length > 0) parts.push(copy.row.extras(s.addons.length));
   return parts;
 }
 
 /** The row's badges (the website's): Private, Approval, N seats. */
 export function serviceBadges(s: Service): { label: string; tone: "neutral" | "info" }[] {
   const badges: { label: string; tone: "neutral" | "info" }[] = [];
-  if (!s.isPublic) badges.push({ label: "Private", tone: "neutral" });
-  if (s.requiresApproval) badges.push({ label: "Approval", tone: "info" });
-  if (s.capacity > 1) badges.push({ label: `${s.capacity} seats`, tone: "neutral" });
+  if (!s.isPublic) badges.push({ label: copy.row.teamOnly, tone: "neutral" });
+  if (s.requiresApproval) badges.push({ label: copy.row.needsApproval, tone: "info" });
+  if (s.capacity > 1) badges.push({ label: copy.row.places(s.capacity), tone: "neutral" });
   return badges;
 }
 
 /** What a screen reader says for a row: name, badges, summary, and whether it's inactive. */
 export function serviceRowLabel(s: Service, summary: readonly string[]): string {
-  return [s.name, ...serviceBadges(s).map((b) => b.label), s.isActive ? null : "Inactive", ...summary]
+  return [s.name, ...serviceBadges(s).map((b) => b.label), s.isActive ? null : copy.row.off, ...summary]
     .filter(Boolean)
     .join(", ");
 }

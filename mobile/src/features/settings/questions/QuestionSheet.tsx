@@ -2,6 +2,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm, useWatch } from "react-hook-form";
 import { StyleSheet, View } from "react-native";
 import { Trash2 } from "lucide-react-native";
+import { questionSettings as copy } from "@shared/copy/settings";
 import type { FormQuestion, Service } from "@shared/api/types";
 import { useCreateQuestion, useDeleteQuestion, useUpdateQuestion } from "@shared/api/hooks/use-business";
 import { useBusinessContext } from "@shared/business/business-context";
@@ -73,7 +74,7 @@ export function QuestionSheet({
     try {
       if (question) await update.mutateAsync({ id: question.id, input });
       else await create.mutateAsync(input);
-      feedback.saved(question ? "Question saved" : "Question added");
+      feedback.saved(question ? copy.form.saved : copy.form.created);
       leave(onClose);
     } catch (err) {
       // The choices are typed into `optionsText`; the server names them `options` and `options[i]`.
@@ -87,47 +88,52 @@ export function QuestionSheet({
   const deleteQuestion = async () => {
     if (!question) return;
     const ok = await confirmAction({
-      title: "Delete this question?",
-      message: `Answers already given stay on past ${v("bookings")}.`,
-      confirmLabel: "Delete",
+      title: copy.remove.title,
+      message: copy.remove.body(v("bookings")),
+      confirmLabel: copy.remove.confirm,
       destructive: true,
     });
     if (!ok) return;
-    if (await feedback.run(() => remove.mutateAsync(question.id), "Question deleted")) leave(onClose);
+    if (await feedback.run(() => remove.mutateAsync(question.id), copy.remove.done)) leave(onClose);
   };
 
   return (
     <Sheet
       visible
       onClose={() => void close()}
-      title={question ? "Edit question" : "New question"}
+      title={question ? copy.form.editTitle : copy.form.newTitle}
       testID="question-sheet"
       footer={
         <Button
           testID="question-save"
-          label={question ? "Save" : "Add question"}
+          label={question ? copy.form.save : copy.form.create}
           fullWidth
           loading={isSubmitting}
           onPress={() => void submit()}
         />
       }
     >
-      <Text tone="muted">Keep it short — people answer on their phones.</Text>
+      <Text tone="muted">{copy.form.body}</Text>
       <FormTextField
         control={form.control}
         name="label"
-        label="Question"
+        label={copy.form.question}
         testID="question-label"
-        placeholder="e.g. What would you like help with?"
+        placeholder={copy.form.questionPlaceholder}
         autoFocus={!question}
         returnKeyType="next"
         onSubmitEditing={() => form.setFocus("helpText")}
       />
-      <FormTextField control={form.control} name="helpText" label="Hint (optional)" testID="question-hint" />
+      <FormTextField
+        control={form.control}
+        name="helpText"
+        label={`${copy.form.hint} (optional)`}
+        testID="question-hint"
+      />
       <FormSelect
         control={form.control}
         name="kind"
-        label="Answer type"
+        label={copy.form.kind}
         testID="question-kind"
         options={QUESTION_KINDS.map((k) => ({ value: k, label: KIND_LABEL[k] }))}
       />
@@ -135,10 +141,10 @@ export function QuestionSheet({
         <FormTextField
           control={form.control}
           name="optionsText"
-          label="Choices"
+          label={copy.form.choices}
           testID="question-choices"
-          hint="One per line."
-          placeholder={"Piano\nGuitar\nVoice"}
+          hint={copy.form.choicesHelp}
+          placeholder={copy.form.choicesPlaceholder}
           multiline
           numberOfLines={4}
           textAlignVertical="top"
@@ -147,29 +153,29 @@ export function QuestionSheet({
       <FormSelect
         control={form.control}
         name="serviceId"
-        label="Ask for"
+        label={copy.form.askFor}
         testID="question-service"
         options={[
-          { value: ALL_SERVICES, label: "All services" },
+          { value: ALL_SERVICES, label: copy.allServices },
           ...services.map((s) => ({ value: s.id, label: s.name })),
         ]}
       />
       <FormSwitch
         control={form.control}
         name="required"
-        label="Required"
+        label={copy.form.required}
         testID="question-required"
-        description="People can't book online without answering. Your team can skip it."
+        description={copy.form.requiredHelp}
       />
       <FormSwitch
         control={form.control}
         name="sensitive"
-        label="Sensitive"
+        label={copy.form.sensitive}
         testID="question-sensitive"
-        description="For health or personal details: never included in emails or shared with AI, and hidden until revealed in the dashboard."
+        description={copy.form.sensitiveHelp}
       />
       {question ? (
-        <FormSwitch control={form.control} name="isActive" label="Active" testID="question-active" />
+        <FormSwitch control={form.control} name="isActive" label={copy.form.on} testID="question-active" />
       ) : null}
       <FormRootError control={form.control} />
       {question ? (
@@ -178,12 +184,12 @@ export function QuestionSheet({
             testID="question-delete"
             variant="destructive"
             icon={Trash2}
-            label="Delete question"
+            label={copy.remove.confirm}
             loading={remove.isPending}
             onPress={() => void deleteQuestion()}
           />
           <Text variant="footnote" tone="subtle">
-            Answers already given stay on past {v("bookings")}.
+            {copy.remove.body(v("bookings"))}
           </Text>
         </View>
       ) : null}

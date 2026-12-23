@@ -2,6 +2,7 @@ import { FlashList } from "@shopify/flash-list";
 import { useCallback, type ReactElement } from "react";
 import { StyleSheet, View } from "react-native";
 import { Bell } from "lucide-react-native";
+import { notifications as copy } from "@shared/copy/account";
 import { useMarkNotificationRead, useNotifications } from "@shared/api/hooks/use-notifications";
 import type { AppNotification } from "@shared/api/types";
 import { usePullToRefresh, useRefetchOnFocus } from "~/api/use-refresh";
@@ -52,12 +53,7 @@ export function NotificationList({
   }
   if (!list.data) {
     return (
-      <View
-        style={styles.state}
-        accessible
-        accessibilityRole="progressbar"
-        accessibilityLabel="Loading notifications"
-      >
+      <View style={styles.state} accessible accessibilityRole="progressbar" accessibilityLabel={copy.loading}>
         <Skeleton height={56} />
         <Skeleton height={56} />
         <Skeleton height={56} />
@@ -78,8 +74,8 @@ export function NotificationList({
       ListEmptyComponent={
         <EmptyState
           icon={Bell}
-          title="You're all caught up"
-          description="When something needs you, like a change your AI agent wants you to approve, it shows up here."
+          title={copy.emptyTitle}
+          description={copy.emptyBody}
           testID="notifications-empty"
         />
       }

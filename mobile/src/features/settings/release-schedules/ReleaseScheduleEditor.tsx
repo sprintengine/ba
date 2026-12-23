@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { useController, useForm, useWatch, type Control } from "react-hook-form";
 import { StyleSheet, View } from "react-native";
 import { Check, Lock, Sparkles, Trash2 } from "lucide-react-native";
+import { groupSettings, openingRuleForm as copy, openingRules } from "@shared/copy/settings";
 import type { CustomerGroup, ReleaseSchedule, Service } from "@shared/api/types";
 import {
   useCreateReleaseSchedule,
@@ -90,10 +91,10 @@ export function ReleaseScheduleEditor({
     try {
       if (schedule) {
         await update.mutateAsync({ id: schedule.id, input });
-        feedback.saved(`${input.name} saved`);
+        feedback.saved(copy.saved(input.name));
       } else {
         await create.mutateAsync(input);
-        feedback.saved(`${input.name} created`);
+        feedback.saved(copy.created(input.name));
       }
       leave(onClose);
     } catch (err) {
@@ -104,42 +105,40 @@ export function ReleaseScheduleEditor({
   const deleteSchedule = async () => {
     if (!schedule) return;
     const ok = await confirmAction({
-      title: `Delete ${schedule.name}?`,
-      message: "Its days open to online booking straight away, as far ahead as your policies allow.",
-      confirmLabel: "Delete",
+      title: openingRules.remove.title(schedule.name),
+      message: openingRules.remove.body,
+      confirmLabel: openingRules.remove.confirm,
       destructive: true,
     });
     if (!ok) return;
-    if (await feedback.run(() => remove.mutateAsync(schedule.id), "Schedule deleted")) leave(onClose);
+    if (await feedback.run(() => remove.mutateAsync(schedule.id), openingRules.remove.done)) leave(onClose);
   };
 
   return (
     <Sheet
       visible
       onClose={() => void close()}
-      title={schedule ? `Edit ${schedule.name}` : "New release schedule"}
+      title={schedule ? copy.editTitle(schedule.name) : copy.newTitle}
       testID="release-editor"
       footer={
         <Button
           testID="release-editor-save"
-          label={schedule ? "Save changes" : "Create schedule"}
+          label={schedule ? copy.save : copy.create}
           fullWidth
           loading={isSubmitting}
           onPress={() => void submit()}
         />
       }
     >
-      <Text tone="muted">
-        Days stay closed to online booking until they&apos;re released. Your team can always book them.
-      </Text>
-      <Part title="Basics">
+      <Text tone="muted">{copy.body}</Text>
+      <Part title={copy.basics.title}>
         <FormTextField
           control={form.control}
           name="name"
-          label="Name"
+          label={copy.basics.name}
           testID="release-editor-name"
-          hint="Only your team sees it, e.g. “Medical card next-day”."
-          placeholder="e.g. Next-day release"
+          hint={copy.basics.nameHelp}
+          placeholder={copy.basics.namePlaceholder}
           autoComplete="off"
           maxLength={80}
           autoFocus={!schedule}
@@ -148,21 +147,21 @@ export function ReleaseScheduleEditor({
         <FormSwitch
           control={form.control}
           name="active"
-          label="Active"
-          description="A paused schedule keeps nothing closed."
+          label={copy.basics.on}
+          description={copy.basics.onHelp}
           testID="release-editor-active"
         />
       </Part>
-      <Part title="Services" description="The days of these services open on this schedule.">
+      <Part title={copy.services.title} description="The rule is only for the services that you choose.">
         {services.length === 0 ? (
           <Text variant="callout" tone="subtle">
-            Add a service to your booking page first.
+            {copy.services.none}
           </Text>
         ) : (
           <FormChipGroup
             control={form.control}
             name="serviceIds"
-            label="Applies to"
+            label={copy.services.legend}
             testID="release-editor-services"
             chips={services.map((s) => ({ value: s.id, label: s.name }))}
           />
@@ -178,7 +177,7 @@ export function ReleaseScheduleEditor({
             testID="release-editor-delete"
             variant="destructive"
             icon={Trash2}
-            label="Delete schedule"
+            label={openingRules.remove.confirm}
             loading={remove.isPending}
             onPress={() => void deleteSchedule()}
           />
@@ -221,30 +220,27 @@ function Audience({ control, groups }: { control: Control<V>; groups: CustomerGr
   const everyone = useController({ control, name: "everyone" });
   if (groups.length === 0) return null;
   return (
-    <Part
-      title="For whom"
-      description={`Everyone, or only some ${v("customer")} groups (the others book as usual).`}
-    >
+    <Part title={copy.who.title} description={copy.who.body(v("customer"))}>
       <SegmentedControl
-        accessibilityLabel="For whom"
+        accessibilityLabel={copy.who.title}
         value={everyone.field.value ? "everyone" : "groups"}
         onChange={(value) => everyone.field.onChange(value === "everyone")}
         segments={[
-          { value: "everyone", label: "Everyone" },
-          { value: "groups", label: "Some groups" },
+          { value: "everyone", label: copy.who.everyone },
+          { value: "groups", label: copy.who.groups },
         ]}
       />
       {everyone.field.value ? null : (
         <FormChipGroup
           control={control}
           name="groupIds"
-          label="Groups"
+          label={copy.who.legend}
           testID="release-editor-groups"
-          hint={`${v("customers", { title: true })} booking without a group follow schedules for unrestricted groups too.`}
+          hint={copy.who.groupsHelp(v("customers", { title: true }))}
           chips={groups.map((g) => ({
             value: g.id,
-            label: g.restricted ? `${g.name} · Restricted` : g.name,
-            accessibilityLabel: g.restricted ? `${g.name}, restricted` : g.name,
+            label: g.restricted ? `${g.name} · ${groupSettings.ownHours}` : g.name,
+            accessibilityLabel: g.restricted ? `${g.name}, ${groupSettings.ownHours}` : g.name,
           }))}
         />
       )}
@@ -257,14 +253,14 @@ function Timing({ control }: { control: Control<V> }) {
   const locale = business.locale || DEFAULT_LOCALE;
   const cadence = useController({ control, name: "cadence" });
   return (
-    <Part title="When days open" description="In your timezone; the preview shows the coming days.">
+    <Part title={copy.timing.title} description={copy.timing.body}>
       <SegmentedControl
-        accessibilityLabel="How days open"
+        accessibilityLabel={copy.timing.how}
         value={cadence.field.value}
         onChange={cadence.field.onChange}
         segments={[
-          { value: "daily", label: "Day by day" },
-          { value: "weekly", label: "Week by week" },
+          { value: "daily", label: copy.timing.daily },
+          { value: "weekly", label: copy.timing.weekly },
         ]}
       />
       {cadence.field.value === "daily" ? (
@@ -272,16 +268,16 @@ function Timing({ control }: { control: Control<V> }) {
           <NumberSelect
             control={control}
             name="daysBefore"
-            label="Each day opens"
+            label={copy.timing.dayOpens}
             testID="release-editor-days-before"
             options={DAYS_BEFORE.map((d) => ({ value: d, label: daysBeforeLabel(d) }))}
           />
-          <FormTimeField control={control} name="time" label="At" testID="release-editor-time" />
+          <FormTimeField control={control} name="time" label={copy.timing.at} testID="release-editor-time" />
           <FormSwitch
             control={control}
             name="weekdaysOnly"
-            label="Skip weekends"
-            description="Releases that would fall on a Saturday or Sunday happen on the Friday before (Monday opens on Friday)."
+            label={copy.timing.skipWeekends}
+            description={copy.timing.skipWeekendsHelp}
             testID="release-editor-weekdays-only"
           />
         </>
@@ -290,15 +286,15 @@ function Timing({ control }: { control: Control<V> }) {
           <NumberSelect
             control={control}
             name="weekday"
-            label="Every"
+            label={copy.timing.every}
             testID="release-editor-weekday"
             options={WEEKDAYS.map((d) => ({ value: d, label: weekdayName(d, locale) }))}
           />
-          <FormTimeField control={control} name="time" label="At" testID="release-editor-time" />
+          <FormTimeField control={control} name="time" label={copy.timing.at} testID="release-editor-time" />
           <NumberSelect
             control={control}
             name="weeksAhead"
-            label="Opens"
+            label={copy.timing.weekOpens}
             testID="release-editor-weeks-ahead"
             options={WEEKS_AHEAD.map((w) => ({ value: w, label: weekAheadLabel(w) }))}
           />
@@ -352,7 +348,7 @@ function Preview({ control, isNew }: { control: Control<V>; isNew: boolean }) {
       <View style={styles.previewHead}>
         <Icon icon={Sparkles} size={14} color="mutedForeground" />
         <Text variant="caption" tone="muted" accessibilityRole="header">
-          {`What ${v("customers")} will see`.toUpperCase()}
+          {copy.preview.title(v("customers"))}
         </Text>
       </View>
       {valid ? (
@@ -361,7 +357,9 @@ function Preview({ control, isNew }: { control: Control<V>; isNew: boolean }) {
           <Card padding={0}>
             {days.map((d, i) => {
               const date = formatDate(d.date, business.timezone, "dayMonth", locale);
-              const when = d.open ? "Open" : `Opens ${opensLabel(d.opensAt, business.timezone, locale, now)}`;
+              const when = d.open
+                ? copy.preview.open
+                : copy.preview.opens(opensLabel(d.opensAt, business.timezone, locale, now));
               return (
                 <View key={d.date}>
                   {i > 0 ? <Divider /> : null}
@@ -386,22 +384,19 @@ function Preview({ control, isNew }: { control: Control<V>; isNew: boolean }) {
           </Card>
           {values.active ? (
             <Text variant="footnote" tone="muted">
-              {isNew
-                ? "Saving closes the days that haven't opened yet straight away. Bookings already made are kept."
-                : "Days that are already open stay open when you change the time."}
+              {isNew ? copy.preview.newNote : copy.preview.editNote}
             </Text>
           ) : null}
           {timing.cadence === "weekly" &&
           business.policies.maxAdvanceDays < 7 * ((timing.weeksAhead ?? 0) + 1) ? (
             <Text variant="footnote" tone="warning">
-              Your policies only let people book {business.policies.maxAdvanceDays} days ahead, so the end of
-              each released week stays closed until then.
+              {copy.preview.tooShort(business.policies.maxAdvanceDays)}
             </Text>
           ) : null}
         </>
       ) : (
         <Text variant="callout" tone="muted">
-          Enter a release time to see when days open.
+          {copy.preview.noTime}
         </Text>
       )}
     </View>

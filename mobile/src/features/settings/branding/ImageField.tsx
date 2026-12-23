@@ -97,7 +97,7 @@ export function ImageField({
       <TextField
         ref={ref}
         testID={`${testID}-url`}
-        label={`${label} image address`}
+        label={`Web address of your ${label.toLowerCase()}`}
         value={url}
         onChangeText={onChange}
         onBlur={onBlur}

@@ -5,6 +5,7 @@
 import { useState } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { Check, Pencil, Trash2, X } from "lucide-react-native";
+import { assistantNotes as copy } from "@shared/copy/account";
 import { errorMessage, isApiError } from "@shared/api/client";
 import {
   useAddMemory,
@@ -39,7 +40,7 @@ function Entry({ entry, editable }: { entry: MemoryEntry; editable: boolean }) {
       <View style={styles.editRow}>
         <View style={styles.flex}>
           <TextField
-            label="Edit memory"
+            label={copy.editLabel}
             value={draft}
             maxLength={MEMORY_MAX}
             autoFocus
@@ -50,11 +51,11 @@ function Entry({ entry, editable }: { entry: MemoryEntry; editable: boolean }) {
         </View>
         <IconButton
           icon={Check}
-          accessibilityLabel="Save"
+          accessibilityLabel={copy.save}
           disabled={!draft.trim() || update.isPending}
           onPress={save}
         />
-        <IconButton icon={X} accessibilityLabel="Cancel" onPress={() => setDraft(null)} />
+        <IconButton icon={X} accessibilityLabel={copy.cancel} onPress={() => setDraft(null)} />
       </View>
     );
   }
@@ -66,14 +67,14 @@ function Entry({ entry, editable }: { entry: MemoryEntry; editable: boolean }) {
           <IconButton
             icon={Pencil}
             size={18}
-            accessibilityLabel={`Edit: ${entry.text}`}
+            accessibilityLabel={copy.edit(entry.text)}
             onPress={() => setDraft(entry.text)}
           />
           <IconButton
             icon={Trash2}
             size={18}
             color="danger"
-            accessibilityLabel={`Forget: ${entry.text}`}
+            accessibilityLabel={copy.remove(entry.text)}
             disabled={remove.isPending}
             onPress={() => remove.mutate(entry.id)}
           />
@@ -100,8 +101,8 @@ function AddMemory() {
   return (
     <View style={styles.add}>
       <TextField
-        label="Add something to remember"
-        placeholder="e.g. We close early on Fridays"
+        label={copy.add}
+        placeholder={copy.addPlaceholder}
         value={text}
         maxLength={MEMORY_MAX}
         onChangeText={setText}
@@ -111,7 +112,7 @@ function AddMemory() {
         testID="memory-input"
       />
       <Button
-        label="Add"
+        label={copy.addAction}
         variant="secondary"
         disabled={!text.trim()}
         loading={add.isPending}
@@ -132,8 +133,8 @@ export function MemoryView() {
       testID="assistant-memory"
     >
       <Text variant="callout" tone="muted">
-        Things {ASSISTANT_NAME} keeps in mind for everyone on your team.
-        {manageAssistant ? "" : " Owners and admins can change them."}
+        {copy.intro(ASSISTANT_NAME)}
+        {manageAssistant ? "" : ` ${copy.readOnly}`}
       </Text>
       {memory.isError ? (
         <ErrorState error={memory.error} onRetry={() => void memory.refetch()} />
@@ -141,11 +142,11 @@ export function MemoryView() {
         <Skeleton height={96} radius="lg" />
       ) : memory.data.length === 0 ? (
         <Text variant="callout" tone="subtle" align="center" style={styles.empty}>
-          Nothing saved yet.
-          {manageAssistant ? " Add your first note below, like where people should park." : ""}
+          {copy.empty}
+          {manageAssistant ? ` ${copy.emptyHelp}` : ""}
         </Text>
       ) : (
-        <View accessibilityLabel={`What ${ASSISTANT_NAME} remembers`} accessibilityRole="list">
+        <View accessibilityLabel={copy.list(ASSISTANT_NAME)} accessibilityRole="list">
           {memory.data.map((m) => (
             <Entry key={m.id} entry={m} editable={manageAssistant} />
           ))}

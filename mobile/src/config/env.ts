@@ -79,8 +79,8 @@ export const env: AppEnv = resolveEnv(
 /** Whether the build is misconfigured (a store build without Clerk or an API): shown instead of the app. */
 export function configProblem(e: AppEnv = env): string | null {
   if (e.variant === "development") return null;
-  if (!e.apiUrl) return "This build has no API address (EXPO_PUBLIC_API_URL).";
+  if (!e.apiUrl) return "The app doesn't know how to reach bookanything (EXPO_PUBLIC_API_URL).";
   if (e.authMode !== "clerk")
-    return "This build has no sign-in configured (EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY).";
+    return "Nobody can sign in to this app yet (EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY).";
   return null;
 }

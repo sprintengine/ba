@@ -3,6 +3,7 @@ import { router, Stack } from "expo-router";
 import { useCallback, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { Boxes, Plus } from "lucide-react-native";
+import { staffPage as copy } from "@shared/copy/services";
 import type { Resource } from "@shared/api/types";
 import { useBusinessContext, usePermissions } from "@shared/business/business-context";
 import { nextSortOrder } from "@shared/dashboard/sort-order";
@@ -59,7 +60,7 @@ export function ResourcesScreen() {
             {perms.manageResources ? (
               <IconButton
                 icon={Plus}
-                accessibilityLabel={`Add a ${v("resource")}`}
+                accessibilityLabel={copy.add(v("resource"))}
                 color="brand"
                 onPress={() => setAdding(true)}
                 testID="resource-add"
@@ -116,8 +117,8 @@ export function ResourcesScreen() {
             ) : (
               <EmptyState
                 icon={Boxes}
-                title={`Choose a ${v("resource")}`}
-                description="Its weekly hours and time off show here."
+                title={`Choose ${v("resource")}`}
+                description="You'll see the hours and time off here."
               />
             )
           }
@@ -203,7 +204,7 @@ function ResourcesList({
       ListHeaderComponent={
         <Text variant="callout" tone="muted" style={[styles.width, styles.intro]}>
           {perms.manageResources
-            ? "The people, rooms and equipment that get booked, and when each one is available."
+            ? "The people, rooms and equipment that customers book, and their hours."
             : "Your working hours and time off."}
         </Text>
       }
@@ -213,21 +214,17 @@ function ResourcesList({
             <EmptyState
               testID="resources-empty"
               icon={Boxes}
-              title={perms.manageResources ? `No ${v("resources")} yet` : "You're not linked to a calendar"}
-              description={
-                perms.manageResources
-                  ? `Add who or what gets booked. Each ${v("resource")} has its own hours and calendar column.`
-                  : "Ask an admin to link you to your calendar in Team settings."
-              }
+              title={perms.manageResources ? copy.empty.title(v("resources")) : copy.empty.staffTitle}
+              description={perms.manageResources ? copy.empty.body(v("resource")) : copy.empty.staffBody}
               action={
                 perms.manageResources
-                  ? { label: `Add ${v("resource")}`, icon: Plus, onPress: onAdd }
+                  ? { label: copy.add(v("resource")), icon: Plus, onPress: onAdd }
                   : undefined
               }
             />
           </View>
         ) : (
-          <Loading label={`Loading ${v("resources")}`} />
+          <Loading label={copy.loading(v("resources"))} />
         )
       }
       ListFooterComponent={

@@ -1,3 +1,4 @@
+import { noticeTimes, serviceForm } from "@shared/copy/services";
 import { customerGroup, formQuestion, resource, service } from "@shared/api/__tests__/fixtures/catalog";
 import { releaseSchedule } from "@shared/api/__tests__/fixtures/releases";
 import { SERVICE_COLORS } from "@shared/services/service-form";
@@ -27,7 +28,7 @@ describe("choice values", () => {
 
   it("offers the website's intervals, and a saved value that isn't one of them", () => {
     const options = intervalOptions(null);
-    expect(options[0]).toEqual({ value: NONE, label: "Same as duration" });
+    expect(options[0]).toEqual({ value: NONE, label: serviceForm.timing.startAuto });
     expect(options.map((o) => o.value)).toContain("90");
     expect(options.find((o) => o.value === "90")?.label).toBe("1 h 30 min");
     const custom = intervalOptions(25);
@@ -48,8 +49,8 @@ describe("choice values", () => {
   });
 
   it("offers the notice choices, and a saved value that isn't one of them", () => {
-    expect(noticeOptions(null)[0]).toEqual({ value: NONE, label: "Business default" });
-    expect(noticeOptions(null).find((o) => o.value === "1440")?.label).toBe("1 day");
+    expect(noticeOptions(null)[0]).toEqual({ value: NONE, label: serviceForm.timing.sameAsRules });
+    expect(noticeOptions(null).find((o) => o.value === "1440")?.label).toBe(noticeTimes.days(1));
     const custom = noticeOptions(90);
     expect(custom.find((o) => o.value === "90")?.label).toBe("1 h 30 min");
     expect(noticeOptions(60)).toHaveLength(noticeOptions(null).length);
@@ -93,7 +94,7 @@ describe("groups", () => {
   it("says when a group is restricted or inactive", () => {
     expect(groupChipLabel(customerGroup)).toBe("Members");
     expect(groupChipLabel({ ...customerGroup, restricted: true, isActive: false })).toBe(
-      "Members · Restricted · Inactive",
+      "Members · Own hours only · Off",
     );
   });
 });
@@ -108,7 +109,7 @@ describe("resources", () => {
 
   it("marks inactive ones in words", () => {
     expect(resourceChipLabel(resource)).toBe("Alex Morgan");
-    expect(resourceChipLabel(off)).toBe("Sam · Inactive");
+    expect(resourceChipLabel(off)).toBe("Sam · Off");
   });
 });
 
@@ -126,8 +127,8 @@ describe("coveringSchedules", () => {
 
 describe("chooseHint", () => {
   it("names what the customer picks", () => {
-    expect(chooseHint(" Therapist ")).toBe("They pick their therapist when booking.");
-    expect(chooseHint("")).toBe("They pick who they see when booking.");
-    expect(chooseHint(undefined)).toBe("They pick who they see when booking.");
+    expect(chooseHint(" Therapist ")).toBe(serviceForm.needs.letChooseNamed("therapist"));
+    expect(chooseHint("")).toBe(serviceForm.needs.letChooseHelp);
+    expect(chooseHint(undefined)).toBe(serviceForm.needs.letChooseHelp);
   });
 });

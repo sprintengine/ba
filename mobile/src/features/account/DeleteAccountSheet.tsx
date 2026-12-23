@@ -51,12 +51,12 @@ export function DeleteAccountSheet({
     setError(null);
     try {
       await deleteAccount();
-      toast.show("Your account was deleted");
+      toast.show("Your account is deleted");
     } catch (e) {
       setError(
         e instanceof AccountDeletionError
           ? e
-          : new AccountDeletionError("failed", "We couldn't delete your account. Please try again."),
+          : new AccountDeletionError("failed", "We couldn't delete your account. Try again in a minute."),
       );
       setBusy(false);
     }
@@ -82,28 +82,28 @@ export function DeleteAccountSheet({
         </View>
       }
     >
-      <Text>This permanently deletes your bookanything account and signs you out. It can't be undone.</Text>
+      <Text>This deletes your bookanything account and signs you out. You can't undo it.</Text>
       {owned.map((m) => (
         <OwnerWarning key={m.businessId} membership={m} />
       ))}
       <View style={styles.list} testID="delete-account-consequences">
-        <Point>You can't sign in to this account again, and your name and email are removed from it.</Point>
+        <Point>You can't sign in to this account again. We remove your name and email from it.</Point>
         <Point>
-          Your connected AI apps are disconnected, and your notifications and AI app requests are deleted.
+          We disconnect your AI apps. We delete your notifications and the changes that your apps asked for.
         </Point>
         {memberships.length > 0 ? (
-          <Point>You're removed from the team of every business you belong to.</Point>
+          <Point>We remove you from the team of every business that you belong to.</Point>
         ) : null}
         <Point>
-          Your bookings aren't cancelled. The businesses you booked with keep their own records of them, with
-          the details you gave them. Cancel any upcoming bookings you won't make first, and ask a business if
-          you'd like it to erase your details.
+          We don't cancel your bookings, so first cancel any that you can't make. The businesses keep their
+          own records of your bookings, with the details that you gave them. If you want a business to delete
+          your details, ask it.
         </Point>
       </View>
       {error ? (
         <Banner
           tone="danger"
-          title="Your account wasn't deleted"
+          title="We didn't delete your account"
           testID="delete-account-error"
           action={
             error.reason === "reverify" ? (
@@ -157,22 +157,22 @@ function OwnerWarning({ membership }: { membership: Membership }) {
   const owners = team.data?.filter((m) => m.role === "owner" && m.status === "active").length;
   if (owners !== undefined && owners > 1) return null;
   const consequence =
-    "Its booking page goes offline, customers can't book or change their bookings, and its team loses access until our support restores it.";
+    "Its booking page goes offline, and customers can't book or move their bookings. Nobody on the team can open it until our support team turns it back on.";
   return owners === undefined ? (
     <Banner
       tone="warning"
-      title={`If you're the only owner of ${membership.name}, it will be suspended`}
+      title={`If you're the only owner of ${membership.name}, it will close`}
       testID={`delete-account-owner-${membership.slug}`}
     >
-      {`${consequence} Make someone else an owner first if it should carry on.`}
+      {`${consequence} To keep it open, make someone else an owner first.`}
     </Banner>
   ) : (
     <Banner
       tone="danger"
-      title={`${membership.name} will be suspended`}
+      title={`${membership.name} will close`}
       testID={`delete-account-owner-${membership.slug}`}
     >
-      {`You're its only owner. ${consequence} Make someone else an owner in Team first if it should carry on.`}
+      {`You're its only owner. ${consequence} To keep it open, first make someone else an owner in Team.`}
     </Banner>
   );
 }

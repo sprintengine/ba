@@ -1,6 +1,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useController, useForm, useWatch, type Control } from "react-hook-form";
 import { StyleSheet, View } from "react-native";
+import { timeOff } from "@shared/copy/services";
 import type { AvailabilityOverrideInput } from "@shared/api/types";
 import {
   timeOffDefaults,
@@ -23,12 +24,14 @@ import {
 } from "~/ui/form";
 import { space } from "~/ui/tokens";
 
+const copy = timeOff.form;
+
 export type OverrideSheetProps = {
   visible: boolean;
   onClose: () => void;
   /** Saves the entry; throws the API's error (shown on the form). */
   onSubmit: (input: AvailabilityOverrideInput) => Promise<void>;
-  /** Offer "Extra hours" (a resource's time off) besides closing (a business closure). */
+  /** Offer extra hours (a resource's time off) besides closing (a business closure). */
   allowExtra?: boolean;
   title: string;
   /** Prefix of the sheet's testIDs: `<prefix>-sheet`, `-date`, `-kind`, `-start`, `-end`, `-reason`, `-save`. */
@@ -76,7 +79,7 @@ export function OverrideSheet({ visible, onClose, onSubmit, allowExtra, title, t
       footer={
         <Button
           testID={`${testID}-save`}
-          label="Save"
+          label={copy.save}
           fullWidth
           disabled={!timeOffReady(values)}
           loading={isSubmitting}
@@ -84,11 +87,11 @@ export function OverrideSheet({ visible, onClose, onSubmit, allowExtra, title, t
         />
       }
     >
-      <Banner tone="neutral">Existing bookings aren&apos;t changed — move or cancel them separately.</Banner>
+      <Banner tone="neutral">{copy.body}</Banner>
       <FormDateField
         control={form.control}
         name="date"
-        label="Date"
+        label={copy.date}
         testID={`${testID}-date`}
         min={today}
         locale={business.locale}
@@ -96,28 +99,28 @@ export function OverrideSheet({ visible, onClose, onSubmit, allowExtra, title, t
       <FormRadioGroup
         control={form.control}
         name="kind"
-        label="Type"
+        label={copy.kind}
         testID={`${testID}-kind`}
         options={[
-          { value: "off" as const, label: allowExtra ? "Day off" : "All day" },
-          { value: "partial" as const, label: "Part of the day" },
-          ...(allowExtra ? [{ value: "extra" as const, label: "Extra hours" }] : []),
+          { value: "off" as const, label: allowExtra ? timeOff.kinds.off : timeOff.allDay },
+          { value: "partial" as const, label: timeOff.kinds.partial },
+          ...(allowExtra ? [{ value: "extra" as const, label: timeOff.kinds.extra }] : []),
         ]}
       />
       {timed ? (
         <TimeRange
           control={form.control}
-          label={values.kind === "extra" ? "Available" : "Unavailable"}
+          label={values.kind === "extra" ? copy.working : copy.notWorking}
           testID={testID}
         />
       ) : null}
       <FormTextField
         control={form.control}
         name="reason"
-        label="Note (optional)"
+        label={`${copy.note} (optional)`}
         testID={`${testID}-reason`}
-        hint="Only your team sees this."
-        placeholder="e.g. Training day"
+        hint={copy.noteHelp}
+        placeholder={copy.notePlaceholder}
         returnKeyType="done"
         onSubmitEditing={() => void submit()}
       />
@@ -146,13 +149,13 @@ function TimeRange({
   return (
     <View style={styles.range}>
       <TimeField
-        label={`${label} from`}
+        label={copy.from(label)}
         testID={`${testID}-start`}
         value={start.value ?? "09:00"}
         onChange={start.onChange}
       />
       <TimeField
-        label={`${label} until`}
+        label={copy.until(label)}
         testID={`${testID}-end`}
         value={end.value ?? "13:00"}
         onChange={end.onChange}

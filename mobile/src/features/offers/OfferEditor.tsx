@@ -2,6 +2,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Stack } from "expo-router";
 import { useForm } from "react-hook-form";
 import { StyleSheet, View } from "react-native";
+import { offerForm as copy } from "@shared/copy/services";
 import type { Offer, Service } from "@shared/api/types";
 import { useCreateOffer, useUpdateOffer } from "@shared/api/hooks/use-offers";
 import { useBusinessContext } from "@shared/business/business-context";
@@ -65,8 +66,8 @@ export function OfferEditor({ offer, services, variant, onSaved, previewDelay }:
   });
   const { isDirty, isSubmitting } = form.formState;
   const { leave } = useUnsavedChangesGuard(isDirty);
-  const title = offer ? `Edit ${offer.name}` : "New offer";
-  const saveLabel = offer ? "Save changes" : "Create offer";
+  const title = offer ? copy.editTitle(offer.name) : copy.newTitle;
+  const saveLabel = offer ? copy.save : copy.create;
 
   const submit = form.handleSubmit(async (values) => {
     const input = formToInput(values);
@@ -75,7 +76,7 @@ export function OfferEditor({ offer, services, variant, onSaved, previewDelay }:
         ? await update.mutateAsync({ id: offer.id, input })
         : await create.mutateAsync(input);
       form.reset(offerToForm(saved));
-      feedback.saved(offer ? `${input.name} saved` : `${input.name} created`);
+      feedback.saved(offer ? copy.saved(input.name) : copy.created(input.name));
       leave(() => onSaved(saved, !offer));
     } catch (err) {
       applyApiErrors(form, withOfferFormPaths(err));
@@ -106,8 +107,7 @@ export function OfferEditor({ offer, services, variant, onSaved, previewDelay }:
         <View style={styles.intro}>
           {variant === "pane" ? <Text variant="title2">{title}</Text> : null}
           <Text variant="callout" tone="muted">
-            Discount quiet times automatically. {v("customers", { title: true })} see the deal when they pick
-            a time.
+            {copy.body(v("customers", { title: true }))}
           </Text>
         </View>
         <BasicsSection form={form} />

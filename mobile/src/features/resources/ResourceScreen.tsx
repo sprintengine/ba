@@ -50,8 +50,8 @@ export function ResourceScreen() {
         <EmptyState
           testID="resource-missing"
           icon={Boxes}
-          title={`This ${v("resource")} isn't here any more`}
-          description="It may have been deleted."
+          title={`We couldn't find this ${v("resource")}`}
+          description="Someone on your team may have deleted it."
           action={{ label: `All ${v("resources")}`, onPress: back }}
         />
       ) : (

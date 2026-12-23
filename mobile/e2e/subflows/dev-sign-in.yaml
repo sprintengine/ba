@@ -13,7 +13,7 @@ appId: ${APP_ID || "ie.bookanything.app.dev"}
       - openLink: exp+bookanything://expo-development-client/?url=${encodeURIComponent(DEV_SERVER_URL)}&disableOnboarding=1
       # iOS asks before an outside link opens the app the first time; then the dev client may show its menu.
       - extendedWaitUntil:
-          visible: "Open|Reload|Book anything.*"
+          visible: "Open|Reload|Book appointments.*"
           timeout: 60000
       - tapOn:
           text: "Open"

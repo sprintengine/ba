@@ -1,5 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useController, useForm, useWatch, type Control } from "react-hook-form";
+import { bookingRules as copy } from "@shared/copy/settings";
 import type { Policies } from "@shared/api/types";
 import { useUpdateBusiness } from "@shared/api/hooks/use-business";
 import { usePaymentsStatus } from "@shared/api/hooks/use-payments";
@@ -37,13 +38,13 @@ export function PoliciesSettings() {
   const submit = form.handleSubmit(async (p) => {
     // The website's field clamps to Stripe's minimum; here it's said on the field instead.
     if (stripe && p.holdMinutes < STRIPE_MIN_HOLD) {
-      form.setError("holdMinutes", { message: "Stripe needs at least 30 minutes." }, { shouldFocus: true });
+      form.setError("holdMinutes", { message: copy.paying.keepHelpStripe }, { shouldFocus: true });
       return;
     }
     try {
       const saved = await update.mutateAsync({ policies: p });
       form.reset(saved.policies);
-      feedback.saved("Policies saved");
+      feedback.saved("Booking rules saved");
     } catch (err) {
       applyApiErrors(form, flattenFieldErrors(err, ["policies"]));
     }
@@ -63,99 +64,88 @@ export function PoliciesSettings() {
         />
       )}
     >
-      <Section
-        title="When people can book"
-        description="These apply to your public page. Services can override them, and your team can always book any free time."
-      >
+      <Section title={copy.when.title} description={copy.when.body}>
         <NumberSelect
           control={form.control}
           name="minNoticeMinutes"
-          label="Minimum notice"
+          label={copy.when.notice}
           testID="policies-notice"
           options={noticeOptions}
-          help="How close to the start someone can still book online. With 2 hours, a 10:00 slot disappears at 08:00."
+          help={copy.when.noticeHelp}
         />
         <FormNumberField
           control={form.control}
           name="maxAdvanceDays"
-          label="How far ahead"
+          label={copy.when.ahead}
           testID="policies-max-advance"
-          unit="days"
-          hint="The furthest date people can pick, counted from today. Release schedules can keep days closed until they open."
+          unit={copy.when.days}
+          hint={copy.when.aheadHelp}
         />
         <FormSwitch
           control={form.control}
           name="nextAvailableOnly"
-          label="Offer the next available time only"
+          label={copy.when.nextOnly}
           testID="policies-next-only"
-          description={`Instead of a calendar of every free time, ${v("customers")} are offered the earliest one and can ask for a later one, one at a time. Your team still sees everything.`}
+          description={copy.when.nextOnlyHelp(v("customers", { title: true }))}
         />
         <FormSwitch
           control={form.control}
           name="requireCustomerPhone"
-          label="Ask for a phone number"
+          label={copy.when.phone}
           testID="policies-require-phone"
-          description="Makes phone required when people book online — handy for text reminders or last-minute changes."
+          description={copy.when.phoneHelp}
         />
       </Section>
 
       <Section
-        title="Cancelling and rescheduling"
+        title={copy.cancelling.title}
         description={policySummary(values, v("customers", { title: true }))}
         testID="policies-summary"
       >
         <FormSwitch
           control={form.control}
           name="allowCustomerCancel"
-          label="Let people cancel online"
+          label={copy.cancelling.cancel}
           testID="policies-allow-cancel"
-          description="From the link in their confirmation email or their account."
+          description={copy.cancelling.cancelHelp}
         />
         <FormSwitch
           control={form.control}
           name="allowCustomerReschedule"
-          label="Let people reschedule online"
+          label={copy.cancelling.move}
           testID="policies-allow-reschedule"
-          description="Only to free times, and only before the cancellation window closes."
+          description={copy.cancelling.moveHelp}
         />
         <FormNumberField
           control={form.control}
           name="cancellationNoticeHours"
-          label="Free cancellation up to"
+          label={copy.cancelling.freeUntil}
           testID="policies-cancel-hours"
-          unit="hours"
-          hint="Hours before the start. After this it counts as a late cancellation."
+          unit={copy.cancelling.hours}
+          hint={copy.cancelling.freeUntilHelp}
         />
         <NumberSelect
           control={form.control}
           name="lateCancellationRefundPercent"
-          label="Refund for late cancellations"
+          label={copy.cancelling.late}
           testID="policies-refund"
           options={refundOptions}
-          help="Share of what they paid online. You can always refund more by hand."
+          help={copy.cancelling.lateHelp}
         />
         <Text variant="footnote" tone="subtle">
-          When you cancel, people always get a full refund. Card processing fees aren&apos;t returned by the
-          payment provider.
+          {copy.cancelling.note}
         </Text>
       </Section>
 
-      <Section
-        title="Unpaid holds"
-        description={`When a service is paid online, the time is held while the ${v("customer")} pays. If they don't finish, it's released.`}
-      >
+      <Section title={copy.paying.title} description={copy.paying.body(v("customer"))}>
         <FormNumberField
           control={form.control}
           name="holdMinutes"
-          label="Hold the slot for"
+          label={copy.paying.keep}
           testID="policies-hold"
-          unit="min"
+          unit={copy.paying.minutes}
           unitLabel="minutes"
-          hint={
-            stripe
-              ? "Stripe needs at least 30 minutes."
-              : "Long enough to pay, short enough not to block others."
-          }
+          hint={stripe ? copy.paying.keepHelpStripe : copy.paying.keepHelp}
         />
       </Section>
 

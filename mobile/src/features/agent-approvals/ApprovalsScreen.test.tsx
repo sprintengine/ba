@@ -2,6 +2,7 @@ import { act, fireEvent, screen, waitFor, within } from "@testing-library/react-
 import { router, type Href } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
 import { Linking } from "react-native";
+import { approvals, changeCard } from "@shared/copy/account";
 import { assistantAction, assistantActionSparse } from "@shared/api/__tests__/fixtures/assistant";
 import type { AgentRequest, AssistantAction } from "@shared/api/types";
 import { apiError, calls, mockApi } from "~/test/api-mock";
@@ -70,7 +71,7 @@ describe("ApprovalsScreen", () => {
     renderOpsScreen(<ApprovalsScreen />);
     const pending = await screen.findByTestId("approvals-waiting");
     expect(within(pending).getByText("Move Rowan's appointment")).toBeOnTheScreen();
-    expect(within(pending).getByText("Needs your OK")).toBeOnTheScreen();
+    expect(within(pending).getByText(changeCard.status.pending)).toBeOnTheScreen();
     expect(within(pending).getByLabelText("Time: 13:00 to 15:00")).toBeOnTheScreen();
     expect(within(pending).getByLabelText("Note: Running late")).toBeOnTheScreen();
     expect(within(pending).getByLabelText("Room: Room 2 removed")).toBeOnTheScreen();
@@ -79,11 +80,9 @@ describe("ApprovalsScreen", () => {
     expect(within(pending).getByText(/^From Claude · /)).toBeOnTheScreen();
     expect(within(pending).getByText("until 11:15")).toBeOnTheScreen();
     const decided = screen.getByTestId("approvals-decided");
-    expect(within(decided).getByText("Done")).toBeOnTheScreen();
+    expect(within(decided).getByText(changeCard.status.confirmed)).toBeOnTheScreen();
     expect(within(decided).getByText("Moved.")).toBeOnTheScreen();
-    expect(
-      within(decided).getByText("You can go back to Claude: it can see that this went ahead."),
-    ).toBeOnTheScreen();
+    expect(within(decided).getByText(approvals.goBack("Claude"))).toBeOnTheScreen();
   });
 
   it("approves a request", async () => {
@@ -119,7 +118,7 @@ describe("ApprovalsScreen", () => {
     });
     renderOpsScreen(<ApprovalsScreen />);
     fireEvent.press(await screen.findByTestId("decline-request"));
-    expect(await screen.findByText("Declined. Nothing changed.")).toBeOnTheScreen();
+    expect(await screen.findByText(changeCard.declined)).toBeOnTheScreen();
     expect(calls(fetch)).toContain(`POST ${B}/agent-requests/${waiting.action.id}/decline`);
   });
 
@@ -144,7 +143,7 @@ describe("ApprovalsScreen", () => {
   it("says when the app may also go ahead itself", async () => {
     api([request({ id: id(4) }, { needsApproval: false })]);
     renderOpsScreen(<ApprovalsScreen />);
-    expect(await screen.findByText(/Claude can also go ahead once you say yes there/)).toBeOnTheScreen();
+    expect(await screen.findByText(approvals.business.alsoInApp("Claude"))).toBeOnTheScreen();
   });
 
   it("explains failed and expired requests", async () => {
@@ -154,11 +153,11 @@ describe("ApprovalsScreen", () => {
       request({ id: id(7), status: "expired" }),
     ]);
     renderOpsScreen(<ApprovalsScreen />);
-    expect(await screen.findByText("The slot was taken. Ask Claude to try again.")).toBeOnTheScreen();
-    expect(screen.getByText("This couldn't be completed. Ask Claude to try again.")).toBeOnTheScreen();
     expect(
-      screen.getByText("This proposal expired before it was confirmed, so nothing changed."),
+      await screen.findByText(`The slot was taken. ${changeCard.askAppAgain("Claude")}`),
     ).toBeOnTheScreen();
+    expect(screen.getByText(`${changeCard.failed} ${changeCard.askAppAgain("Claude")}`)).toBeOnTheScreen();
+    expect(screen.getByText(changeCard.expired)).toBeOnTheScreen();
   });
 
   it("opens a result's links: in the dashboard, or outside the app", async () => {
@@ -174,10 +173,10 @@ describe("ApprovalsScreen", () => {
     expect(app.getSearchParams()).toMatchObject({ date: "2026-10-06" });
   });
 
-  it("points to connecting an agent when there's nothing", async () => {
+  it("points to connecting an AI app when there's nothing", async () => {
     api([]);
     renderOpsScreen(<ApprovalsScreen />);
-    fireEvent.press(await screen.findByRole("button", { name: "Connect your agent" }));
+    fireEvent.press(await screen.findByRole("button", { name: approvals.business.connect }));
     expect(WebBrowser.openBrowserAsync).toHaveBeenCalledWith(
       expect.stringMatching(/\/help\/ai-agents-for-business$/),
     );
@@ -204,9 +203,7 @@ describe("ApprovalScreen", () => {
     renderApproval(waiting.action.id);
     expect(await screen.findByTestId(`proposal-${waiting.action.id}`)).toBeOnTheScreen();
     expect(
-      screen.getByText(
-        "Claude wants to make this change at Lumen Physiotherapy. Nothing happens until you approve it.",
-      ),
+      screen.getByText(approvals.business.wantsFirst("Claude", "Lumen Physiotherapy")),
     ).toBeOnTheScreen();
   });
 
@@ -216,6 +213,6 @@ describe("ApprovalScreen", () => {
     );
     renderApproval(id(9));
     expect(await screen.findByText("Boom")).toBeOnTheScreen();
-    expect(screen.getByText(/^Your AI agent wants to make this change/)).toBeOnTheScreen();
+    expect(screen.getByText(/^Your AI app wants to make this change/)).toBeOnTheScreen();
   });
 });

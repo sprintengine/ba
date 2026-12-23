@@ -1,5 +1,6 @@
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react-native";
 import { Alert } from "react-native";
+import { inviteForm, teamPage as copy, teamRoles } from "@shared/copy/settings";
 import { business, me as meFixture, teamMember } from "@shared/api/__tests__/fixtures/business";
 import type { Resource, TeamMember } from "@shared/api/types";
 import { calls, json, mockApi } from "~/test/api-mock";
@@ -86,12 +87,12 @@ describe("Team", () => {
     api();
     renderBusinessScreen(<TeamScreen />, { role: "owner", me, path: "team" });
     expect(await screen.findByTestId("member-avery@example.test")).toBeOnTheScreen();
-    expect(screen.getByRole("header", { name: "PENDING INVITATIONS" })).toBeOnTheScreen();
+    expect(screen.getByRole("header", { name: "INVITED" })).toBeOnTheScreen();
     expect(screen.getByTestId("member-dana@example.test")).toHaveTextContent(/Invited/);
     // The linked calendar shows on the member's row.
     expect(screen.getByTestId("member-casey@example.test")).toHaveTextContent(/Casey Lane/);
-    expect(screen.getByText("Roles")).toBeOnTheScreen();
-    expect(screen.getByText("Sees and manages their own calendar.")).toBeOnTheScreen();
+    expect(screen.getByText(copy.rolesTitle)).toBeOnTheScreen();
+    expect(screen.getByText(teamRoles.staff.summary)).toBeOnTheScreen();
   });
 
   it("lets staff see the team but not invite or change anyone", async () => {
@@ -127,7 +128,7 @@ describe("Team", () => {
     const sheet = await screen.findByTestId("invite-sheet");
     fireEvent.changeText(within(sheet).getByTestId("invite-email"), "not-an-email");
     fireEvent.press(screen.getByTestId("invite-send"));
-    expect(await screen.findByText("Enter a valid email")).toBeOnTheScreen();
+    expect(await screen.findByText(inviteForm.emailMissing)).toBeOnTheScreen();
 
     fireEvent.changeText(within(sheet).getByTestId("invite-email"), "jordan@example.com");
     fireEvent.press(within(sheet).getByTestId("invite-role-admin"));
@@ -137,7 +138,7 @@ describe("Team", () => {
     // The picker sheet lists people only; pick the last match (the option, not a hidden duplicate).
     fireEvent.press((await screen.findAllByRole("button", { name: "Casey Lane" })).at(-1)!);
     fireEvent.press(screen.getByTestId("invite-send"));
-    expect(await screen.findByText("Invite sent to jordan@example.com")).toBeOnTheScreen();
+    expect(await screen.findByText(inviteForm.sent("jordan@example.com"))).toBeOnTheScreen();
     const post = fetch.mock.calls.find(([, init]) => init?.method === "POST")!;
     expect(JSON.parse(String(post[1]!.body))).toEqual({
       email: "jordan@example.com",
@@ -189,7 +190,7 @@ describe("Team", () => {
     fireEvent.press(screen.getByTestId("invite-send"));
     const limit = await screen.findByTestId("invite-limit");
     expect(limit).toHaveTextContent(/up to 3 team members/);
-    expect(within(limit).getByRole("button", { name: "See plans" })).toBeOnTheScreen();
+    expect(within(limit).getByRole("button", { name: inviteForm.seePlans })).toBeOnTheScreen();
   });
 
   it("changes a member's role, and puts it back when the server refuses", async () => {
@@ -203,7 +204,7 @@ describe("Team", () => {
     fireEvent.press(await screen.findByTestId("member-casey@example.test"));
     const sheet = await screen.findByTestId("member-sheet");
     fireEvent.press(within(sheet).getByTestId("member-role-admin"));
-    expect(await screen.findByText("Role updated")).toBeOnTheScreen();
+    expect(await screen.findByText(copy.roleSaved)).toBeOnTheScreen();
     const patch = fetch.mock.calls.find(([, init]) => init?.method === "PATCH")!;
     expect(String(patch[0])).toContain("/team/m_staff");
     expect(JSON.parse(String(patch[1]!.body))).toEqual({ role: "admin" });
@@ -223,7 +224,7 @@ describe("Team", () => {
     renderBusinessScreen(<TeamScreen />, { role: "owner", me, path: "team" });
     fireEvent.press(await screen.findByTestId("member-casey@example.test"));
     fireEvent.press(await screen.findByTestId("member-remove"));
-    expect(await screen.findByText("Removed from the team")).toBeOnTheScreen();
+    expect(await screen.findByText(copy.remove.done)).toBeOnTheScreen();
     expect(calls(fetch)).toContain(`DELETE ${BASE}/team/m_staff`);
   });
 
@@ -236,8 +237,8 @@ describe("Team", () => {
     });
     fireEvent.press(await screen.findByTestId("member-avery@example.test"));
     const sheet = await screen.findByTestId("member-sheet");
-    expect(within(sheet).getByText("Every business needs at least one owner.")).toBeOnTheScreen();
-    expect(within(sheet).getByText("The last owner can't be removed.")).toBeOnTheScreen();
+    expect(within(sheet).getByText(copy.lastOwner)).toBeOnTheScreen();
+    expect(within(sheet).getByText(copy.lastOwnerStays)).toBeOnTheScreen();
     expect(within(sheet).queryByTestId("member-remove")).toBeNull();
   });
 
@@ -246,8 +247,10 @@ describe("Team", () => {
     api(undefined, (method) => (method === "DELETE" ? new Response(null, { status: 204 }) : undefined));
     renderBusinessScreen(<TeamScreen />, { role: "admin", me, path: "team" });
     fireEvent.press(await screen.findByTestId("member-dana@example.test"));
-    await act(async () => fireEvent.press(await screen.findByRole("button", { name: "Revoke invite" })));
-    expect(await screen.findByText("Invite revoked")).toBeOnTheScreen();
+    await act(async () =>
+      fireEvent.press(await screen.findByRole("button", { name: copy.cancelInvite.button })),
+    );
+    expect(await screen.findByText(copy.cancelInvite.done)).toBeOnTheScreen();
   });
 
   it("shows an error with a retry when the team can't load", async () => {

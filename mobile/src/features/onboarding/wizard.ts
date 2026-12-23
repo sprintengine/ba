@@ -4,6 +4,9 @@
  * where a validation problem is fixed in the app's lighter review.
  */
 import * as z from "zod";
+import { formErrors } from "@shared/copy/shared";
+import { checkStep, describeStep } from "@shared/copy/setup";
+import { servicesPage } from "@shared/copy/services";
 import type { AiDraftInput, BusinessSetup } from "@shared/api/types";
 import { createDraft } from "@shared/onboarding/draft";
 import type { SetupProblem } from "@shared/onboarding/problems";
@@ -28,27 +31,27 @@ export type WizardStep = WizardState["step"];
 export const STEP_TITLE: Record<WizardStep, string> = {
   describe: "New business",
   drafting: "New business",
-  review: "Review",
-  success: "All set",
+  review: "Check",
+  success: "Done",
 };
 
 /** The AI request is capped at 4000 characters; the name is added to the description. */
 const DESCRIPTION_MAX = 3800;
 
 export const describeSchema = z.object({
-  name: z.string().trim().max(100, "Keep it under 100 characters"),
+  name: z.string().trim().max(100, formErrors.tooLong(100)),
   description: z
     .string()
     .trim()
-    .min(20, "Tell us a little more: what you offer, roughly how long it takes and what it costs.")
-    .max(DESCRIPTION_MAX, `Keep it under ${DESCRIPTION_MAX} characters`),
+    .min(20, describeStep.errors.tooShort)
+    .max(DESCRIPTION_MAX, formErrors.tooLong(DESCRIPTION_MAX)),
   websiteUrl: z
     .string()
     .trim()
     .max(500)
     .refine(
       (v) => v === "" || /^https?:\/\/\S+\.\S+/.test(v) || /^[\w-]+(\.[\w-]+)+(\/\S*)?$/.test(v),
-      "Enter a web address like example.ie",
+      describeStep.errors.website,
     ),
 });
 export type DescribeValues = z.infer<typeof describeSchema>;
@@ -56,24 +59,9 @@ export type DescribeValues = z.infer<typeof describeSchema>;
 export const EMPTY_DESCRIBE: DescribeValues = { name: "", description: "", websiteUrl: "" };
 
 /** Examples to start from (the website's describe step). */
-export const EXAMPLES: { label: string; text: string }[] = [
-  {
-    label: "Car wash",
-    text: "We're Gleam Car Wash, a two-bay hand car wash in Galway. Open Monday to Saturday 8am–6pm. Exterior washes from €15, full valets from €60 with a €20 deposit, priced by car size.",
-  },
-  {
-    label: "Physio clinic",
-    text: "We are Lumen Physiotherapy, two chartered physios and two treatment rooms in Cork. Initial assessments are 60 minutes (€70), follow-ups 45 minutes (€60). Open weekdays 9–6 and Saturday mornings.",
-  },
-  {
-    label: "Hair salon",
-    text: "We are Halcyon Hair Studio, three stylists in Dublin 8. Cuts from €35, colour from €80, blow-dries €30. Open Tuesday to Saturday 9:30–6, late opening Thursday until 8.",
-  },
-  {
-    label: "Yoga studio",
-    text: "We're Stillwater Yoga, a small studio running group classes for up to 12 people. Weekday mornings at 7 and evenings at 6:30, Saturday at 10. €14 per class, paid when booking.",
-  },
-];
+export const EXAMPLES: { label: string; text: string }[] = [0, 1, 4, 5].flatMap(
+  (i) => describeStep.examples[i] ?? [],
+);
 
 /** "example.ie" → "https://example.ie"; empty → null. */
 export function normaliseUrl(raw: string): string | null {
@@ -125,15 +113,15 @@ export function errorsUnder(errors: SetupErrors, prefix: string): [string, strin
 
 /** "1 thing to fix" / "3 things to fix". */
 export function problemCount(n: number): string {
-  return n === 1 ? "1 thing to fix" : `${n} things to fix`;
+  return checkStep.thingsToFix(n);
 }
 
-/** "2 options, 1 add-on": what a service has beyond what the app edits here. */
+/** "2 options, 1 extra": what a service has beyond what the app edits here. */
 export function serviceExtras(service: BusinessSetup["services"][number]): string | null {
   const parts: string[] = [];
-  const n = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
-  if (service.options.length) parts.push(n(service.options.length, "option", "options"));
-  if (service.addons.length) parts.push(n(service.addons.length, "add-on", "add-ons"));
+
+  if (service.options.length) parts.push(servicesPage.row.options(service.options.length));
+  if (service.addons.length) parts.push(servicesPage.row.extras(service.addons.length));
   return parts.length ? parts.join(", ") : null;
 }
 
@@ -142,7 +130,7 @@ export function alsoIncluded(setup: BusinessSetup): string | null {
   const parts: string[] = [];
   const q = setup.questions.length;
   const g = setup.customerGroups.length;
-  if (q) parts.push(`${q} booking ${q === 1 ? "question" : "questions"}`);
+  if (q) parts.push(`${q} ${q === 1 ? "question" : "questions"}`);
   if (g) parts.push(`${g} customer ${g === 1 ? "group" : "groups"}`);
   return parts.length ? parts.join(" and ") : null;
 }

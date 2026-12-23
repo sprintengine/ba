@@ -1,7 +1,7 @@
 /**
  * "Leave without saving?" before unsaved edits are lost: going back (the back button, the iOS swipe, Android's back), or
  * switching the detail of a split view (`UnsavedChangesScope`). The website's `useDiscardChanges` and its SaveBar's
- * Discard, with the native confirmation.
+ * undo button, with the native confirmation.
  */
 import {
   createContext,
@@ -59,7 +59,7 @@ export function UnsavedChangesScope({ children }: { children: ReactNode }) {
   return <ScopeContext.Provider value={scope}>{children}</ScopeContext.Provider>;
 }
 
-/** Resolves true when it's fine to replace the scope's detail (nothing unsaved, or the person chose Discard). */
+/** Resolves true when it's fine to replace the scope's detail (nothing unsaved, or the person chose to leave). */
 export function useConfirmLeave(): () => Promise<boolean> {
   const scope = useContext(ScopeContext);
   return useCallback(async () => (scope?.dirty() ? confirmDiscard() : true), [scope]);

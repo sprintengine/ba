@@ -3,6 +3,7 @@ import { Stack } from "expo-router";
 import { FormProvider, useForm } from "react-hook-form";
 import { StyleSheet, View } from "react-native";
 import { Trash2 } from "lucide-react-native";
+import { serviceForm as copy, servicesPage } from "@shared/copy/services";
 import type { Service } from "@shared/api/types";
 import { useCreateService, useDeleteService, useReplaceService } from "@shared/api/hooks/use-services";
 import { useBusinessContext } from "@shared/business/business-context";
@@ -68,7 +69,7 @@ export function ServiceEditor({ service, services, embedded, onSaved, onDeleted 
   const form = useForm<V>({ resolver: zodResolver(serviceFormSchema), defaultValues: defaults() });
   const { isDirty, isSubmitting } = form.formState;
   const { leave } = useUnsavedChangesGuard(isDirty);
-  const title = service ? `Edit ${service.name}` : "New service";
+  const title = service ? copy.editTitle(service.name) : copy.newTitle;
   const saveLabel = service ? "Save" : "Create";
 
   const submit = form.handleSubmit(
@@ -78,7 +79,7 @@ export function ServiceEditor({ service, services, embedded, onSaved, onDeleted 
         const result = service
           ? await replace.mutateAsync({ id: service.id, input })
           : await create.mutateAsync(input);
-        feedback.saved(service ? `${input.name} saved` : `${input.name} created`);
+        feedback.saved(service ? copy.saved(input.name) : copy.created(input.name));
         form.reset(serviceToFormValues(result));
         leave(() => onSaved(result));
       } catch (err) {
@@ -88,22 +89,22 @@ export function ServiceEditor({ service, services, embedded, onSaved, onDeleted 
     },
     () => {
       hapticError();
-      toast.show("Check the highlighted fields", "danger");
+      toast.show("Some answers need fixing. Look for the red text.", "danger");
     },
   );
 
   const deleteService = async () => {
     if (!service) return;
     const ok = await confirmAction({
-      title: `Delete ${service.name}?`,
-      message: "If it has ever been booked it is deactivated instead, so history and reports stay intact.",
-      confirmLabel: "Delete service",
+      title: copy.remove.title(service.name),
+      message: copy.remove.body,
+      confirmLabel: copy.remove.confirm,
       destructive: true,
     });
     if (!ok) return;
     try {
       await remove.mutateAsync(service.id);
-      feedback.saved(`${service.name} removed`);
+      feedback.saved(copy.remove.done(service.name));
       leave(onDeleted);
     } catch (err) {
       feedback.failed(err);
@@ -136,7 +137,7 @@ export function ServiceEditor({ service, services, embedded, onSaved, onDeleted 
           </View>
         ) : null}
         <Text variant="callout" tone="muted">
-          What people book, how long it takes, what it costs and who does it.
+          {servicesPage.body}
         </Text>
         <BasicsSection categories={categoriesOf(services)} />
         <TimingSection serviceId={service?.id ?? null} />
@@ -150,15 +151,12 @@ export function ServiceEditor({ service, services, embedded, onSaved, onDeleted 
         <SaveBar
           dirty={isDirty}
           saving={isSubmitting}
-          saveLabel={service ? "Save changes" : "Create service"}
+          saveLabel={service ? copy.save : copy.create}
           onSave={() => void submit()}
           onDiscard={() => form.reset(defaults())}
         />
         {service ? (
-          <Section
-            title="Delete service"
-            description="If it has ever been booked it is deactivated instead, so history and reports stay intact."
-          >
+          <Section title={copy.remove.confirm} description={copy.remove.body}>
             <Button
               testID="service-delete"
               variant="destructive"

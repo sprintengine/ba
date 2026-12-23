@@ -1,5 +1,7 @@
 import { act, fireEvent, screen, waitFor } from "@testing-library/react-native";
 import * as ImagePicker from "expo-image-picker";
+import { photoPicker, websiteEditor } from "@shared/copy/website";
+import { brandingSettings as copy } from "@shared/copy/settings";
 import { business } from "@shared/api/__tests__/fixtures/business";
 import { upload } from "@shared/api/__tests__/fixtures/site";
 import { apiError, json, mockApi } from "~/test/api-mock";
@@ -60,7 +62,7 @@ describe("Settings › Branding", () => {
     render();
     const preview = await screen.findByTestId("branding-preview");
     expect(preview).toHaveAccessibleName(
-      "Booking page preview: Lumen Physiotherapy, in your colour, with your logo and cover image.",
+      "Preview of your booking page: Lumen Physiotherapy, in your colour, with your logo and cover photo.",
     );
     expect(screen.getByText("Book an appointment")).toBeOnTheScreen();
     expect(screen.getByText("My appointments")).toBeOnTheScreen();
@@ -132,11 +134,11 @@ describe("Settings › Branding", () => {
     render();
     pick.mockResolvedValueOnce(asset({ mimeType: "image/heic", fileName: "IMG_1.heic" }));
     await act(async () => fireEvent.press(await screen.findByTestId("branding-logo-choose")));
-    expect(await screen.findByText("Use a PNG, JPEG or WebP image.")).toBeOnTheScreen();
+    expect(await screen.findByText(photoPicker.wrongType)).toBeOnTheScreen();
 
     pick.mockResolvedValueOnce(asset({ fileSize: 6 * 1024 * 1024 }));
     await act(async () => fireEvent.press(screen.getByTestId("branding-logo-choose")));
-    expect(await screen.findByText("Images can be at most 5 MB.")).toBeOnTheScreen();
+    expect(await screen.findByText(photoPicker.tooBig(5))).toBeOnTheScreen();
     expect(fetch.mock.calls.some(([url]) => String(url).endsWith("/uploads"))).toBe(false);
 
     // Removing the image clears the message.
@@ -178,8 +180,8 @@ describe("Settings › Branding", () => {
     fireEvent.changeText(await screen.findByTestId("branding-logo-url"), "logo.png");
     fireEvent.changeText(screen.getByTestId("branding-word-bookings"), " ");
     await act(async () => fireEvent.press(screen.getByTestId("settings-save")));
-    expect(await screen.findByText("Enter a full image address starting with https://")).toBeOnTheScreen();
-    expect(screen.getByText("Required")).toBeOnTheScreen();
+    expect(await screen.findByText(copy.errors.image)).toBeOnTheScreen();
+    expect(screen.getByText(copy.errors.word)).toBeOnTheScreen();
     expect(patches).toEqual([]);
 
     fireEvent.changeText(screen.getByTestId("branding-logo-url"), "https://cdn.example.test/new.png");
@@ -191,9 +193,7 @@ describe("Settings › Branding", () => {
   it("with a site, leaves the style to the site editor", async () => {
     api();
     render({ business: { sitesEnabled: true } });
-    expect(
-      await screen.findByText("Wide photo (3:1) used when your site has no hero image of its own."),
-    ).toBeOnTheScreen();
+    expect(await screen.findByText(copy.look.coverHelpWithSite)).toBeOnTheScreen();
     expect(screen.queryByTestId("branding-style")).toBeNull();
   });
 
@@ -201,7 +201,7 @@ describe("Settings › Branding", () => {
     api();
     render();
     fireEvent.changeText(await screen.findByTestId("branding-word-resource"), "coach");
-    fireEvent.press(screen.getByRole("button", { name: "Discard" }));
+    fireEvent.press(screen.getByRole("button", { name: websiteEditor.discard }));
     expect(screen.getByTestId("branding-word-resource")).toHaveDisplayValue("therapist");
     expect(screen.queryByTestId("save-bar")).toBeNull();
   });
