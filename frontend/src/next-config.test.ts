@@ -27,12 +27,13 @@ describe("next.config Sentry wiring", () => {
         "poweredByHeader",
         "reactStrictMode",
         "rewrites",
+        "turbopack",
       ].sort(),
     );
     expect(config.env).toEqual({ NEXT_PUBLIC_SENTRY_DSN: "" });
     expect(config.experimental).toEqual({
       cssChunking: "graph",
-      turbopackChunking: { minChunkSize: 35_000 },
+      turbopackChunking: { minChunkSize: 30_000 },
     });
   });
 
@@ -49,7 +50,11 @@ describe("next.config Sentry wiring", () => {
     expect(config.compiler?.define).toMatchObject({ __SENTRY_TRACING__: false });
     expect(config.experimental).toMatchObject({
       cssChunking: "graph",
-      turbopackChunking: { minChunkSize: 35_000 },
+      turbopackChunking: { minChunkSize: 30_000 },
+    });
+    // Sentry adds rules of its own; the one that splits the words must still be there.
+    expect(config.turbopack?.rules).toMatchObject({
+      "*.ts": { loaders: ["./scripts/split-copy-loader.ts"] },
     });
   });
 

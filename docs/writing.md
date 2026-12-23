@@ -27,6 +27,10 @@ a name, a price or a date is a small function. A link or bold text inside a sent
 `**bold**` and drawn with `RichText` (`components/common/rich-text.tsx`). Tests use these objects instead of repeating
 the words, so changing a sentence doesn't break a test.
 
+When the website is built, `frontend/scripts/split-copy-loader.ts` turns each export into a small module of its own, so
+a page doesn't load the words of other pages. For that to work, every top-level statement in these files declares one
+name.
+
 Emails are in `backend/src/main/kotlin/ie/bookanything/notifications/EmailTemplates.kt`. Error messages from the backend
 and the mobile app's own words sit next to the code that shows them.
 
