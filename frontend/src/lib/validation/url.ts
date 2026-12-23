@@ -1,4 +1,5 @@
 import * as z from "zod";
+import { formErrors } from "@/lib/copy/shared";
 
 /** `Validator.url` on the backend refuses longer addresses. */
 export const URL_MAX_LENGTH = 500;
@@ -12,7 +13,7 @@ export function optionalHttpUrl(message: string) {
     z.literal(""),
     z
       .url({ message })
-      .max(URL_MAX_LENGTH, `Keep it under ${URL_MAX_LENGTH} characters`)
+      .max(URL_MAX_LENGTH, formErrors.tooLong(URL_MAX_LENGTH))
       .refine((u) => /^https?:\/\/\S+$/.test(u), message),
   ]);
 }

@@ -1,3 +1,5 @@
+import { assistantQuestions } from "@/lib/copy/account";
+import { webAddress } from "@/lib/copy/setup";
 import { describe, expect, it } from "vitest";
 import type { AssistantAction, ChatMessage, TurnEvent } from "@/lib/api/types";
 import { chatReducer, initialChat, UNFINISHED, visibleMessages, type ChatState } from "./chat-state";
@@ -54,7 +56,7 @@ describe("chat state", () => {
       { type: "user_message", message: stored("u1", "user", "Book Robin") },
       {
         type: "tool",
-        tool: { id: "t1", name: "check_availability", label: "Checking availability", status: "running" },
+        tool: { id: "t1", name: "check_availability", label: webAddress.checking, status: "running" },
       },
       { type: "text", delta: "Found " },
       { type: "text", delta: "a slot." },
@@ -176,13 +178,13 @@ describe("quick actions", () => {
     const staff = quickActions("staff", words);
     expect(staff.map((a) => a.label)).toEqual([
       "What's on today?",
-      "Find a free slot",
+      assistantQuestions.free,
       "Block time off",
-      "New appointment",
+      assistantQuestions.newBooking("appointment"),
     ]);
     expect(staff[0]).toMatchObject({
       kind: "ask",
-      prompt: "What's on today? Give me a quick rundown of the appointments.",
+      prompt: assistantQuestions.todayAsk("appointments"),
     });
     expect(quickActions("owner", words).map((a) => a.id)).toContain("week");
   });

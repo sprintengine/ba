@@ -8,6 +8,8 @@ import type { AuthorizeCheck, AuthorizeRequest, ConsentBusiness } from "@/lib/ap
 import { signInUrl } from "@/lib/auth/components";
 import { useAuth } from "@/lib/auth/context";
 import { CONNECTED_APPS_PATH, urlHost } from "@/lib/oauth/app-url";
+import { consent as consentCopy } from "@/lib/copy/account";
+import { RichText } from "@/components/common/rich-text";
 import { LogoMark } from "@/components/brand/logo";
 import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
@@ -48,7 +50,7 @@ export function ConsentCard({
       window.location.assign(redirectTo);
     } catch (err) {
       setChoice(null);
-      toast.error(errorMessage(err, "We couldn't finish connecting. Please try again."));
+      toast.error(errorMessage(err, consentCopy.failed));
     }
   }
 
@@ -67,9 +69,7 @@ export function ConsentCard({
             <h1 className="text-xl font-semibold tracking-tight text-balance sm:text-2xl">
               <span className="text-foreground">{client.name}</span>{" "}
               <span className="text-muted-foreground">
-                {forBusiness
-                  ? "wants to help run your business on bookanything"
-                  : "wants to use your bookanything account"}
+                {forBusiness ? consentCopy.wantsBusiness : consentCopy.wantsAccount}
               </span>
             </h1>
             {website && client.uri && (
@@ -83,7 +83,7 @@ export function ConsentCard({
                 {website}
               </a>
             )}
-            {previouslyApproved && <Badge tone="info">You&apos;ve connected this app before</Badge>}
+            {previouslyApproved && <Badge tone="info">{consentCopy.before}</Badge>}
           </div>
         </header>
 
@@ -92,7 +92,7 @@ export function ConsentCard({
 
         <section aria-labelledby="consent-scopes" className="flex flex-col gap-3">
           <h2 id="consent-scopes" className="text-sm font-medium text-muted-foreground">
-            This will let {client.name}:
+            {consentCopy.lets(client.name)}
           </h2>
           <ScopeList scopes={scopes} />
         </section>
@@ -102,16 +102,15 @@ export function ConsentCard({
         <SignedInAs name={user.name} email={user.email} returnPath={returnPath} disabled={busy} />
 
         <p className="text-xs text-subtle-foreground">
-          You can disconnect {client.name} at any time in{" "}
+          {consentCopy.stop}{" "}
           <a
             href={CONNECTED_APPS_PATH}
             target="_blank"
             rel="noopener"
             className="text-brand underline-offset-4 hover:underline"
           >
-            Connected apps
+            {consentCopy.connectedApps}
           </a>
-          .
         </p>
       </CardContent>
       <CardFooter className="flex-col-reverse gap-2 px-6 py-4 sm:flex-row sm:justify-end sm:px-8">
@@ -123,7 +122,7 @@ export function ConsentCard({
           loading={busy && choice === "deny"}
           onClick={() => decide(false)}
         >
-          Cancel
+          {consentCopy.cancel}
         </Button>
         <Button
           size="lg"
@@ -133,7 +132,7 @@ export function ConsentCard({
           loading={busy && choice === "allow"}
           onClick={() => decide(true)}
         >
-          Allow
+          {consentCopy.allow}
         </Button>
       </CardFooter>
     </Card>
@@ -149,13 +148,11 @@ function BusinessReach({ businesses }: { businesses: ConsentBusiness[] }) {
     return (
       <section aria-labelledby="consent-businesses" className="flex flex-col gap-3">
         <h2 id="consent-businesses" className="text-sm font-medium text-muted-foreground">
-          You don&apos;t have a business on bookanything yet.
+          {consentCopy.noBusiness}
         </h2>
         <p className="flex gap-2 text-sm text-muted-foreground">
           <Store className="mt-0.5 size-4 shrink-0 text-subtle-foreground" aria-hidden />
-          <span>
-            It can create a business for you, with you as its owner, and then help you set it up and run it.
-          </span>
+          <span>{consentCopy.noBusinessBody}</span>
         </p>
         <ChangesNote />
       </section>
@@ -164,7 +161,7 @@ function BusinessReach({ businesses }: { businesses: ConsentBusiness[] }) {
   return (
     <section aria-labelledby="consent-businesses" className="flex flex-col gap-3">
       <h2 id="consent-businesses" className="text-sm font-medium text-muted-foreground">
-        As you, with your role at these businesses and any you join or create later:
+        {consentCopy.businesses}
       </h2>
       <ul className="flex flex-col gap-2">
         {businesses.map((b) => (
@@ -174,16 +171,13 @@ function BusinessReach({ businesses }: { businesses: ConsentBusiness[] }) {
           >
             <Store className="size-4 shrink-0 text-subtle-foreground" aria-hidden />
             <span className="min-w-0 flex-1 truncate font-medium">{b.name}</span>
-            {!b.aiAgentsAllowed && <Badge tone="warning">Not allowed yet</Badge>}
+            {!b.aiAgentsAllowed && <Badge tone="warning">{consentCopy.notAllowed}</Badge>}
             <Badge tone="neutral">{ROLE_LABELS[b.role]}</Badge>
           </li>
         ))}
       </ul>
       {businesses.some((b) => !b.aiAgentsAllowed) && (
-        <p className="text-sm text-muted-foreground">
-          Where it says not allowed yet, the owner needs to let you use AI agents in Settings › AI agents
-          before the app can use that business.
-        </p>
+        <p className="text-sm text-muted-foreground">{consentCopy.notAllowedHelp}</p>
       )}
       <ChangesNote />
     </section>
@@ -195,29 +189,19 @@ function ChangesNote() {
   return (
     <p className="flex gap-2 text-sm text-muted-foreground">
       <CircleCheck className="mt-0.5 size-4 shrink-0 text-success" aria-hidden />
-      <span>
-        It can look things up straight away. A change, like a booking, a cancellation or blocked time, is only
-        prepared: you approve it on bookanything before it happens, unless the owner lets agents make that
-        kind of change once you say yes in the app. Until a business takes its first booking, setting it up
-        (its details, services, staff, hours and policies) happens once you say yes in the app. Only allow
-        apps you trust.
-      </span>
+      <span>{consentCopy.changes.join(" ")}</span>
     </p>
   );
 }
 
-const ROLE_LABELS: Record<ConsentBusiness["role"], string> = {
-  owner: "Owner",
-  admin: "Admin",
-  staff: "Staff",
-};
+const ROLE_LABELS: Record<ConsentBusiness["role"], string> = consentCopy.roles;
 
 function RedirectNotice({ host }: { host: string }) {
   return (
     <p className="flex items-center gap-3 rounded-xl border border-border bg-surface-sunken px-4 py-3 text-sm">
       <CornerDownLeft className="size-4 shrink-0 text-subtle-foreground" aria-hidden />
       <span className="min-w-0">
-        You&apos;ll be sent back to{" "}
+        {consentCopy.sentBack}{" "}
         <strong className="font-mono font-semibold [overflow-wrap:anywhere] text-foreground">{host}</strong>
       </span>
     </p>
@@ -232,8 +216,7 @@ function LocalOnlyWarning() {
     >
       <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
       <p>
-        <strong className="font-semibold">This app runs on your device.</strong> Only continue if you just
-        started this from an app on this device.
+        <RichText text={consentCopy.onDevice} />
       </p>
     </div>
   );
@@ -251,12 +234,12 @@ function SignedInAs({
   disabled: boolean;
 }) {
   const { signOut } = useAuth();
-  const display = name ?? email ?? "your account";
+  const display = name ?? email ?? consentCopy.yourAccount;
   return (
     <div className="flex items-center gap-3 border-t border-border-subtle pt-5">
       <Avatar name={display} size="md" />
       <div className="flex min-w-0 flex-1 flex-col">
-        <span className="text-xs text-subtle-foreground">Signed in as</span>
+        <span className="text-xs text-subtle-foreground">{consentCopy.signedInAs}</span>
         {/* Shown in full (wrapped, not cut short): which account is being connected matters here. */}
         <span className="text-sm font-medium [overflow-wrap:anywhere]">{display}</span>
         {name && email && (
@@ -270,7 +253,7 @@ function SignedInAs({
         onClick={() => void signOut({ redirectUrl: signInUrl(returnPath) })}
         className="shrink-0"
       >
-        Switch account
+        {consentCopy.switchAccount}
       </Button>
     </div>
   );

@@ -1,3 +1,4 @@
+import { hoursPart } from "@/lib/copy/setup";
 import { describe, expect, it } from "vitest";
 import {
   addWindow,
@@ -15,7 +16,7 @@ const show = (list: { dayOfWeek: number; startTime: string; endTime: string }[])
 
 describe("summarizeHours", () => {
   it("groups days with identical windows", () => {
-    expect(summarizeHours([])).toBe("No opening hours");
+    expect(summarizeHours([])).toBe(hoursPart.none);
     expect(
       summarizeHours([...hours([1, 2, 3, 4, 5, 6], "08:00", "18:00"), ...hours([7], "10:00", "16:00")]),
     ).toBe("Mon–Sat 08:00–18:00 · Sun 10:00–16:00");

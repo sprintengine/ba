@@ -9,6 +9,7 @@ import type { AppNotification } from "@/lib/api/types";
 import { formatDay } from "@/lib/format/datetime";
 import { DEFAULT_LOCALE } from "@/lib/format/locale";
 import { cn } from "@/lib/utils";
+import { notifications } from "@/lib/copy/account";
 import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/icon-button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -29,13 +30,13 @@ const PANEL_ITEMS = 6;
 /** Local calendar day, for grouping. */
 const dayKey = (at: Date) => `${at.getFullYear()}-${at.getMonth()}-${at.getDate()}`;
 
-/** "Today", "Yesterday", else "Tue, 3 Nov". */
+/** notifications.today, notifications.yesterday, else "Tue, 3 Nov". */
 function dayLabel(iso: string, now: Date): string {
   const at = new Date(iso);
-  if (dayKey(at) === dayKey(now)) return "Today";
+  if (dayKey(at) === dayKey(now)) return notifications.today;
   const yesterday = new Date(now);
   yesterday.setDate(now.getDate() - 1);
-  if (dayKey(at) === dayKey(yesterday)) return "Yesterday";
+  if (dayKey(at) === dayKey(yesterday)) return notifications.yesterday;
   return formatDay(at, Intl.DateTimeFormat().resolvedOptions().timeZone, DEFAULT_LOCALE, now);
 }
 
@@ -51,15 +52,15 @@ export function groupByDay(items: AppNotification[], now: Date = new Date()) {
   return days;
 }
 
-/** "Just now", "5 min ago", "3 h ago", "2 days ago", else the date. */
+/** notifications.justNow, "5 min ago", "3 h ago", "2 days ago", else the date. */
 export function timeAgo(iso: string, now: number = Date.now()): string {
   const minutes = Math.round((now - new Date(iso).getTime()) / 60_000);
-  if (minutes < 1) return "Just now";
-  if (minutes < 60) return `${minutes} min ago`;
+  if (minutes < 1) return notifications.justNow;
+  if (minutes < 60) return notifications.minutesAgo(minutes);
   const hours = Math.round(minutes / 60);
-  if (hours < 24) return `${hours} h ago`;
+  if (hours < 24) return notifications.hoursAgo(hours);
   const days = Math.round(hours / 24);
-  if (days < 7) return days === 1 ? "Yesterday" : `${days} days ago`;
+  if (days < 7) return days === 1 ? notifications.yesterday : notifications.daysAgo(days);
   return formatDay(new Date(iso), Intl.DateTimeFormat().resolvedOptions().timeZone, DEFAULT_LOCALE);
 }
 
@@ -87,7 +88,7 @@ export function NotificationBell({
   const list = useNotifications();
   const unread = list.data?.unreadCount ?? 0;
   // The badge's own text ("99+" past 99) is in the name, as a control's visible text must be (WCAG 2.5.3).
-  const label = unread > 0 ? `Notifications, ${countLabel(unread)} unread` : "Notifications";
+  const label = unread > 0 ? notifications.label(countLabel(unread)) : notifications.title;
 
   const badge = unread > 0 && (
     <span
@@ -110,16 +111,16 @@ export function NotificationBell({
           // The name holds what's on screen, word and count, in that order (WCAG 2.5.3).
           <button
             type="button"
-            aria-label={unread > 0 ? `Alerts ${countLabel(unread)}, unread notifications` : "Alerts"}
+            aria-label={unread > 0 ? notifications.shortLabel(countLabel(unread)) : notifications.short}
             className={cn("relative", className)}
           >
             <Bell strokeWidth={1.75} />
-            <span>Alerts</span> {badge}
+            <span>{notifications.short}</span> {badge}
           </button>
         ) : variant === "row" ? (
           <button type="button" aria-label={label} className={cn("relative", className)}>
             <Bell className="size-4 shrink-0 text-subtle-foreground" />
-            <span>Notifications</span> {badge}
+            <span>{notifications.title}</span> {badge}
           </button>
         ) : (
           <IconButton label={label} tooltip={false} size="md" className={cn("relative", className)}>
@@ -147,23 +148,23 @@ function NotificationPanel({ onNavigate }: { onNavigate: () => void }) {
     <div className="flex flex-col">
       <div className="flex items-center justify-between gap-2 border-b border-border-subtle px-3 py-2">
         <h2 id={PANEL_TITLE_ID} className="text-sm font-semibold">
-          Notifications
+          {notifications.title}
         </h2>
         {unread > 0 && (
           <Button size="sm" variant="ghost" loading={readAll.isPending} onClick={() => readAll.mutate()}>
-            <CheckCheck /> Mark all read
+            <CheckCheck /> {notifications.markAllRead}
           </Button>
         )}
       </div>
       {list.isPending ? (
-        <div className="flex flex-col gap-2 p-3" role="status" aria-label="Loading notifications">
+        <div className="flex flex-col gap-2 p-3" role="status" aria-label={notifications.loading}>
           <Skeleton className="h-12" />
           <Skeleton className="h-12" />
         </div>
       ) : items.length === 0 ? (
         <p className="flex flex-col items-center gap-2 px-3 py-8 text-center text-sm text-muted-foreground">
           <BellOff className="size-5 text-subtle-foreground" aria-hidden />
-          You&rsquo;re all caught up.
+          {notifications.none}
         </p>
       ) : (
         <NotificationList items={items.slice(0, PANEL_ITEMS)} onNavigate={onNavigate} />
@@ -174,14 +175,14 @@ function NotificationPanel({ onNavigate }: { onNavigate: () => void }) {
           onClick={onNavigate}
           className="font-medium text-brand underline-offset-2 hover:underline"
         >
-          {items.length > PANEL_ITEMS ? `All ${items.length} notifications` : "All notifications"}
+          {items.length > PANEL_ITEMS ? notifications.allCount(items.length) : notifications.all}
         </Link>
         <Link
           href={`${path}#email`}
           onClick={onNavigate}
           className="text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
         >
-          Email settings
+          {notifications.emailSettings}
         </Link>
       </div>
     </div>
@@ -229,14 +230,14 @@ function Row({ n, detail, onOpen }: { n: AppNotification; detail: string; onOpen
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
           <span className={cn("leading-snug", n.read ? "text-muted-foreground" : "font-medium")}>
             {n.title}
-            {!n.read && <span className="sr-only"> (unread)</span>}
+            {!n.read && <span className="sr-only"> {notifications.unread}</span>}
           </span>
           <span className="line-clamp-2 text-xs text-muted-foreground">{detail}</span>
         </span>
         {/* The one kind that's waiting for an answer: it opens where Approve and Decline are. */}
         {n.kind === "booking_request" && !n.read && (
           <span className="flex h-7 shrink-0 items-center self-center rounded-lg border border-border bg-surface px-2.5 text-xs font-medium text-foreground">
-            Review
+            {notifications.review}
           </span>
         )}
       </Link>
@@ -260,7 +261,9 @@ export function NotificationList({
     onNavigate?.();
   };
   const detail = (n: AppNotification, day: string) =>
-    [n.body, several && n.businessName, day === "Today" && timeAgo(n.createdAt)].filter(Boolean).join(" · ");
+    [n.body, several && n.businessName, day === notifications.today && timeAgo(n.createdAt)]
+      .filter(Boolean)
+      .join(" · ");
   return (
     <div className="flex flex-col">
       {groupByDay(items).map((day) => (
@@ -277,7 +280,7 @@ export function NotificationList({
                     onClick={() => setOpened((was) => new Set(was).add(entry.key))}
                     className="w-full py-1.5 pr-3 pl-7.5 text-left text-xs font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset"
                   >
-                    {entry.more} more like this
+                    {notifications.more(entry.more)}
                   </button>
                 </li>
               ) : (

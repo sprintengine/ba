@@ -13,6 +13,8 @@ import {
 import type { CustomerAgentRequest } from "@/lib/api/types";
 import { formatDateTime } from "@/lib/format";
 import { AI_HELP_PATH, CONNECTED_APPS_PATH } from "@/lib/oauth/app-url";
+import { approvals, changeCard, connectedApps } from "@/lib/copy/account";
+import { accountMenu } from "@/lib/copy/shared";
 import { ErrorState } from "@/components/common/feedback";
 import { Button } from "@/components/ui/button";
 import { ActionButton } from "@/components/ui/action-button";
@@ -46,8 +48,8 @@ export function CustomerRequestCard({
   return (
     <div className="flex flex-col gap-2">
       <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-        <Bot className="size-3.5" aria-hidden /> From {app} ·{" "}
-        {formatDateTime(action.createdAt, request.timezone)}
+        <Bot className="size-3.5" aria-hidden />{" "}
+        {approvals.from(app, formatDateTime(action.createdAt, request.timezone))}
       </p>
       <ProposalView
         action={action}
@@ -55,24 +57,20 @@ export function CustomerRequestCard({
         reject={decline}
         canDecide={!request.appDisconnected}
         headingLevel={headingLevel}
-        retryHint={`Ask ${app} to try again.`}
+        retryHint={changeCard.askAppAgain(app)}
         where={{ timezone: request.timezone, href: (path) => path }}
       />
       {pending && request.appDisconnected && (
         <p className="flex gap-1.5 text-sm text-muted-foreground">
-          <Unplug className="mt-0.5 size-4 shrink-0" aria-hidden /> {app} was disconnected, so this
-          can&rsquo;t go ahead.
+          <Unplug className="mt-0.5 size-4 shrink-0" aria-hidden /> {approvals.disconnected(app)}
         </p>
       )}
       {pending && !request.needsApproval && !request.appDisconnected && (
-        <p className="text-sm text-muted-foreground">
-          You let your AI apps make this kind of change, so {app} can also go ahead once you say yes there.
-        </p>
+        <p className="text-sm text-muted-foreground">{approvals.customer.alsoInApp(app)}</p>
       )}
       {action.status === "confirmed" && (
         <p className="flex gap-1.5 text-sm text-muted-foreground">
-          <CircleCheck className="mt-0.5 size-4 shrink-0" aria-hidden /> You can go back to {app}: it can see
-          that this went ahead.
+          <CircleCheck className="mt-0.5 size-4 shrink-0" aria-hidden /> {approvals.goBack(app)}
         </p>
       )}
     </div>
@@ -82,18 +80,18 @@ export function CustomerRequestCard({
 /** `/my/approvals/[id]`: where a customer's AI app sends them to approve one request (its `approvalUrl`). */
 export function CustomerRequestPage({ id }: { id: string }) {
   const request = useMyAgentRequest(id);
-  const app = request.data?.app ?? "Your AI assistant";
-  const where = request.data ? ` with ${request.data.business.name}` : "";
+  const app = request.data?.app ?? approvals.yourApp;
+  const where = request.data ? request.data.business.name : null;
 
   return (
     <>
       <PageHeader
-        back={{ href: MY_APPROVALS_PATH, label: "Approvals" }}
-        title="Approve a request"
+        back={{ href: MY_APPROVALS_PATH, label: approvals.title }}
+        title={approvals.customer.one}
         description={
           request.data?.needsApproval === false
-            ? `${app} wants to do this${where}.`
-            : `${app} wants to do this${where}. Nothing happens until you approve it.`
+            ? approvals.customer.wants(app, where)
+            : approvals.customer.wantsFirst(app, where)
         }
       />
       {request.isError ? (
@@ -117,14 +115,14 @@ export function CustomerRequestsPage() {
   return (
     <>
       <PageHeader
-        back={{ href: "/my/bookings", label: "My bookings" }}
-        title="Approvals"
-        description="What your AI assistants asked to book, move or cancel for you, and whether it went ahead."
+        back={{ href: "/my/bookings", label: accountMenu.myBookings }}
+        title={approvals.title}
+        description={approvals.customer.intro}
         actions={
           <ActionButton
             href={CONNECTED_APPS_PATH}
             icon={<Plug />}
-            label="Connected apps"
+            label={connectedApps.title}
             variant="ghost"
             collapse={false}
           />
@@ -140,12 +138,12 @@ export function CustomerRequestsPage() {
           <EmptyState
             size="sm"
             headingLevel={2}
-            title="Nothing to approve"
-            description="Anything your assistant asks you to confirm looks like this, and waits for your yes."
+            title={approvals.emptyTitle}
+            description={approvals.customer.empty}
             action={
               <Button asChild variant="secondary">
                 <Link href={AI_HELP_PATH}>
-                  <BookOpen /> How to connect an assistant
+                  <BookOpen /> {approvals.customer.connect}
                 </Link>
               </Button>
             }
@@ -156,7 +154,7 @@ export function CustomerRequestsPage() {
           {waiting.length > 0 && (
             <section aria-labelledby="my-approvals-waiting" className="flex flex-col gap-4">
               <h2 id="my-approvals-waiting" className="text-sm font-semibold">
-                Waiting for you
+                {approvals.waiting}
               </h2>
               {waiting.map((r) => (
                 <CustomerRequestCard key={r.action.id} request={r} />
@@ -166,7 +164,7 @@ export function CustomerRequestsPage() {
           {decided.length > 0 && (
             <section aria-labelledby="my-approvals-decided" className="flex flex-col gap-4">
               <h2 id="my-approvals-decided" className="text-sm font-semibold">
-                This week
+                {approvals.thisWeek}
               </h2>
               {decided.map((r) => (
                 <CustomerRequestCard key={r.action.id} request={r} />

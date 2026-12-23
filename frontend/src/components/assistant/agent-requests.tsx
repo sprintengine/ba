@@ -15,6 +15,7 @@ import type { AgentRequest } from "@/lib/api/types";
 import { useCurrentBusiness } from "@/lib/business/business-context";
 import { formatDateTime } from "@/lib/format";
 import { BUSINESS_AI_HELP_PATH } from "@/lib/oauth/app-url";
+import { approvals, changeCard } from "@/lib/copy/account";
 import { ErrorState } from "@/components/common/feedback";
 import { dashboardHref } from "@/components/shells/dashboard-nav";
 import { Button } from "@/components/ui/button";
@@ -48,7 +49,7 @@ export function AgentRequestCard({
     <div className="flex flex-col gap-2">
       <p>
         <AiBadge>
-          From {app} · {formatDateTime(action.createdAt, business.timezone, business.locale)}
+          {approvals.from(app, formatDateTime(action.createdAt, business.timezone, business.locale))}
         </AiBadge>
       </p>
       <ProposalView
@@ -57,25 +58,20 @@ export function AgentRequestCard({
         reject={decline}
         canDecide={!request.appDisconnected}
         headingLevel={headingLevel}
-        retryHint={`Ask ${app} to try again.`}
+        retryHint={changeCard.askAppAgain(app)}
         where={dashboardWhere(business)}
       />
       {pending && request.appDisconnected && (
         <p className="flex gap-1.5 text-sm text-muted-foreground">
-          <Unplug className="mt-0.5 size-4 shrink-0" aria-hidden /> {app} was disconnected, so this
-          can&rsquo;t go ahead.
+          <Unplug className="mt-0.5 size-4 shrink-0" aria-hidden /> {approvals.disconnected(app)}
         </p>
       )}
       {pending && !request.needsApproval && !request.appDisconnected && (
-        <p className="text-sm text-muted-foreground">
-          Your business lets agents make this kind of change, so {app} can also go ahead once you say yes
-          there.
-        </p>
+        <p className="text-sm text-muted-foreground">{approvals.business.alsoInApp(app)}</p>
       )}
       {action.status === "confirmed" && (
         <p className="flex gap-1.5 text-sm text-muted-foreground">
-          <CircleCheck className="mt-0.5 size-4 shrink-0" aria-hidden /> You can go back to {app}: it can see
-          that this went ahead.
+          <CircleCheck className="mt-0.5 size-4 shrink-0" aria-hidden /> {approvals.goBack(app)}
         </p>
       )}
     </div>
@@ -86,17 +82,17 @@ export function AgentRequestCard({
 export function AgentRequestPage({ id }: { id: string }) {
   const business = useCurrentBusiness();
   const request = useAgentRequest(business.id, id);
-  const app = request.data?.app ?? "Your AI agent";
+  const app = request.data?.app ?? approvals.yourApp;
 
   return (
     <PageContainer size="default">
       <PageHeader
-        back={{ href: dashboardHref(business.slug, "approvals"), label: "Approvals" }}
-        title="Approve a change"
+        back={{ href: dashboardHref(business.slug, "approvals"), label: approvals.title }}
+        title={approvals.business.one}
         description={
           request.data?.needsApproval === false
-            ? `${app} wants to make this change at ${business.name}.`
-            : `${app} wants to make this change at ${business.name}. Nothing happens until you approve it.`
+            ? approvals.business.wants(app, business.name)
+            : approvals.business.wantsFirst(app, business.name)
         }
       />
       {request.isError ? (
@@ -120,10 +116,7 @@ export function AgentRequestsPage() {
 
   return (
     <PageContainer size="default">
-      <PageHeader
-        title="Approvals"
-        description="What your AI agents asked to change here, and what happened."
-      />
+      <PageHeader title={approvals.title} description={approvals.business.intro} />
       {requests.isError ? (
         <ErrorState headingLevel={2} error={requests.error} onRetry={() => requests.refetch()} />
       ) : requests.isPending ? (
@@ -134,11 +127,11 @@ export function AgentRequestsPage() {
           <EmptyState
             size="sm"
             headingLevel={2}
-            title="Nothing to approve"
-            description="When your AI agent (Claude, ChatGPT and others) prepares a change here, it looks like this, and nothing happens until you approve it."
+            title={approvals.emptyTitle}
+            description={approvals.business.empty}
             action={
               <Button asChild variant="secondary">
-                <Link href={BUSINESS_AI_HELP_PATH}>Connect your agent</Link>
+                <Link href={BUSINESS_AI_HELP_PATH}>{approvals.business.connect}</Link>
               </Button>
             }
           />
@@ -148,7 +141,7 @@ export function AgentRequestsPage() {
           {waiting.length > 0 && (
             <section aria-labelledby="approvals-waiting" className="flex flex-col gap-4">
               <h2 id="approvals-waiting" className="text-sm font-semibold">
-                Waiting for you
+                {approvals.waiting}
               </h2>
               {waiting.map((r) => (
                 <AgentRequestCard key={r.action.id} request={r} />
@@ -158,7 +151,7 @@ export function AgentRequestsPage() {
           {decided.length > 0 && (
             <section aria-labelledby="approvals-decided" className="flex flex-col gap-4">
               <h2 id="approvals-decided" className="text-sm font-semibold">
-                This week
+                {approvals.thisWeek}
               </h2>
               {decided.map((r) => (
                 <AgentRequestCard key={r.action.id} request={r} />

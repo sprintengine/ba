@@ -1,4 +1,5 @@
 import { cn } from "@/lib/utils";
+import { controls } from "@/lib/copy/shared";
 
 /** A record's facts as label and value rows: read first, with editing a step of its own. */
 export function PropertyList({ className, ...props }: React.ComponentProps<"dl">) {
@@ -15,6 +16,6 @@ export function PropertyRow({ label, children }: { label: string; children: Reac
 }
 
 /** Where a record has nothing yet. */
-export const NotSet = ({ children = "Not added" }: { children?: React.ReactNode }) => (
+export const NotSet = ({ children = controls.notAdded }: { children?: React.ReactNode }) => (
   <span className="text-subtle-foreground">{children}</span>
 );

@@ -5,6 +5,7 @@ import type { BusinessSetup } from "@/lib/api/types";
 import { describeProblem, type SetupProblem } from "@/lib/onboarding/problems";
 import type { SetupErrors } from "@/lib/onboarding/types";
 import { validateSetup } from "@/lib/onboarding/validation";
+import { webAddress } from "@/lib/copy/setup";
 import { useSlugCheck, type SlugCheck } from "./slug-field";
 
 /**
@@ -19,7 +20,7 @@ export function useSetupValidation(
   const clientErrors = useMemo(() => validateSetup(setup), [setup]);
   const errors: SetupErrors = useMemo(() => {
     const merged = { ...serverErrors, ...clientErrors };
-    if (slugCheck.status === "taken" && !merged.slug) merged.slug = "That address is already taken";
+    if (slugCheck.status === "taken" && !merged.slug) merged.slug = webAddress.taken;
     return merged;
   }, [serverErrors, clientErrors, slugCheck.status]);
   const problems = useMemo(

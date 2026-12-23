@@ -7,6 +7,7 @@ import { PAYMENT_MODE_COPY, PAYMENT_MODES } from "@/lib/catalog/services";
 import { formatPrice } from "@/lib/format";
 import type { SetupService } from "@/lib/onboarding/types";
 import { cn } from "@/lib/utils";
+import { serviceDetails, servicesPart } from "@/lib/copy/setup";
 import { Button } from "@/components/ui/button";
 import { CheckboxItem } from "@/components/ui/checkbox";
 import { Field } from "@/components/ui/field";
@@ -45,22 +46,22 @@ export function ServiceEditor({
   return (
     <div className="flex flex-col gap-6">
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-[minmax(0,1fr)_12rem]">
-        <Field label="Name" required error={errors[`${p}name`]}>
+        <Field label={serviceDetails.name} required error={errors[`${p}name`]}>
           <Input value={s.name} maxLength={120} onChange={(e) => update({ name: e.target.value })} />
         </Field>
-        <Field label="Category" optional error={errors[`${p}category`]}>
+        <Field label={serviceDetails.category} optional error={errors[`${p}category`]}>
           <Input
             value={s.category ?? ""}
             maxLength={60}
             onChange={(e) => update({ category: e.target.value })}
-            placeholder="e.g. Treatments"
+            placeholder={serviceDetails.categoryPlaceholder}
           />
         </Field>
       </div>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <Field
-          label="How customers pay"
+          label={serviceDetails.payment}
           error={errors[`${p}paymentMode`]}
           help={PAYMENT_MODE_COPY[s.paymentMode].help}
         >
@@ -82,21 +83,21 @@ export function ServiceEditor({
         </Field>
         <div className="grid grid-cols-2 gap-3">
           <Field
-            label="Duration"
+            label={serviceDetails.duration}
             error={errors[`${p}durationMinutes`]}
-            help={hasOptions ? "Options set their own" : undefined}
+            help={hasOptions ? serviceDetails.setByOptions : undefined}
           >
             <NumberInput
               value={s.durationMinutes}
-              unit="min"
+              unit={serviceDetails.minutes}
               onValueChange={(durationMinutes) => update({ durationMinutes: durationMinutes ?? 0 })}
             />
           </Field>
           {s.paymentMode !== "free" && (
             <Field
-              label="Price"
+              label={serviceDetails.price}
               error={errors[`${p}priceCents`]}
-              help={hasOptions ? "Options set their own" : undefined}
+              help={hasOptions ? serviceDetails.setByOptions : undefined}
             >
               <MoneyInput
                 value={s.priceCents}
@@ -109,10 +110,12 @@ export function ServiceEditor({
         </div>
         {s.paymentMode === "deposit" && (
           <Field
-            label="Deposit"
+            label={serviceDetails.deposit}
             required
             error={errors[`${p}depositCents`]}
-            help={`Paid online. The rest (${formatPrice(Math.max(0, s.priceCents - (s.depositCents ?? 0)), currency)}) is paid at the venue.`}
+            help={serviceDetails.depositHelp(
+              formatPrice(Math.max(0, s.priceCents - (s.depositCents ?? 0)), currency),
+            )}
             className="sm:col-start-2"
           >
             <MoneyInput
@@ -125,11 +128,7 @@ export function ServiceEditor({
         )}
       </div>
 
-      <Field
-        orientation="horizontal"
-        label="Approve each booking"
-        help="Bookings wait for you to accept them before they're confirmed."
-      >
+      <Field orientation="horizontal" label={serviceDetails.approve} help={serviceDetails.approveHelp}>
         <Switch
           checked={s.requiresApproval}
           onCheckedChange={(requiresApproval) => update({ requiresApproval })}
@@ -141,13 +140,13 @@ export function ServiceEditor({
       <RequirementsEditor setup={setup} service={s} index={index} errors={errors} dispatch={dispatch} />
 
       {setup.customerGroups.length > 0 && (
-        <SubList title="Who can book" description="Leave all unticked to let everyone book.">
+        <SubList title={serviceDetails.whoCanBook} description={serviceDetails.whoCanBookHelp}>
           <div className="flex flex-col gap-2.5">
             {setup.customerGroups.map((g) => (
               <CheckboxItem
                 key={g.key}
                 id={`svc-${index}-group-${g.key}`}
-                label={g.name || "Unnamed group"}
+                label={g.name || serviceDetails.noGroupName}
                 checked={s.allowedGroupKeys.includes(g.key)}
                 onCheckedChange={() =>
                   dispatch({ type: "toggleServiceGroup", serviceIndex: index, groupKey: g.key })
@@ -168,10 +167,8 @@ export function ServiceEditor({
           className="flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2.5 text-left text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           <span>
-            More settings
-            <span className="ml-2 text-xs font-normal text-muted-foreground">
-              Description, group size, buffers
-            </span>
+            {serviceDetails.more}
+            <span className="ml-2 text-xs font-normal text-muted-foreground">{serviceDetails.moreHint}</span>
           </span>
           <ChevronDown
             aria-hidden
@@ -183,7 +180,7 @@ export function ServiceEditor({
             id={`svc-${index}-more`}
             className="grid animate-fade-in grid-cols-1 gap-4 border-t border-border-subtle px-3 pt-4 pb-3"
           >
-            <Field label="Description" optional error={errors[`${p}description`]}>
+            <Field label={serviceDetails.description} optional error={errors[`${p}description`]}>
               <Textarea
                 value={s.description ?? ""}
                 rows={2}
@@ -192,34 +189,42 @@ export function ServiceEditor({
               />
             </Field>
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-              <Field label="Group size" error={errors[`${p}capacity`]} help="Per slot">
+              <Field
+                label={serviceDetails.groupSize}
+                error={errors[`${p}capacity`]}
+                help={serviceDetails.groupSizeHelp}
+              >
                 <NumberInput
                   value={s.capacity}
                   onValueChange={(capacity) => update({ capacity: capacity ?? 0 })}
                 />
               </Field>
-              <Field label="Buffer before" error={errors[`${p}bufferBeforeMinutes`]}>
+              <Field label={serviceDetails.gapBefore} error={errors[`${p}bufferBeforeMinutes`]}>
                 <NumberInput
                   value={s.bufferBeforeMinutes}
-                  unit="min"
+                  unit={serviceDetails.minutes}
                   onValueChange={(bufferBeforeMinutes) =>
                     update({ bufferBeforeMinutes: bufferBeforeMinutes ?? 0 })
                   }
                 />
               </Field>
-              <Field label="Buffer after" error={errors[`${p}bufferAfterMinutes`]}>
+              <Field label={serviceDetails.gapAfter} error={errors[`${p}bufferAfterMinutes`]}>
                 <NumberInput
                   value={s.bufferAfterMinutes}
-                  unit="min"
+                  unit={serviceDetails.minutes}
                   onValueChange={(bufferAfterMinutes) =>
                     update({ bufferAfterMinutes: bufferAfterMinutes ?? 0 })
                   }
                 />
               </Field>
-              <Field label="Start every" error={errors[`${p}slotIntervalMinutes`]} help="Blank = auto">
+              <Field
+                label={serviceDetails.startEvery}
+                error={errors[`${p}slotIntervalMinutes`]}
+                help={serviceDetails.startEveryHelp}
+              >
                 <NumberInput
                   value={s.slotIntervalMinutes}
-                  unit="min"
+                  unit={serviceDetails.minutes}
                   onValueChange={(n) => update({ slotIntervalMinutes: n || null })}
                 />
               </Field>
@@ -238,7 +243,7 @@ export function ServiceEditor({
           }}
         >
           <Trash2 />
-          Remove service
+          {servicesPart.remove}
         </Button>
       </div>
     </div>

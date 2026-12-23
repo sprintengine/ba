@@ -1,3 +1,4 @@
+import { assistantQuestions } from "@/lib/copy/account";
 import { memo } from "react";
 import { act, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -54,7 +55,7 @@ describe("AssistantProvider", () => {
     // `ask` starts a chat once Bo's state says it is configured.
     await waitFor(() => expect(seen.at(-1)?.state?.configured).toBe(true));
     act(() => askButton.click());
-    await waitFor(() => expect(api.sent).toEqual(["What's on today?"]));
+    await waitFor(() => expect(api.sent).toEqual([assistantQuestions.today]));
     await waitFor(() => expect(seen.at(-1)?.mood).toBe("thinking"));
 
     const rendersWhileThinking = seen.length;

@@ -7,6 +7,7 @@ import { Button } from "./button";
 import { FormField } from "./form";
 import { FormDialog, FormSheet, useEditorDialog } from "./form-dialog";
 import { Input } from "./input";
+import { discardChanges } from "@/lib/copy/shared";
 
 type V = { name: string };
 
@@ -61,13 +62,13 @@ describe.each([false, true])("FormDialog/FormSheet (sheet: %s)", (sheet) => {
     render(<Editor sheet={sheet} onSave={vi.fn()} onOpenChange={onOpenChange} />);
     await user.type(screen.getByLabelText("Name"), " club");
     await user.keyboard("{Escape}");
-    expect(await screen.findByRole("alertdialog", { name: "Discard changes?" })).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Keep editing" }));
+    expect(await screen.findByRole("alertdialog", { name: discardChanges.title })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: discardChanges.stay }));
     expect(onOpenChange).not.toHaveBeenCalled();
     expect(screen.getByLabelText("Name")).toHaveValue("Members club");
 
     await user.click(screen.getByRole("button", { name: "Cancel" }));
-    await user.click(await screen.findByRole("button", { name: "Discard" }));
+    await user.click(await screen.findByRole("button", { name: discardChanges.leave }));
     expect(onOpenChange).toHaveBeenCalledWith(false);
     // Discarding leaves the form as it was opened (for an editor that stays mounted).
     expect(screen.getByLabelText("Name")).toHaveValue("Members");

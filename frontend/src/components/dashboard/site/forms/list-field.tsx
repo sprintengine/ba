@@ -10,6 +10,7 @@ import {
 import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/icon-button";
+import { sectionForms } from "@/lib/copy/website";
 
 /**
  * An editable list inside a section form (FAQ items, testimonials, highlights…): add up to `max`,
@@ -58,7 +59,7 @@ export function ListField<T extends FieldValues, N extends ArrayPath<T>>({
               <IconButton
                 size="sm"
                 variant="ghost"
-                label={`Move ${itemLabel} ${index + 1} up`}
+                label={sectionForms.list.moveUp(itemLabel, index + 1)}
                 disabled={index === 0}
                 onClick={() => move(index, index - 1)}
               >
@@ -67,7 +68,7 @@ export function ListField<T extends FieldValues, N extends ArrayPath<T>>({
               <IconButton
                 size="sm"
                 variant="ghost"
-                label={`Move ${itemLabel} ${index + 1} down`}
+                label={sectionForms.list.moveDown(itemLabel, index + 1)}
                 disabled={index === fields.length - 1}
                 onClick={() => move(index, index + 1)}
               >
@@ -76,7 +77,7 @@ export function ListField<T extends FieldValues, N extends ArrayPath<T>>({
               <IconButton
                 size="sm"
                 variant="ghost"
-                label={`Remove ${itemLabel} ${index + 1}`}
+                label={sectionForms.list.remove(itemLabel, index + 1)}
                 onClick={() => remove(index)}
               >
                 <Trash2 />
@@ -92,7 +93,7 @@ export function ListField<T extends FieldValues, N extends ArrayPath<T>>({
         disabled={fields.length >= max}
         onClick={() => append(newItem())}
       >
-        <Plus aria-hidden /> Add {itemLabel}
+        <Plus aria-hidden /> {sectionForms.list.add(itemLabel)}
       </Button>
     </fieldset>
   );

@@ -8,6 +8,7 @@ import { ArrowRight, FlaskConical } from "lucide-react";
 import { useAuth } from "@/lib/auth/context";
 import { afterSignInUrl } from "@/lib/auth/components";
 import { DEMO_ACCOUNTS, devSignIn, devSubForEmail } from "@/lib/auth/dev-auth";
+import { signIn, testSignIn } from "@/lib/copy/account";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Form, FormField, FormSubmit } from "@/components/ui/form";
@@ -15,8 +16,8 @@ import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
 
 const schema = z.object({
-  email: z.email("Enter a valid email address"),
-  name: z.string().trim().min(1, "Enter your name").max(120),
+  email: z.email(signIn.errors.email),
+  name: z.string().trim().min(1, signIn.errors.name).max(120),
 });
 type Values = z.infer<typeof schema>;
 
@@ -52,10 +53,10 @@ export function DevSignInForm({
         </div>
         <div className="flex flex-col gap-2">
           <Button variant="primary" size="lg" onClick={done}>
-            Continue as {user.name?.split(" ")[0] ?? user.email} <ArrowRight />
+            {signIn.continueAs(user.name?.split(" ")[0] ?? user.email)} <ArrowRight />
           </Button>
           <Button variant="ghost" onClick={() => signOut()}>
-            Use a different account
+            {signIn.other}
           </Button>
         </div>
       </div>
@@ -67,7 +68,7 @@ export function DevSignInForm({
       <Header mode={mode} />
 
       <div className="flex flex-col gap-2">
-        <p className="text-xs font-medium text-subtle-foreground">Demo accounts</p>
+        <p className="text-xs font-medium text-subtle-foreground">{testSignIn.accounts}</p>
         <div className="grid gap-2">
           {DEMO_ACCOUNTS.map((account) => (
             <button
@@ -94,7 +95,7 @@ export function DevSignInForm({
       </div>
 
       <div className="flex items-center gap-3 text-xs text-subtle-foreground">
-        <Separator className="flex-1" /> or use any email <Separator className="flex-1" />
+        <Separator className="flex-1" /> {testSignIn.orEmail} <Separator className="flex-1" />
       </div>
 
       <Form
@@ -103,22 +104,22 @@ export function DevSignInForm({
           signInAs({ sub: devSubForEmail(v.email), email: v.email.trim().toLowerCase(), name: v.name.trim() })
         }
       >
-        <FormField name="email" label="Email">
+        <FormField name="email" label={signIn.email}>
           {(field) => (
             <Input
               size="lg"
               type="email"
               inputMode="email"
               autoComplete="email"
-              placeholder="you@example.ie"
+              placeholder={signIn.emailPlaceholder}
               {...field}
             />
           )}
         </FormField>
-        <FormField name="name" label="Name">
-          {(field) => <Input size="lg" autoComplete="name" placeholder="Alex Morgan" {...field} />}
+        <FormField name="name" label={signIn.name}>
+          {(field) => <Input size="lg" autoComplete="name" placeholder={signIn.namePlaceholder} {...field} />}
         </FormField>
-        <FormSubmit size="lg">{mode === "sign-up" ? "Create account" : "Sign in"}</FormSubmit>
+        <FormSubmit size="lg">{mode === "sign-up" ? signIn.signUpAction : signIn.signInAction}</FormSubmit>
       </Form>
     </div>
   );
@@ -128,15 +129,12 @@ function Header({ mode }: { mode: "sign-in" | "sign-up" }) {
   return (
     <div className="flex flex-col gap-2">
       <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-warning-soft px-2 py-0.5 text-xs font-medium text-warning-soft-foreground">
-        <FlaskConical className="size-3" /> Development sign-in
+        <FlaskConical className="size-3" /> {testSignIn.badge}
       </span>
       <h1 className="text-2xl font-semibold tracking-tight">
-        {mode === "sign-up" ? "Create your account" : "Welcome back"}
+        {mode === "sign-up" ? signIn.signUpTitle : signIn.signInTitle}
       </h1>
-      <p className="text-sm text-muted-foreground">
-        Clerk isn&apos;t configured, so you&apos;re using dev auth. The backend must run with{" "}
-        <code className="font-mono text-xs">AUTH_MODE=dev</code>.
-      </p>
+      <p className="text-sm text-muted-foreground">{testSignIn.body}</p>
     </div>
   );
 }

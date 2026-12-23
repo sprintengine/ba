@@ -7,6 +7,7 @@ import { IconButton } from "@/components/ui/icon-button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
+import { needsPart } from "@/lib/copy/setup";
 import { NumberInput } from "@/components/ui/number-input";
 import { firstError, RowError, SubList, type EditorProps } from "./service-sublist";
 
@@ -16,24 +17,22 @@ export function RequirementsEditor({ setup, service: s, index, errors, dispatch 
   const v = setup.vocabulary;
   return (
     <SubList
-      title="Who or what it needs"
-      description={`Each booking reserves one ${v.resource.toLowerCase()} from every pool below.`}
+      title={needsPart.title}
+      description={needsPart.help(v.resource.toLowerCase())}
       action={
         setup.resources.length > 0 ? (
           <Button size="xs" onClick={() => dispatch({ type: "addRequirement", serviceIndex: index })}>
             <Plus />
-            Add
+            {needsPart.add}
           </Button>
         ) : undefined
       }
     >
       {setup.resources.length === 0 ? (
-        <p className="text-sm text-muted-foreground">
-          Add {v.resources.toLowerCase()} first, then choose which ones this service uses.
-        </p>
+        <p className="text-sm text-muted-foreground">{needsPart.addFirst(v.resources.toLowerCase())}</p>
       ) : s.requirements.length === 0 ? (
         <p className="rounded-lg border border-dashed border-border px-3 py-3 text-sm text-muted-foreground">
-          Not linked to any {v.resources.toLowerCase()} yet.
+          {needsPart.none(v.resources.toLowerCase())}
         </p>
       ) : (
         <ul className="flex flex-col gap-2">
@@ -47,7 +46,7 @@ export function RequirementsEditor({ setup, service: s, index, errors, dispatch 
                 <div className="flex items-center gap-2">
                   <Input
                     size="sm"
-                    aria-label={`Requirement ${j + 1} label`}
+                    aria-label={needsPart.name(j + 1)}
                     aria-invalid={!!errors[`${rp}label`] || undefined}
                     aria-describedby={describedBy}
                     value={r.label}
@@ -64,7 +63,7 @@ export function RequirementsEditor({ setup, service: s, index, errors, dispatch 
                   />
                   <span className="flex-1" />
                   <IconButton
-                    label={`Remove requirement ${r.label || j + 1}`}
+                    label={needsPart.remove(r.label || j + 1)}
                     size="sm"
                     onClick={() => dispatch({ type: "removeRequirement", serviceIndex: index, index: j })}
                   >
@@ -74,7 +73,7 @@ export function RequirementsEditor({ setup, service: s, index, errors, dispatch 
                 <div
                   className="flex flex-wrap gap-1.5"
                   role="group"
-                  aria-label={`${r.label || "Requirement"}: choose from`}
+                  aria-label={needsPart.chooseFrom(r.label || needsPart.list)}
                   aria-describedby={describedBy}
                 >
                   {setup.resources.map((res) => {
@@ -100,7 +99,7 @@ export function RequirementsEditor({ setup, service: s, index, errors, dispatch 
                             : "border-border bg-surface text-muted-foreground hover:text-foreground dark:bg-surface-raised",
                         )}
                       >
-                        {res.name || "Unnamed"}
+                        {res.name || needsPart.noName}
                       </button>
                     );
                   })}
@@ -119,11 +118,11 @@ export function RequirementsEditor({ setup, service: s, index, errors, dispatch 
                         })
                       }
                     />
-                    Customer chooses
+                    {needsPart.customerChooses}
                   </label>
                   {r.resourceKeys.length > 1 && (
                     <label className="flex items-center gap-2 text-sm">
-                      Needs
+                      {needsPart.needs}
                       <NumberInput
                         size="sm"
                         className="w-16"
@@ -139,10 +138,10 @@ export function RequirementsEditor({ setup, service: s, index, errors, dispatch 
                           })
                         }
                       />
-                      at once
+                      {needsPart.atOnce}
                     </label>
                   )}
-                  {r.customerSelectable && <Badge tone="brand">Shown as a choice when booking</Badge>}
+                  {r.customerSelectable && <Badge tone="brand">{needsPart.shown}</Badge>}
                 </div>
                 {rowError && <RowError id={errorId}>{rowError}</RowError>}
               </li>

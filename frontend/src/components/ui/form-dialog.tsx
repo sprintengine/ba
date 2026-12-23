@@ -4,6 +4,7 @@ import { useState } from "react";
 import type { FieldValues, SubmitHandler, UseFormReturn } from "react-hook-form";
 import { useUnsavedChangesGuard } from "@/lib/hooks/use-unsaved-changes-guard";
 import { cn } from "@/lib/utils";
+import { controls } from "@/lib/copy/shared";
 import { Button } from "./button";
 import {
   Dialog,
@@ -146,7 +147,7 @@ export function FormSheet<V extends FieldValues>({
 
 function FormActions<V extends FieldValues>({
   footerStart,
-  cancelLabel = "Cancel",
+  cancelLabel = controls.cancel,
   submitLabel,
   submitDisabled,
   onCancel,

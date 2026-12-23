@@ -10,6 +10,7 @@ import { ASSISTANT_NAME } from "@/lib/assistant/constants";
 import { useBusinessContext, usePermissions } from "@/lib/business/business-context";
 import { formatRelativeDay, formatTime, greetingAt } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { assistant } from "@/lib/copy/account";
 import { CreditsNotice } from "@/components/ai/credits";
 import { dashboardHref } from "@/components/shells/dashboard-nav";
 import { Button } from "@/components/ui/button";
@@ -24,11 +25,8 @@ export function NotConfigured() {
     <div className="flex gap-3 rounded-xl border border-border bg-surface-sunken p-3.5 text-sm">
       <PlugZap className="mt-0.5 size-4 shrink-0 text-subtle-foreground" aria-hidden />
       <div>
-        <p className="font-medium">AI isn&apos;t configured on this server</p>
-        <p className="mt-0.5 text-muted-foreground">
-          {ASSISTANT_NAME} can&apos;t answer questions until an AI model is connected. Your nudges and
-          shortcuts below still work.
-        </p>
+        <p className="font-medium">{assistant.off.title}</p>
+        <p className="mt-0.5 text-muted-foreground">{assistant.off.body(ASSISTANT_NAME)}</p>
       </div>
     </div>
   );
@@ -63,7 +61,7 @@ function NudgeCard({ nudge, onNavigate }: { nudge: Nudge; onNavigate: () => void
       <div className="flex flex-wrap gap-2 pl-4">
         {canAsk && (
           <Button size="xs" variant="soft" onClick={() => ask(nudge.prompt)}>
-            <AiIcon /> Ask {ASSISTANT_NAME}
+            <AiIcon /> {assistant.ask(ASSISTANT_NAME)}
           </Button>
         )}
         {nudge.action && (
@@ -76,7 +74,7 @@ function NudgeCard({ nudge, onNavigate }: { nudge: Nudge; onNavigate: () => void
       </div>
       {manageAssistant && (
         <IconButton
-          label={`Dismiss: ${nudge.title}`}
+          label={assistant.dismiss(nudge.title)}
           size="xs"
           className="absolute top-2.5 right-2.5"
           loading={dismiss.isPending}
@@ -103,9 +101,7 @@ export function AssistantHome({ onNavigate }: { onNavigate: () => void }) {
           {first ? `, ${first}` : ""}.
         </p>
         <p className="text-sm text-muted-foreground">
-          {nudges.length > 0
-            ? `${nudges.length === 1 ? "One thing needs" : `${nudges.length} things need`} a look.`
-            : "All quiet. What can I do for you?"}
+          {nudges.length > 0 ? assistant.needYou(nudges.length) : assistant.nothingNeeded}
         </p>
       </div>
       {state && !state.configured && <NotConfigured />}
@@ -114,7 +110,7 @@ export function AssistantHome({ onNavigate }: { onNavigate: () => void }) {
       {nudges.length > 0 && (
         <section aria-labelledby="bo-nudges" className="flex flex-col gap-2.5">
           <h3 id="bo-nudges" className="text-sm font-medium text-muted-foreground">
-            Needs you
+            {assistant.needsYouTitle}
           </h3>
           <ul className="flex flex-col gap-2.5">
             {nudges.map((n) => (
@@ -126,7 +122,7 @@ export function AssistantHome({ onNavigate }: { onNavigate: () => void }) {
 
       <section aria-labelledby="bo-quick" className="flex flex-col gap-2.5">
         <h3 id="bo-quick" className="text-sm font-medium text-muted-foreground">
-          Quick actions
+          {assistant.shortcuts}
         </h3>
         <QuickActions onNavigate={onNavigate} />
       </section>
@@ -134,7 +130,7 @@ export function AssistantHome({ onNavigate }: { onNavigate: () => void }) {
       {!!state?.threads.length && (
         <section aria-labelledby="bo-recent" className="flex flex-col gap-1.5">
           <h3 id="bo-recent" className="text-sm font-medium text-muted-foreground">
-            Recent conversations
+            {assistant.recent}
           </h3>
           <ul className="flex flex-col">
             {state.threads.slice(0, 6).map((t) => (
@@ -148,7 +144,7 @@ export function AssistantHome({ onNavigate }: { onNavigate: () => void }) {
                   className="flex w-full items-center gap-2.5 rounded-lg px-2 py-2 text-left text-sm transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                 >
                   <MessageSquare className="size-4 shrink-0 text-subtle-foreground" aria-hidden />
-                  <span className="min-w-0 flex-1 truncate">{t.title || "New conversation"}</span>
+                  <span className="min-w-0 flex-1 truncate">{t.title || assistant.untitledChat}</span>
                   <span className="shrink-0 text-xs text-subtle-foreground">
                     {formatRelativeDay(t.updatedAt, business.timezone)}{" "}
                     {formatTime(t.updatedAt, business.timezone, business.locale)}

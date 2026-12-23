@@ -1,3 +1,6 @@
+import { businessPart } from "@/lib/copy/setup";
+import { appChanges, approvals, changeCard } from "@/lib/copy/account";
+import { containing } from "@/test/containing";
 import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -44,7 +47,7 @@ const request = (
     decidedAt: status === "pending" ? null : "2026-10-05T09:05:00+01:00",
   },
   app: "Claude",
-  business: { name: "Lumen Physiotherapy", slug: "lumen-physio" },
+  business: { name: businessPart.namePlaceholder, slug: "lumen-physio" },
   timezone: "Europe/Dublin",
   needsApproval: true,
   appDisconnected: false,
@@ -68,7 +71,7 @@ describe("Customer approvals", () => {
       "href",
       "https://checkout.example.test/pay/1",
     );
-    expect(screen.getByText(/you can go back to claude/i)).toBeInTheDocument();
+    expect(screen.getByText(approvals.goBack("Claude"))).toBeInTheDocument();
     expect(calls(fetchMock)).toContain(`POST /v1/me/agent-requests/${ID}/approve`);
   });
 
@@ -95,14 +98,16 @@ describe("Customer approvals", () => {
         : {},
     );
     const { unmount } = renderWithProviders(<CustomerRequestsPage />);
-    expect(await screen.findByRole("region", { name: "Waiting for you" })).toHaveTextContent(
+    expect(await screen.findByRole("region", { name: approvals.waiting })).toHaveTextContent(
       "Book Sports massage",
     );
-    expect(screen.getByRole("region", { name: "This week" })).toHaveTextContent(/declined/i);
+    expect(screen.getByRole("region", { name: approvals.thisWeek })).toHaveTextContent(
+      containing(changeCard.status.rejected),
+    );
     unmount();
     mockApi(() => ({ items: [] }));
     renderWithProviders(<CustomerRequestsPage />);
-    expect(await screen.findByText("Nothing to approve")).toBeInTheDocument();
+    expect(await screen.findByText(approvals.emptyTitle)).toBeInTheDocument();
   });
 
   it("lets the customer choose what their apps may do without approving here", async () => {
@@ -112,11 +117,11 @@ describe("Customer approvals", () => {
       return path === "/v1/me/agent-settings" ? { autoApprove } : {};
     });
     renderWithProviders(<AgentSettingsCard />);
-    const cancelling = await screen.findByRole("checkbox", { name: /cancelling/i });
+    const cancelling = await screen.findByRole("checkbox", { name: containing(appChanges.cancellations) });
     expect(cancelling).not.toBeChecked();
     await userEvent.click(cancelling);
     await waitFor(() => expect(calls(fetchMock)).toContain("PATCH /v1/me/agent-settings"));
     expect(autoApprove).toEqual(["cancellations"]);
-    expect(await screen.findByRole("checkbox", { name: /cancelling/i })).toBeChecked();
+    expect(await screen.findByRole("checkbox", { name: containing(appChanges.cancellations) })).toBeChecked();
   });
 });

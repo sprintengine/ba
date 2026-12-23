@@ -1,5 +1,6 @@
 import { ChevronDown } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { helpFrame } from "@/lib/copy/account";
 import { Container, Eyebrow } from "@/components/marketing/section";
 import { LegalToc } from "@/components/marketing/legal/legal-toc";
 
@@ -29,7 +30,7 @@ export function HelpArticle({
   return (
     <Container className="pt-10 pb-24 sm:pt-12">
       <header className="max-w-3xl">
-        <Eyebrow>Help</Eyebrow>
+        <Eyebrow>{helpFrame.label}</Eyebrow>
         <h1 className="mt-3 text-3xl font-semibold tracking-tight text-balance sm:text-4xl">{title}</h1>
         <p className="mt-3 text-base text-muted-foreground">{lead}</p>
       </header>
@@ -44,7 +45,7 @@ export function HelpArticle({
         <div className="min-w-0">
           <details className="group mb-10 rounded-xl border border-border bg-surface lg:hidden">
             <summary className="flex cursor-pointer list-none items-center justify-between px-4 py-3 text-sm font-medium [&::-webkit-details-marker]:hidden">
-              On this page
+              {helpFrame.contents}
               <ChevronDown className="size-4 text-subtle-foreground transition-transform group-open:rotate-180" />
             </summary>
             <ol className="border-t border-border-subtle px-4 py-3 text-sm">

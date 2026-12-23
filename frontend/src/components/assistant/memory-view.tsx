@@ -10,6 +10,7 @@ import { useAddMemory, useAssistantMemory, useDeleteMemory, useUpdateMemory } fr
 import type { MemoryEntry } from "@/lib/api/types";
 import { ASSISTANT_NAME } from "@/lib/assistant/constants";
 import { useCurrentBusiness, usePermissions } from "@/lib/business/business-context";
+import { assistantNotes } from "@/lib/copy/account";
 import { ErrorState } from "@/components/common/feedback";
 import { applyApiErrors, Form, FormField, FormRootError, FormSubmit } from "@/components/ui/form";
 import { IconButton } from "@/components/ui/icon-button";
@@ -40,7 +41,7 @@ function Entry({ entry, editable }: { entry: MemoryEntry; editable: boolean }) {
     return (
       <li className="flex items-center gap-1.5">
         <Input
-          aria-label="Edit memory"
+          aria-label={assistantNotes.editLabel}
           value={draft}
           maxLength={MAX}
           autoFocus
@@ -53,10 +54,15 @@ function Entry({ entry, editable }: { entry: MemoryEntry; editable: boolean }) {
           }}
           size="sm"
         />
-        <IconButton label="Save" loading={update.isPending} disabled={!draft.trim()} onClick={save}>
+        <IconButton
+          label={assistantNotes.save}
+          loading={update.isPending}
+          disabled={!draft.trim()}
+          onClick={save}
+        >
           <Check />
         </IconButton>
-        <IconButton label="Cancel" onClick={closeEdit}>
+        <IconButton label={assistantNotes.cancel} onClick={closeEdit}>
           <X />
         </IconButton>
       </li>
@@ -74,14 +80,14 @@ function Entry({ entry, editable }: { entry: MemoryEntry; editable: boolean }) {
                 button.focus();
               }
             }}
-            label={`Edit: ${entry.text}`}
+            label={assistantNotes.edit(entry.text)}
             size="xs"
             onClick={() => setDraft(entry.text)}
           >
             <Pencil />
           </IconButton>
           <IconButton
-            label={`Forget: ${entry.text}`}
+            label={assistantNotes.remove(entry.text)}
             size="xs"
             variant="danger"
             loading={remove.isPending}
@@ -103,8 +109,7 @@ export function MemoryView() {
   return (
     <div className="flex flex-col gap-4">
       <p className="text-sm text-muted-foreground">
-        Things {ASSISTANT_NAME} keeps in mind for everyone on your team.{" "}
-        {!manageAssistant && "Owners and admins can change them."}
+        {assistantNotes.intro(ASSISTANT_NAME)} {!manageAssistant && assistantNotes.readOnly}
       </p>
       {memory.isError ? (
         <ErrorState error={memory.error} onRetry={() => memory.refetch()} />
@@ -112,11 +117,11 @@ export function MemoryView() {
         <Skeleton className="h-24 rounded-lg" />
       ) : memory.data.length === 0 ? (
         <p className="rounded-lg border border-dashed border-border px-3 py-4 text-center text-sm text-subtle-foreground">
-          Nothing saved yet.
-          {manageAssistant && " Add your first note below, like where people should park."}
+          {assistantNotes.empty}
+          {manageAssistant && ` ${assistantNotes.emptyHelp}`}
         </p>
       ) : (
-        <ul className="flex flex-col" aria-label={`What ${ASSISTANT_NAME} remembers`}>
+        <ul className="flex flex-col" aria-label={assistantNotes.list(ASSISTANT_NAME)}>
           {memory.data.map((m) => (
             <Entry key={m.id} entry={m} editable={manageAssistant} />
           ))}
@@ -151,11 +156,11 @@ function AddMemoryForm() {
       }}
     >
       <div className="flex items-end gap-2">
-        <FormField<MemoryValues, "text"> name="text" label="Add something to remember" className="flex-1">
-          {(field) => <Input {...field} maxLength={MAX} placeholder="e.g. We close early on Fridays" />}
+        <FormField<MemoryValues, "text"> name="text" label={assistantNotes.add} className="flex-1">
+          {(field) => <Input {...field} maxLength={MAX} placeholder={assistantNotes.addPlaceholder} />}
         </FormField>
         <FormSubmit variant="secondary" disabled={!text.trim()}>
-          Add
+          {assistantNotes.addAction}
         </FormSubmit>
       </div>
       <FormRootError />

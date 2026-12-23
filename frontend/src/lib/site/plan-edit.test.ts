@@ -1,3 +1,4 @@
+import { sectionKinds, sectionsTab } from "@/lib/copy/website";
 import { describe, expect, it } from "vitest";
 import { must } from "@/test/must";
 import type { SiteSection } from "@/lib/api/types";
@@ -72,7 +73,7 @@ describe("editPlan", () => {
     const plan = samplePlan();
     const without = { ...plan, sections: plan.sections.filter((s) => s.type !== "hero") };
     expect(ids(editPlan(without, { type: "add", sectionType: "hero", defaults }).sections)[0]).toBe("hero");
-    expect(addBlocker(plan, "hero")).toMatch(/only be one hero/);
+    expect(addBlocker(plan, "hero")).toMatch(sectionsTab.onlyOne(sectionKinds.hero.name));
     expect(editPlan(plan, { type: "add", sectionType: "hero", defaults })).toBe(plan);
   });
 
@@ -80,7 +81,7 @@ describe("editPlan", () => {
     let plan = samplePlan();
     while (plan.sections.length < LIMITS.sections)
       plan = editPlan(plan, { type: "add", sectionType: "cta", defaults });
-    expect(addBlocker(plan, "faq")).toMatch(/at most 16/);
+    expect(addBlocker(plan, "faq")).toMatch(sectionsTab.tooMany(16));
     expect(editPlan(plan, { type: "add", sectionType: "faq", defaults })).toBe(plan);
     expect(editPlan(plan, { type: "duplicate", id: "faq" })).toBe(plan);
   });

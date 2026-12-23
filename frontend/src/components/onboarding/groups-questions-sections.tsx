@@ -13,6 +13,7 @@ import { Switch } from "@/components/ui/switch";
 import { ItemRow, SectionCard } from "./section-card";
 import type { SetupAction } from "@/lib/onboarding/actions";
 import type { SetupErrors } from "@/lib/onboarding/types";
+import { groupsPart, questionsPart } from "@/lib/copy/setup";
 
 type SectionProps = {
   setup: BusinessSetup;
@@ -30,21 +31,18 @@ export function GroupsSection({ setup, errors, open, onOpenChange, dispatch }: S
     <SectionCard
       id="section-groups"
       icon={<UsersRound />}
-      title={`${setup.vocabulary.customer} groups`}
+      title={groupsPart.title(setup.vocabulary.customer)}
       summary={
         groups.length === 0
-          ? `Optional. Everyone books the same way.`
-          : groups.map((g) => g.name || "Unnamed").join(" · ")
+          ? groupsPart.summaryEmpty
+          : groups.map((g) => g.name || groupsPart.noName).join(" · ")
       }
       problems={problems}
       open={open}
       onOpenChange={onOpenChange}
     >
       <div className="flex flex-col gap-3">
-        <p className="text-sm text-muted-foreground">
-          Groups let some {customers} see different services or times, like members, new students or medical
-          card holders.
-        </p>
+        <p className="text-sm text-muted-foreground">{groupsPart.help(customers)}</p>
         {groups.length > 0 && (
           <ul className="flex flex-col gap-2">
             {groups.map((g, i) => {
@@ -59,10 +57,10 @@ export function GroupsSection({ setup, errors, open, onOpenChange, dispatch }: S
                     <Field error={errors[`${p}name`]}>
                       <Input
                         size="sm"
-                        aria-label="Group name"
+                        aria-label={groupsPart.name}
                         value={g.name}
                         maxLength={100}
-                        placeholder="Group name"
+                        placeholder={groupsPart.name}
                         onChange={(e) =>
                           dispatch({ type: "updateGroup", key: g.key, patch: { name: e.target.value } })
                         }
@@ -71,10 +69,10 @@ export function GroupsSection({ setup, errors, open, onOpenChange, dispatch }: S
                     <Field error={errors[`${p}description`]}>
                       <Input
                         size="sm"
-                        aria-label="Group description"
+                        aria-label={groupsPart.description}
                         value={g.description ?? ""}
                         maxLength={500}
-                        placeholder="Description (optional)"
+                        placeholder={groupsPart.descriptionPlaceholder}
                         onChange={(e) =>
                           dispatch({
                             type: "updateGroup",
@@ -85,7 +83,7 @@ export function GroupsSection({ setup, errors, open, onOpenChange, dispatch }: S
                       />
                     </Field>
                     <IconButton
-                      label={`Remove ${g.name || "group"}`}
+                      label={groupsPart.removeOne(g.name || groupsPart.thisGroup)}
                       size="sm"
                       className="hidden sm:inline-flex"
                       onClick={() => dispatch({ type: "removeGroup", key: g.key })}
@@ -102,16 +100,16 @@ export function GroupsSection({ setup, errors, open, onOpenChange, dispatch }: S
                           dispatch({ type: "updateGroup", key: g.key, patch: { restricted } })
                         }
                       />
-                      Only book times reserved for this group
+                      {groupsPart.ownTimesOnly}
                     </label>
                     <Button
                       size="xs"
                       variant="danger-ghost"
                       className="sm:hidden"
-                      aria-label={`Remove ${g.name || "group"}`}
+                      aria-label={groupsPart.removeOne(g.name || groupsPart.thisGroup)}
                       onClick={() => dispatch({ type: "removeGroup", key: g.key })}
                     >
-                      Remove
+                      {groupsPart.remove}
                     </Button>
                   </div>
                 </li>
@@ -126,7 +124,7 @@ export function GroupsSection({ setup, errors, open, onOpenChange, dispatch }: S
         )}
         <Button size="sm" className="self-start" onClick={() => dispatch({ type: "addGroup" })}>
           <Plus />
-          Add group
+          {groupsPart.add}
         </Button>
       </div>
     </SectionCard>
@@ -146,17 +144,12 @@ export function QuestionsSection({
 }: SectionProps & { expandedIndex: number | null; onExpand: (index: number | null) => void }) {
   const questions = setup.questions;
   const problems = Object.keys(errors).filter((k) => k.startsWith("questions")).length;
-  const booking = setup.vocabulary.booking.toLowerCase();
   return (
     <SectionCard
       id="section-questions"
       icon={<MessageSquareText />}
-      title="Booking questions"
-      summary={
-        questions.length === 0
-          ? `Optional. Ask for anything you need before a ${booking}.`
-          : `${questions.length} ${questions.length === 1 ? "question" : "questions"} asked when booking.`
-      }
+      title={questionsPart.title}
+      summary={questions.length === 0 ? questionsPart.summaryEmpty : questionsPart.summary(questions.length)}
       problems={problems}
       open={open}
       onOpenChange={onOpenChange}
@@ -174,33 +167,33 @@ export function QuestionsSection({
                   expanded={expandedIndex === i}
                   onToggle={() => onExpand(expandedIndex === i ? null : i)}
                   invalid={invalid}
-                  title={q.label.trim() || "Untitled question"}
+                  title={q.label.trim() || questionsPart.noName}
                   meta={[
                     QUESTION_KIND_LABEL[q.kind],
-                    q.required ? "Required" : "Optional",
-                    q.serviceName ? `Only for ${q.serviceName}` : "All services",
+                    q.required ? questionsPart.mustAnswer : questionsPart.canSkip,
+                    q.serviceName ? questionsPart.onlyFor(q.serviceName) : questionsPart.allServices,
                   ].join(" · ")}
                   aside={
                     q.sensitive ? (
                       <Badge tone="warning">
                         <Lock />
-                        Sensitive
+                        {questionsPart.private}
                       </Badge>
                     ) : undefined
                   }
                 >
                   <div className="flex flex-col gap-4">
-                    <Field label="Question" required error={errors[`${p}label`]}>
+                    <Field label={questionsPart.question} required error={errors[`${p}label`]}>
                       <Input
                         value={q.label}
                         maxLength={200}
-                        placeholder="e.g. What would you like help with?"
+                        placeholder={questionsPart.questionPlaceholder}
                         onChange={(e) =>
                           dispatch({ type: "updateQuestion", index: i, patch: { label: e.target.value } })
                         }
                       />
                     </Field>
-                    <Field label="Help text" optional error={errors[`${p}helpText`]}>
+                    <Field label={questionsPart.helpText} optional error={errors[`${p}helpText`]}>
                       <Input
                         value={q.helpText ?? ""}
                         maxLength={500}
@@ -210,7 +203,7 @@ export function QuestionsSection({
                       />
                     </Field>
                     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                      <Field label="Answer type" error={errors[`${p}kind`]}>
+                      <Field label={questionsPart.answerType} error={errors[`${p}kind`]}>
                         <Select
                           value={q.kind}
                           onValueChange={(kind) =>
@@ -233,7 +226,7 @@ export function QuestionsSection({
                           </SelectContent>
                         </Select>
                       </Field>
-                      <Field label="Ask for" error={errors[`${p}serviceName`]}>
+                      <Field label={questionsPart.askFor} error={errors[`${p}serviceName`]}>
                         <Select
                           value={q.serviceName ?? ALL_SERVICES}
                           onValueChange={(value) =>
@@ -248,7 +241,7 @@ export function QuestionsSection({
                             <SelectValue />
                           </SelectTrigger>
                           <SelectContent>
-                            <SelectItem value={ALL_SERVICES}>All services</SelectItem>
+                            <SelectItem value={ALL_SERVICES}>{questionsPart.allServices}</SelectItem>
                             {setup.services
                               .filter((s) => s.name.trim())
                               .map((s) => (
@@ -265,13 +258,13 @@ export function QuestionsSection({
                     </div>
                     {q.kind === "select" && (
                       <div className="flex flex-col gap-2">
-                        <p className="text-sm font-medium">Choices</p>
+                        <p className="text-sm font-medium">{questionsPart.choices}</p>
                         <ul className="flex flex-col gap-2">
                           {q.options.map((o, j) => (
                             <li key={j} className="flex items-center gap-2">
                               <Input
                                 size="sm"
-                                aria-label={`Choice ${j + 1}`}
+                                aria-label={questionsPart.choice(j + 1)}
                                 aria-invalid={(!o.trim() && !!errors[`${p}options`]) || undefined}
                                 aria-describedby={
                                   errors[`${p}options`] ? `question-${i}-choices-error` : undefined
@@ -287,7 +280,7 @@ export function QuestionsSection({
                                 }
                               />
                               <IconButton
-                                label={`Remove choice ${o || j + 1}`}
+                                label={questionsPart.removeChoice(o || j + 1)}
                                 size="sm"
                                 onClick={() =>
                                   dispatch({ type: "removeQuestionOption", index: i, optionIndex: j })
@@ -314,15 +307,15 @@ export function QuestionsSection({
                           onClick={() => dispatch({ type: "addQuestionOption", index: i })}
                         >
                           <Plus />
-                          Add choice
+                          {questionsPart.addChoice}
                         </Button>
                       </div>
                     )}
                     <div className="flex flex-col gap-3">
                       <Field
                         orientation="horizontal"
-                        label="Required"
-                        help="Customers must answer before booking."
+                        label={questionsPart.required}
+                        help={questionsPart.requiredHelp}
                       >
                         <Switch
                           checked={q.required}
@@ -333,8 +326,8 @@ export function QuestionsSection({
                       </Field>
                       <Field
                         orientation="horizontal"
-                        label="Sensitive"
-                        help="For health or personal details. Visibility is restricted and answers are never shared with AI."
+                        label={questionsPart.private}
+                        help={questionsPart.privateHelp}
                       >
                         <Switch
                           checked={q.sensitive}
@@ -354,7 +347,7 @@ export function QuestionsSection({
                         }}
                       >
                         <Trash2 />
-                        Remove question
+                        {questionsPart.remove}
                       </Button>
                     </div>
                   </div>
@@ -372,7 +365,7 @@ export function QuestionsSection({
           }}
         >
           <Plus />
-          Add question
+          {questionsPart.add}
         </Button>
       </div>
     </SectionCard>

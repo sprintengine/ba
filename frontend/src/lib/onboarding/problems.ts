@@ -1,5 +1,6 @@
 /** Turns setup errors into the review step's "fix these first" list: which section, which item, and a label. */
 import type { BusinessSetup } from "@/lib/api/types";
+import { setupFieldNames } from "@/lib/copy/setup";
 import { DAY_LONG, isWeekday } from "./hours";
 
 export type SetupSection = "business" | "resources" | "services" | "groups" | "questions";
@@ -23,40 +24,11 @@ const SECTION_OF: Record<ListName, SetupSection> = {
   questions: "questions",
 };
 
-const FIELD_LABELS: Partial<Record<string, string>> = {
-  name: "Name",
-  slug: "Web address",
-  timezone: "Timezone",
-  currency: "Currency",
-  description: "Description",
-  durationMinutes: "Duration",
-  priceCents: "Price",
-  depositCents: "Deposit",
-  paymentMode: "Payment",
-  capacity: "Capacity",
-  category: "Category",
-  label: "Question",
-  options: "Options",
-  serviceName: "Service",
-  kind: "Type",
-  quantity: "Quantity",
-  resourceKeys: "Pool",
-  startTime: "Opening time",
-  endTime: "Closing time",
-  helpText: "Help text",
-};
+const FIELD_LABELS: Partial<Record<string, string>> = setupFieldNames.fields;
 
-const TOP_LABELS: Partial<Record<string, string>> = {
-  name: "Business name",
-  description: "Short description",
-  "branding.primaryColor": "Brand colour",
-};
+const TOP_LABELS: Partial<Record<string, string>> = setupFieldNames.business;
 
-const PART_LABELS: Partial<Record<string, string>> = {
-  options: "Option",
-  addons: "Add-on",
-  requirements: "Requirement",
-};
+const PART_LABELS: Partial<Record<string, string>> = setupFieldNames.parts;
 
 const ITEM_PATH = /^(resources|services|customerGroups|questions)\[(\d+)\](?:\.(.*))?$/;
 const PART_PATH = /^(options|addons|requirements)\[(\d+)\]/;
@@ -79,11 +51,11 @@ function itemName(setup: BusinessSetup, list: ListName, index: number): string {
     case "resources":
       return setup.resources[index]?.name.trim() || `${setup.vocabulary.resource} ${n}`;
     case "services":
-      return setup.services[index]?.name.trim() || `Service ${n}`;
+      return setup.services[index]?.name.trim() || setupFieldNames.service(n);
     case "customerGroups":
-      return setup.customerGroups[index]?.name.trim() || `Group ${n}`;
+      return setup.customerGroups[index]?.name.trim() || setupFieldNames.group(n);
     case "questions":
-      return truncate(setup.questions[index]?.label.trim() || `Question ${n}`, 40);
+      return truncate(setup.questions[index]?.label.trim() || setupFieldNames.question(n), 40);
   }
 }
 
@@ -117,13 +89,17 @@ function sectionOf(path: string): SetupSection {
   return "business";
 }
 
-/** Labels for errors about a whole list ("Services") or a business field ("Business name", "Wording · bays"). */
+/** Labels for errors about a whole list (setupFieldNames.services) or a business field ("Business name", "Wording · bays"). */
 function listLabel(setup: BusinessSetup, path: string): string {
   if (path.startsWith("resources")) return setup.vocabulary.resources;
-  if (path.startsWith("services")) return "Services";
-  if (path.startsWith("customerGroups")) return "Customer groups";
-  if (path.startsWith("questions")) return "Questions";
-  if (path.startsWith("vocabulary.")) return `Wording · ${path.slice("vocabulary.".length)}`;
+  if (path.startsWith("services")) return setupFieldNames.services;
+  if (path.startsWith("customerGroups")) return setupFieldNames.groups;
+  if (path.startsWith("questions")) return setupFieldNames.questions;
+  if (path.startsWith("vocabulary.")) {
+    const words: Partial<Record<string, string>> = setupFieldNames.words;
+    const word = path.slice("vocabulary.".length);
+    return setupFieldNames.word(words[word] ?? word);
+  }
   return TOP_LABELS[path] ?? FIELD_LABELS[path] ?? path;
 }
 

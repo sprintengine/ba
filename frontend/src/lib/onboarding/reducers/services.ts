@@ -1,4 +1,5 @@
 import type { BusinessSetup, PaymentMode } from "@/lib/api/types";
+import { servicesPart } from "@/lib/copy/setup";
 import type { ServiceAction, SetupHandlers } from "../actions";
 import { normName, uniqueName } from "../keys";
 import type { SetupQuestion, SetupService } from "../types";
@@ -29,7 +30,7 @@ function newService(s: BusinessSetup): SetupService {
     modes.includes("at_venue") && !modes.includes("full") ? "at_venue" : "full";
   return {
     name: uniqueName(
-      "New service",
+      servicesPart.newName,
       s.services.map((x) => x.name),
     ),
     description: null,

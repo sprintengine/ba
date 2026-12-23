@@ -1,6 +1,7 @@
 /** What the invitation page shows, derived from the acceptance's outcome. Pure. */
 import { errorMessage, isApiError } from "@/lib/api/client";
 import type { AcceptedInvitation, Membership } from "@/lib/api/types";
+import { invitation } from "@/lib/copy/account";
 import { dashboardHref } from "@/components/shells/dashboard-nav";
 
 /**
@@ -35,24 +36,22 @@ export function invitationErrorView(
 ): InvitationErrorView {
   const code = isApiError(error) ? error.code : null;
   const fallback: InvitationErrorView = {
-    title: "We couldn't accept this invitation",
+    title: invitation.failed,
     body: errorMessage(error),
     next: hasAccess ? "dashboard" : "bookings",
     offerOtherAccount: !hasAccess,
   };
   if (code === "CONFLICT") {
-    return { ...fallback, title: "You're already on the team", next: "dashboard", offerOtherAccount: false };
+    return { ...fallback, title: invitation.already, next: "dashboard", offerOtherAccount: false };
   }
   // Invitations don't expire: a link that worked once still answers the account that joined through it.
   if (isApiError(error) && error.isNotFound) {
     return {
       ...fallback,
-      title: "This invitation isn't valid anymore",
-      body: hasAccess
-        ? "It was used by another account or withdrawn. Ask the person who invited you to send a new one if you still need to join."
-        : `It may have been withdrawn or used by another account, or it was sent to a different email than ${email ?? "the one you're signed in with"}. Ask the person who invited you to send a new one.`,
+      title: invitation.notWorking,
+      body: hasAccess ? invitation.notWorkingMember : invitation.notWorkingNew(email ?? invitation.yourEmail),
     };
   }
-  if (code === "PLAN_LIMIT_REACHED") return { ...fallback, title: "The team is full" };
+  if (code === "PLAN_LIMIT_REACHED") return { ...fallback, title: invitation.full };
   return fallback;
 }

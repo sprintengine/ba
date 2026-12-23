@@ -1,4 +1,7 @@
 /** The marketing nav's "signed in?" hint: no auth provider and no Clerk, just Clerk's cookie or the dev token. */
+import { signIn } from "@/lib/copy/account";
+import { dashboardMenu } from "@/lib/copy/shared";
+import { containing } from "@/test/containing";
 import { act, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { MarketingNav } from "@/components/shells/marketing-nav";
@@ -43,22 +46,25 @@ describe("dev auth hint", () => {
 describe("MarketingNav", () => {
   it("renders without an auth provider and swaps Sign in for Dashboard when signed in", () => {
     render(<MarketingNav />);
-    expect(screen.getByRole("link", { name: "Sign in" })).toHaveAttribute("href", "/sign-in");
+    expect(screen.getByRole("link", { name: signIn.signInAction })).toHaveAttribute("href", "/sign-in");
     expect(screen.getByRole("link", { name: "Start for free" })).toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: /dashboard/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: containing(dashboardMenu.label) })).not.toBeInTheDocument();
 
     act(() => devSignIn({ sub: "dev_owner", email: "owner@bookanything.test", name: "Demo Owner" }));
-    expect(screen.getByRole("link", { name: /dashboard/i })).toHaveAttribute("href", "/dashboard");
-    expect(screen.queryByRole("link", { name: "Sign in" })).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: containing(dashboardMenu.label) })).toHaveAttribute(
+      "href",
+      "/dashboard",
+    );
+    expect(screen.queryByRole("link", { name: signIn.signInAction })).not.toBeInTheDocument();
 
     act(() => devSignOut());
-    expect(screen.getByRole("link", { name: "Sign in" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: signIn.signInAction })).toBeInTheDocument();
   });
 
   it("shows Dashboard on first render after hydration for someone already signed in", () => {
     devSignIn({ sub: "dev_staff", email: "staff@bookanything.test", name: "Demo Staff" });
     render(<MarketingNav />);
-    expect(screen.getByRole("link", { name: /dashboard/i })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: containing(dashboardMenu.label) })).toBeInTheDocument();
   });
 
   it("W13 shows the Beta pill beside the logo only while the beta is on", () => {

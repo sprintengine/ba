@@ -1,3 +1,5 @@
+import { containing } from "@/test/containing";
+import { approvals, changeCard } from "@/lib/copy/account";
 import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -59,13 +61,15 @@ describe("AgentRequestPage", () => {
     const { container } = renderDashboard(<AgentRequestPage id={ID} />);
 
     expect(await screen.findByText("Cancel 1 appointment")).toBeInTheDocument();
-    expect(screen.getByText(/claude wants to make this change at/i)).toBeInTheDocument();
+    expect(
+      screen.getByText(containing(approvals.business.wants("Claude", "").replace(" .", ""))),
+    ).toBeInTheDocument();
     expect(screen.getByText("Rowan is told by email.")).toBeInTheDocument();
     await expectNoAxeViolations(container);
 
     await userEvent.click(screen.getByRole("button", { name: "Cancel appointment" }));
     expect(await screen.findByText("Cancelled 1 appointment.")).toBeInTheDocument();
-    expect(screen.getByText(/you can go back to claude/i)).toBeInTheDocument();
+    expect(screen.getByText(approvals.goBack("Claude"))).toBeInTheDocument();
     expect(calls).toContain(`POST /v1/businesses/b1/agent-requests/${ID}/approve`);
   });
 
@@ -76,14 +80,14 @@ describe("AgentRequestPage", () => {
       return path.startsWith(`/v1/businesses/b1/agent-requests/${ID}`) ? current : {};
     });
     renderDashboard(<AgentRequestPage id={ID} />);
-    await userEvent.click(await screen.findByRole("button", { name: "Decline" }));
-    expect(await screen.findByText(/declined\. nothing changed/i)).toBeInTheDocument();
+    await userEvent.click(await screen.findByRole("button", { name: changeCard.decline }));
+    expect(await screen.findByText(changeCard.declined)).toBeInTheDocument();
   });
 
   it("can't be approved once the app was disconnected", async () => {
     mockApi((_method, path) => (path.endsWith(ID) ? request({ appDisconnected: true }) : {}));
     renderDashboard(<AgentRequestPage id={ID} />);
-    expect(await screen.findByText(/claude was disconnected/i)).toBeInTheDocument();
+    expect(await screen.findByText(approvals.disconnected("Claude"))).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Cancel appointment" })).not.toBeInTheDocument();
   });
 });
@@ -96,13 +100,15 @@ describe("AgentRequestsPage", () => {
         : {},
     );
     const { unmount } = renderDashboard(<AgentRequestsPage />);
-    const waiting = await screen.findByRole("region", { name: "Waiting for you" });
+    const waiting = await screen.findByRole("region", { name: approvals.waiting });
     expect(waiting).toHaveTextContent("Cancel 1 appointment");
-    expect(screen.getByRole("region", { name: "This week" })).toHaveTextContent("Cancelled 1 appointment.");
+    expect(screen.getByRole("region", { name: approvals.thisWeek })).toHaveTextContent(
+      "Cancelled 1 appointment.",
+    );
     unmount();
 
     mockApi(() => ({ items: [] }));
     renderDashboard(<AgentRequestsPage />);
-    await waitFor(() => expect(screen.getByText("Nothing to approve")).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText(approvals.emptyTitle)).toBeInTheDocument());
   });
 });

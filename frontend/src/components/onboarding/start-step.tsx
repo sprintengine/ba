@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { cn } from "@/lib/utils";
+import { startStep } from "@/lib/copy/setup";
 import { templateIcon } from "./template-icon";
 
 const GENERIC = "generic";
@@ -34,14 +35,11 @@ export function StartStep({
   return (
     <div className="mx-auto flex w-full max-w-3xl animate-rise flex-col gap-10">
       <header className="flex flex-col gap-3">
-        <p className="text-sm font-medium text-brand">{firstName ? `Welcome, ${firstName}` : "Welcome"}</p>
-        <h1 className="text-3xl font-semibold tracking-tight text-balance sm:text-4xl">
-          Let&rsquo;s set up your booking page
-        </h1>
-        <p className="max-w-2xl text-base text-pretty text-muted-foreground">
-          Describe your business and we&rsquo;ll draft your services, prices, opening hours and booking
-          questions. You review everything before anything goes live.
+        <p className="text-sm font-medium text-brand">
+          {firstName ? startStep.welcomeName(firstName) : startStep.welcome}
         </p>
+        <h1 className="text-3xl font-semibold tracking-tight text-balance sm:text-4xl">{startStep.title}</h1>
+        <p className="max-w-2xl text-base text-pretty text-muted-foreground">{startStep.intro}</p>
       </header>
 
       <button
@@ -62,13 +60,10 @@ export function StartStep({
         </span>
         <span className="relative flex min-w-0 flex-1 flex-col gap-1">
           <span className="flex flex-wrap items-center gap-2">
-            <span className="text-lg font-semibold tracking-tight">Describe your business</span>
-            <Badge tone="brand">Recommended</Badge>
+            <span className="text-lg font-semibold tracking-tight">{startStep.describe}</span>
+            <Badge tone="brand">{startStep.recommended}</Badge>
           </span>
-          <span className="text-sm text-pretty text-muted-foreground">
-            Write a sentence or two, the way you&rsquo;d explain it to a new colleague. AI drafts the whole
-            setup and you can change any of it.
-          </span>
+          <span className="text-sm text-pretty text-muted-foreground">{startStep.describeHelp}</span>
         </span>
         <span className="relative hidden size-9 shrink-0 items-center justify-center rounded-full border border-border bg-surface text-muted-foreground transition-[transform,color] duration-200 group-hover:translate-x-0.5 group-hover:text-foreground sm:flex">
           <ArrowRight aria-hidden className="size-4" />
@@ -78,7 +73,7 @@ export function StartStep({
       <section aria-labelledby="templates-heading" className="flex flex-col gap-4">
         <div className="flex items-center gap-3">
           <h2 id="templates-heading" className="text-sm font-medium text-muted-foreground">
-            Or start from a template
+            {startStep.templates}
           </h2>
           <span aria-hidden className="h-px flex-1 bg-border" />
         </div>
@@ -96,7 +91,7 @@ export function StartStep({
           <div
             role="status"
             aria-busy="true"
-            aria-label="Loading templates"
+            aria-label={startStep.loadingTemplates}
             className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3"
           >
             {Array.from({ length: 6 }, (_, i) => (
@@ -110,11 +105,10 @@ export function StartStep({
         ) : templates.isError ? (
           <div className="flex flex-col items-start gap-3 rounded-xl border border-dashed border-border p-5 text-sm">
             <p className="text-muted-foreground">
-              {errorMessage(templates.error, "We couldn't load the templates.")} You can still describe your
-              business above.
+              {errorMessage(templates.error, startStep.templatesError)} {startStep.templatesErrorHelp}
             </p>
             <Button size="sm" onClick={() => templates.refetch()}>
-              Try again
+              {startStep.tryAgain}
             </Button>
           </div>
         ) : (
@@ -169,8 +163,8 @@ export function StartStep({
           >
             {/* Wraps under the label on phones rather than cutting the description off. */}
             <span className="flex min-w-0 flex-1 flex-col gap-x-3 sm:flex-row">
-              <span className="font-medium">Something else?</span>
-              <span className="text-muted-foreground">Start from a simple, blank setup</span>
+              <span className="font-medium">{startStep.blank}</span>
+              <span className="text-muted-foreground">{startStep.blankHelp}</span>
             </span>
             {pendingTemplate === generic.key ? (
               <Spinner className="size-4 text-muted-foreground" />

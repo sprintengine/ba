@@ -1,3 +1,5 @@
+import { connectedApps, consent, testSignIn } from "@/lib/copy/account";
+import { containing } from "@/test/containing";
 import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -21,7 +23,7 @@ vi.mock("next/navigation", () => ({
 const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
 vi.mock("@/components/ui/toast", () => ({ toast }));
 
-function consent(patch: { localOnly?: boolean; uri?: string | null } = {}): AuthorizeCheck {
+function consentCheck(patch: { localOnly?: boolean; uri?: string | null } = {}): AuthorizeCheck {
   return {
     type: "consent",
     client: {
@@ -34,7 +36,7 @@ function consent(patch: { localOnly?: boolean; uri?: string | null } = {}): Auth
       localOnly: patch.localOnly ?? false,
     },
     scopes: [
-      { key: "bookings:read", label: "See your bookings", description: "Upcoming and past bookings." },
+      { key: "bookings:read", label: connectedApps.example.see, description: "Upcoming and past bookings." },
       {
         key: "bookings:write",
         label: "Book, reschedule and cancel for you",
@@ -58,19 +60,19 @@ afterEach(() => vi.unstubAllGlobals());
 describe("OAuth consent page", () => {
   it("shows the app, where you'll be sent back to and the permissions", async () => {
     const api = mockApi((method, path) =>
-      method === "GET" && path === "/v1/oauth/authorize" ? consent() : undefined,
+      method === "GET" && path === "/v1/oauth/authorize" ? consentCheck() : undefined,
     );
     renderWithProviders(<AuthorizePage />);
 
     expect(
-      await screen.findByRole("heading", { name: /claude wants to use your bookanything account/i }),
+      await screen.findByRole("heading", { name: `Claude ${consent.wantsAccount}` }),
     ).toBeInTheDocument();
-    expect(screen.getByText(/you'll be sent back to/i)).toHaveTextContent("You'll be sent back to claude.ai");
+    expect(screen.getByText(containing(consent.sentBack))).toHaveTextContent(`${consent.sentBack} claude.ai`);
     expect(screen.getByRole("link", { name: "claude.ai" })).toHaveAttribute("href", "https://claude.ai");
-    expect(screen.getByText("See your bookings")).toBeInTheDocument();
+    expect(screen.getByText(connectedApps.example.see)).toBeInTheDocument();
     expect(screen.getByText("Paid bookings still need you to pay yourself.")).toBeInTheDocument();
     expect(screen.getByText("Rowan Example")).toBeInTheDocument();
-    expect(screen.queryByText(/only continue if you just started this/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/only carry on if you just started this/i)).not.toBeInTheDocument();
 
     const [url] = must(api.mock.calls[0], "authorize check call");
     const sent = new URL(String(url), "http://localhost").searchParams;
@@ -81,7 +83,7 @@ describe("OAuth consent page", () => {
 
   it("for the business server, lists the businesses it reaches and says changes wait for the user", async () => {
     mockApi(() => ({
-      ...consent(),
+      ...consentCheck(),
       audience: "business",
       resource: "https://bookanything.ie/mcp/business",
       scopes: [
@@ -104,39 +106,37 @@ describe("OAuth consent page", () => {
     renderWithProviders(<AuthorizePage />);
 
     expect(
-      await screen.findByRole("heading", { name: /claude wants to help run your business on bookanything/i }),
+      await screen.findByRole("heading", { name: containing(`Claude ${consent.wantsBusiness}`) }),
     ).toBeInTheDocument();
     expect(screen.getByText("Lumen Physio")).toBeInTheDocument();
-    expect(screen.getByText("Owner")).toBeInTheDocument();
-    expect(screen.getByText("Staff")).toBeInTheDocument();
-    expect(screen.getByText("Not allowed yet")).toBeInTheDocument();
-    expect(
-      screen.getByText(/the owner needs to let you use AI agents in Settings › AI agents/),
-    ).toBeInTheDocument();
-    expect(screen.getByText(/you approve it on bookanything before it happens/i)).toBeInTheDocument();
+    expect(screen.getByText(consent.roles.owner)).toBeInTheDocument();
+    expect(screen.getByText(testSignIn.people.staff.role)).toBeInTheDocument();
+    expect(screen.getByText(consent.notAllowed)).toBeInTheDocument();
+    expect(screen.getByText(containing(consent.notAllowedHelp))).toBeInTheDocument();
+    expect(screen.getByText(/you approve each one on bookanything first/i)).toBeInTheDocument();
   });
 
   it("tells someone with no business that the app can create one for them", async () => {
     mockApi(() => ({
-      ...consent(),
+      ...consentCheck(),
       audience: "business",
       resource: "https://bookanything.ie/mcp/business",
       businesses: [],
     }));
     renderWithProviders(<AuthorizePage />);
     expect(
-      await screen.findByRole("heading", { name: /claude wants to help run your business on bookanything/i }),
+      await screen.findByRole("heading", { name: containing(`Claude ${consent.wantsBusiness}`) }),
     ).toBeInTheDocument();
-    expect(screen.getByText(/don't have a business on bookanything yet/i)).toBeInTheDocument();
-    expect(screen.getByText(/it can create a business for you/i)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /^Allow/ })).toBeEnabled();
+    expect(screen.getByText(containing(consent.noBusiness))).toBeInTheDocument();
+    expect(screen.getByText(containing(consent.noBusinessBody))).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: containing(consent.allow) })).toBeEnabled();
   });
 
   it("warns when the app only redirects to this device", async () => {
-    mockApi(() => consent({ localOnly: true, uri: null }));
+    mockApi(() => consentCheck({ localOnly: true, uri: null }));
     renderWithProviders(<AuthorizePage />);
     expect(
-      await screen.findByText(/only continue if you just started this from an app on this device/i),
+      await screen.findByText(/only carry on if you just started this from an app on this device/i),
     ).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "claude.ai" })).not.toBeInTheDocument();
   });
@@ -146,10 +146,10 @@ describe("OAuth consent page", () => {
     const api = mockApi((method) =>
       method === "POST"
         ? { redirectTo: "https://claude.ai/api/mcp/auth_callback?code=c0de&state=st4te" }
-        : consent(),
+        : consentCheck(),
     );
     renderWithProviders(<AuthorizePage />);
-    await userEvent.click(await screen.findByRole("button", { name: "Allow" }));
+    await userEvent.click(await screen.findByRole("button", { name: consent.allow }));
 
     await waitFor(() =>
       expect(assign).toHaveBeenCalledWith("https://claude.ai/api/mcp/auth_callback?code=c0de&state=st4te"),
@@ -161,7 +161,7 @@ describe("OAuth consent page", () => {
       clientId: "https://claude.ai/oauth/mcp-oauth-client-metadata",
       state: "st4te",
     });
-    expect(screen.getByRole("button", { name: "Cancel" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: consent.cancel })).toBeDisabled();
   });
 
   it("Cancel denies and sends the browser back with the error", async () => {
@@ -169,10 +169,10 @@ describe("OAuth consent page", () => {
     const api = mockApi((method) =>
       method === "POST"
         ? { redirectTo: "https://claude.ai/api/mcp/auth_callback?error=access_denied" }
-        : consent(),
+        : consentCheck(),
     );
     renderWithProviders(<AuthorizePage />);
-    await userEvent.click(await screen.findByRole("button", { name: "Cancel" }));
+    await userEvent.click(await screen.findByRole("button", { name: consent.cancel }));
 
     await waitFor(() =>
       expect(assign).toHaveBeenCalledWith("https://claude.ai/api/mcp/auth_callback?error=access_denied"),
@@ -184,14 +184,14 @@ describe("OAuth consent page", () => {
   it("shows a toast and stays when the decision fails", async () => {
     const { assign } = stubLocation();
     mockApi((method) =>
-      method === "POST" ? apiError(500, "INTERNAL_SERVER_ERROR", "Something broke") : consent(),
+      method === "POST" ? apiError(500, "INTERNAL_SERVER_ERROR", "Something broke") : consentCheck(),
     );
     renderWithProviders(<AuthorizePage />);
-    await userEvent.click(await screen.findByRole("button", { name: "Allow" }));
+    await userEvent.click(await screen.findByRole("button", { name: consent.allow }));
 
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith("Something broke"));
     expect(assign).not.toHaveBeenCalled();
-    expect(screen.getByRole("button", { name: "Allow" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: consent.allow })).toBeEnabled();
   });
 
   it("follows a protocol-error redirect with location.replace", async () => {
@@ -212,7 +212,7 @@ describe("OAuth consent page", () => {
     mockApi(() => apiError(400, "INVALID_REQUEST", "This app isn't registered for that redirect address."));
     renderWithProviders(<AuthorizePage />);
 
-    expect(await screen.findByText("This connection link isn't valid")).toBeInTheDocument();
+    expect(await screen.findByText(consent.badLink)).toBeInTheDocument();
     expect(screen.getByText("This app isn't registered for that redirect address.")).toBeInTheDocument();
     expect(replace).not.toHaveBeenCalled();
     expect(assign).not.toHaveBeenCalled();
@@ -221,14 +221,14 @@ describe("OAuth consent page", () => {
 
   it("shows the error page without calling the API when client_id is missing", async () => {
     nav.search = "response_type=code&redirect_uri=https%3A%2F%2Fevil.example%2Fcb";
-    const api = mockApi(() => consent());
+    const api = mockApi(() => consentCheck());
     renderWithProviders(<AuthorizePage />);
-    expect(await screen.findByText("This connection link isn't valid")).toBeInTheDocument();
+    expect(await screen.findByText(consent.badLink)).toBeInTheDocument();
     expect(calls(api)).toEqual([]);
   });
 
   it("sends signed-out users to sign in and back to this exact URL", async () => {
-    const api = mockApi(() => consent());
+    const api = mockApi(() => consentCheck());
     renderWithProviders(<AuthorizePage />, authState({ isSignedIn: false, user: null }));
 
     await waitFor(() =>
@@ -241,9 +241,9 @@ describe("OAuth consent page", () => {
 
   it("switch account signs out and returns to this URL after sign-in", async () => {
     const auth = authState();
-    mockApi(() => consent());
+    mockApi(() => consentCheck());
     renderWithProviders(<AuthorizePage />, auth);
-    await userEvent.click(await screen.findByRole("button", { name: /switch account/i }));
+    await userEvent.click(await screen.findByRole("button", { name: containing(consent.switchAccount) }));
     expect(auth.signOut).toHaveBeenCalledWith({
       redirectUrl: `/sign-in?redirect_url=${encodeURIComponent(`/oauth/authorize?${QUERY}`)}`,
     });

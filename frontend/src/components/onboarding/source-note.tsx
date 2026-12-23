@@ -3,6 +3,8 @@
 import { AiBadge } from "@/components/brand/logo";
 import { useTemplates } from "@/lib/api/hooks";
 import type { BusinessSetup } from "@/lib/api/types";
+import { checkStep } from "@/lib/copy/setup";
+import { RichText } from "@/components/common/rich-text";
 import { Badge } from "@/components/ui/badge";
 import type { DraftOrigin } from "./draft-storage";
 
@@ -15,8 +17,8 @@ export function SourceNote({ setup, origin }: { setup: BusinessSetup; origin: Dr
   if (origin.kind === "ai" && setup.source === "ai") {
     return (
       <p className="flex min-w-0 flex-wrap items-center gap-2 text-sm text-muted-foreground">
-        <AiBadge className="text-sm font-medium text-foreground">Drafted by AI</AiBadge>
-        <span>Double-check prices and hours.</span>
+        <AiBadge className="text-sm font-medium text-foreground">{checkStep.byAi}</AiBadge>
+        <span>{checkStep.byAiCheck}</span>
       </p>
     );
   }
@@ -24,19 +26,22 @@ export function SourceNote({ setup, origin }: { setup: BusinessSetup; origin: Dr
     return (
       <p className="min-w-0 text-sm text-muted-foreground">
         <Badge tone="neutral" className="mr-2">
-          Template
+          {checkStep.template}
         </Badge>
-        Started from the <span className="font-medium text-foreground">{templateName}</span> template. AI
-        isn&rsquo;t configured here, so we matched your description.
+        <span>
+          <RichText text={checkStep.fromTemplateNoAi(templateName)} />
+        </span>
       </p>
     );
   }
   return (
     <p className="min-w-0 text-sm text-muted-foreground">
       <Badge tone="neutral" className="mr-2">
-        Template
+        {checkStep.template}
       </Badge>
-      Started from the <span className="font-medium text-foreground">{templateName}</span> template.
+      <span>
+        <RichText text={checkStep.fromTemplate(templateName)} />
+      </span>
     </p>
   );
 }

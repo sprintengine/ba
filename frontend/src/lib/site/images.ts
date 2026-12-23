@@ -1,12 +1,13 @@
 /** Pure helpers for site images (uploads, stock photos, generated backgrounds). */
 import type { GeneratedPattern, SiteImage, StockPhoto, Upload } from "@/lib/api/types";
+import { photoPicker } from "@/lib/copy/website";
 
 export const UPLOAD_TYPES = ["image/png", "image/jpeg", "image/webp"] as const;
 
 /** Why a file can't be uploaded (checked again by the server), or null. */
 export function uploadProblem(file: { type: string; size: number }, maxBytes: number): string | null {
-  if (!(UPLOAD_TYPES as readonly string[]).includes(file.type)) return "Use a PNG, JPEG or WebP image.";
-  if (file.size > maxBytes) return `Images can be at most ${Math.floor(maxBytes / (1024 * 1024))} MB.`;
+  if (!(UPLOAD_TYPES as readonly string[]).includes(file.type)) return photoPicker.wrongType;
+  if (file.size > maxBytes) return photoPicker.tooBig(Math.floor(maxBytes / (1024 * 1024)));
   return null;
 }
 
@@ -31,8 +32,8 @@ export function generatedImage(pattern: GeneratedPattern, alt = ""): SiteImage {
 
 /** Short label for an image slot. */
 export function describeImage(image: SiteImage | null): string {
-  if (!image) return "No image";
-  if (image.kind === "generated") return `Generated · ${image.pattern ?? "pattern"}`;
-  if (image.kind === "stock") return `Photo by ${image.attribution?.name ?? "Unsplash"}`;
-  return "Your upload";
+  if (!image) return photoPicker.noPhoto;
+  if (image.kind === "generated") return photoPicker.background;
+  if (image.kind === "stock") return photoPicker.photoBy(image.attribution?.name ?? "Unsplash");
+  return photoPicker.yours;
 }

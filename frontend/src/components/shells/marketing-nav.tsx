@@ -8,16 +8,17 @@ import { ArrowRight, ArrowUpRight, Menu, X } from "lucide-react";
 import { usePublicBeta } from "@/lib/api/public-beta";
 import { useSignedInHint } from "@/lib/auth/signed-in-hint";
 import { cn } from "@/lib/utils";
+import { siteMenu } from "@/lib/copy/shared";
 import { BetaPill } from "@/components/brand/beta-pill";
 import { Logo } from "@/components/brand/logo";
 import { Button } from "@/components/ui/button";
 import { INDUSTRIES } from "./industries";
 
 const LINKS = [
-  { href: "/#ai", label: "AI" },
-  { href: "/#product", label: "How it works" },
-  { href: "/#industries", label: "Examples" },
-  { href: "/pricing", label: "Pricing" },
+  { href: "/#ai", label: siteMenu.ai },
+  { href: "/#product", label: siteMenu.how },
+  { href: "/#industries", label: siteMenu.examples },
+  { href: "/pricing", label: siteMenu.pricing },
 ];
 
 /** The floating pill: glass that the page scrolls under. Desktop shows links; phones and tablets get the menu. */
@@ -31,7 +32,7 @@ function HomeLink({ onClick }: { onClick?: () => void }) {
       href="/"
       // Not the page it's already on.
       prefetch={home ? false : undefined}
-      aria-label="bookanything home"
+      aria-label={siteMenu.homeLink}
       onClick={onClick}
       className="focus-ring inline-flex min-h-11 shrink-0 items-center rounded-md"
     >
@@ -60,7 +61,7 @@ export function MarketingNav() {
       <div className={cn(PILL, "pointer-events-auto")}>
         <HomeLink />
         {beta && <BetaPill className="-ml-1" />}
-        <nav aria-label="Main" className="mx-auto hidden items-center gap-1 lg:flex">
+        <nav aria-label={siteMenu.label} className="mx-auto hidden items-center gap-1 lg:flex">
           {(browsing ? [] : LINKS).map((l) => (
             <Link
               key={l.href}
@@ -80,18 +81,18 @@ export function MarketingNav() {
                 variant="ghost"
                 className="hidden h-10 rounded-xl px-3.5 text-muted-foreground sm:inline-flex"
               >
-                <Link href="/">For businesses</Link>
+                <Link href="/">{siteMenu.forBusinesses}</Link>
               </Button>
               <Button asChild variant="secondary" className="h-10 rounded-xl px-4 font-semibold">
                 <Link href={signedIn ? "/my/bookings" : "/sign-in"}>
-                  {signedIn ? "My bookings" : "Sign in"}
+                  {signedIn ? siteMenu.myBookings : siteMenu.signIn}
                 </Link>
               </Button>
             </>
           ) : signedIn ? (
             <Button asChild variant="primary" className="h-10 rounded-xl px-4 font-semibold">
               <Link href="/dashboard">
-                Dashboard <ArrowRight />
+                {siteMenu.dashboard} <ArrowRight />
               </Link>
             </Button>
           ) : (
@@ -101,19 +102,19 @@ export function MarketingNav() {
                 variant="ghost"
                 className="hidden h-10 rounded-xl px-3.5 text-muted-foreground sm:inline-flex"
               >
-                <Link href="/sign-in">Sign in</Link>
+                <Link href="/sign-in">{siteMenu.signIn}</Link>
               </Button>
               <Button asChild variant="primary" className="h-10 rounded-xl px-4 font-semibold">
                 {/* In view on every visit: the ones further down each page prefetch it for those still reading. */}
                 <Link href="/sign-up" prefetch={false}>
-                  Start for free
+                  {siteMenu.start}
                 </Link>
               </Button>
             </>
           )}
           <Dialog.Root open={open} onOpenChange={setOpen}>
             <Dialog.Trigger
-              aria-label="Open menu"
+              aria-label={siteMenu.open}
               className="focus-ring inline-flex size-11 items-center justify-center rounded-xl text-foreground transition-colors hover:bg-accent lg:hidden [&_svg]:size-5"
             >
               <Menu />
@@ -143,18 +144,18 @@ function MobileMenu({
         aria-describedby={undefined}
         className="fixed inset-x-3.5 top-3.5 z-50 flex max-h-[calc(100dvh-1.75rem)] flex-col overflow-hidden rounded-[22px] border border-(--glass-overlay-border) bg-surface-raised/95 shadow-xl backdrop-blur-2xl backdrop-saturate-150 outline-none data-[state=closed]:animate-pop-out data-[state=open]:animate-pop-in max-[760px]:inset-x-2.5 max-[760px]:top-2.5 max-[760px]:max-h-[calc(100dvh-1.25rem)] sm:left-auto sm:w-[26rem]"
       >
-        <Dialog.Title className="sr-only">Menu</Dialog.Title>
+        <Dialog.Title className="sr-only">{siteMenu.title}</Dialog.Title>
         <div className="flex h-14 shrink-0 items-center justify-between pr-2 pl-[1.125rem] max-[760px]:h-[3.25rem] max-[760px]:pr-1.5 max-[760px]:pl-3.5">
           <HomeLink onClick={close} />
           <Dialog.Close
-            aria-label="Close menu"
+            aria-label={siteMenu.close}
             className="focus-ring inline-flex size-11 items-center justify-center rounded-xl text-foreground transition-colors hover:bg-accent [&_svg]:size-5"
           >
             <X />
           </Dialog.Close>
         </div>
         <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-3 pb-3">
-          <nav aria-label="Mobile" className="flex flex-col">
+          <nav aria-label={siteMenu.phoneLabel} className="flex flex-col">
             {LINKS.map((l) => (
               <Link
                 key={l.href}
@@ -168,7 +169,9 @@ function MobileMenu({
               </Link>
             ))}
           </nav>
-          <p className="mt-4 px-3 pb-1.5 text-xs font-semibold text-subtle-foreground">By industry</p>
+          <p className="mt-4 px-3 pb-1.5 text-xs font-semibold text-subtle-foreground">
+            {siteMenu.kindsOfBusiness}
+          </p>
           <ul className="grid grid-cols-2 gap-1.5">
             {INDUSTRIES.map((i) => (
               <li key={i.slug}>
@@ -187,26 +190,24 @@ function MobileMenu({
             {signedIn ? (
               <Button asChild variant="primary" size="xl" block className="rounded-[14px] font-semibold">
                 <Link href="/dashboard" onClick={close}>
-                  Open dashboard
+                  {siteMenu.openDashboard}
                 </Link>
               </Button>
             ) : (
               <>
                 <Button asChild variant="primary" size="xl" block className="rounded-[14px] font-semibold">
                   <Link href="/sign-up" onClick={close}>
-                    Start for free <ArrowRight />
+                    {siteMenu.start} <ArrowRight />
                   </Link>
                 </Button>
                 <Button asChild variant="secondary" size="xl" block className="rounded-[14px] font-semibold">
                   <Link href="/sign-in" onClick={close}>
-                    Sign in
+                    {siteMenu.signIn}
                   </Link>
                 </Button>
               </>
             )}
-            <p className="pt-1 text-center text-xs text-subtle-foreground">
-              Free for 100 bookings a month. No card needed.
-            </p>
+            <p className="pt-1 text-center text-xs text-subtle-foreground">{siteMenu.freeNote}</p>
           </div>
         </div>
       </Dialog.Content>

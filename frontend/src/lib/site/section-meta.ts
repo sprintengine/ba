@@ -14,6 +14,7 @@ import type {
   SiteSectionOf,
   SiteSectionType,
 } from "@/lib/api/types";
+import { sectionKinds, sectionLinks } from "@/lib/copy/website";
 import { generatedImage } from "./images";
 import { resolveServices, resolveTeam } from "./plan";
 
@@ -46,8 +47,8 @@ const always = () => true;
 export const SECTION_META: MetaRegistry = {
   hero: {
     type: "hero",
-    label: "Hero",
-    description: "Headline, intro and the main Book button.",
+    label: sectionKinds.hero.name,
+    description: sectionKinds.hero.description,
     navLabel: null,
     single: true,
     defaults: ({ businessName, pattern, bookingNoun }) => ({
@@ -62,9 +63,9 @@ export const SECTION_META: MetaRegistry = {
   },
   services: {
     type: "services",
-    label: "Services",
-    description: "Your live services with prices and durations.",
-    navLabel: "Services",
+    label: sectionKinds.services.name,
+    description: sectionKinds.services.description,
+    navLabel: sectionLinks.services,
     defaults: () => ({
       heading: "Services",
       intro: null,
@@ -76,17 +77,17 @@ export const SECTION_META: MetaRegistry = {
   },
   team: {
     type: "team",
-    label: "Team",
-    description: "The people customers can book, with short bios.",
-    navLabel: "Team",
+    label: sectionKinds.team.name,
+    description: sectionKinds.team.description,
+    navLabel: sectionLinks.team,
     defaults: () => ({ heading: "Meet the team", intro: null, members: [] }),
     hasContent: (c, d) => resolveTeam(c.members, d.context).length > 0,
   },
   about: {
     type: "about",
-    label: "About",
-    description: "Your story and what makes you different.",
-    navLabel: "About",
+    label: sectionKinds.about.name,
+    description: sectionKinds.about.description,
+    navLabel: sectionLinks.about,
     defaults: ({ businessName }) => ({
       heading: `About ${businessName}`,
       body: "",
@@ -97,40 +98,40 @@ export const SECTION_META: MetaRegistry = {
   },
   gallery: {
     type: "gallery",
-    label: "Gallery",
-    description: "Photos of your place and your work.",
-    navLabel: "Gallery",
+    label: sectionKinds.gallery.name,
+    description: sectionKinds.gallery.description,
+    navLabel: sectionLinks.gallery,
     defaults: () => ({ heading: "Gallery", images: [] }),
     hasContent: (c) => c.images.length > 0,
   },
   testimonials: {
     type: "testimonials",
-    label: "Testimonials",
-    description: "Kind words from real customers. Hidden until you add one.",
-    navLabel: "Reviews",
+    label: sectionKinds.testimonials.name,
+    description: sectionKinds.testimonials.description,
+    navLabel: sectionLinks.testimonials,
     defaults: () => ({ heading: "What people say", items: [] }),
     hasContent: (c) => c.items.length > 0,
   },
   faq: {
     type: "faq",
-    label: "FAQ",
-    description: "Answers to common questions.",
-    navLabel: "FAQ",
+    label: sectionKinds.faq.name,
+    description: sectionKinds.faq.description,
+    navLabel: sectionLinks.faq,
     defaults: () => ({ heading: "Questions and answers", items: [] }),
     hasContent: (c) => c.items.length > 0,
   },
   hours: {
     type: "hours",
-    label: "Hours & location",
-    description: "Opening hours and address, from your settings.",
-    navLabel: "Visit",
+    label: sectionKinds.hours.name,
+    description: sectionKinds.hours.description,
+    navLabel: sectionLinks.hours,
     defaults: () => ({ heading: "Opening hours", note: null, showAddress: true, showMapLink: true }),
     hasContent: (_c, d) => d.context.openingHours.some((day) => day.intervals.length > 0) || d.hasAddress,
   },
   cta: {
     type: "cta",
-    label: "Call to action",
-    description: "A bold prompt to book.",
+    label: sectionKinds.cta.name,
+    description: sectionKinds.cta.description,
     navLabel: null,
     defaults: ({ bookingNoun }) => ({
       headline: `Ready to book your ${bookingNoun}?`,
@@ -141,9 +142,9 @@ export const SECTION_META: MetaRegistry = {
   },
   contact: {
     type: "contact",
-    label: "Contact",
-    description: "Phone, email and address.",
-    navLabel: "Contact",
+    label: sectionKinds.contact.name,
+    description: sectionKinds.contact.description,
+    navLabel: sectionLinks.contact,
     defaults: () => ({
       heading: "Get in touch",
       body: null,

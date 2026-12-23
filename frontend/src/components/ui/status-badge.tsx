@@ -1,6 +1,7 @@
 import type { BookingStatus, PaymentStatus } from "@/lib/api/types";
 import { balanceDueCents } from "@/lib/booking/booking";
 import { BOOKING_STATUS, PAYMENT_STATUS } from "@/lib/status";
+import { depositBadge } from "@/lib/copy/shared";
 import { Badge } from "./badge";
 
 /** The normal outcomes. A list says nothing about these, so what does need a person stands out. */
@@ -43,12 +44,8 @@ export function BookingPaymentBadge({ booking, className }: { booking: MoneyOnBo
 
 function DepositPaidBadge({ className }: { className?: string }) {
   return (
-    <Badge
-      tone="neutral"
-      className={className}
-      title="The deposit is paid; the rest is due at the appointment."
-    >
-      Deposit paid
+    <Badge tone="neutral" className={className} title={depositBadge.hint}>
+      {depositBadge.label}
     </Badge>
   );
 }

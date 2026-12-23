@@ -20,6 +20,7 @@ import type {
   TestimonialsContent,
 } from "@/lib/api/types";
 import { contrastRatio, INK, normalizeHex, WHITE } from "@/lib/theme/color";
+import { websiteErrors } from "@/lib/copy/website";
 
 export const LIMITS = {
   eyebrow: 60,
@@ -52,16 +53,16 @@ export const LIMITS = {
 
 const CONTROL = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/;
 
-const text = (max: number, label = "This") =>
+const text = (max: number) =>
   z
     .string()
     .trim()
-    .max(max, `${label} can be at most ${max} characters`)
-    .refine((v) => !CONTROL.test(v), "Contains invalid characters");
-const required = (max: number, label = "This") => text(max, label).min(1, "Required");
+    .max(max, websiteErrors.tooLong(max))
+    .refine((v) => !CONTROL.test(v), websiteErrors.oddLetters);
+const required = (max: number) => text(max).min(1, websiteErrors.empty);
 /** Optional text: empty string becomes null (the API stores null). */
-const optional = (max: number, label = "This") =>
-  z.preprocess((v) => (typeof v === "string" && v.trim() === "" ? null : v), text(max, label).nullable());
+const optional = (max: number) =>
+  z.preprocess((v) => (typeof v === "string" && v.trim() === "" ? null : v), text(max).nullable());
 
 const patternSchema = z.enum(["aurora", "mesh", "waves", "grid", "dots", "rays"]);
 const heroVariantSchema = z.enum(["split", "cover", "minimal"]);
@@ -69,54 +70,54 @@ const heroVariantSchema = z.enum(["split", "cover", "minimal"]);
 const httpUrl = z
   .string()
   .max(600)
-  .refine((v) => /^https?:\/\/\S+$/.test(v), "Must be an http(s) URL");
+  .refine((v) => /^https?:\/\/\S+$/.test(v), websiteErrors.link);
 
 export const siteImageSchema: z.ZodType<SiteImage> = z
   .strictObject({
     kind: z.enum(["upload", "stock", "generated"]),
     url: httpUrl.nullable(),
-    alt: text(LIMITS.alt, "Alt text"),
+    alt: text(LIMITS.alt),
     pattern: patternSchema.nullable(),
     attribution: z.strictObject({ name: required(100), url: httpUrl }).nullable(),
   })
   .superRefine((img, ctx) => {
     if (img.kind === "generated" && !img.pattern)
-      ctx.addIssue({ code: "custom", path: ["pattern"], message: "Pick a pattern" });
+      ctx.addIssue({ code: "custom", path: ["pattern"], message: websiteErrors.background });
     if (img.kind !== "generated" && !img.url)
-      ctx.addIssue({ code: "custom", path: ["url"], message: "Missing image" });
+      ctx.addIssue({ code: "custom", path: ["url"], message: websiteErrors.noPhoto });
     if (img.kind === "stock") {
       if (!img.url?.startsWith("https://images.unsplash.com/"))
-        ctx.addIssue({ code: "custom", path: ["url"], message: "Stock photos must come from Unsplash" });
+        ctx.addIssue({ code: "custom", path: ["url"], message: websiteErrors.notUnsplash });
       if (!img.attribution)
-        ctx.addIssue({ code: "custom", path: ["attribution"], message: "Stock photos need attribution" });
+        ctx.addIssue({ code: "custom", path: ["attribution"], message: websiteErrors.noCredit });
     }
   });
 
 export const heroSchema: z.ZodType<HeroContent> = z.strictObject({
   variant: heroVariantSchema,
-  eyebrow: optional(LIMITS.eyebrow, "Eyebrow"),
-  headline: required(LIMITS.headline, "Headline"),
-  subheadline: optional(LIMITS.subheadline, "Subheadline"),
-  ctaLabel: optional(LIMITS.ctaLabel, "Button label"),
+  eyebrow: optional(LIMITS.eyebrow),
+  headline: required(LIMITS.headline),
+  subheadline: optional(LIMITS.subheadline),
+  ctaLabel: optional(LIMITS.ctaLabel),
   image: siteImageSchema.nullable(),
 });
 
 export const servicesSchema: z.ZodType<ServicesContent> = z.strictObject({
-  heading: required(LIMITS.heading, "Heading"),
-  intro: optional(LIMITS.intro, "Intro"),
+  heading: required(LIMITS.heading),
+  intro: optional(LIMITS.intro),
   serviceIds: z.array(z.string()),
   showPrices: z.boolean(),
   showDurations: z.boolean(),
 });
 
 export const teamSchema: z.ZodType<TeamContent> = z.strictObject({
-  heading: required(LIMITS.heading, "Heading"),
-  intro: optional(LIMITS.intro, "Intro"),
+  heading: required(LIMITS.heading),
+  intro: optional(LIMITS.intro),
   members: z
     .array(
       z.strictObject({
         resourceId: z.string().min(1),
-        bio: optional(LIMITS.bio, "Bio"),
+        bio: optional(LIMITS.bio),
         photo: siteImageSchema.nullable(),
       }),
     )
@@ -124,60 +125,62 @@ export const teamSchema: z.ZodType<TeamContent> = z.strictObject({
 });
 
 export const aboutSchema: z.ZodType<AboutContent> = z.strictObject({
-  heading: required(LIMITS.heading, "Heading"),
-  body: required(LIMITS.aboutBody, "Text"),
+  heading: required(LIMITS.heading),
+  body: required(LIMITS.aboutBody),
   highlights: z
-    .array(required(LIMITS.highlight, "Highlight"))
-    .max(LIMITS.highlights, `At most ${LIMITS.highlights} highlights`),
+    .array(required(LIMITS.highlight))
+    .max(LIMITS.highlights, websiteErrors.tooManyHighlights(LIMITS.highlights)),
   image: siteImageSchema.nullable(),
 });
 
 export const gallerySchema: z.ZodType<GalleryContent> = z.strictObject({
-  heading: optional(LIMITS.heading, "Heading"),
-  images: z.array(siteImageSchema).max(LIMITS.galleryImages, `At most ${LIMITS.galleryImages} photos`),
+  heading: optional(LIMITS.heading),
+  images: z
+    .array(siteImageSchema)
+    .max(LIMITS.galleryImages, websiteErrors.tooManyPhotos(LIMITS.galleryImages)),
 });
 
 export const testimonialsSchema: z.ZodType<TestimonialsContent> = z.strictObject({
-  heading: required(LIMITS.heading, "Heading"),
+  heading: required(LIMITS.heading),
   items: z
     .array(
       z.strictObject({
-        quote: required(LIMITS.quote, "Quote"),
-        author: required(LIMITS.author, "Name"),
-        detail: optional(LIMITS.detail, "Detail"),
+        quote: required(LIMITS.quote),
+        author: required(LIMITS.author),
+        detail: optional(LIMITS.detail),
       }),
     )
-    .max(LIMITS.testimonials, `At most ${LIMITS.testimonials} testimonials`),
+    .max(LIMITS.testimonials, websiteErrors.tooManyReviews(LIMITS.testimonials)),
 });
 
 export const faqSchema: z.ZodType<FaqContent> = z.strictObject({
-  heading: required(LIMITS.heading, "Heading"),
+  heading: required(LIMITS.heading),
   items: z
     .array(
       z.strictObject({
-        question: required(LIMITS.question, "Question"),
-        answer: required(LIMITS.answer, "Answer"),
+        question: required(LIMITS.question),
+        answer: required(LIMITS.answer),
       }),
     )
-    .max(LIMITS.faqItems, `At most ${LIMITS.faqItems} questions`),
+    .max(LIMITS.faqItems, websiteErrors.tooManyQuestions(LIMITS.faqItems)),
 });
 
 export const hoursSchema: z.ZodType<HoursContent> = z.strictObject({
-  heading: required(LIMITS.heading, "Heading"),
-  note: optional(LIMITS.note, "Note"),
+  heading: required(LIMITS.heading),
+  note: optional(LIMITS.note),
   showAddress: z.boolean(),
   showMapLink: z.boolean(),
 });
 
 export const ctaSchema: z.ZodType<CtaContent> = z.strictObject({
-  headline: required(LIMITS.headline, "Headline"),
-  body: optional(LIMITS.ctaBody, "Text"),
-  buttonLabel: required(LIMITS.ctaLabel, "Button label"),
+  headline: required(LIMITS.headline),
+  body: optional(LIMITS.ctaBody),
+  buttonLabel: required(LIMITS.ctaLabel),
 });
 
 export const contactSchema: z.ZodType<ContactContent> = z.strictObject({
-  heading: required(LIMITS.heading, "Heading"),
-  body: optional(LIMITS.contactBody, "Text"),
+  heading: required(LIMITS.heading),
+  body: optional(LIMITS.contactBody),
   showPhone: z.boolean(),
   showEmail: z.boolean(),
   showAddress: z.boolean(),
@@ -186,13 +189,13 @@ export const contactSchema: z.ZodType<ContactContent> = z.strictObject({
 /** Palette rules (port of the backend check): primary ≥ 3:1 on white and a readable text colour. */
 export function paletteProblem(color: string | null | undefined, role: "primary" | "accent"): string | null {
   const hex = normalizeHex(color);
-  if (!hex) return role === "primary" ? "Pick a colour" : null;
+  if (!hex) return role === "primary" ? websiteErrors.colour : null;
   const onWhite = contrastRatio(hex, WHITE);
   if (onWhite < 3) {
-    return `Too light for ${role === "primary" ? "buttons" : "accents"} on a white page (${onWhite.toFixed(1)}:1, needs 3:1). Choose a darker shade.`;
+    return websiteErrors.tooLight;
   }
   if (role === "primary" && Math.max(onWhite, contrastRatio(hex, INK)) < 4.5) {
-    return "Text on this colour would be hard to read. Choose a darker or lighter shade.";
+    return websiteErrors.hardToRead;
   }
   return null;
 }
@@ -207,6 +210,6 @@ export const paletteSchema: z.ZodType<SitePalette> = z
   });
 
 export const seoSchema: z.ZodType<SiteSeo> = z.strictObject({
-  title: optional(LIMITS.seoTitle, "Title"),
-  description: optional(LIMITS.seoDescription, "Description"),
+  title: optional(LIMITS.seoTitle),
+  description: optional(LIMITS.seoDescription),
 });

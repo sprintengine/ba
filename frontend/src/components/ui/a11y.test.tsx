@@ -8,6 +8,7 @@ import { useForm } from "react-hook-form";
 import { describe, expect, it, vi } from "vitest";
 import * as z from "zod";
 import { ApiError } from "@/lib/api/client";
+import { requestErrors } from "@/lib/copy/shared";
 import { expectNoAxeViolations } from "@/test/axe";
 import { Button } from "./button";
 import { Calendar } from "./calendar";
@@ -172,7 +173,7 @@ describe("Form", () => {
     await user.type(screen.getByRole("textbox", { name: /name/i }), "Avery");
     await user.type(screen.getByRole("textbox", { name: /email/i }), "avery@example.test");
     await user.click(screen.getByRole("button", { name: "Save" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("Something went wrong. Please try again.");
+    expect(await screen.findByRole("alert")).toHaveTextContent(requestErrors.unknown);
   });
 });
 

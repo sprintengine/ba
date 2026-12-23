@@ -1,10 +1,9 @@
 import type { SiteThemeDef } from "./types";
+import { websiteStyles } from "@/lib/copy/website";
 
 export const MINIMAL: SiteThemeDef = {
   key: "minimal",
-  name: "Minimal",
-  description: "Quiet and precise. Lots of white space, nothing extra.",
-  bestFor: "Consultants, coaches, any business",
+  ...websiteStyles.minimal,
   fonts: {
     heading: "--font-geist-sans",
     body: "--font-geist-sans",

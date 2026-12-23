@@ -1,3 +1,5 @@
+import { photoPicker } from "@/lib/copy/website";
+import { containing } from "@/test/containing";
 import { describe, expect, it } from "vitest";
 import type { SiteVersion } from "@/lib/api/types";
 import { aiHistory, canUseSiteAi } from "./ai";
@@ -48,11 +50,13 @@ describe("site AI", () => {
 describe("images", () => {
   it("checks uploads before sending them", () => {
     expect(uploadProblem({ type: "image/png", size: 1000 }, 5_000_000)).toBeNull();
-    expect(uploadProblem({ type: "image/gif", size: 1000 }, 5_000_000)).toMatch(/PNG, JPEG or WebP/);
-    expect(uploadProblem({ type: "image/svg+xml", size: 1000 }, 5_000_000)).toMatch(/PNG, JPEG or WebP/);
-    expect(uploadProblem({ type: "image/jpeg", size: 5_000_001 }, 5_000_000)).toMatch(
-      /at most 4 MB|at most 5 MB/,
+    expect(uploadProblem({ type: "image/gif", size: 1000 }, 5_000_000)).toMatch(
+      containing(photoPicker.wrongType),
     );
+    expect(uploadProblem({ type: "image/svg+xml", size: 1000 }, 5_000_000)).toMatch(
+      containing(photoPicker.wrongType),
+    );
+    expect(uploadProblem({ type: "image/jpeg", size: 5_000_001 }, 5_000_000)).toMatch(photoPicker.tooBig(4));
   });
 
   it("builds image values and describes them", () => {
@@ -76,8 +80,8 @@ describe("images", () => {
     });
     expect(stock.attribution?.name).toBe("Pat Doe");
     expect(describeImage(stock)).toBe("Photo by Pat Doe");
-    expect(describeImage(generatedImage("mesh"))).toBe("Generated · mesh");
-    expect(describeImage(null)).toBe("No image");
+    expect(describeImage(generatedImage("mesh"))).toBe(photoPicker.background);
+    expect(describeImage(null)).toBe(photoPicker.noPhoto);
   });
 });
 

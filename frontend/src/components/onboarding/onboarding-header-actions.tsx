@@ -2,6 +2,7 @@
 
 import { LayoutDashboard } from "lucide-react";
 import { useMe } from "@/lib/api/hooks";
+import { dashboardMenu } from "@/lib/copy/shared";
 import { UserMenu } from "@/components/shells/user-menu";
 import { ActionButton } from "@/components/ui/action-button";
 
@@ -16,7 +17,7 @@ export function OnboardingHeaderActions() {
         <ActionButton
           href="/dashboard"
           icon={<LayoutDashboard />}
-          label="Dashboard"
+          label={dashboardMenu.label}
           collapse={false}
           variant="ghost"
           size="sm"

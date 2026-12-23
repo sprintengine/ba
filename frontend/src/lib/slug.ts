@@ -3,6 +3,7 @@
  * lowercase letters, digits or single hyphens, starting and ending with a letter or digit, and not reserved.
  */
 import { RESERVED_SLUGS } from "@/lib/reserved-slugs";
+import { formErrors } from "@/lib/copy/shared";
 
 /** The backend's `ReservedSlugs.FORMAT` (consecutive hyphens are rejected separately). */
 export const SLUG_FORMAT = /^[a-z0-9][a-z0-9-]{1,48}[a-z0-9]$/;
@@ -26,9 +27,9 @@ export function slugify(name: string): string {
 
 /** Mirrors `ReservedSlugs.problem`: why [slug] can't be a web address, or null when it can. */
 export function slugProblem(slug: string): string | null {
-  if (!SLUG_FORMAT.test(slug)) return "Use 3 to 50 lowercase letters, numbers or hyphens";
-  if (slug.includes("--")) return "Must not contain consecutive hyphens";
-  if (RESERVED_SLUGS.has(slug) || looksLikeId(slug)) return "That address is reserved";
+  if (!SLUG_FORMAT.test(slug)) return formErrors.webAddress.format;
+  if (slug.includes("--")) return formErrors.webAddress.doubleHyphen;
+  if (RESERVED_SLUGS.has(slug) || looksLikeId(slug)) return formErrors.webAddress.reserved;
   return null;
 }
 

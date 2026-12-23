@@ -10,6 +10,7 @@ import type { SiteAiResult } from "@/lib/api/types";
 import { useCurrentBusiness, usePermissions } from "@/lib/business/business-context";
 import { aiHistory, canUseSiteAi, EDIT_SUGGESTIONS } from "@/lib/site/ai";
 import { formatDateTime } from "@/lib/format";
+import { aiTab } from "@/lib/copy/website";
 import { CreditsMeter, CreditsNotice } from "@/components/ai/credits";
 import { dashboardHref } from "@/components/shells/dashboard-nav";
 import { Button } from "@/components/ui/button";
@@ -79,13 +80,11 @@ function UsageNote() {
     <div className="flex flex-col gap-3">
       <div className="rounded-xl border border-border bg-surface-sunken p-4 text-sm">
         <p className="flex items-center gap-2 font-medium">
-          <LogoMark className="h-3.5 w-auto" aria-hidden title="" /> AI site builder
+          <LogoMark className="h-3.5 w-auto" aria-hidden title="" /> {aiTab.title}
         </p>
         <p className="mt-1 text-muted-foreground">
-          The AI picks a theme, sections and wording from your real services, team and hours. It never invents
-          reviews, prices or claims, and your booking form answers are never shared with it.
-          {!model &&
-            " No AI model is connected, so our built-in designer is used instead: free and unlimited."}
+          {aiTab.intro}
+          {!model && ` ${aiTab.noModel}`}
         </p>
         {model && <CreditsMeter credits={credits} className="mt-3" />}
       </div>
@@ -103,11 +102,11 @@ function AiError({ error }: { error: unknown }) {
       role="alert"
       className="flex flex-col gap-2 rounded-xl border border-warning-border bg-warning-soft p-4 text-sm text-warning-soft-foreground"
     >
-      <p className="font-medium">{limit ? "You've used this month's AI credits" : "That didn't work"}</p>
+      <p className="font-medium">{limit ? aiTab.outOfCredits : aiTab.failed}</p>
       <p>{errorMessage(error)}</p>
       {limit && manageBilling && (
         <Button asChild size="sm" variant="secondary" className="self-start">
-          <Link href={dashboardHref(business.slug, "settings/billing")}>See plans</Link>
+          <Link href={dashboardHref(business.slug, "settings/billing")}>{aiTab.seePlans}</Link>
         </Button>
       )}
     </div>
@@ -132,7 +131,7 @@ function EditBox({
     if (ok && typed) setText("");
   };
   return (
-    <PanelSection title="Ask for a change" description="Describe what you'd like, in your own words.">
+    <PanelSection title={aiTab.ask} description={aiTab.askHelp}>
       <form
         className="flex flex-col gap-2"
         onSubmit={(e) => {
@@ -140,12 +139,12 @@ function EditBox({
           void submit(text, true);
         }}
       >
-        <Field label="Your instruction">
+        <Field label={aiTab.askLabel}>
           <Textarea
             value={text}
             maxLength={500}
             rows={2}
-            placeholder="e.g. Make it warmer and add a FAQ about parking"
+            placeholder={aiTab.askPlaceholder}
             onChange={(e) => setText(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === "Enter" && !e.shiftKey) {
@@ -175,7 +174,7 @@ function EditBox({
             loading={busy}
             disabled={disabled || !text.trim()}
           >
-            <ArrowUp aria-hidden /> Apply
+            <ArrowUp aria-hidden /> {aiTab.apply}
           </Button>
         </div>
       </form>
@@ -196,29 +195,22 @@ function GenerateBox({
   const [url, setUrl] = useState("");
   const [confirm, setConfirm] = useState(false);
   return (
-    <PanelSection
-      title="Generate a new design"
-      description="Starts over from your business details. Your current draft stays in History."
-    >
-      <Field label="What should it feel like?" optional>
+    <PanelSection title={aiTab.fresh} description={aiTab.freshHelp}>
+      <Field label={aiTab.feel} optional>
         <Textarea
           value={prompt}
           maxLength={2000}
           rows={3}
           onChange={(e) => setPrompt(e.target.value)}
-          placeholder="e.g. Calm and welcoming, for families"
+          placeholder={aiTab.feelPlaceholder}
         />
       </Field>
-      <Field
-        label="Your current website"
-        optional
-        help="We read the public page for facts about your business."
-      >
+      <Field label={aiTab.website} optional help={aiTab.websiteHelp}>
         <Input
           value={url}
           type="url"
           leading={<Globe />}
-          placeholder="https://"
+          placeholder={aiTab.websitePlaceholder}
           onChange={(e) => setUrl(e.target.value)}
         />
       </Field>
@@ -229,14 +221,14 @@ function GenerateBox({
         disabled={disabled}
         onClick={() => setConfirm(true)}
       >
-        <Wand2 aria-hidden /> Generate site
+        <Wand2 aria-hidden /> {aiTab.generate}
       </Button>
       <ConfirmDialog
         open={confirm}
         onOpenChange={setConfirm}
-        title="Replace your draft with a new design?"
-        description="Your current draft is kept in History, so you can undo this."
-        confirmLabel="Generate"
+        title={aiTab.replaceTitle}
+        description={aiTab.replaceBody}
+        confirmLabel={aiTab.replaceConfirm}
         loading={busy}
         onConfirm={async () => {
           await onSubmit(prompt, url);
@@ -253,18 +245,18 @@ function InstructionHistory() {
   const items = aiHistory(versions.data?.items ?? []);
   if (items.length === 0) return null;
   return (
-    <PanelSection title="Recent AI changes">
+    <PanelSection title={aiTab.recent}>
       <ol className="flex flex-col gap-3">
         {items.slice(0, 8).map((v) => (
           <li key={v.version} className="rounded-lg border border-border-subtle p-3 text-sm">
             <p className="font-medium">
-              {v.instruction ?? (v.source === "ai_generate" ? "Generated a new design" : "AI edit")}
+              {v.instruction ?? (v.source === "ai_generate" ? aiTab.newDesign : aiTab.aiChange)}
             </p>
             {v.changes.length > 0 && (
               <p className="mt-0.5 line-clamp-2 text-muted-foreground">{v.changes.join(" · ")}</p>
             )}
             <p className="mt-1 text-xs text-subtle-foreground">
-              Version {v.version} · {formatDateTime(v.createdAt, business.timezone, business.locale)}
+              {aiTab.version(v.version, formatDateTime(v.createdAt, business.timezone, business.locale))}
             </p>
           </li>
         ))}

@@ -16,8 +16,9 @@ import {
 } from "@/lib/format/datetime";
 import { browserTimeZone } from "@/lib/format/timezones";
 import { cn } from "@/lib/utils";
+import { calendarPicker } from "@/lib/copy/shared";
 
-const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+const WEEKDAYS = calendarPicker.weekdays;
 
 export type CalendarProps = {
   value?: PlainDate | null;
@@ -59,7 +60,7 @@ export function Calendar({
   timeZone,
   size = "md",
   className,
-  "aria-label": ariaLabel = "Calendar",
+  "aria-label": ariaLabel = calendarPicker.label,
 }: CalendarProps) {
   const tz = timeZone ?? browserTimeZone() ?? "UTC";
   const today = useMemo(() => todayInTz(tz), [tz]);
@@ -143,13 +144,17 @@ export function Calendar({
         </h2>
         <div className="flex items-center gap-0.5">
           <NavButton
-            label="Previous month"
+            label={calendarPicker.previousMonth}
             disabled={!canPrev}
             onClick={() => setMonth(addMonths(month, -1))}
           >
             <ChevronLeft className="size-4" />
           </NavButton>
-          <NavButton label="Next month" disabled={!canNext} onClick={() => setMonth(addMonths(month, 1))}>
+          <NavButton
+            label={calendarPicker.nextMonth}
+            disabled={!canNext}
+            onClick={() => setMonth(addMonths(month, 1))}
+          >
             <ChevronRight className="size-4" />
           </NavButton>
         </div>
@@ -194,7 +199,11 @@ export function Calendar({
                       }}
                       tabIndex={date === focusedInMonth ? 0 : -1}
                       disabled={isDisabled}
-                      aria-label={`${formatDate(date, "UTC", "full")}${locked ? ", not open for booking yet" : ""}`}
+                      aria-label={
+                        locked
+                          ? calendarPicker.lockedDay(formatDate(date, "UTC", "full"))
+                          : formatDate(date, "UTC", "full")
+                      }
                       aria-current={isToday ? "date" : undefined}
                       aria-pressed={isSelected}
                       onKeyDown={(e) => onKeyDown(e, date)}

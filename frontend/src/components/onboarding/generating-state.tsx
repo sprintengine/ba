@@ -6,13 +6,9 @@ import { useReducedMotion } from "motion/react";
 import { Check } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
+import { fillingIn } from "@/lib/copy/setup";
 
-const STEPS = [
-  "Reading your description",
-  "Drafting services and prices",
-  "Setting opening hours",
-  "Writing booking questions",
-] as const;
+const STEPS = fillingIn.steps;
 
 const STEP_MS = 1400;
 
@@ -69,10 +65,8 @@ export function GeneratingState({
           </span>
         </span>
         <div className="flex flex-col gap-2">
-          <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Drafting your setup</h1>
-          <p className="text-base text-pretty text-muted-foreground">
-            This usually takes a few seconds. You&rsquo;ll be able to change everything next.
-          </p>
+          <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{fillingIn.title}</h1>
+          <p className="text-base text-pretty text-muted-foreground">{fillingIn.intro}</p>
         </div>
       </div>
 
@@ -114,8 +108,8 @@ export function GeneratingState({
                   )}
                 >
                   {label}
-                  {state === "active" && <span className="sr-only"> (in progress)</span>}
-                  {state === "done" && <span className="sr-only"> (done)</span>}
+                  {state === "active" && <span className="sr-only"> {fillingIn.stepActive}</span>}
+                  {state === "done" && <span className="sr-only"> {fillingIn.stepDone}</span>}
                 </span>
               </li>
             );

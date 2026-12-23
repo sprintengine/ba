@@ -15,6 +15,7 @@ import {
 import type { SiteSection } from "@/lib/api/types";
 import { sectionDef, withDef } from "@/lib/site/sections";
 import { cn } from "@/lib/utils";
+import { sectionsTab } from "@/lib/copy/website";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import {
   DropdownMenu,
@@ -65,7 +66,7 @@ export function SectionRow({
       <div className="flex items-center gap-1.5 py-2 pr-2 pl-1">
         <button
           type="button"
-          aria-label={`Drag to reorder ${def.label}`}
+          aria-label={sectionsTab.drag(def.label)}
           onPointerDown={(e) => drag.start(e)}
           className="flex h-8 w-6 cursor-grab touch-none items-center justify-center rounded text-subtle-foreground hover:text-foreground active:cursor-grabbing"
         >
@@ -84,10 +85,12 @@ export function SectionRow({
           <span className="flex min-w-0 flex-col">
             <span className="flex items-center gap-1.5 text-sm font-medium">
               {def.label}
-              {!section.enabled && <span className="text-xs font-normal text-muted-foreground">Hidden</span>}
+              {!section.enabled && (
+                <span className="text-xs font-normal text-muted-foreground">{sectionsTab.hidden}</span>
+              )}
               {problems > 0 && (
                 <span className="inline-flex items-center gap-0.5 text-xs font-normal text-danger">
-                  <CircleAlert className="size-3.5" aria-hidden /> {problems} to fix
+                  <CircleAlert className="size-3.5" aria-hidden /> {sectionsTab.toFix(problems)}
                 </span>
               )}
             </span>
@@ -105,11 +108,11 @@ export function SectionRow({
           size="sm"
           checked={section.enabled}
           onCheckedChange={(on) => dispatch({ type: "toggle", id: section.id, enabled: on })}
-          aria-label={section.enabled ? `Hide ${def.label}` : `Show ${def.label}`}
+          aria-label={section.enabled ? sectionsTab.hide(def.label) : sectionsTab.show(def.label)}
         />
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <IconButton label={`${def.label} options`} size="sm" tooltip={false}>
+            <IconButton label={sectionsTab.options(def.label)} size="sm" tooltip={false}>
               <MoreHorizontal />
             </IconButton>
           </DropdownMenuTrigger>
@@ -118,22 +121,22 @@ export function SectionRow({
               disabled={index === 0}
               onSelect={() => dispatch({ type: "move", id: section.id, to: index - 1 })}
             >
-              <ArrowUp /> Move up
+              <ArrowUp /> {sectionsTab.moveUp}
             </DropdownMenuItem>
             <DropdownMenuItem
               disabled={index === total - 1}
               onSelect={() => dispatch({ type: "move", id: section.id, to: index + 1 })}
             >
-              <ArrowDown /> Move down
+              <ArrowDown /> {sectionsTab.moveDown}
             </DropdownMenuItem>
             {!def.single && (
               <DropdownMenuItem onSelect={() => dispatch({ type: "duplicate", id: section.id })}>
-                <Copy /> Duplicate
+                <Copy /> {sectionsTab.duplicate}
               </DropdownMenuItem>
             )}
             <DropdownMenuSeparator />
             <DropdownMenuItem destructive onSelect={() => setConfirmRemove(true)}>
-              <Trash2 /> Remove section
+              <Trash2 /> {sectionsTab.remove}
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
@@ -150,9 +153,9 @@ export function SectionRow({
       <ConfirmDialog
         open={confirmRemove}
         onOpenChange={setConfirmRemove}
-        title={`Remove the ${def.label.toLowerCase()} section?`}
-        description="Its content is removed from the draft. You can restore it from History until you publish over it."
-        confirmLabel="Remove"
+        title={sectionsTab.removeTitle(def.label)}
+        description={sectionsTab.removeBody}
+        confirmLabel={sectionsTab.removeConfirm}
         destructive
         onConfirm={() => {
           setConfirmRemove(false);

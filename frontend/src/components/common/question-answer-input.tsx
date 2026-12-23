@@ -3,6 +3,7 @@
 import type { ControllerRenderProps } from "react-hook-form";
 import type { FormQuestionKind } from "@/lib/api/types";
 import { cn } from "@/lib/utils";
+import { controls } from "@/lib/copy/shared";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
@@ -33,7 +34,7 @@ export function questionAnswerInput(
             onBlur={field.onBlur}
             className={cn(!value && "text-subtle-foreground")}
           >
-            <SelectValue placeholder="Choose…" />
+            <SelectValue placeholder={controls.choose} />
           </SelectTrigger>
           <SelectContent>
             {q.options.map((o) => (

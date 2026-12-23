@@ -1,3 +1,4 @@
+import { groupsPart } from "@/lib/copy/setup";
 import { describe, expect, it } from "vitest";
 import { normName, uniqueKey, uniqueName } from "../keys";
 
@@ -11,8 +12,8 @@ describe("keys and names", () => {
   });
 
   it("numbers names that are taken, ignoring case and spaces", () => {
-    expect(uniqueName("New group", [])).toBe("New group");
-    expect(uniqueName("New group", [" new GROUP ", "New group 2"])).toBe("New group 3");
+    expect(uniqueName(groupsPart.newName, [])).toBe(groupsPart.newName);
+    expect(uniqueName(groupsPart.newName, [" new GROUP ", "New group 2"])).toBe("New group 3");
     expect(normName("  Full Valet ")).toBe("full valet");
   });
 });

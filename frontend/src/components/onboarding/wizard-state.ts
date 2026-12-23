@@ -1,3 +1,4 @@
+import { startStep } from "@/lib/copy/setup";
 import type { useTemplate } from "@/lib/api/hooks";
 import { errorMessage } from "@/lib/api/client";
 import { createDraft } from "@/lib/onboarding/draft";
@@ -58,7 +59,7 @@ export function wizardView(state: WizardState, template: ReturnType<typeof useTe
   }
   if (!template.isError) return { step: "start", pendingTemplate: state.key, templateError: null };
   const templateError = template.error.isNotFound
-    ? `We couldn't find the "${state.key}" template. Pick one below or describe your business.`
-    : errorMessage(template.error, "We couldn't load that template.");
+    ? startStep.templateMissing
+    : errorMessage(template.error, startStep.templateFailed);
   return { step: "start", pendingTemplate: null, templateError };
 }

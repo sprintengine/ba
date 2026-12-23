@@ -1,7 +1,11 @@
 import type { Metadata } from "next";
 import { AcceptInvitation } from "@/components/invitations/accept-invitation";
+import { accountPageTitles } from "@/lib/copy/account";
 
-export const metadata: Metadata = { title: "Accept invitation", robots: { index: false, follow: false } };
+export const metadata: Metadata = {
+  title: accountPageTitles.invitation,
+  robots: { index: false, follow: false },
+};
 
 /** Team invitation link from the email (architecture §13): accept after sign-in, then open the dashboard. */
 export default async function InvitationPage({ params }: { params: Promise<{ token: string }> }) {

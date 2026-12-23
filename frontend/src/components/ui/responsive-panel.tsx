@@ -6,6 +6,7 @@ import { Drawer, DrawerContent, DrawerDescription, DrawerFooter, DrawerHeader, D
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "./sheet";
 import { IconButton } from "./icon-button";
 import { useMediaQuery } from "./use-media-query";
+import { controls } from "@/lib/copy/shared";
 
 /** `sm:max-w-md`, the width of an inspector. */
 const INSPECTOR_WIDTH = "28rem";
@@ -62,7 +63,7 @@ export function ResponsivePanel({
           {/* Swipe down closes it too, but not everyone knows that: a close button like the side sheet's. */}
           <DrawerHeader className="relative border-b border-border-subtle pr-14" style={headStyle}>
             <IconButton
-              label="Close"
+              label={controls.close}
               tooltip={false}
               className="absolute top-1 right-3"
               onClick={() => onOpenChange(false)}

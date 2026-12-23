@@ -4,6 +4,7 @@ import { useSyncExternalStore } from "react";
 import { Copy } from "lucide-react";
 import { appOrigin, appUrl, serverAppOrigin } from "@/lib/oauth/app-url";
 import { cn, copyText } from "@/lib/utils";
+import { connectedApps } from "@/lib/copy/account";
 import { IconButton } from "@/components/ui/icon-button";
 import { toast } from "@/components/ui/toast";
 
@@ -28,8 +29,8 @@ export function ServerUrlField({
   const url = appUrl(path, useAppOrigin());
 
   async function copy() {
-    if (await copyText(url)) toast.success("Server URL copied");
-    else toast.error("Couldn't copy. Select the address and copy it yourself.");
+    if (await copyText(url)) toast.success(connectedApps.addressCopied);
+    else toast.error(connectedApps.copyFailed);
   }
 
   return (
@@ -45,7 +46,7 @@ export function ServerUrlField({
         {url}
       </code>
       <IconButton
-        label={`Copy ${label.charAt(0).toLowerCase()}${label.slice(1)}`}
+        label={connectedApps.copy(`${label.charAt(0).toLowerCase()}${label.slice(1)}`)}
         variant="secondary"
         size="sm"
         onClick={copy}

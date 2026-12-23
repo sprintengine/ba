@@ -3,6 +3,10 @@
 import { useFieldArray, useFormContext, useWatch } from "react-hook-form";
 import type { SiteSectionOf, TeamContent } from "@/lib/api/types";
 import { LIMITS } from "@/lib/site/schema";
+import { sectionForms } from "@/lib/copy/website";
+import { useCurrentBusiness } from "@/lib/business/business-context";
+import { dashboardHref } from "@/components/shells/dashboard-nav";
+import { RichText } from "@/components/common/rich-text";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Field } from "@/components/ui/field";
 import { Switch } from "@/components/ui/switch";
@@ -15,8 +19,8 @@ export function TeamForm({ section }: { section: SiteSectionOf<"team"> }) {
   const form = useContentForm(section);
   return (
     <SectionForm form={form}>
-      <TextField<TeamContent> name="heading" label="Heading" max={LIMITS.heading} />
-      <TextField<TeamContent> name="intro" label="Intro" max={LIMITS.intro} optional multiline />
+      <TextField<TeamContent> name="heading" label={sectionForms.heading} max={LIMITS.heading} />
+      <TextField<TeamContent> name="intro" label={sectionForms.intro} max={LIMITS.intro} optional multiline />
       <MembersEditor />
     </SectionForm>
   );
@@ -26,11 +30,12 @@ export function TeamForm({ section }: { section: SiteSectionOf<"team"> }) {
 function MembersEditor() {
   const { site } = useEditor();
   const team = site.context.team;
+  const business = useCurrentBusiness();
   const { control } = useFormContext<TeamContent>();
   const { fields, append, remove } = useFieldArray<TeamContent, "members">({ control, name: "members" });
   const members = useWatch<TeamContent, "members">({ name: "members" });
   const everyone = fields.length === 0;
-  const name = (id: string) => team.find((t) => t.id === id)?.name ?? "Removed person";
+  const name = (id: string) => team.find((t) => t.id === id)?.name ?? sectionForms.team.removed;
 
   const setEveryone = (on: boolean) => {
     if (on) remove();
@@ -46,18 +51,17 @@ function MembersEditor() {
   if (team.length === 0) {
     return (
       <p className="text-sm text-muted-foreground">
-        Add people under Resources and they appear here automatically.
+        <RichText
+          text={sectionForms.team.empty(dashboardHref(business.slug, "resources"))}
+          linkClassName="font-medium text-brand hover:underline"
+        />
       </p>
     );
   }
   return (
     <fieldset className="flex flex-col gap-3">
-      <legend className="mb-1 text-sm font-medium">People</legend>
-      <Field
-        label="Show everyone"
-        orientation="horizontal"
-        help="Uses each person's description from Resources."
-      >
+      <legend className="mb-1 text-sm font-medium">{sectionForms.team.title}</legend>
+      <Field label={sectionForms.team.all} orientation="horizontal" help={sectionForms.team.allHelp}>
         <Switch checked={everyone} onCheckedChange={setEveryone} />
       </Field>
       {!everyone && (
@@ -84,7 +88,7 @@ function MembersEditor() {
                 <p className="text-sm font-semibold">{name(members[i]?.resourceId ?? "")}</p>
                 <TextField<TeamContent>
                   name={`members.${i}.bio`}
-                  label="Bio"
+                  label={sectionForms.team.bio}
                   max={LIMITS.bio}
                   optional
                   multiline
@@ -92,7 +96,7 @@ function MembersEditor() {
                 />
                 <ImageField<TeamContent>
                   name={`members.${i}.photo`}
-                  label="Photo"
+                  label={sectionForms.team.photo}
                   sources={["upload", "stock"]}
                 />
               </li>

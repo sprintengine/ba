@@ -7,6 +7,7 @@ import { usePublishSite, useSaveSite, useSiteState } from "@/lib/api/hooks";
 import type { SitePlan, SiteState } from "@/lib/api/types";
 import { editPlan, samePlan, type PlanAction } from "@/lib/site/plan-edit";
 import { normalizePlan, planIssues, type PlanIssues } from "@/lib/site/plan-validation";
+import { websiteEditor } from "@/lib/copy/website";
 
 type EditorState = {
   /** The server draft the local plan started from. */
@@ -43,9 +44,7 @@ const isConflict = (err: unknown) => isApiError(err) && err.code === "CONFLICT";
 
 /** What a failed save says. After a conflict the other draft is already loaded, so saving again goes on top of it. */
 export function saveErrorMessage(err: unknown): string {
-  return isConflict(err)
-    ? "The site was changed elsewhere. Save again to keep your changes, or discard them to see the latest draft."
-    : errorMessage(err);
+  return isConflict(err) ? websiteEditor.changedElsewhere : errorMessage(err);
 }
 
 export type SiteEditor = {

@@ -11,6 +11,7 @@
  * enabled on the device). Firefox has no recogniser, so the microphone button is not shown there.
  */
 import { DEFAULT_LOCALE } from "@/lib/format";
+import { dictation } from "@/lib/copy/account";
 
 export type RecognitionAlternative = { readonly transcript: string };
 
@@ -131,12 +132,4 @@ export function toDictationError(code: string): DictationError | null {
   }
 }
 
-export const DICTATION_ERROR_MESSAGE: Record<DictationError, string> = {
-  "not-allowed": "Microphone access is blocked. Allow it in your browser settings to dictate.",
-  "service-not-allowed": "Dictation is turned off on this device. Turn it on in your settings to use it.",
-  "no-speech": "Didn't catch anything. Try the microphone again.",
-  "audio-capture": "No microphone found. Check it's connected and not in use by another app.",
-  network: "Dictation needs an internet connection. Check yours and try again.",
-  "language-not-supported": "Dictation isn't available in this language.",
-  failed: "Dictation stopped unexpectedly. Try again.",
-};
+export const DICTATION_ERROR_MESSAGE: Record<DictationError, string> = dictation.errors;

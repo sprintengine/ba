@@ -3,6 +3,7 @@
 import { ChevronDown } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
+import { checkStep } from "@/lib/copy/setup";
 
 /**
  * One section of the review page. Collapsible sections show their `summary` when closed so the
@@ -47,7 +48,7 @@ export function SectionCard({
           </span>
           {problems > 0 && (
             <Badge tone="danger" dot>
-              {problems === 1 ? "1 to fix" : `${problems} to fix`}
+              {checkStep.toFix(problems)}
             </Badge>
           )}
         </span>
@@ -142,7 +143,7 @@ export function ItemRow({
             <span className="truncate">{title}</span>
             {invalid && (
               <Badge tone="danger" className="h-5">
-                Fix
+                {checkStep.fix}
               </Badge>
             )}
           </span>

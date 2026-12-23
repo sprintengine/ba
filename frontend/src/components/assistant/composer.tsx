@@ -6,6 +6,7 @@ import { ASSISTANT_NAME } from "@/lib/assistant/constants";
 import { heardText, joinText } from "@/lib/assistant/dictation";
 import { useDictation, type Dictation } from "@/lib/assistant/use-dictation";
 import { cn } from "@/lib/utils";
+import { assistant, dictation as dictationWords } from "@/lib/copy/account";
 import { IconButton } from "@/components/ui/icon-button";
 import { Textarea } from "@/components/ui/textarea";
 import { DictationButton, DictationStatus } from "./dictation";
@@ -21,7 +22,7 @@ export function Composer({
   onSend,
   disabled,
   busy,
-  placeholder = `Ask ${ASSISTANT_NAME} anything…`,
+  placeholder = assistant.placeholder(ASSISTANT_NAME),
   onTyping,
   unsent = null,
   dictation: fixedDictation,
@@ -88,12 +89,12 @@ export function Composer({
       <div className="relative flex">
         <Textarea
           ref={box}
-          aria-label={`Message ${ASSISTANT_NAME}`}
+          aria-label={assistant.messageLabel(ASSISTANT_NAME)}
           rows={1}
           maxLength={2000}
           value={shown}
           disabled={disabled}
-          placeholder={listening ? "Listening…" : placeholder}
+          placeholder={listening ? dictationWords.listening : placeholder}
           className={cn(
             "min-h-11 resize-none pr-12 pointer-coarse:min-h-13 pointer-coarse:pr-14",
             dictation.supported && "pr-21 pointer-coarse:pr-25",
@@ -119,7 +120,7 @@ export function Composer({
           {dictation.supported && <DictationButton dictation={dictation} disabled={disabled} />}
           <IconButton
             type="submit"
-            label="Send"
+            label={assistant.send}
             tooltip={false}
             variant="primary"
             size="sm"

@@ -1,3 +1,4 @@
+import { dictation } from "@/lib/copy/account";
 import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
@@ -6,6 +7,7 @@ import {
   installFakeSpeechRecognition,
   uninstallSpeechRecognition,
 } from "@/lib/assistant/__tests__/fake-speech-recognition";
+import { searchMenu } from "@/lib/copy/shared";
 import { CommandMenu } from "./command-menu";
 
 vi.mock("next/navigation", () => ({
@@ -30,9 +32,11 @@ describe("⌘K", () => {
         onAskAssistant={onAsk}
       />,
     );
-    expect(screen.getByRole("option", { name: /Ask Bo…/ })).toBeInTheDocument();
+    expect(screen.getByRole("option", { name: new RegExp(searchMenu.ask("Bo")) })).toBeInTheDocument();
     await user.type(screen.getByRole("combobox"), "move Jordan to 3pm");
-    await user.click(screen.getByRole("option", { name: /Ask Bo: “move Jordan to 3pm”/ }));
+    await user.click(
+      screen.getByRole("option", { name: new RegExp(searchMenu.askThis("Bo", "move Jordan to 3pm")) }),
+    );
     expect(onAsk).toHaveBeenCalledWith("move Jordan to 3pm");
   });
 
@@ -51,13 +55,15 @@ describe("⌘K", () => {
           onAskAssistant={onAsk}
         />,
       );
-      await user.click(screen.getByRole("button", { name: "Dictate" }));
-      expect(screen.getByRole("button", { name: "Dictate" })).toHaveAttribute("aria-pressed", "true");
+      await user.click(screen.getByRole("button", { name: dictation.label }));
+      expect(screen.getByRole("button", { name: dictation.label })).toHaveAttribute("aria-pressed", "true");
       fake.latest().hear({ final: ["What's on"], interim: "today" });
       expect(await screen.findByRole("combobox")).toHaveValue("What's on today");
-      await user.click(screen.getByRole("button", { name: "Dictate" }));
+      await user.click(screen.getByRole("button", { name: dictation.label }));
       expect(onAsk).not.toHaveBeenCalled();
-      await user.click(screen.getByRole("option", { name: /Ask Bo: “What's on today”/ }));
+      await user.click(
+        screen.getByRole("option", { name: new RegExp(searchMenu.askThis("Bo", "What's on today")) }),
+      );
       expect(onAsk).toHaveBeenCalledWith("What's on today");
     } finally {
       uninstallSpeechRecognition();
@@ -68,6 +74,6 @@ describe("⌘K", () => {
     renderDashboard(
       <CommandMenu open onOpenChange={() => {}} slug="lumen-physio" role="staff" memberships={[]} />,
     );
-    expect(screen.queryByRole("button", { name: "Dictate" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: dictation.label })).not.toBeInTheDocument();
   });
 });

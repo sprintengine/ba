@@ -1,5 +1,6 @@
 /** Bo's expression, derived from what is going on (pure). */
 import type { ChatState } from "./chat-state";
+import { assistant } from "@/lib/copy/account";
 
 export type BoMood = "idle" | "listening" | "thinking" | "success" | "error" | "attention";
 
@@ -21,11 +22,4 @@ export function boMood(input: {
 }
 
 /** A short description of the mood for screen readers. */
-export const MOOD_LABEL: Record<BoMood, string> = {
-  idle: "ready",
-  listening: "listening",
-  thinking: "thinking",
-  success: "happy",
-  error: "concerned",
-  attention: "has something to show you",
-};
+export const MOOD_LABEL: Record<BoMood, string> = assistant.moods;

@@ -2,25 +2,26 @@ import Link from "next/link";
 import { Logo } from "@/components/brand/logo";
 import { INDUSTRIES } from "./industries";
 import { MarketingNav } from "./marketing-nav";
+import { siteFooter, siteMenu } from "@/lib/copy/shared";
 
 const FOOTER = [
   {
-    title: "Product",
+    title: siteFooter.product.title,
     links: [
-      { href: "/#features", label: "Features" },
-      { href: "/pricing", label: "Pricing" },
-      { href: "/help/ai-assistant", label: "Use with AI assistants" },
-      { href: "/sign-up", label: "Get started" },
-      { href: "/sign-in", label: "Sign in" },
+      { href: "/#features", label: siteFooter.product.features },
+      { href: "/pricing", label: siteFooter.product.pricing },
+      { href: "/help/ai-assistant", label: siteFooter.product.ai },
+      { href: "/sign-up", label: siteFooter.product.start },
+      { href: "/sign-in", label: siteFooter.product.signIn },
     ],
   },
-  { title: "Industries", links: INDUSTRIES.map((i) => ({ href: `/for/${i.slug}`, label: i.short })) },
+  { title: siteFooter.kinds, links: INDUSTRIES.map((i) => ({ href: `/for/${i.slug}`, label: i.short })) },
   {
-    title: "Company",
+    title: siteFooter.company.title,
     links: [
-      { href: "mailto:hello@bookanything.ie", label: "Contact" },
-      { href: "/legal/terms", label: "Terms" },
-      { href: "/legal/privacy", label: "Privacy" },
+      { href: "mailto:hello@bookanything.ie", label: siteFooter.company.contact },
+      { href: "/legal/terms", label: siteFooter.company.terms },
+      { href: "/legal/privacy", label: siteFooter.company.privacy },
     ],
   },
 ];
@@ -43,15 +44,12 @@ export function MarketingShell({ children }: { children: React.ReactNode }) {
             <div className="col-span-2 flex flex-col gap-4 sm:col-span-3 md:col-span-1">
               <Link
                 href="/"
-                aria-label="bookanything home"
+                aria-label={siteMenu.homeLink}
                 className="focus-ring inline-flex min-h-11 w-fit items-center rounded-md"
               >
                 <Logo />
               </Link>
-              <p className="max-w-xs text-sm leading-6 text-muted-foreground">
-                Online booking for physios, car washes, music teachers, clinics and anyone else who works by
-                appointment. 0% platform fee on payments (Stripe&apos;s card fees apply).
-              </p>
+              <p className="max-w-xs text-sm leading-6 text-muted-foreground">{siteFooter.about}</p>
             </div>
             {FOOTER.map((col) => (
               <div key={col.title} className="flex flex-col gap-2">
@@ -72,7 +70,7 @@ export function MarketingShell({ children }: { children: React.ReactNode }) {
             ))}
           </div>
           <p className="border-t border-border-subtle py-6 text-[0.8125rem] text-subtle-foreground">
-            © {new Date().getFullYear()} bookanything · Made in Ireland
+            {siteFooter.legal(new Date().getFullYear())}
           </p>
         </div>
       </footer>

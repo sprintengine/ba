@@ -3,6 +3,7 @@
 import { useController, useWatch } from "react-hook-form";
 import type { PublicService, ServicesContent, SiteSectionOf } from "@/lib/api/types";
 import { LIMITS } from "@/lib/site/schema";
+import { sectionForms } from "@/lib/copy/website";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Switch } from "@/components/ui/switch";
 import { Field } from "@/components/ui/field";
@@ -14,11 +15,17 @@ export function ServicesForm({ section }: { section: SiteSectionOf<"services"> }
   const form = useContentForm(section);
   return (
     <SectionForm form={form}>
-      <TextField<ServicesContent> name="heading" label="Heading" max={LIMITS.heading} />
-      <TextField<ServicesContent> name="intro" label="Intro" max={LIMITS.intro} optional multiline />
+      <TextField<ServicesContent> name="heading" label={sectionForms.heading} max={LIMITS.heading} />
+      <TextField<ServicesContent>
+        name="intro"
+        label={sectionForms.intro}
+        max={LIMITS.intro}
+        optional
+        multiline
+      />
       <ServicePicker />
-      <ToggleField<ServicesContent> name="showPrices" label="Show prices" />
-      <ToggleField<ServicesContent> name="showDurations" label="Show durations" />
+      <ToggleField<ServicesContent> name="showPrices" label={sectionForms.services.showPrices} />
+      <ToggleField<ServicesContent> name="showDurations" label={sectionForms.services.showTimes} />
     </SectionForm>
   );
 }
@@ -36,12 +43,8 @@ function ServicePicker() {
   };
   return (
     <fieldset className="flex flex-col gap-3">
-      <legend className="mb-1 text-sm font-medium">Services shown</legend>
-      <Field
-        label="Show all public services"
-        orientation="horizontal"
-        help="New services appear automatically."
-      >
+      <legend className="mb-1 text-sm font-medium">{sectionForms.services.title}</legend>
+      <Field label={sectionForms.services.all} orientation="horizontal" help={sectionForms.services.allHelp}>
         <Switch checked={all} onCheckedChange={(on) => field.onChange(on ? [] : services.map((s) => s.id))} />
       </Field>
       {!all && (
@@ -55,7 +58,7 @@ function ServicePicker() {
             </li>
           ))}
           {services.length === 0 && (
-            <li className="text-sm text-muted-foreground">No public services yet.</li>
+            <li className="text-sm text-muted-foreground">{sectionForms.services.none}</li>
           )}
         </ul>
       )}

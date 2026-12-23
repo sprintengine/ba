@@ -3,6 +3,7 @@
 import { useState } from "react";
 import type { AboutContent, SiteSectionOf } from "@/lib/api/types";
 import { LIMITS } from "@/lib/site/schema";
+import { sectionForms } from "@/lib/copy/website";
 import { FormField } from "@/components/ui/form";
 import { Textarea } from "@/components/ui/textarea";
 import { ImageField } from "../images/image-field";
@@ -13,24 +14,24 @@ export function AboutForm({ section }: { section: SiteSectionOf<"about"> }) {
   const form = useContentForm(section);
   return (
     <SectionForm form={form}>
-      <TextField<AboutContent> name="heading" label="Heading" max={LIMITS.heading} />
+      <TextField<AboutContent> name="heading" label={sectionForms.heading} max={LIMITS.heading} />
       <TextField<AboutContent>
         name="body"
-        label="Text"
+        label={sectionForms.text}
         max={LIMITS.aboutBody}
         multiline
         rows={6}
-        help="Leave a blank line between paragraphs."
+        help={sectionForms.about.textHelp}
       />
       <FormField<AboutContent, "highlights">
         name="highlights"
-        label="Highlights"
+        label={sectionForms.about.highlights}
         optional
-        help={`One per line, up to ${LIMITS.highlights}. Only things that are true, e.g. "Evening appointments".`}
+        help={sectionForms.about.highlightsHelp(LIMITS.highlights)}
       >
         {(field) => <LinesInput value={field.value} onChange={field.onChange} onBlur={field.onBlur} />}
       </FormField>
-      <ImageField<AboutContent> name="image" label="Image" />
+      <ImageField<AboutContent> name="image" label={sectionForms.image} />
     </SectionForm>
   );
 }

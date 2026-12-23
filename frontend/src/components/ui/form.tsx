@@ -29,6 +29,7 @@ import {
 import { CircleAlert } from "lucide-react";
 import { isApiError } from "@/lib/api/client";
 import { cn } from "@/lib/utils";
+import { requestErrors } from "@/lib/copy/shared";
 import { Button, type ButtonProps } from "./button";
 import { Field, type FieldProps } from "./field";
 
@@ -116,7 +117,7 @@ export function FormSubmit({ variant = "primary", children, ...props }: ButtonPr
  */
 export function applyApiErrors<T extends FieldValues>(form: UseFormReturn<T>, error: unknown): boolean {
   if (!isApiError(error)) {
-    form.setError("root", { message: "Something went wrong. Please try again." });
+    form.setError("root", { message: requestErrors.unknown });
     return false;
   }
   const known = new Set(Object.keys(form.getValues()));

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Check, ChevronsUpDown, Plus } from "lucide-react";
 import type { Membership } from "@/lib/api/types";
 import { cn } from "@/lib/utils";
+import { businessMenu } from "@/lib/copy/shared";
 import { LogoMark } from "@/components/brand/logo";
 import {
   DropdownMenu,
@@ -64,15 +65,15 @@ export function BusinessSwitcher({
               color={business.branding.primaryColor}
             />
           </span>
-          {collapsed && <span className="sr-only">{`${business.name}, switch business`}</span>}
+          {collapsed && <span className="sr-only">{businessMenu.spoken(business.name)}</span>}
           {!collapsed && (
             <>
               <span className="flex min-w-0 flex-1 flex-col">
                 <span className="truncate text-sm leading-5 font-semibold" title={business.name}>
                   {business.name}
                 </span>
-                <span className="truncate text-xs text-subtle-foreground capitalize">
-                  {current?.role ?? "member"}
+                <span className="truncate text-xs text-subtle-foreground">
+                  {businessMenu.roles[current?.role ?? "member"]}
                 </span>
               </span>
               <ChevronsUpDown className="size-3.5 shrink-0 text-subtle-foreground" />
@@ -81,7 +82,7 @@ export function BusinessSwitcher({
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent className="w-64 max-sm:w-[calc(100vw-1rem)]" align="start">
-        <DropdownMenuLabel>Businesses</DropdownMenuLabel>
+        <DropdownMenuLabel>{businessMenu.title}</DropdownMenuLabel>
         {memberships.map((m) => (
           <DropdownMenuItem key={m.businessId} asChild>
             <Link href={dashboardHref(m.slug)}>
@@ -99,12 +100,12 @@ export function BusinessSwitcher({
         <DropdownMenuSeparator />
         <DropdownMenuItem asChild>
           <Link href="/onboarding">
-            <Plus /> Create a business
+            <Plus /> {businessMenu.create}
           </Link>
         </DropdownMenuItem>
         <DropdownMenuItem asChild>
           <Link href="/">
-            <LogoMark className="h-3.5! w-auto!" mono aria-hidden title="" /> bookanything website
+            <LogoMark className="h-3.5! w-auto!" mono aria-hidden title="" /> {businessMenu.home}
           </Link>
         </DropdownMenuItem>
       </DropdownMenuContent>

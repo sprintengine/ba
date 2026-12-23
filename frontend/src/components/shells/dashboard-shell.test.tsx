@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi, type Mock } from "vitest";
 import type { Membership } from "@/lib/api/types";
 import type { AuthUser } from "@/lib/auth/types";
+import { accountMenu, businessMenu, dashboardMenu, themeChoice } from "@/lib/copy/shared";
 import { expectNoAxeViolations } from "@/test/axe";
 import { must } from "@/test/must";
 import { renderDashboard } from "@/components/dashboard/test/render";
@@ -116,7 +117,10 @@ describe("DashboardShell", () => {
       "Settings",
     ]);
     expect(strip.getByRole("link", { name: "Therapists" })).toHaveAttribute("aria-current", "page");
-    expect(screen.getByRole("link", { name: "View booking page" })).toHaveAttribute("href", "/lumen-physio");
+    expect(screen.getByRole("link", { name: dashboardMenu.viewBookingPage })).toHaveAttribute(
+      "href",
+      "/lumen-physio",
+    );
   });
 
   it("shows no Business strip on other pages", () => {
@@ -128,8 +132,14 @@ describe("DashboardShell", () => {
     pathname = "/dashboard/lumen-physio/services";
     renderShell({ business: { ...current, sitesEnabled: true } });
     const strip = within(screen.getByRole("navigation", { name: "Business" }));
-    expect(strip.getByRole("link", { name: "Site" })).toHaveAttribute("href", "/dashboard/lumen-physio/site");
-    expect(screen.getByRole("link", { name: "View site" })).toHaveAttribute("href", "/lumen-physio");
+    expect(strip.getByRole("link", { name: "Website" })).toHaveAttribute(
+      "href",
+      "/dashboard/lumen-physio/site",
+    );
+    expect(screen.getByRole("link", { name: dashboardMenu.viewSite })).toHaveAttribute(
+      "href",
+      "/lumen-physio",
+    );
   });
 
   it("hides admin pages from staff", () => {
@@ -178,27 +188,31 @@ describe("DashboardShell", () => {
     const user = userEvent.setup();
     renderShell();
     await user.click(screen.getByRole("button", { name: "More" }));
-    const sheet = await screen.findByRole("dialog", { name: "Navigation" });
+    const sheet = await screen.findByRole("dialog", { name: dashboardMenu.sheetTitle });
     expect(within(sheet).getByRole("link", { name: "Today" })).toBeInTheDocument();
     await expectNoAxeViolations(document.body);
-    await user.click(within(sheet).getByRole("button", { name: /Search…/ }));
-    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Navigation" })).not.toBeInTheDocument());
+    await user.click(within(sheet).getByRole("button", { name: new RegExp(dashboardMenu.search) }));
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog", { name: dashboardMenu.sheetTitle })).not.toBeInTheDocument(),
+    );
     expect(screen.getByRole("dialog")).toBeInTheDocument(); // the command menu
     await user.keyboard("{Escape}");
 
     // The tab bar is back once the palette's field lets go of focus.
     await user.click(await screen.findByRole("button", { name: "More" }));
-    await screen.findByRole("dialog", { name: "Navigation" });
+    await screen.findByRole("dialog", { name: dashboardMenu.sheetTitle });
     // Navigating changes the path; any re-render of the shell (here ⌘K) then sees it.
     pathname = "/dashboard/lumen-physio/bookings";
     fireEvent.keyDown(window, { key: "k", metaKey: true });
-    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Navigation" })).not.toBeInTheDocument());
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog", { name: dashboardMenu.sheetTitle })).not.toBeInTheDocument(),
+    );
   });
 
   it("gives phones a tab bar of the most used pages in the business vocabulary, marking the current one", () => {
     setScreen(390, "coarse");
     renderShell();
-    const bar = within(screen.getByRole("navigation", { name: "Quick navigation" }));
+    const bar = within(screen.getByRole("navigation", { name: dashboardMenu.phoneLabel }));
     expect(bar.getAllByRole("link").map((a) => a.textContent)).toEqual([
       "Today",
       "Calendar",
@@ -216,7 +230,7 @@ describe("DashboardShell", () => {
   it("steps the tab bar aside while a text field has focus on a touch screen", async () => {
     setScreen(390, "coarse");
     renderShell({ children: <input aria-label="Search appointments" /> });
-    const bar = screen.getByRole("navigation", { name: "Quick navigation" });
+    const bar = screen.getByRole("navigation", { name: dashboardMenu.phoneLabel });
     expect(bar).toBeVisible();
     fireEvent.focusIn(screen.getByRole("textbox", { name: "Search appointments" }));
     screen.getByRole("textbox", { name: "Search appointments" }).focus();
@@ -242,7 +256,7 @@ describe("DashboardShell", () => {
       "href",
       "/dashboard/gleam-wash",
     );
-    expect(within(menu).getByRole("menuitem", { name: /Create a business/ })).toHaveAttribute(
+    expect(within(menu).getByRole("menuitem", { name: new RegExp(businessMenu.create) })).toHaveAttribute(
       "href",
       "/onboarding",
     );
@@ -271,7 +285,7 @@ describe("UserMenu", () => {
     await user.click(must(avatar));
     const menu = await screen.findByRole("menu");
     expect(menu).toHaveTextContent("Avery Morgan");
-    expect(menu).toHaveTextContent("Dev auth");
+    expect(menu).toHaveTextContent(accountMenu.testSignIn);
     expect(within(menu).getByRole("menuitem", { name: /My bookings/ })).toHaveAttribute(
       "href",
       "/my/bookings",
@@ -281,9 +295,11 @@ describe("UserMenu", () => {
       "/my/connected-apps",
     );
     // The theme submenu, by keyboard: → opens it on the first choice.
-    within(menu).getByRole("menuitem", { name: /Theme/ }).focus();
+    within(menu)
+      .getByRole("menuitem", { name: new RegExp(themeChoice.label) })
+      .focus();
     await user.keyboard("{ArrowRight}");
-    expect(await screen.findByRole("menuitemradio", { name: "Light" })).toHaveFocus();
+    expect(await screen.findByRole("menuitemradio", { name: themeChoice.light })).toHaveFocus();
     await user.keyboard("{ArrowDown}{Enter}");
     expect(theme.setTheme).toHaveBeenCalledWith("dark");
 

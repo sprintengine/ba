@@ -15,6 +15,8 @@ import { browserTimeZone, COMMON_TIME_ZONES, supportedTimeZones, timeZoneOptions
 import { cn } from "@/lib/utils";
 import type { SetupAction } from "@/lib/onboarding/actions";
 import type { SetupErrors } from "@/lib/onboarding/types";
+import { businessPart } from "@/lib/copy/setup";
+import { RichText } from "@/components/common/rich-text";
 import { SectionCard } from "./section-card";
 import { SlugField, type SlugCheck } from "./slug-field";
 
@@ -30,6 +32,7 @@ function useTimeZoneOptions(current: string): ComboboxOption[] {
   );
 }
 
+const capitalise = (words: string) => words.charAt(0).toUpperCase() + words.slice(1);
 const article = (word: string) => (/^[aeiou]/i.test(word) ? "an" : "a");
 
 export function BusinessSection({
@@ -61,16 +64,16 @@ export function BusinessSection({
     <SectionCard
       id="section-business"
       icon={<Store />}
-      title="Your business"
-      summary="The name, address and wording customers see."
+      title={businessPart.title}
+      summary={businessPart.summary}
       problems={problems}
     >
       <div className="grid grid-cols-1 gap-5">
-        <Field label="Business name" required error={errors.name}>
+        <Field label={businessPart.name} required error={errors.name}>
           <Input
             value={setup.name}
             onChange={(e) => dispatch({ type: "setName", name: e.target.value })}
-            placeholder="Lumen Physiotherapy"
+            placeholder={businessPart.namePlaceholder}
             autoComplete="organization"
             maxLength={100}
           />
@@ -86,10 +89,10 @@ export function BusinessSection({
         />
 
         <Field
-          label="Short description"
+          label={businessPart.description}
           optional
           error={errors.description}
-          help="Shown at the top of your booking page."
+          help={businessPart.descriptionHelp}
         >
           <Textarea
             value={setup.description ?? ""}
@@ -102,24 +105,24 @@ export function BusinessSection({
 
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
           <Field
-            label="Timezone"
+            label={businessPart.timezone}
             required
             error={errors.timezone}
             help={
               browser && browser !== setup.timezone ? (
                 <span>
-                  Your device uses {browser.replace(/_/g, " ")}.{" "}
+                  {businessPart.deviceTimezone(browser.replace(/_/g, " "))}{" "}
                   <Button
                     variant="link"
                     size="xs"
                     className="text-xs"
                     onClick={() => dispatch({ type: "updateBusiness", patch: { timezone: browser } })}
                   >
-                    Use it
+                    {businessPart.useDeviceTimezone}
                   </Button>
                 </span>
               ) : (
-                "Opening hours and bookings use this timezone."
+                businessPart.timezoneHelp
               )
             }
           >
@@ -127,22 +130,22 @@ export function BusinessSection({
               options={zoneOptions}
               value={setup.timezone}
               onValueChange={(tz) => tz && dispatch({ type: "updateBusiness", patch: { timezone: tz } })}
-              placeholder="Choose a timezone"
-              searchPlaceholder="Search cities…"
+              placeholder={businessPart.timezonePlaceholder}
+              searchPlaceholder={businessPart.timezoneSearch}
             />
           </Field>
           <Field
-            label="Currency"
+            label={businessPart.currency}
             required
             error={errors.currency}
-            help="Prices and payments use this currency."
+            help={businessPart.currencyHelp}
           >
             <Select
               value={setup.currency}
               onValueChange={(currency) => dispatch({ type: "updateBusiness", patch: { currency } })}
             >
               <SelectTrigger>
-                <SelectValue placeholder="Choose a currency" />
+                <SelectValue placeholder={businessPart.currencyPlaceholder} />
               </SelectTrigger>
               <SelectContent>
                 {!currencyKnown && setup.currency && (
@@ -160,9 +163,9 @@ export function BusinessSection({
         </div>
 
         <Field
-          label="Brand colour"
+          label={businessPart.colour}
           error={errors["branding.primaryColor"]}
-          help="Used for buttons and highlights on your booking page."
+          help={businessPart.colourHelp}
         >
           <ColorPicker
             value={setup.branding.primaryColor}
@@ -180,9 +183,11 @@ export function BusinessSection({
           >
             <span className="flex min-w-0 flex-1 flex-col">
               <span className="flex items-center gap-2 text-sm font-medium">
-                Wording
+                {businessPart.words}
                 {vocabErrors > 0 && (
-                  <span className="text-xs font-medium text-danger-soft-foreground">· needs attention</span>
+                  <span className="text-xs font-medium text-danger-soft-foreground">
+                    {businessPart.wordsToFix}
+                  </span>
                 )}
               </span>
               <span className="truncate text-xs text-muted-foreground">
@@ -203,15 +208,14 @@ export function BusinessSection({
               className="flex animate-fade-in flex-col gap-4 border-t border-border-subtle px-3 pt-4 pb-3"
             >
               <p className="text-sm text-muted-foreground">
-                Use the words your customers use. A physio sees <em>patients</em> and <em>appointments</em>; a
-                car wash has <em>bays</em>.
+                <RichText text={businessPart.wordsHelp} />
               </p>
               <div className="grid gap-x-3 gap-y-4 sm:grid-cols-3">
                 {(
                   [
-                    ["resource", "resources", "What people book"],
-                    ["customer", "customers", "Who books"],
-                    ["booking", "bookings", "What a booking is called"],
+                    ["resource", "resources", businessPart.whatPeopleBook],
+                    ["customer", "customers", businessPart.whoBooks],
+                    ["booking", "bookings", businessPart.bookingWord],
                   ] as [keyof Vocabulary, keyof Vocabulary, string][]
                 ).map(([one, many, label]) => (
                   <fieldset key={one} className="flex flex-col gap-2">
@@ -219,7 +223,7 @@ export function BusinessSection({
                     <Field error={errors[`vocabulary.${one}`]}>
                       <Input
                         size="sm"
-                        aria-label={`${label}, singular`}
+                        aria-label={businessPart.one(label)}
                         value={v[one]}
                         onChange={(e) =>
                           dispatch({ type: "setVocabulary", patch: { [one]: e.target.value } })
@@ -230,7 +234,7 @@ export function BusinessSection({
                     <Field error={errors[`vocabulary.${many}`]}>
                       <Input
                         size="sm"
-                        aria-label={`${label}, plural`}
+                        aria-label={businessPart.many(label)}
                         value={v[many]}
                         onChange={(e) =>
                           dispatch({ type: "setVocabulary", patch: { [many]: e.target.value } })
@@ -254,23 +258,27 @@ export function BusinessSection({
 function VocabularyExample({ setup }: { setup: BusinessSetup }) {
   const v = setup.vocabulary;
   const lower = (s: string) => s.trim().toLowerCase() || "…";
-  const resourceName = setup.resources[0]?.name.trim() || `your first ${lower(v.resource)}`;
+  const resourceName = setup.resources[0]?.name.trim() || businessPart.yourFirst(lower(v.resource));
   const serviceName = setup.services[0]?.name.trim();
   return (
     <div className="flex flex-col gap-2">
-      <p className="text-xs font-medium text-muted-foreground">Example</p>
+      <p className="text-xs font-medium text-muted-foreground">{businessPart.example}</p>
       <div className="flex items-start gap-3 rounded-lg border border-border bg-surface-sunken/60 p-3">
         <span className="flex size-7 shrink-0 items-center justify-center rounded-md bg-brand-soft text-brand-soft-foreground">
           <Bell aria-hidden className="size-3.5" />
         </span>
         <p className="text-sm text-pretty">
-          <span className="font-medium">New {lower(v.booking)} from Alex Morgan</span>
+          <span className="font-medium">{businessPart.exampleTitle(lower(v.booking))}</span>
           <span className="text-muted-foreground">
             {" "}
-            — {article(lower(v.customer))} {lower(v.customer)} booked{" "}
-            {serviceName ? <>{serviceName} </> : null}with {resourceName}. You have 8 {lower(v.bookings)}{" "}
-            today across {Math.max(setup.resources.length, 1)}{" "}
-            {setup.resources.length === 1 ? lower(v.resource) : lower(v.resources)}.
+            {businessPart.exampleBody({
+              aCustomer: capitalise(`${article(lower(v.customer))} ${lower(v.customer)}`),
+              service: serviceName,
+              resource: resourceName,
+              bookings: lower(v.bookings),
+              count: Math.max(setup.resources.length, 1),
+              resources: setup.resources.length === 1 ? lower(v.resource) : lower(v.resources),
+            })}
           </span>
         </p>
       </div>

@@ -13,6 +13,7 @@ import { describeProblem, type SetupProblem } from "@/lib/onboarding/problems";
 import { setupReducer } from "@/lib/onboarding/setup-reducer";
 import { hasPaidServices } from "@/lib/onboarding/summary";
 import type { SetupDraft, SetupErrors } from "@/lib/onboarding/types";
+import { checkStep, webAddress } from "@/lib/copy/setup";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { BusinessSection } from "./business-section";
@@ -131,7 +132,7 @@ export function ReviewStep({
           hasPaidServices: hasPaidServices(setup),
         });
       } else if (isApiError(err) && err.code === "SLUG_TAKEN") {
-        setServerErrors({ slug: err.fields.slug ?? "That address was just taken. Try another." });
+        setServerErrors({ slug: err.fields.slug ?? webAddress.justTaken });
         void queryClient.invalidateQueries({ queryKey: qk.onboarding.slugAvailable(setup.slug ?? "") });
         jumpTo(describeProblem(setup, "slug", ""));
       } else if (isApiError(err) && Object.keys(err.fields).length > 0) {
@@ -168,17 +169,14 @@ export function ReviewStep({
                 size="sm"
                 className="-mr-2 shrink-0 text-muted-foreground"
                 onClick={() => setConfirmStartOver(true)}
-                aria-label="Start over"
+                aria-label={checkStep.startOver}
               >
                 <RotateCcw />
-                <span className="hidden sm:inline">Start over</span>
+                <span className="hidden sm:inline">{checkStep.startOver}</span>
               </Button>
             </div>
-            <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Review your business</h1>
-            <p className="text-base text-pretty text-muted-foreground">
-              Check the details below. Open anything to change it; you can edit all of this later from your
-              dashboard too.
-            </p>
+            <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{checkStep.title}</h1>
+            <p className="text-base text-pretty text-muted-foreground">{checkStep.intro}</p>
           </header>
 
           <BusinessSection
@@ -223,7 +221,7 @@ export function ReviewStep({
           <div className="lg:hidden">{sidebar}</div>
         </div>
 
-        <aside className="hidden lg:block" aria-label="Summary">
+        <aside className="hidden lg:block" aria-label={checkStep.summary}>
           <div className="sticky top-24">{sidebar}</div>
         </aside>
       </div>
@@ -239,9 +237,9 @@ export function ReviewStep({
       <ConfirmDialog
         open={confirmStartOver}
         onOpenChange={setConfirmStartOver}
-        title="Start over?"
-        description="This draft and your edits will be discarded."
-        confirmLabel="Discard draft"
+        title={checkStep.startOverTitle}
+        description={checkStep.startOverBody}
+        confirmLabel={checkStep.startOverConfirm}
         destructive
         onConfirm={() => {
           setConfirmStartOver(false);
@@ -274,16 +272,16 @@ function MobileCreateBar({
             className="flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-md text-left text-sm font-medium text-danger-soft-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <CircleAlert aria-hidden className="size-4 shrink-0" />
-            <span>{problemCount === 1 ? "1 thing to fix" : `${problemCount} things to fix`}</span>
+            <span>{checkStep.thingsToFix(problemCount)}</span>
           </button>
         ) : (
           <p className="flex min-w-0 flex-1 items-center gap-2 text-sm text-muted-foreground">
             <CircleCheck aria-hidden className="size-4 shrink-0 text-success" />
-            <span>Ready to create</span>
+            <span>{checkStep.ready}</span>
           </p>
         )}
         <Button variant="primary" onClick={onCreate} loading={creating}>
-          Create business
+          {checkStep.create}
         </Button>
       </div>
     </div>

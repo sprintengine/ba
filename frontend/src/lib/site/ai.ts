@@ -1,6 +1,7 @@
 /** Pure helpers for the AI site builder panel. */
 import type { SiteAiStatus, SiteVersion } from "@/lib/api/types";
 import { canUseCredits } from "@/lib/ai/credits";
+import { aiTab, historyTab } from "@/lib/copy/website";
 
 /**
  * Whether AI generation and edits are available: always with the built-in designer (no model, nothing to spend),
@@ -11,13 +12,7 @@ export function canUseSiteAi(ai: SiteAiStatus): boolean {
 }
 
 /** Starting points for conversational edits. */
-export const EDIT_SUGGESTIONS = [
-  "Make it warmer",
-  "Add a FAQ about parking",
-  "Move reviews higher",
-  "Use the bold theme",
-  "Make the headline shorter",
-];
+export const EDIT_SUGGESTIONS = aiTab.ideas;
 
 /** AI versions (generate/edit), newest first: the instruction history. */
 export function aiHistory(versions: SiteVersion[]): SiteVersion[] {
@@ -26,11 +21,4 @@ export function aiHistory(versions: SiteVersion[]): SiteVersion[] {
     .sort((a, b) => b.version - a.version);
 }
 
-export const VERSION_SOURCE_LABELS: Record<SiteVersion["source"], string> = {
-  owner: "Edited",
-  ai_generate: "Generated with AI",
-  ai_edit: "AI edit",
-  restore: "Restored",
-  template: "Starting design",
-  seed: "Demo design",
-};
+export const VERSION_SOURCE_LABELS: Record<SiteVersion["source"], string> = historyTab.madeBy;

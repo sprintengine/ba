@@ -1,10 +1,9 @@
 import type { SiteThemeDef } from "./types";
+import { websiteStyles } from "@/lib/copy/website";
 
 export const EDITORIAL: SiteThemeDef = {
   key: "editorial",
-  name: "Editorial",
-  description: "Magazine-style serif headlines, fine rules and paper tones.",
-  bestFor: "Salons, studios, boutiques",
+  ...websiteStyles.editorial,
   fonts: {
     heading: "--font-instrument-serif",
     body: "--font-instrument-sans",

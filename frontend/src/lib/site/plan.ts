@@ -2,6 +2,7 @@
  * Pure helpers for site plans (§15.3): live-data resolution (services, team, hours), formatting,
  * anchors and ids. Used by the renderer and the editor; no React.
  */
+import { timeWords } from "@/lib/copy/shared";
 import type {
   GeneratedPattern,
   OpeningHoursDay,
@@ -49,7 +50,7 @@ export function resolveTeam(
     .filter((m): m is ResolvedMember => !!m);
 }
 
-export const WEEKDAY_NAMES = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+export const WEEKDAY_NAMES = timeWords.weekdays;
 
 /** "09:00 – 13:00, 14:00 – 18:00" or null when closed. */
 export function formatIntervals(day: OpeningHoursDay | undefined): string | null {

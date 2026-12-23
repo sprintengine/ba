@@ -1,6 +1,7 @@
 import { Slot } from "radix-ui";
 import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
+import { controls } from "@/lib/copy/shared";
 import { Spinner } from "./spinner";
 
 /**
@@ -94,7 +95,7 @@ export function Button({
         <>
           <span className="invisible inline-flex items-center gap-2">{children}</span>
           <span className="absolute inset-0 flex items-center justify-center">
-            <Spinner label="Working" />
+            <Spinner label={controls.working} />
           </span>
         </>
       ) : (

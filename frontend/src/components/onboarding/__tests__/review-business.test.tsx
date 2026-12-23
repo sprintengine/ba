@@ -1,4 +1,7 @@
 /** The review step's business section, server errors, Create and Start over. */
+import { containing } from "@/test/containing";
+import { formErrors } from "@/lib/copy/shared";
+import { businessPart, checkStep, setupErrors, webAddress } from "@/lib/copy/setup";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -34,7 +37,7 @@ describe("Review step: your business", () => {
     mockOnboardingApi();
     const { container } = renderReview();
 
-    expect(screen.getByRole("heading", { name: "Review your business" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: checkStep.title })).toBeInTheDocument();
     expect(screen.getByRole("textbox", { name: /business name/i })).toHaveValue("Gleam Car Wash");
     expect(screen.getByRole("textbox", { name: /business name/i })).toHaveAttribute(
       "maxLength",
@@ -44,10 +47,8 @@ describe("Review step: your business", () => {
       "maxLength",
       String(BUSINESS_LIMITS.description),
     );
-    expect(
-      await screen.findByText("Available. Your booking page will be at bookanything.ie/gleam-car-wash"),
-    ).toBeInTheDocument();
-    expect(screen.getAllByText("Ready to create").length).toBeGreaterThan(0);
+    expect(await screen.findByText(webAddress.free("bookanything.ie/gleam-car-wash"))).toBeInTheDocument();
+    expect(screen.getAllByText(checkStep.ready).length).toBeGreaterThan(0);
     await expectNoAxeViolations(container);
   });
 
@@ -56,12 +57,12 @@ describe("Review step: your business", () => {
     mockOnboardingApi();
     renderReview();
     const name = screen.getByRole("textbox", { name: /business name/i });
-    const slug = screen.getByRole("textbox", { name: /booking page address/i });
+    const slug = screen.getByRole("textbox", { name: containing(webAddress.label) });
 
     await user.clear(name);
     expect(name).toHaveAttribute("aria-invalid", "true");
-    expect(name).toHaveAccessibleDescription("Enter your business name");
-    expect(screen.getAllByText("1 to fix").length).toBeGreaterThan(0);
+    expect(name).toHaveAccessibleDescription(setupErrors.businessName);
+    expect(screen.getAllByText(checkStep.toFix(1)).length).toBeGreaterThan(0);
 
     await paste(user, name, "Gleam Galway");
     expect(name).not.toHaveAttribute("aria-invalid");
@@ -70,15 +71,15 @@ describe("Review step: your business", () => {
     await user.clear(slug);
     await user.type(slug, "Gleam  Car!");
     expect(slug).toHaveValue("gleam--car");
-    expect(slug).toHaveAccessibleDescription(/Must not contain consecutive hyphens/);
+    expect(slug).toHaveAccessibleDescription(containing(formErrors.webAddress.doubleHyphen));
     await user.clear(slug);
     await user.type(slug, "ab");
     expect(slug).toHaveAttribute("aria-invalid", "true");
-    expect(slug).toHaveAccessibleDescription(/Use 3 to 50 lowercase letters, numbers or hyphens/);
+    expect(slug).toHaveAccessibleDescription(containing(formErrors.webAddress.format));
 
     await user.clear(slug);
     await paste(user, slug, "gleam-west");
-    await user.click(screen.getByRole("button", { name: /match business name/i }));
+    await user.click(screen.getByRole("button", { name: containing(webAddress.matchName) }));
     expect(slug).toHaveValue("gleam-galway");
   });
 
@@ -87,27 +88,29 @@ describe("Review step: your business", () => {
     mockOnboardingApi();
     renderReview();
 
-    expect(screen.getByText(/your device uses america\/new york/i)).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Use it" }));
-    expect(screen.getByRole("combobox", { name: /timezone/i })).toHaveTextContent(/new york/i);
-    expect(screen.queryByRole("button", { name: "Use it" })).not.toBeInTheDocument();
+    expect(screen.getByText(containing(businessPart.deviceTimezone("America/New York")))).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: businessPart.useDeviceTimezone }));
+    expect(screen.getByRole("combobox", { name: containing(businessPart.timezone) })).toHaveTextContent(
+      /new york/i,
+    );
+    expect(screen.queryByRole("button", { name: businessPart.useDeviceTimezone })).not.toBeInTheDocument();
 
-    const wording = screen.getByRole("button", { name: /wording/i });
+    const wording = screen.getByRole("button", { name: containing(businessPart.words) });
     expect(wording).toHaveAttribute("aria-expanded", "false");
     wording.focus();
     await user.keyboard("{Enter}");
     expect(wording).toHaveAttribute("aria-expanded", "true");
 
-    const singular = screen.getByRole("textbox", { name: "What people book, singular" });
+    const singular = screen.getByRole("textbox", { name: businessPart.one(businessPart.whatPeopleBook) });
     await user.clear(singular);
-    expect(singular).toHaveAccessibleDescription("Required");
-    expect(screen.getByText("· needs attention")).toBeInTheDocument();
+    expect(singular).toHaveAccessibleDescription(setupErrors.word);
+    expect(screen.getByText(businessPart.wordsToFix)).toBeInTheDocument();
     await paste(user, singular, "Lane");
-    const plural = screen.getByRole("textbox", { name: "Who books, plural" });
+    const plural = screen.getByRole("textbox", { name: businessPart.many(businessPart.whoBooks) });
     await user.clear(plural);
     await paste(user, plural, "Drivers");
     expect(screen.getByText(/You have 8 bookings today across 3 bays/)).toBeInTheDocument();
-    expect(screen.queryByText("· needs attention")).not.toBeInTheDocument();
+    expect(screen.queryByText(businessPart.wordsToFix)).not.toBeInTheDocument();
   });
 
   it("picks the currency from the keyboard and keeps an unlisted one selectable", async () => {
@@ -116,7 +119,7 @@ describe("Review step: your business", () => {
     renderReview({ ...fixture(), currency: "ISK" });
     const currency = screen.getByRole("combobox", { name: /currency/i });
     expect(currency).toHaveTextContent("ISK");
-    expect(currency).toHaveAccessibleDescription("Prices and payments use this currency.");
+    expect(currency).toHaveAccessibleDescription(businessPart.currencyHelp);
 
     currency.focus();
     await user.keyboard("{Enter}");
@@ -129,7 +132,7 @@ describe("Review step: your business", () => {
     const user = userEvent.setup();
     const api = mockOnboardingApi();
     const { onCreated } = renderReview();
-    await screen.findByText(/^Available\./);
+    await screen.findByText(containing(webAddress.free("bookanything.ie/")));
 
     await user.click(createButton());
     await waitFor(() => expect(onCreated).toHaveBeenCalledTimes(1));
@@ -157,7 +160,7 @@ describe("Review step: your business", () => {
         ),
     });
     const { onCreated } = renderReview();
-    await screen.findByText(/^Available\./);
+    await screen.findByText(containing(webAddress.free("bookanything.ie/")));
 
     await user.click(createButton());
     const name = screen.getByRole("textbox", { name: /business name/i });
@@ -183,7 +186,7 @@ describe("Review step: your business", () => {
         json({ error: { code: "INTERNAL_SERVER_ERROR", message: "Something broke on our side" } }, 500),
     });
     renderReview();
-    await screen.findByText(/^Available\./);
+    await screen.findByText(containing(webAddress.free("bookanything.ie/")));
     await user.click(createButton());
     expect((await screen.findAllByRole("alert")).map((el) => el.textContent)).toContain(
       "Something broke on our side",
@@ -217,7 +220,7 @@ describe("Review step: your business", () => {
         },
       });
       const { onCreated } = renderReview();
-      await screen.findByText(/^Available\./);
+      await screen.findByText(containing(webAddress.free("bookanything.ie/")));
       await user.click(createButton());
       await waitFor(() => expect(onCreated).toHaveBeenCalledWith(createdGleam));
     });
@@ -235,7 +238,7 @@ describe("Review step: your business", () => {
         },
       });
       const { onCreated } = renderReview();
-      await screen.findByText(/^Available\./);
+      await screen.findByText(containing(webAddress.free("bookanything.ie/")));
       await user.click(createButton());
       expect((await screen.findAllByRole("alert")).map((el) => el.textContent)).toContain("Bad gateway");
       await user.click(createButton());
@@ -250,12 +253,12 @@ describe("Review step: your business", () => {
           json({ error: { code: "SLUG_TAKEN", message: "Taken", fields: { slug: "Taken by you" } } }, 409),
       });
       const { onCreated } = renderReview();
-      await screen.findByText(/^Available\./);
+      await screen.findByText(containing(webAddress.free("bookanything.ie/")));
       await user.click(createButton());
       await waitFor(() =>
-        expect(screen.getByRole("textbox", { name: /booking page address/i })).toHaveAccessibleDescription(
-          /Taken by you/,
-        ),
+        expect(
+          screen.getByRole("textbox", { name: containing(webAddress.label) }),
+        ).toHaveAccessibleDescription(/Taken by you/),
       );
       expect(onCreated).not.toHaveBeenCalled();
     });
@@ -265,8 +268,8 @@ describe("Review step: your business", () => {
     const user = userEvent.setup();
     mockOnboardingApi({ taken: (slug) => slug === "gleam-car-wash" });
     renderReview();
-    const slug = screen.getByRole("textbox", { name: /booking page address/i });
-    await waitFor(() => expect(slug).toHaveAccessibleDescription(/That address is already taken/));
+    const slug = screen.getByRole("textbox", { name: containing(webAddress.label) });
+    await waitFor(() => expect(slug).toHaveAccessibleDescription(containing(webAddress.taken)));
     await user.click(screen.getByRole("button", { name: "bookanything.ie/gleam-car-wash-2" }));
     expect(slug).toHaveValue("gleam-car-wash-2");
   });
@@ -276,16 +279,18 @@ describe("Review step: your business", () => {
     mockOnboardingApi();
     const { onStartOver } = renderReview();
 
-    await user.click(screen.getByRole("button", { name: "Start over" }));
-    const dialog = await screen.findByRole("alertdialog", { name: "Start over?" });
+    await user.click(screen.getByRole("button", { name: checkStep.startOver }));
+    const dialog = await screen.findByRole("alertdialog", { name: checkStep.startOverTitle });
     await expectNoAxeViolations(document.body);
     await user.keyboard("{Escape}");
     await waitFor(() => expect(dialog).not.toBeInTheDocument());
     expect(onStartOver).not.toHaveBeenCalled();
 
-    await user.click(screen.getByRole("button", { name: "Start over" }));
+    await user.click(screen.getByRole("button", { name: checkStep.startOver }));
     await user.click(
-      within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Discard draft" }),
+      within(await screen.findByRole("alertdialog")).getByRole("button", {
+        name: checkStep.startOverConfirm,
+      }),
     );
     expect(onStartOver).toHaveBeenCalledTimes(1);
   });
@@ -295,8 +300,8 @@ describe("Review step: your business", () => {
     mockOnboardingApi();
     renderReview({ ...fixture(), name: "" });
 
-    expect(screen.getAllByText("1 thing to fix before creating").length).toBeGreaterThan(0);
-    await user.click(screen.getByRole("button", { name: /1 thing to fix$/ }));
+    expect(screen.getAllByText(checkStep.toFixFirst(1)).length).toBeGreaterThan(0);
+    await user.click(screen.getByRole("button", { name: checkStep.thingsToFix(1) }));
     await waitFor(() => expect(screen.getByRole("textbox", { name: /business name/i })).toHaveFocus());
   });
 });

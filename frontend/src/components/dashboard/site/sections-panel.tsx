@@ -8,6 +8,7 @@ import { newSectionId } from "@/lib/site/plan";
 import { addBlocker } from "@/lib/site/plan-edit";
 import { LIMITS } from "@/lib/site/schema";
 import { SECTION_TYPES, sectionDef } from "@/lib/site/sections";
+import { sectionsTab } from "@/lib/copy/website";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -38,8 +39,8 @@ export function SectionsPanel({
   };
   return (
     <PanelSection
-      title="Sections"
-      description="Top to bottom, as they appear on your site. Hidden sections keep their content."
+      title={sectionsTab.title}
+      description={sectionsTab.help}
       actions={<AddSectionMenu onAdded={onSelect} />}
     >
       <Reorder.Group
@@ -47,7 +48,7 @@ export function SectionsPanel({
         values={plan.sections}
         onReorder={reorder}
         className="flex flex-col gap-2"
-        aria-label="Sections"
+        aria-label={sectionsTab.title}
       >
         {plan.sections.map((section, index) => (
           <SectionRow
@@ -61,7 +62,7 @@ export function SectionsPanel({
         ))}
       </Reorder.Group>
       <p className="tnum text-xs text-muted-foreground">
-        {plan.sections.length}/{LIMITS.sections} sections
+        {sectionsTab.count(plan.sections.length, LIMITS.sections)}
       </p>
     </PanelSection>
   );
@@ -84,11 +85,11 @@ function AddSectionMenu({ onAdded }: { onAdded: (id: string) => void }) {
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button size="sm">
-          <Plus aria-hidden /> Add
+          <Plus aria-hidden /> {sectionsTab.add}
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-72">
-        <DropdownMenuLabel>Add a section</DropdownMenuLabel>
+        <DropdownMenuLabel>{sectionsTab.addTitle}</DropdownMenuLabel>
         {SECTION_TYPES.map((type) => {
           const blocked = addBlocker(plan, type);
           const Icon = editorFor(type).icon;

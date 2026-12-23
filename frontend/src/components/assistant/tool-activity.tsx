@@ -1,13 +1,14 @@
 import { Check, CircleAlert } from "lucide-react";
 import type { ToolActivity } from "@/lib/api/types";
 import { cn } from "@/lib/utils";
+import { assistant } from "@/lib/copy/account";
 import { Spinner } from "@/components/ui/spinner";
 
 /** What Bo looked up or prepared for this answer, as small chips (running, done or failed). */
 export function ToolActivityList({ tools }: { tools: ToolActivity[] }) {
   if (tools.length === 0) return null;
   return (
-    <ul className="flex flex-wrap gap-1.5" aria-label="What Bo did">
+    <ul className="flex flex-wrap gap-1.5" aria-label={assistant.done}>
       {tools.map((t) => (
         <li
           key={t.id}
@@ -31,7 +32,12 @@ export function ToolActivityList({ tools }: { tools: ToolActivity[] }) {
             {t.status === "running" && "…"}
           </span>
           <span className="sr-only">
-            {t.status === "running" ? " (in progress)" : t.status === "error" ? " (didn't work)" : " (done)"}
+            {" "}
+            {t.status === "running"
+              ? assistant.toolRunning
+              : t.status === "error"
+                ? assistant.toolFailed
+                : assistant.toolDone}
           </span>
         </li>
       ))}

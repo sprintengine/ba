@@ -8,6 +8,7 @@ import type { SiteVersion } from "@/lib/api/types";
 import { useCurrentBusiness } from "@/lib/business/business-context";
 import { formatDateTime } from "@/lib/format";
 import { VERSION_SOURCE_LABELS } from "@/lib/site/ai";
+import { historyTab } from "@/lib/copy/website";
 import { ErrorState } from "@/components/common/feedback";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -29,17 +30,14 @@ export function HistoryPanel() {
   const doRestore = async (v: SiteVersion) => {
     try {
       adopt(await restore.mutateAsync(v.version));
-      toast.success(`Version ${v.version} restored to your draft`);
+      toast.success(historyTab.restored(v.version));
     } catch (err) {
       toast.error(errorMessage(err));
     }
   };
 
   return (
-    <PanelSection
-      title="History"
-      description="Each save, AI change and restore is a version. Restoring puts it back in your draft; publish to make it live."
-    >
+    <PanelSection title={historyTab.title} description={historyTab.help}>
       {versions.isPending ? (
         <div className="flex flex-col gap-2">
           {Array.from({ length: 4 }, (_, i) => (
@@ -52,11 +50,11 @@ export function HistoryPanel() {
         <EmptyState
           size="sm"
           icon={<History />}
-          title="No versions yet"
-          description="Save or publish your site to start its history."
+          title={historyTab.emptyTitle}
+          description={historyTab.emptyBody}
         />
       ) : (
-        <ol aria-label="Versions" className="flex flex-col gap-2">
+        <ol aria-label={historyTab.list} className="flex flex-col gap-2">
           {versions.data.items.map((v) => (
             <li
               key={v.version}
@@ -64,12 +62,12 @@ export function HistoryPanel() {
             >
               <div className="min-w-0 flex-1">
                 <p className="flex flex-wrap items-center gap-1.5 text-sm font-medium">
-                  Version {v.version}
+                  {historyTab.version(v.version)}
                   <span className="font-normal text-muted-foreground">
                     · {VERSION_SOURCE_LABELS[v.source]}
                   </span>
-                  {v.isPublished && <Badge tone="success">Live</Badge>}
-                  {v.isDraft && <Badge tone="neutral">Draft</Badge>}
+                  {v.isPublished && <Badge tone="success">{historyTab.online}</Badge>}
+                  {v.isDraft && <Badge tone="neutral">{historyTab.editing}</Badge>}
                 </p>
                 {v.instruction && <p className="mt-0.5 text-sm">“{v.instruction}”</p>}
                 {v.changes.length > 0 && (
@@ -85,9 +83,9 @@ export function HistoryPanel() {
                   size="sm"
                   variant="ghost"
                   onClick={() => setTarget(v)}
-                  aria-label={`Restore version ${v.version}`}
+                  aria-label={historyTab.restoreLabel(v.version)}
                 >
-                  <RotateCcw aria-hidden /> Restore
+                  <RotateCcw aria-hidden /> {historyTab.restore}
                 </Button>
               )}
             </li>
@@ -97,13 +95,9 @@ export function HistoryPanel() {
       <ConfirmDialog
         open={!!target}
         onOpenChange={(open) => !open && setTarget(null)}
-        title={`Restore version ${target?.version}?`}
-        description={
-          dirty
-            ? "Your unsaved changes will be discarded. The current draft stays in History."
-            : "It becomes your draft. The current draft stays in History."
-        }
-        confirmLabel="Restore"
+        title={historyTab.restoreTitle(target?.version)}
+        description={dirty ? historyTab.restoreUnsaved : historyTab.restoreBody}
+        confirmLabel={historyTab.restoreConfirm}
         loading={restore.isPending}
         onConfirm={async () => {
           if (target) await doRestore(target);

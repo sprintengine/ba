@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import { AppProviders } from "@/app/app-providers";
 import { MinimalShell } from "@/components/shells/minimal-shell";
+import { accountPageTitles } from "@/lib/copy/account";
 
 export const metadata: Metadata = {
-  title: { absolute: "Connect an app · bookanything" },
+  title: { absolute: accountPageTitles.connect },
   robots: { index: false, follow: false },
 };
 

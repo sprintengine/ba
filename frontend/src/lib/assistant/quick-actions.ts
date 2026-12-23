@@ -1,6 +1,7 @@
 /** Starting points shown before a conversation (pure). Prompts are phrased in the business's own words. */
 import type { MemberRole } from "@/lib/api/types";
 import { permissionsFor } from "@/lib/business/permissions";
+import { assistantQuestions } from "@/lib/copy/account";
 
 export type QuickAction =
   | { kind: "ask"; id: string; label: string; prompt: string }
@@ -14,29 +15,29 @@ export function quickActions(role: MemberRole, words: Words): QuickAction[] {
     {
       kind: "ask",
       id: "today",
-      label: "What's on today?",
-      prompt: `What's on today? Give me a quick rundown of the ${b}.`,
+      label: assistantQuestions.today,
+      prompt: assistantQuestions.todayAsk(b),
     },
-    { kind: "ask", id: "free", label: "Find a free slot", prompt: "When is the next free slot tomorrow?" },
+    { kind: "ask", id: "free", label: assistantQuestions.free, prompt: assistantQuestions.freeAsk },
     {
       kind: "ask",
       id: "time-off",
-      label: "Block time off",
-      prompt: "I need to block out some time. Can you help?",
+      label: assistantQuestions.timeOff,
+      prompt: assistantQuestions.timeOffAsk,
     },
   ];
   if (permissionsFor(role).viewReports) {
     actions.push({
       kind: "ask",
       id: "week",
-      label: "How was last week?",
-      prompt: `How did last week go? ${words.bookings}, cancellations and no-shows.`,
+      label: assistantQuestions.lastWeek,
+      prompt: assistantQuestions.lastWeekAsk(b),
     });
   }
   actions.push({
     kind: "link",
     id: "new",
-    label: `New ${words.booking.toLowerCase()}`,
+    label: assistantQuestions.newBooking(words.booking.toLowerCase()),
     path: "bookings?new=1",
   });
   return actions;

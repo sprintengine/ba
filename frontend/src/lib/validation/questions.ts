@@ -1,4 +1,5 @@
 import { QUESTION_LIMITS as L } from "./limits";
+import { formErrors } from "@/lib/copy/shared";
 
 /**
  * What's wrong with a choice question's choices, if anything. One rule set for the dashboard's question dialog and
@@ -6,10 +7,9 @@ import { QUESTION_LIMITS as L } from "./limits";
  * to 100 characters.
  */
 export function choicesProblem(choices: readonly string[]): string | null {
-  if (choices.length === 0) return "Add at least one choice";
-  if (choices.length > L.options) return `At most ${L.options} choices`;
-  if (choices.some((c) => !c.trim())) return "Choices can't be blank";
-  if (choices.some((c) => c.length > L.optionLength))
-    return `Keep each choice to ${L.optionLength} characters or fewer`;
+  if (choices.length === 0) return formErrors.choices.none;
+  if (choices.length > L.options) return formErrors.choices.tooMany(L.options);
+  if (choices.some((c) => !c.trim())) return formErrors.choices.empty;
+  if (choices.some((c) => c.length > L.optionLength)) return formErrors.choices.tooLong(L.optionLength);
   return null;
 }

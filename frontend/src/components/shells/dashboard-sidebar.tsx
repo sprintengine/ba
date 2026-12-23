@@ -10,6 +10,7 @@ import { Kbd } from "@/components/ui/kbd";
 import { NotificationBell } from "@/components/notifications/notification-bell";
 import { BetaPill } from "@/components/brand/beta-pill";
 import { useBeta } from "@/lib/api/hooks";
+import { dashboardMenu } from "@/lib/copy/shared";
 import { BusinessSwitcher, type DashboardShellBusiness } from "./business-switcher";
 import {
   dashboardHref,
@@ -52,7 +53,7 @@ export function DashboardRail({
         <DashboardBetaPill />
       </div>
 
-      <nav aria-label="Dashboard" className="flex flex-col gap-1">
+      <nav aria-label={dashboardMenu.label} className="flex flex-col gap-1">
         {items.map((item) => {
           const href = business ? dashboardHref(business.slug, item.section.segment) : "#";
           const active = business
@@ -68,7 +69,7 @@ export function DashboardRail({
       <div className="flex flex-col items-center gap-1">
         <button type="button" onClick={onOpenCommand} className={cn(railClass, railIdle)}>
           <Search strokeWidth={1.75} />
-          <span>Search</span>
+          <span>{dashboardMenu.search}</span>
         </button>
         <NotificationBell variant="rail" side="right" align="end" className={cn(railClass, railIdle)} />
         <UserMenu variant="row" collapsed align="start" side="right" />
@@ -99,7 +100,7 @@ export function SidebarContent({
   const { v } = useVocabulary();
   const sitesEnabled = !!business?.sitesEnabled;
   const items = dashboardNavFor(role, sitesEnabled);
-  const viewLabel = sitesEnabled ? "View site" : "View booking page";
+  const viewLabel = sitesEnabled ? dashboardMenu.viewSite : dashboardMenu.viewBookingPage;
 
   return (
     <div className="flex h-full scrollbar-none flex-col gap-1 overflow-y-auto px-2.5 py-3">
@@ -112,7 +113,7 @@ export function SidebarContent({
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close navigation"
+            aria-label={dashboardMenu.closeMenu}
             className="inline-flex size-9 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none pointer-coarse:size-11"
           >
             <X className="size-4.5" />
@@ -128,7 +129,7 @@ export function SidebarContent({
           className="flex h-8 w-full items-center gap-2 rounded-lg border border-border bg-surface px-2.5 text-sm text-subtle-foreground shadow-xs transition-colors hover:border-border-strong hover:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none dark:bg-surface pointer-coarse:h-11"
         >
           <Search className="size-3.5" />
-          <span className="flex-1 text-left">Search…</span>
+          <span className="flex-1 text-left">{dashboardMenu.search}</span>
           <span className="flex gap-0.5 max-sm:hidden pointer-coarse:hidden">
             <Kbd>⌘</Kbd>
             <Kbd>K</Kbd>
@@ -137,7 +138,7 @@ export function SidebarContent({
       </div>
 
       {/* Nav */}
-      <nav aria-label="Dashboard" className="flex flex-col gap-px pointer-coarse:gap-0.5">
+      <nav aria-label={dashboardMenu.label} className="flex flex-col gap-px pointer-coarse:gap-0.5">
         {items.map((item) => {
           const href = business ? dashboardHref(business.slug, item.segment) : "#";
           const active = business ? isNavItemActive(item, business.slug, pathname) : false;

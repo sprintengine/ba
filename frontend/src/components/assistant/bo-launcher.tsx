@@ -3,6 +3,7 @@
 import { ASSISTANT_NAME, ASSISTANT_SHORTCUT } from "@/lib/assistant/constants";
 import { MOOD_LABEL } from "@/lib/assistant/mood";
 import { cn } from "@/lib/utils";
+import { assistant } from "@/lib/copy/account";
 import { Tooltip } from "@/components/ui/tooltip";
 import { useAssistantControls } from "./assistant-context";
 import { BoCharacter } from "./bo-character";
@@ -11,12 +12,9 @@ import { BoCharacter } from "./bo-character";
 export function BoLauncher({ className }: { className?: string }) {
   const { open, setOpen, mood, state } = useAssistantControls();
   const nudges = state?.nudges.length ?? 0;
-  const label =
-    nudges > 0
-      ? `Open ${ASSISTANT_NAME}, ${nudges} ${nudges === 1 ? "thing needs" : "things need"} your attention`
-      : `Open ${ASSISTANT_NAME}`;
+  const label = nudges > 0 ? assistant.openWithCount(ASSISTANT_NAME, nudges) : assistant.open(ASSISTANT_NAME);
   return (
-    <Tooltip content={`Ask ${ASSISTANT_NAME}`} shortcut={ASSISTANT_SHORTCUT.label} side="right">
+    <Tooltip content={assistant.ask(ASSISTANT_NAME)} shortcut={ASSISTANT_SHORTCUT.label} side="right">
       <button
         type="button"
         onClick={() => setOpen(!open)}

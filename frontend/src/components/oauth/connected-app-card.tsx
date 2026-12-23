@@ -6,6 +6,7 @@ import { useRevokeConnectedApp } from "@/lib/api/hooks";
 import type { ConnectedApp } from "@/lib/api/types";
 import { urlHost } from "@/lib/oauth/app-url";
 import { formatConnectedAt, formatLastUsed } from "@/lib/oauth/format";
+import { connectedApps } from "@/lib/copy/account";
 import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -22,9 +23,9 @@ export function ConnectedAppCard({ app, timeZone }: { app: ConnectedApp; timeZon
   async function disconnect() {
     try {
       await revoke.mutateAsync(app.id);
-      toast.success(`${app.name} disconnected`);
+      toast.success(connectedApps.disconnected(app.name));
     } catch (err) {
-      toast.error(errorMessage(err, `We couldn't disconnect ${app.name}. Please try again.`));
+      toast.error(errorMessage(err, connectedApps.disconnectFailed(app.name)));
     }
   }
 
@@ -36,7 +37,7 @@ export function ConnectedAppCard({ app, timeZone }: { app: ConnectedApp; timeZon
           <div className="flex min-w-0 items-center gap-2">
             <h2 className="truncate text-base font-semibold tracking-tight">{app.name}</h2>
             <Badge tone={app.audience === "business" ? "brand" : "neutral"} className="shrink-0">
-              {app.audience === "business" ? "Your businesses" : "Your bookings"}
+              {app.audience === "business" ? connectedApps.forBusinesses : connectedApps.forBookings}
             </Badge>
           </div>
           <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
@@ -48,12 +49,12 @@ export function ConnectedAppCard({ app, timeZone }: { app: ConnectedApp; timeZon
             )}
             <span className="inline-flex min-w-0 items-center gap-1.5">
               <CornerDownLeft className="size-3.5 shrink-0" aria-hidden />
-              <span className="truncate">Returns to {app.redirectHost}</span>
+              <span className="truncate">{connectedApps.returnsTo(app.redirectHost)}</span>
             </span>
           </div>
         </div>
         {app.scopes.length > 0 && (
-          <ul aria-label="Permissions" className="flex flex-wrap gap-1.5">
+          <ul aria-label={connectedApps.can} className="flex flex-wrap gap-1.5">
             {app.scopes.map((scope) => {
               const Icon = scopeIcon(scope.key);
               return (
@@ -73,19 +74,24 @@ export function ConnectedAppCard({ app, timeZone }: { app: ConnectedApp; timeZon
       </div>
       <ConfirmDialog
         destructive
-        title={`Disconnect ${app.name}?`}
+        title={connectedApps.disconnectTitle(app.name)}
         description={
           app.audience === "business"
-            ? `${app.name} will lose access to your businesses straight away. What it already changed stays as it is, and you can connect it again from the app at any time.`
-            : `${app.name} will lose access to your bookanything account straight away. Your bookings stay as they are, and you can connect it again from the app at any time.`
+            ? connectedApps.disconnectBusiness(app.name)
+            : connectedApps.disconnectCustomer(app.name)
         }
-        confirmLabel="Disconnect"
+        confirmLabel={connectedApps.disconnect}
         loading={revoke.isPending}
         onConfirm={disconnect}
         trigger={
-          <Button variant="secondary" size="sm" className="shrink-0" aria-label={`Disconnect ${app.name}`}>
+          <Button
+            variant="secondary"
+            size="sm"
+            className="shrink-0"
+            aria-label={connectedApps.disconnectApp(app.name)}
+          >
             <Unplug />
-            <span className="hidden sm:inline">Disconnect</span>
+            <span className="hidden sm:inline">{connectedApps.disconnect}</span>
           </Button>
         }
       />

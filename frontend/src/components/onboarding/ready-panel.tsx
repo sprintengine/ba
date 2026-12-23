@@ -6,6 +6,7 @@ import { durationLabel, priceLabel } from "@/lib/booking/quote";
 import type { SetupProblem } from "@/lib/onboarding/problems";
 import { BusinessThemeProvider } from "@/lib/theme/business-theme";
 import { cn } from "@/lib/utils";
+import { checkStep, pagePreview } from "@/lib/copy/setup";
 import { BusinessTile } from "@/components/shells/business-tile";
 import { Button } from "@/components/ui/button";
 import { PUBLIC_HOST } from "./slug-field";
@@ -53,11 +54,11 @@ export function ReadyPanel({
 function BookingPagePreview({ setup }: { setup: BusinessSetup }) {
   const shown = setup.services.slice(0, 4);
   const more = setup.services.length - shown.length;
-  const name = setup.name.trim() || "Your business";
+  const name = setup.name.trim() || pagePreview.noName;
   return (
     <div className="overflow-hidden rounded-xl border border-border bg-surface shadow-sm">
       <p className="border-b border-border-subtle bg-surface-sunken/60 px-4 py-2 text-2xs font-medium tracking-wide text-subtle-foreground uppercase">
-        Booking page preview
+        {pagePreview.title}
       </p>
       <BusinessThemeProvider primaryColor={setup.branding.primaryColor} className="flex flex-col gap-4 p-4">
         <div className="flex items-center gap-3">
@@ -74,34 +75,39 @@ function BookingPagePreview({ setup }: { setup: BusinessSetup }) {
             {shown.map((s, i) => (
               <li key={i} className="flex items-center gap-3 px-3 py-2">
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm font-medium">{s.name || "Unnamed service"}</span>
+                  <span className="block truncate text-sm font-medium">
+                    {s.name || pagePreview.noServiceName}
+                  </span>
                   <span className="block text-xs text-muted-foreground">{durationLabel(s)}</span>
                 </span>
                 <span className="tnum shrink-0 text-sm">{priceLabel(s, setup.currency)}</span>
               </li>
             ))}
-            {more > 0 && <li className="px-3 py-2 text-xs text-muted-foreground">+{more} more</li>}
+            {more > 0 && (
+              <li className="px-3 py-2 text-xs text-muted-foreground">{pagePreview.more(more)}</li>
+            )}
           </ul>
         ) : (
           <p className="rounded-lg border border-dashed border-border px-3 py-4 text-center text-xs text-muted-foreground">
-            No services yet
+            {pagePreview.noServices}
           </p>
         )}
         <span
           aria-hidden
           className="flex h-9 items-center justify-center rounded-lg bg-primary text-sm font-medium text-primary-foreground shadow-button"
         >
-          Book{" "}
           {setup.vocabulary.booking.toLowerCase() === "booking"
-            ? "now"
-            : `${article(setup.vocabulary.booking)} ${setup.vocabulary.booking.toLowerCase()}`}
+            ? pagePreview.bookNow
+            : pagePreview.book(
+                `${article(setup.vocabulary.booking)} ${setup.vocabulary.booking.toLowerCase()}`,
+              )}
         </span>
       </BusinessThemeProvider>
     </div>
   );
 }
 
-/** "Ready to create" with a count, or the problems to fix (each jumps to its field), and the Create button. */
+/** checkStep.ready with a count, or the problems to fix (each jumps to its field), and the Create button. */
 function ProblemsCard({
   setup,
   problems,
@@ -125,14 +131,17 @@ function ProblemsCard({
         <div className="flex items-start gap-2.5">
           <CircleCheck aria-hidden className="mt-0.5 size-4 shrink-0 text-success" />
           <div className="flex flex-col gap-0.5">
-            <p className="text-sm font-medium">Ready to create</p>
+            <p className="text-sm font-medium">{checkStep.ready}</p>
             <p className="text-xs text-muted-foreground">
-              {setup.resources.length}{" "}
-              {setup.resources.length === 1
-                ? setup.vocabulary.resource.toLowerCase()
-                : setup.vocabulary.resources.toLowerCase()}{" "}
-              · {setup.services.length} {setup.services.length === 1 ? "service" : "services"} ·{" "}
-              {setup.questions.length} {setup.questions.length === 1 ? "question" : "questions"}
+              {checkStep.counts(
+                setup.resources.length,
+                (setup.resources.length === 1
+                  ? setup.vocabulary.resource
+                  : setup.vocabulary.resources
+                ).toLowerCase(),
+                setup.services.length,
+                setup.questions.length,
+              )}
             </p>
           </div>
         </div>
@@ -140,9 +149,7 @@ function ProblemsCard({
         <div className="flex flex-col gap-2" role={attempted ? "alert" : undefined}>
           <p className="flex items-center gap-2 text-sm font-medium">
             <CircleAlert aria-hidden className="size-4 shrink-0 text-danger" />
-            {problems.length === 1
-              ? "1 thing to fix before creating"
-              : `${problems.length} things to fix before creating`}
+            {checkStep.toFixFirst(problems.length)}
           </p>
           <ul className="flex flex-col gap-0.5">
             {problems.slice(0, 6).map((p) => (
@@ -164,7 +171,9 @@ function ProblemsCard({
               </li>
             ))}
             {problems.length > 6 && (
-              <li className="px-1.5 text-xs text-muted-foreground">and {problems.length - 6} more</li>
+              <li className="px-1.5 text-xs text-muted-foreground">
+                {checkStep.andMore(problems.length - 6)}
+              </li>
             )}
           </ul>
         </div>
@@ -185,10 +194,10 @@ function ProblemsCard({
         loading={creating}
         className="hidden lg:inline-flex"
       >
-        Create business
+        {checkStep.create}
       </Button>
       <p className="hidden text-center text-xs text-muted-foreground lg:block">
-        {checkingSlug ? "Checking your address…" : "Goes live right away. You can change anything later."}
+        {checkingSlug ? checkStep.checkingAddress : checkStep.goesLive}
       </p>
     </div>
   );

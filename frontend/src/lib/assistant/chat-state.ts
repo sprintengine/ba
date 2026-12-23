@@ -10,6 +10,7 @@ import type {
   ToolActivity,
   TurnEvent,
 } from "@/lib/api/types";
+import { assistant } from "@/lib/copy/account";
 
 export type ChatStatus = "idle" | "sending" | "streaming";
 
@@ -63,7 +64,7 @@ export const initialChat: ChatState = {
 /** Shown when a turn's stream closes before Bo has finished and the server sent no error of its own. */
 export const UNFINISHED: Omit<ChatError, "during"> = {
   code: "TURN_UNFINISHED",
-  message: "Bo stopped before finishing that answer. Please try again.",
+  message: assistant.unfinished,
 };
 
 const emptyReply = (): DraftReply => ({

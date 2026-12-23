@@ -8,6 +8,7 @@ import { DeadEndMark } from "@/components/brand/logo";
 import { useAcceptInvitation, useMe } from "@/lib/api/hooks";
 import { signInUrl } from "@/lib/auth/components";
 import { useAuth } from "@/lib/auth/context";
+import { invitation } from "@/lib/copy/account";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { invitationErrorView, joinedHref, joinedMembership } from "./invitation-state";
@@ -25,8 +26,8 @@ export function AcceptInvitation({ token }: { token: string }) {
   const state = useAcceptOnce(token);
   if (state.kind === "accepting") {
     return (
-      <Panel icon={<Spinner className="size-5" label="Accepting" />} title="Joining the team…">
-        <p>Setting up your access. This only takes a moment.</p>
+      <Panel icon={<Spinner className="size-5" label={invitation.working} />} title={invitation.joining}>
+        <p>{invitation.joiningBody}</p>
       </Panel>
     );
   }
@@ -35,11 +36,11 @@ export function AcceptInvitation({ token }: { token: string }) {
       <Panel
         icon={<Check className="size-5" strokeWidth={2.5} />}
         tone="success"
-        title={state.name ? `You've joined ${state.name}` : "Invitation accepted"}
+        title={state.name ? invitation.joined(state.name) : invitation.joinedNoName}
       >
-        <p>Taking you to the dashboard…</p>
+        <p>{invitation.opening}</p>
         <Button asChild variant="primary" className="mt-4">
-          <Link href={joinedHref(state.slug)}>Open dashboard</Link>
+          <Link href={joinedHref(state.slug)}>{invitation.openDashboard}</Link>
         </Button>
       </Panel>
     );
@@ -90,11 +91,11 @@ function AcceptError({ token, error }: { token: string; error: Error }) {
       <div className="mt-5 flex flex-wrap justify-center gap-2">
         {view.next === "dashboard" ? (
           <Button asChild variant="primary">
-            <Link href="/dashboard">Go to dashboard</Link>
+            <Link href="/dashboard">{invitation.dashboard}</Link>
           </Button>
         ) : (
           <Button asChild variant="primary">
-            <Link href="/my/bookings">Go to my bookings</Link>
+            <Link href="/my/bookings">{invitation.bookings}</Link>
           </Button>
         )}
         {user && view.offerOtherAccount && (
@@ -102,7 +103,7 @@ function AcceptError({ token, error }: { token: string; error: Error }) {
             variant="secondary"
             onClick={() => signOut({ redirectUrl: signInUrl(`/invitations/${token}`) })}
           >
-            Use a different account
+            {invitation.otherAccount}
           </Button>
         )}
       </div>

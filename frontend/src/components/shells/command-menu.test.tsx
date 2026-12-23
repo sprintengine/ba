@@ -2,6 +2,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { MemberRole, Membership } from "@/lib/api/types";
+import { dashboardMenu, searchMenu } from "@/lib/copy/shared";
 import { expectNoAxeViolations } from "@/test/axe";
 import { renderDashboard } from "@/components/dashboard/test/render";
 import { CommandGroup, CommandItem } from "@/components/ui/command";
@@ -64,7 +65,12 @@ describe("CommandMenu", () => {
     renderMenu();
     const dialog = screen.getByRole("dialog");
     expect(within(dialog).getByRole("combobox")).toHaveFocus();
-    for (const group of ["Actions", "Go to", "Switch business", "General"]) {
+    for (const group of [
+      searchMenu.actions,
+      searchMenu.goTo,
+      searchMenu.switchBusiness,
+      searchMenu.general,
+    ]) {
       expect(within(dialog).getByText(group)).toBeInTheDocument();
     }
     expect(option(/New appointment/)).toBeInTheDocument();
@@ -86,11 +92,11 @@ describe("CommandMenu", () => {
   it("moves through the commands with the arrow keys", async () => {
     renderMenu();
     const user = userEvent.setup();
-    await user.type(screen.getByRole("combobox"), "theme");
+    await user.type(screen.getByRole("combobox"), "colours");
     expect(screen.getAllByRole("option").map((o) => o.textContent.trim())).toEqual([
-      "Light theme",
-      "Dark theme",
-      "System theme",
+      searchMenu.light,
+      searchMenu.dark,
+      searchMenu.system,
     ]);
     await user.keyboard("{ArrowDown}{Enter}");
     expect(setTheme).toHaveBeenCalledWith("dark");
@@ -99,7 +105,7 @@ describe("CommandMenu", () => {
   it("says when nothing matches", async () => {
     renderMenu();
     await userEvent.type(screen.getByRole("combobox"), "zzzzqqq");
-    expect(screen.getByText("Nothing found.")).toBeInTheDocument();
+    expect(screen.getByText(searchMenu.nothing)).toBeInTheDocument();
   });
 
   it("runs each command (business websites on)", async () => {
@@ -109,36 +115,36 @@ describe("CommandMenu", () => {
     renderMenu({ sitesEnabled: true });
     await user.click(option(/New appointment/));
     expect(push).toHaveBeenLastCalledWith("/dashboard/lumen-physio/bookings?new=1");
-    await user.click(option("View site"));
+    await user.click(option(dashboardMenu.viewSite));
     expect(open).toHaveBeenLastCalledWith("/lumen-physio", "_blank", "noopener");
-    await user.click(option("View booking page"));
+    await user.click(option(dashboardMenu.viewBookingPage));
     expect(open).toHaveBeenLastCalledWith("/lumen-physio/book", "_blank", "noopener");
-    await user.click(option("Edit site"));
+    await user.click(option(searchMenu.editSite));
     expect(push).toHaveBeenLastCalledWith("/dashboard/lumen-physio/site");
-    await user.click(option("Change site with AI"));
+    await user.click(option(searchMenu.editSiteWithAi));
     expect(push).toHaveBeenLastCalledWith("/dashboard/lumen-physio/site?tab=ai");
     await user.click(option(/Gleam Car Wash/));
     expect(push).toHaveBeenLastCalledWith("/dashboard/gleam-wash");
-    await user.click(option("Create a new business"));
+    await user.click(option(searchMenu.createBusiness));
     expect(push).toHaveBeenLastCalledWith("/onboarding");
-    await user.click(option("Light theme"));
+    await user.click(option(searchMenu.light));
     expect(setTheme).toHaveBeenLastCalledWith("light");
-    await user.click(option("System theme"));
+    await user.click(option(searchMenu.system));
     expect(setTheme).toHaveBeenLastCalledWith("system");
-    await user.click(option("Sign out"));
+    await user.click(option(searchMenu.signOut));
     expect(signOut).toHaveBeenCalledWith({ redirectUrl: "/" });
   });
 
   it("has no site commands or page where business websites are off", () => {
     renderMenu();
-    for (const name of ["View site", "Edit site", "Change site with AI", "Site"])
+    for (const name of [dashboardMenu.viewSite, searchMenu.editSite, searchMenu.editSiteWithAi, "Website"])
       expect(screen.queryByRole("option", { name })).not.toBeInTheDocument();
-    expect(option("View booking page")).toBeInTheDocument();
+    expect(option(dashboardMenu.viewBookingPage)).toBeInTheDocument();
   });
 
   it("keeps site editing and admin pages from staff", () => {
     renderMenu({ role: "staff", sitesEnabled: true });
-    expect(screen.queryByRole("option", { name: "Edit site" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("option", { name: searchMenu.editSite })).not.toBeInTheDocument();
     expect(screen.queryByRole("option", { name: "Settings" })).not.toBeInTheDocument();
     expect(option("Calendar")).toBeInTheDocument();
   });

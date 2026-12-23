@@ -5,14 +5,14 @@ import { usePathname } from "next/navigation";
 import { CircleAlert, Lock, RotateCw } from "lucide-react";
 import { errorMessage, isApiError } from "@/lib/api/client";
 import { signInUrl } from "@/lib/auth/components";
-import { errorState, noAccess } from "@/lib/copy/shared";
+import { controls, errorState, noAccess } from "@/lib/copy/shared";
 import { cn } from "@/lib/utils";
 import { LogoLoader } from "@/components/brand/logo";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 
 /** Full-viewport loading state (auth/redirect gates). */
-export function FullPageLoader({ label = "Loading" }: { label?: string }) {
+export function FullPageLoader({ label = controls.loading }: { label?: string }) {
   return (
     <div
       role="status"

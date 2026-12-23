@@ -1,10 +1,9 @@
 import type { SiteThemeDef } from "./types";
+import { websiteStyles } from "@/lib/copy/website";
 
 export const BOLD: SiteThemeDef = {
   key: "bold",
-  name: "Bold",
-  description: "Big, heavy type and strong contrast, for a page that’s hard to miss.",
-  bestFor: "Car washes, garages, gyms",
+  ...websiteStyles.bold,
   fonts: {
     heading: "--font-archivo",
     body: "--font-archivo",

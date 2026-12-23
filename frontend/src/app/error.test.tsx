@@ -2,6 +2,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { TEST_SENTRY_DSN } from "@/test/sentry";
+import { brokenPage } from "@/lib/copy/shared";
 
 const client = vi.hoisted(() => ({ captureBoundaryError: vi.fn() }));
 vi.mock("@/lib/observability/sentry-client", () => client);
@@ -32,7 +33,7 @@ describe("RootError", () => {
     const RootError = await load(TEST_SENTRY_DSN);
     const error = new Error("boom");
     render(<RootError error={error} reset={vi.fn()} />);
-    expect(screen.getByRole("heading", { name: "Something went wrong" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: brokenPage.title })).toBeInTheDocument();
     await vi.waitFor(() => expect(client.captureBoundaryError).toHaveBeenCalledWith(error));
   });
 
