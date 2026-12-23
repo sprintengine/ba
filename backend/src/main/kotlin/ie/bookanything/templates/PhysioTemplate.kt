@@ -51,7 +51,7 @@ object PhysioTemplate {
             services = listOf(
                 SetupService(
                     name = "Initial assessment", category = "Physiotherapy", color = "#0f766e",
-                    description = "Your first visit. We look at your injury or pain, tell you what we find and agree a treatment plan.",
+                    description = "Your first visit. We find the problem and agree a plan with you.",
                     durationMinutes = 60, bufferAfterMinutes = 10, slotIntervalMinutes = 30, priceCents = 7000, paymentMode = "full",
                     requirements = listOf(
                         SetupRequirement(THERAPIST, 1, customerSelectable = true, resourceKeys = listOf("therapist-1", "therapist-2")),
