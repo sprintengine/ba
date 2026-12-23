@@ -1,6 +1,16 @@
 import { expect, test } from "@playwright/test";
 import { requireLiveBackend } from "./dashboard-helpers";
 import { backToEditing, createSiteBusiness, openEditor, preview, publicTheme, publish } from "./site-helpers";
+import {
+  aiReview,
+  aiTab,
+  historyTab,
+  sectionForms,
+  sectionKinds,
+  websiteEditor,
+  websiteStyles,
+} from "@/lib/copy/website";
+import { starts } from "./words";
 
 /**
  * Site builder against a live stack (Next + Ktor with the demo seed, no AI key, so AI requests
@@ -28,8 +38,8 @@ test("owner changes the theme, publishes, and the public site follows", async ({
   await expect(publicTheme(page)).toHaveAttribute("data-theme", "calm");
 
   await openEditor(page, slug, owner);
-  await page.getByRole("radio", { name: /^Editorial/ }).click();
-  await expect(page.getByText("Unsaved changes")).toBeVisible();
+  await page.getByRole("radio", { name: starts(websiteStyles.editorial.name) }).click();
+  await expect(page.getByText(websiteEditor.unsaved)).toBeVisible();
   await expect((await preview(page, isMobile)).locator("[data-theme]").first()).toHaveAttribute(
     "data-theme",
     "editorial",
@@ -43,7 +53,7 @@ test("owner changes the theme, publishes, and the public site follows", async ({
 
   // And again: publishing replaces what visitors see.
   await openEditor(page, slug, owner);
-  await page.getByRole("radio", { name: /^Bold/ }).click();
+  await page.getByRole("radio", { name: starts(websiteStyles.bold.name) }).click();
   await publish(page);
   await page.goto(`/${slug}`);
   await expect(publicTheme(page)).toHaveAttribute("data-theme", "bold");
@@ -56,17 +66,18 @@ test("owner changes the theme, publishes, and the public site follows", async ({
 test("AI generate (built-in designer) → preview → publish", async ({ page, request, isMobile }) => {
   const { slug, owner } = await createSiteBusiness(request);
   await openEditor(page, slug, owner, "ai");
-  await expect(page.getByText("AI site builder")).toBeVisible();
+  await expect(page.getByText(aiTab.title)).toBeVisible();
+  await page.getByRole("textbox", { name: aiTab.feel }).fill("Playful and colourful, for kids");
+  await page.getByRole("button", { name: aiTab.generate }).click();
   await page
-    .getByRole("textbox", { name: /What should it feel like/ })
-    .fill("Playful and colourful, for kids");
-  await page.getByRole("button", { name: "Generate site" }).click();
-  await page.getByRole("alertdialog").getByRole("button", { name: "Generate", exact: true }).click();
+    .getByRole("alertdialog")
+    .getByRole("button", { name: aiTab.replaceConfirm, exact: true })
+    .click();
 
-  const review = page.getByRole("region", { name: "AI changes" });
+  const review = page.getByRole("region", { name: aiReview.label });
   await expect(review).toBeVisible({ timeout: 30_000 });
   await expect(review.getByText(/Theme: .* → Playful/)).toBeVisible();
-  await review.getByRole("button", { name: "Keep" }).click();
+  await review.getByRole("button", { name: aiReview.keep }).click();
 
   const frame = await preview(page, isMobile);
   await expect(frame.locator("[data-theme]").first()).toHaveAttribute("data-theme", "playful");
@@ -86,11 +97,13 @@ test("edit a section, undo an AI change and restore an older version", async ({
   await openEditor(page, slug, owner, "sections");
 
   // Two saved edits of the hero headline: versions 1 and 2.
-  await page.getByRole("button", { name: /^Hero(?! options)/, expanded: false }).click();
+  await page
+    .getByRole("button", { name: new RegExp(`^${sectionKinds.hero.name}(?! options)`), expanded: false })
+    .click();
   const setHeadline = async (text: string) => {
-    await page.getByRole("textbox", { name: /^Headline/ }).fill(text);
-    await page.getByRole("button", { name: "Save draft" }).click();
-    await expect(page.getByRole("button", { name: "Save draft" })).toBeDisabled();
+    await page.getByRole("textbox", { name: starts(sectionForms.heading) }).fill(text);
+    await page.getByRole("button", { name: websiteEditor.save }).click();
+    await expect(page.getByRole("button", { name: websiteEditor.save })).toBeDisabled();
   };
   await setHeadline("First headline for testing");
   await setHeadline("Second headline for testing");
@@ -100,11 +113,11 @@ test("edit a section, undo an AI change and restore an older version", async ({
   await backToEditing(page, isMobile);
 
   // An AI change, undone.
-  await page.getByRole("tab", { name: "AI" }).click();
-  await page.getByRole("button", { name: "Use the bold theme" }).click();
-  const review = page.getByRole("region", { name: "AI changes" });
+  await page.getByRole("tab", { name: websiteEditor.tabs.ai }).click();
+  await page.getByRole("button", { name: aiTab.ideas[3]! }).click();
+  const review = page.getByRole("region", { name: aiReview.label });
   await expect(review.getByText(/Theme: Calm → Bold/)).toBeVisible({ timeout: 30_000 });
-  await review.getByRole("button", { name: "Undo" }).click();
+  await review.getByRole("button", { name: aiReview.undo }).click();
   await expect(review).toHaveCount(0);
   const frame = await preview(page, isMobile);
   await expect(frame.locator("[data-theme]").first()).toHaveAttribute("data-theme", "calm");
@@ -112,11 +125,14 @@ test("edit a section, undo an AI change and restore an older version", async ({
   await backToEditing(page, isMobile);
 
   // Restore version 1: the first headline comes back.
-  await page.getByRole("tab", { name: "History" }).click();
-  const versions = page.getByRole("list", { name: "Versions" });
-  await versions.getByRole("button", { name: "Restore version 1" }).click();
-  await page.getByRole("alertdialog").getByRole("button", { name: "Restore", exact: true }).click();
-  await expect(versions.getByRole("listitem").first()).toContainText("Restored");
+  await page.getByRole("tab", { name: websiteEditor.tabs.history }).click();
+  const versions = page.getByRole("list", { name: historyTab.list });
+  await versions.getByRole("button", { name: historyTab.restoreLabel(1) }).click();
+  await page
+    .getByRole("alertdialog")
+    .getByRole("button", { name: historyTab.restoreConfirm, exact: true })
+    .click();
+  await expect(versions.getByRole("listitem").first()).toContainText(historyTab.madeBy.restore);
   await expect((await preview(page, isMobile)).getByRole("heading", { level: 1 })).toHaveText(
     "First headline for testing",
   );

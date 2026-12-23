@@ -11,6 +11,10 @@ import {
   reference,
   withService,
 } from "./journey-helpers";
+import { detailsStep, manageBooking, myBookings, nextTime, reviewStep, timeStep } from "@/lib/copy/booking";
+import { bookingStatus, calendar, overview } from "@/lib/copy/dashboard";
+import { inviteForm, teamPage, teamRoles } from "@/lib/copy/settings";
+import { exactly, like, starts } from "./words";
 
 /**
  * A full customer journey per test industry, each on its own throwaway business (see journey-helpers), on desktop
@@ -39,17 +43,17 @@ test("car wash: an SUV valet with wax pays the deposit online and the rest at th
   const payment = page.getByRole("definition");
   await expect(payment.filter({ hasText: /^€115$/, visible: true }).first()).toBeVisible(); // total
   await expect(payment.filter({ hasText: /^€95$/, visible: true }).first()).toBeVisible(); // at the wash
-  await expect(flow.submit(page)).toHaveText(/Continue to payment · €20$/);
+  await expect(flow.submit(page)).toHaveText(reviewStep.continueToPayment("€20"));
   await flow.submit(page).click();
   await payOnDevCheckout(page);
 
-  await expect(page.getByRole("heading", { name: /you're booked/i })).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByRole("heading", { name: manageBooking.booked })).toBeVisible({ timeout: 15_000 });
   await expect(reference(page)).toBeVisible();
-  const booked = page.getByRole("region", { name: "Your booking" });
+  const booked = page.getByRole("region", { name: manageBooking.title("booking") });
   await expect(
-    booked
-      .getByRole("definition")
-      .filter({ hasText: "€115 · €20 deposit paid · €95 due at your appointment" }),
+    booked.getByRole("definition").filter({
+      hasText: ["€115", manageBooking.depositPaid("€20"), manageBooking.leftToPay("€95")].join(" · "),
+    }),
   ).toBeVisible();
   // The SUV option's 150 minutes plus the wax's 20.
   await expect(booked.getByRole("definition").filter({ hasText: "(2 h 50 min)" })).toBeVisible();
@@ -77,22 +81,22 @@ test("car wash offering its next available time only: a customer skips the first
 
   await flow.open(page, wash.slug);
   await flow.service(page, /Exterior wash/);
-  const earliest = page.getByRole("region", { name: "Next available" });
+  const earliest = page.getByRole("region", { name: nextTime.next });
   await expect(earliest).toBeVisible({ timeout: 20_000 });
-  await expect(page.getByRole("grid", { name: "Choose a date" })).toHaveCount(0);
+  await expect(page.getByRole("grid", { name: timeStep.chooseDate })).toHaveCount(0);
   const firstOffer = (await earliest.textContent()) ?? "";
 
-  await earliest.getByRole("button", { name: /Show a later time/ }).click();
-  const later = page.getByRole("region", { name: "Next available after that" });
+  await earliest.getByRole("button", { name: nextTime.later }).click();
+  const later = page.getByRole("region", { name: nextTime.nextAfter });
   await expect(later).toBeVisible();
   await expect(later).not.toHaveText(firstOffer);
-  await later.getByRole("button", { name: "Book this time" }).click();
-  await expect(flow.heading(page, "Your details")).toBeVisible();
+  await later.getByRole("button", { name: nextTime.book }).click();
+  await expect(flow.heading(page, detailsStep.title)).toBeVisible();
   const chosen = flow.chosen(page);
   await flow.details(page, guest, { "Vehicle registration": "261-D-54321" });
   await flow.submit(page).click();
   await payOnDevCheckout(page);
-  await expect(page.getByRole("heading", { name: /you're booked/i })).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByRole("heading", { name: manageBooking.booked })).toBeVisible({ timeout: 15_000 });
 
   const [booking] = await ownerApi.bookings(request, wash);
   expect(String(booking!.start)).toContain(`${chosen.date}T${chosen.time}`);
@@ -113,10 +117,10 @@ test("physio: a guest pays for an assessment, signs in later and finds it in My 
     "What would you like help with?": "Stiff lower back after a long drive.",
     "Have you had surgery on this area in the last 12 months?": "No",
   });
-  await expect(flow.submit(page)).toHaveText(/Continue to payment · €70$/);
+  await expect(flow.submit(page)).toHaveText(reviewStep.continueToPayment("€70"));
   await flow.submit(page).click();
   await payOnDevCheckout(page);
-  await expect(page.getByRole("heading", { name: /you're booked/i })).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByRole("heading", { name: manageBooking.booked })).toBeVisible({ timeout: 15_000 });
   const ref = (await reference(page).textContent())?.trim() ?? "";
 
   // Later, the same person creates an account with that email: the booking is theirs.
@@ -126,7 +130,7 @@ test("physio: a guest pays for an assessment, signs in later and finds it in My 
     .filter({ hasText: clinic.name })
     .filter({ hasText: /Initial assessment/ });
   await expect(card).toHaveCount(1, { timeout: 15_000 });
-  await expect(page.getByRole("tab", { name: /Upcoming/ })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("tab", { name: myBookings.upcoming })).toHaveAttribute("aria-selected", "true");
   const [booking] = await ownerApi.bookings(request, clinic);
   expect(booking).toMatchObject({ reference: ref, status: "confirmed", amountPaidCents: 7_000 });
 });
@@ -153,9 +157,9 @@ test("music lessons: a student books the same lesson three weeks running and see
   const params = new URL(page.url()).searchParams;
   await flow.details(page, student, answers);
   // The school calls bookings lessons, and the button says what will be owed there.
-  await expect(flow.submit(page)).toHaveText(/^Confirm lesson · €\d+ at venue$/);
+  await expect(flow.submit(page)).toHaveText(like(reviewStep.confirmInPerson("lesson", "€#")));
   await flow.submit(page).click();
-  await expect(page.getByRole("heading", { name: /you're booked/i })).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByRole("heading", { name: manageBooking.booked })).toBeVisible({ timeout: 15_000 });
 
   // The same weekday and time for the next two weeks, from a booking link that keeps every choice.
   for (const week of [1, 2]) {
@@ -168,7 +172,7 @@ test("music lessons: a student books the same lesson three weeks running and see
     await flow.open(page, school.slug, next.toString());
     await flow.details(page, student, answers);
     await flow.submit(page).click();
-    await expect(page.getByRole("heading", { name: /you're booked/i })).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByRole("heading", { name: manageBooking.booked })).toBeVisible({ timeout: 15_000 });
   }
 
   const lessons = (await ownerApi.bookings(request, school)).filter((b) => b.status === "confirmed");
@@ -200,12 +204,12 @@ test("GP practice: a medical card holder requests an appointment and the practic
   await flow.anyResourceIfAsked(page);
   await flow.firstTime(page);
   await flow.details(page, patient);
-  await expect(flow.submit(page)).toHaveText(/^Send request$/);
+  await expect(flow.submit(page)).toHaveText(exactly(reviewStep.sendRequest));
   await flow.submit(page).click();
   await expect(page).toHaveURL(/\/manage\//, { timeout: 15_000 });
-  await expect(page.getByRole("heading", { name: "Request received" })).toBeVisible();
-  const appointment = page.getByRole("region", { name: "Your appointment" }); // the practice's word for a booking
-  await expect(appointment.getByText("Needs approval")).toBeVisible();
+  await expect(page.getByRole("heading", { name: manageBooking.requested })).toBeVisible();
+  const appointment = page.getByRole("region", { name: manageBooking.title("appointment") }); // the practice's word for a booking
+  await expect(appointment.getByText(bookingStatus.pendingApproval.label)).toBeVisible();
   const manageUrl = page.url();
 
   const [requested] = await ownerApi.bookings(request, practice);
@@ -215,13 +219,16 @@ test("GP practice: a medical card holder requests an appointment and the practic
   // The practice approves it from the dashboard overview.
   await signInAs(page, practice.owner);
   await page.goto(`/dashboard/${practice.slug}`);
-  await page.getByRole("button", { name: "Approve" }).first().click();
+  await page
+    .getByRole("button", { name: overview.approvals.approveLabel(patient.name) })
+    .first()
+    .click();
   await expect
     .poll(async () => (await ownerApi.bookings(request, practice))[0]?.status, { timeout: 15_000 })
     .toBe("confirmed");
 
   await page.goto(manageUrl);
-  await expect(appointment.getByText("Confirmed")).toBeVisible({ timeout: 15_000 });
+  await expect(appointment.getByText(bookingStatus.confirmed.label)).toBeVisible({ timeout: 15_000 });
 });
 
 test("team: the owner invites a therapist, who signs in and lands on their calendar", async ({
@@ -233,13 +240,13 @@ test("team: the owner invites a therapist, who signs in and lands on their calen
 
   await signInAs(page, clinic.owner);
   await page.goto(`/dashboard/${clinic.slug}/team`);
-  await action(page, /^Invite$/).click();
-  const dialog = page.getByRole("dialog", { name: `Invite to ${clinic.name}` });
-  await dialog.getByRole("textbox", { name: /^Email/ }).fill(therapist.email);
-  await dialog.getByRole("radio", { name: /^Staff/ }).click();
-  await dialog.getByRole("combobox", { name: /Their calendar/ }).click();
+  await action(page, exactly(teamPage.invite)).click();
+  const dialog = page.getByRole("dialog", { name: inviteForm.title(clinic.name) });
+  await dialog.getByRole("textbox", { name: starts(inviteForm.email) }).fill(therapist.email);
+  await dialog.getByRole("radio", { name: starts(teamRoles.staff.label) }).click();
+  await dialog.getByRole("combobox", { name: inviteForm.calendar }).click();
   await page.getByRole("option", { name: "Sam Rivers" }).click();
-  await dialog.getByRole("button", { name: "Send invite" }).click();
+  await dialog.getByRole("button", { name: inviteForm.send }).click();
   await expect(dialog).toBeHidden();
   // `.visible()`: a phone shows the sign-in list alone, and the staff list that also names them stays in the page.
   await expect(page.getByText(therapist.email).visible().first()).toBeVisible();
@@ -247,7 +254,9 @@ test("team: the owner invites a therapist, who signs in and lands on their calen
   // The invitation goes to that email; signing in with it accepts it (the later sign-in replaces the owner).
   await signInAs(page, therapist);
   await page.goto(`/dashboard/${clinic.slug}/calendar`);
-  await expect(page.getByRole("radiogroup", { name: "Calendar view" })).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByRole("radiogroup", { name: calendar.toolbar.view })).toBeVisible({
+    timeout: 20_000,
+  });
   const team = await request.get(`/api/v1/businesses/${clinic.id}/team`, {
     headers: authHeader(clinic.owner),
   });

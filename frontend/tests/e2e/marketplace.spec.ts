@@ -1,5 +1,18 @@
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
 import { OWNER, authHeader, requireLiveBackend, signInAs } from "./dashboard-helpers";
+import {
+  bookingSteps,
+  detailsStep,
+  manageBooking,
+  resourceStep,
+  reviewStep,
+  testPayment,
+  timeStep,
+} from "@/lib/copy/booking";
+import { exploreLocation, exploreResults, exploreSearch } from "@/lib/copy/explore";
+import { offerForm, offersPage } from "@/lib/copy/services";
+import { listingSettings } from "@/lib/copy/settings";
+import { starts, within } from "./words";
 
 /**
  * Marketplace and deals against a live stack with the demo seed (architecture §18, §19):
@@ -62,7 +75,7 @@ async function deleteOffersNamed(request: APIRequestContext, b: Biz, prefix: str
 
 /** The first discounted time in the booking flow (moving on a week at a time if needed). */
 async function pickDiscountedSlot(page: Page) {
-  const times = page.getByRole("group", { name: "Available times" });
+  const times = page.getByRole("group", { name: timeStep.times });
   await expect(times).toBeVisible({ timeout: 20_000 });
   const discounted = times.getByRole("button").filter({ hasText: /% off/ }).first();
   await expect(discounted).toBeVisible({ timeout: 15_000 });
@@ -85,16 +98,16 @@ test("a visitor finds a car wash in Cork with a deal and books a discounted time
   try {
     await page.goto("/explore");
     await page
-      .getByRole("group", { name: "Categories" })
+      .getByRole("group", { name: exploreSearch.categories })
       .getByRole("button", { name: /Car wash/ })
       .click();
-    await page.getByRole("combobox", { name: "City" }).click();
+    await page.getByRole("combobox", { name: exploreLocation.label }).click();
     await page.getByRole("option", { name: /^Cork/ }).click();
     await expect(page).toHaveURL(/\/explore\/cork\/car-wash/, { timeout: 15_000 });
 
     const card = page.getByRole("article").filter({ hasText: "Gleam Car Wash" }).first();
     await expect(card).toBeVisible({ timeout: 20_000 });
-    await expect(card.getByText("Deals")).toBeVisible();
+    await expect(card.getByText(exploreResults.deals)).toBeVisible();
     await card.getByRole("link", { name: /Gleam Car Wash/ }).click();
     // The business link: its booking portal (or its site, where business websites are on).
     await expect(page).toHaveURL(/\/gleam-car-wash(\/book)?$/, { timeout: 15_000 });
@@ -107,17 +120,17 @@ test("a visitor finds a car wash in Cork with a deal and books a discounted time
       .click();
     await pickDiscountedSlot(page);
 
-    await expect(page.getByRole("heading", { name: "Your details" })).toBeVisible();
-    await page.getByLabel(/Full name/).fill("Sam Visitor");
-    await page.getByLabel(/^Email/).fill(`e2e+deal${Date.now()}@example.com`);
-    await page.getByLabel(/^Phone/).fill("+353 87 555 0199");
+    await expect(page.getByRole("heading", { name: detailsStep.title })).toBeVisible();
+    await page.getByLabel(detailsStep.name).fill("Sam Visitor");
+    await page.getByLabel(starts(detailsStep.email)).fill(`e2e+deal${Date.now()}@example.com`);
+    await page.getByLabel(starts(detailsStep.phone)).fill("+353 87 555 0199");
     await page.getByLabel(/Vehicle registration/).fill("261-D-12345");
     await page
-      .getByRole("button", { name: /^Review/ })
+      .getByRole("button", { name: starts(bookingSteps.review) })
       .filter({ visible: true })
       .first()
       .click();
-    await expect(page.getByRole("heading", { name: "Review and confirm" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: reviewStep.title })).toBeVisible();
     // Both device projects add an equal deal; the older one wins the tie, so match either.
     // Visible matches only: the portal's deals panel (above the flow, hidden from here on) names it too.
     await expect(
@@ -127,7 +140,7 @@ test("a visitor finds a car wash in Cork with a deal and books a discounted time
         .first(),
     ).toBeVisible();
     await page
-      .getByRole("button", { name: /Continue to payment/ })
+      .getByRole("button", { name: starts(reviewStep.continueToPayment("")) })
       .filter({ visible: true })
       .first()
       .click();
@@ -135,9 +148,9 @@ test("a visitor finds a car wash in Cork with a deal and books a discounted time
     await expect(page).toHaveURL(/\/dev\/checkout\//, { timeout: 15_000 });
     // Exterior wash is €15; 25% off → €11.25 at checkout.
     await expect(page.getByText(/11\.25/).first()).toBeVisible();
-    await page.getByRole("button", { name: /^Pay / }).click();
+    await page.getByRole("button", { name: starts(testPayment.pay("")) }).click();
     await expect(page).toHaveURL(/\/manage\/.+payment=succeeded/, { timeout: 15_000 });
-    await expect(page.getByRole("heading", { name: /you're booked/i })).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByRole("heading", { name: manageBooking.booked })).toBeVisible({ timeout: 15_000 });
   } finally {
     await deleteOffersNamed(request, gleam, prefix);
   }
@@ -154,17 +167,16 @@ test("an owner creates an offer and it appears on explore and in booking", async
     await signInAs(page, OWNER);
     await page.goto("/dashboard/lumen-physio/offers");
     // Desktop and mobile: the page heading (the mobile sidebar is a drawer).
-    await expect(page.getByRole("heading", { name: "Offers", level: 1 })).toBeVisible({ timeout: 20_000 });
-    await page
-      .getByRole("button", { name: /New offer/ })
-      .first()
-      .click();
+    await expect(page.getByRole("heading", { name: offersPage.title, level: 1 })).toBeVisible({
+      timeout: 20_000,
+    });
+    await page.getByRole("button", { name: offersPage.add }).first().click();
     const sheet = page.getByRole("dialog");
-    await sheet.getByLabel(/^Name/).fill(name);
-    await sheet.getByLabel(/Percentage off/).fill("30");
+    await sheet.getByLabel(starts(offerForm.basics.name)).fill(name);
+    await sheet.getByLabel(offerForm.discount.percentOff).fill("30");
     // The live preview shows which times the deal covers before saving.
-    await expect(sheet.getByText(/of \d+ times/)).toBeVisible({ timeout: 20_000 });
-    await sheet.getByRole("button", { name: "Create offer" }).click();
+    await expect(sheet.getByText(within(offerForm.preview.ofTotal("#", 7)))).toBeVisible({ timeout: 20_000 });
+    await sheet.getByRole("button", { name: offerForm.create }).click();
     await expect(sheet).toBeHidden({ timeout: 15_000 });
     await expect(page.getByText(name).first()).toBeVisible();
 
@@ -179,8 +191,8 @@ test("an owner creates an offer and it appears on explore and in booking", async
       .first()
       .click();
     // A business with a team asks for a therapist first: wait for that step or the times, as the journey helpers do.
-    const anyone = page.getByRole("radio", { name: /^Any / });
-    const times = page.getByRole("group", { name: "Available times" });
+    const anyone = page.getByRole("radio", { name: starts(resourceStep.any("")) });
+    const times = page.getByRole("group", { name: timeStep.times });
     await expect(anyone.or(times).first()).toBeVisible({ timeout: 20_000 });
     if (await anyone.isVisible()) await anyone.click();
     await expect(times).toBeVisible({ timeout: 20_000 });
@@ -198,7 +210,7 @@ test("an owner creates an offer and it appears on explore and in booking", async
 test("a Free business sees the upgrade prompt for listing on the marketplace", async ({ page }) => {
   await signInAs(page, OWNER);
   await page.goto("/dashboard/cadence-music/settings/marketplace");
-  await expect(page.getByText("Included in the Growing and Busy plans")).toBeVisible({ timeout: 20_000 });
-  await expect(page.getByRole("link", { name: /See plans/ })).toBeVisible();
+  await expect(page.getByText(listingSettings.upgrade.title)).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByRole("link", { name: listingSettings.upgrade.action })).toBeVisible();
   await expect(page.getByRole("switch")).toBeDisabled();
 });

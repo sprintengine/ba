@@ -1,6 +1,9 @@
 import { expect, test } from "@playwright/test";
-import { requireLiveBackend, signInAs } from "./dashboard-helpers";
+import { requireLiveBackend, saveSettings, signInAs } from "./dashboard-helpers";
 import { createSiteBusiness, TINY_PNG } from "./site-helpers";
+import { settingsMenu } from "@/lib/copy/dashboard";
+import { brandingSettings } from "@/lib/copy/settings";
+import { photoPicker } from "@/lib/copy/website";
 
 test.beforeEach(async ({ page }, testInfo) => {
   await requireLiveBackend(page, testInfo);
@@ -11,19 +14,20 @@ test("owner uploads a logo and it appears on the booking page", async ({ page, r
   await signInAs(page, owner);
   await page.goto(`/dashboard/${slug}/settings/branding`);
   // The selected tab names the section on screen; the heading is there for screen readers.
-  await expect(page.getByRole("heading", { name: "Branding" })).toBeAttached({ timeout: 20_000 });
+  await expect(page.getByRole("heading", { name: settingsMenu.branding.label })).toBeAttached({
+    timeout: 20_000,
+  });
 
   await page
     .locator('input[type="file"]')
     .first()
     .setInputFiles({ name: "logo.png", mimeType: "image/png", buffer: TINY_PNG });
-  const url = page.getByRole("textbox", { name: "Logo image address" });
+  const url = page.getByRole("textbox", { name: brandingSettings.look.logoAddress });
   await expect(url).toHaveValue(/\/api\/v1\/public\/uploads\/[0-9a-f-]+\/[0-9a-f-]+\.png$/, {
     timeout: 20_000,
   });
   const logoUrl = await url.inputValue();
-  await page.getByRole("button", { name: "Save changes" }).click();
-  await expect(page.getByRole("button", { name: "Save changes" })).toHaveCount(0, { timeout: 15_000 });
+  await saveSettings(page);
 
   // The file is served with safe headers.
   const served = await request.get(logoUrl);
@@ -43,5 +47,5 @@ test("wrong file types are refused before uploading", async ({ page, request }) 
     .locator('input[type="file"]')
     .first()
     .setInputFiles({ name: "logo.gif", mimeType: "image/gif", buffer: Buffer.from("GIF89a") });
-  await expect(page.getByRole("alert").filter({ hasText: "Use a PNG, JPEG or WebP image." })).toBeVisible();
+  await expect(page.getByRole("alert").filter({ hasText: photoPicker.wrongType })).toBeVisible();
 });

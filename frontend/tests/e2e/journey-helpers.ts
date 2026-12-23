@@ -1,6 +1,19 @@
 import { expect, type APIRequestContext, type Locator, type Page } from "@playwright/test";
 import { authHeader, signInAs } from "./dashboard-helpers";
 import type { Identity } from "./site-helpers";
+import {
+  bookingSteps,
+  detailsStep,
+  extrasStep,
+  groupStep,
+  myBookings,
+  resourceStep,
+  reviewStep,
+  serviceStep,
+  testPayment,
+  timeStep,
+} from "@/lib/copy/booking";
+import { exactly, starts } from "./words";
 
 /**
  * Shared steps for end-to-end journeys. Every journey works on a throwaway business made from an industry template
@@ -68,8 +81,8 @@ export const flow = {
 
   async group(page: Page, name: RegExp) {
     // Choosing moves straight on to the services.
-    await page.getByRole("radiogroup", { name: "Who is booking" }).getByRole("radio", { name }).click();
-    await expect(flow.heading(page, "Choose a service")).toBeVisible();
+    await page.getByRole("radiogroup", { name: groupStep.label }).getByRole("radio", { name }).click();
+    await expect(flow.heading(page, serviceStep.title)).toBeVisible();
   },
 
   async service(page: Page, name: RegExp) {
@@ -77,29 +90,29 @@ export const flow = {
   },
 
   async option(page: Page, name: RegExp) {
-    await page.getByRole("radiogroup", { name: "Option" }).getByRole("radio", { name }).click();
+    await page.getByRole("radiogroup", { name: extrasStep.optionLabel }).getByRole("radio", { name }).click();
   },
 
   async addon(page: Page, name: RegExp) {
-    const extra = page.getByRole("group", { name: "Extras" }).getByRole("checkbox", { name });
+    const extra = page.getByRole("group", { name: extrasStep.extrasLabel }).getByRole("checkbox", { name });
     await extra.click();
     await expect(extra).toHaveAttribute("aria-checked", "true");
   },
 
   async continue(page: Page) {
-    await action(page, /^Continue/).click();
+    await action(page, starts(bookingSteps.continue)).click();
   },
 
   /** Picks [resource] on the resource step ("any" picks "Any …"). */
   async resource(page: Page, name: RegExp | "any") {
     // Choosing moves straight on to the times.
-    await page.getByRole("radio", { name: name === "any" ? /^Any / : name }).click();
+    await page.getByRole("radio", { name: name === "any" ? starts(resourceStep.any("")) : name }).click();
   },
 
   /** Picks "Any …" when the service lets the customer choose who (or which room) they book with. */
   async anyResourceIfAsked(page: Page) {
-    const any = page.getByRole("radio", { name: /^Any / });
-    const times = page.getByRole("group", { name: "Available times" });
+    const any = page.getByRole("radio", { name: starts(resourceStep.any("")) });
+    const times = page.getByRole("group", { name: timeStep.times });
     await expect(any.or(times).first()).toBeVisible({ timeout: 20_000 });
     if (await any.isVisible()) await any.click();
   },
@@ -112,7 +125,7 @@ export const flow = {
 
   /** The first free time shown (moving on to the next day with times if needed); returns its label. */
   async firstTime(page: Page): Promise<string> {
-    const times = page.getByRole("group", { name: "Available times" });
+    const times = page.getByRole("group", { name: timeStep.times });
     await expect(times).toBeVisible({ timeout: 20_000 });
     const first = times.getByRole("button").first();
     const label = (await first.textContent())?.trim() ?? "";
@@ -126,17 +139,20 @@ export const flow = {
     who: { name: string; email: string; phone?: string },
     answers: Record<string, string> = {},
   ) {
-    await expect(flow.heading(page, "Your details")).toBeVisible({ timeout: 15_000 });
-    await page.getByLabel(/Full name/).fill(who.name);
-    await page.getByLabel(/^Email/).fill(who.email);
-    await page.getByLabel(/^Phone/).fill(who.phone ?? "+353 87 555 0100");
+    await expect(flow.heading(page, detailsStep.title)).toBeVisible({ timeout: 15_000 });
+    await page.getByLabel(detailsStep.name).fill(who.name);
+    await page.getByLabel(starts(detailsStep.email)).fill(who.email);
+    await page.getByLabel(starts(detailsStep.phone)).fill(who.phone ?? "+353 87 555 0100");
     for (const [label, value] of Object.entries(answers)) await answer(page, label, value);
-    await action(page, /^Review/).click();
-    await expect(flow.heading(page, /^Review (and confirm|your request)$/)).toBeVisible({ timeout: 15_000 });
+    await action(page, starts(bookingSteps.review)).click();
+    await expect(flow.heading(page, exactly(reviewStep.title, reviewStep.titleRequest))).toBeVisible({
+      timeout: 15_000,
+    });
   },
 
   /** The review step's submit button (its label says what happens: pay, confirm or send a request). */
-  submit: (page: Page) => action(page, /^(Continue to payment|Confirm|Send request)/),
+  submit: (page: Page) =>
+    action(page, starts(reviewStep.continueToPayment(""), reviewStep.confirm(""), reviewStep.sendRequest)),
 };
 
 async function answer(page: Page, label: string, value: string) {
@@ -152,7 +168,7 @@ async function answer(page: Page, label: string, value: string) {
 /** Pays on the development checkout page and waits for the manage page. */
 export async function payOnDevCheckout(page: Page) {
   await expect(page).toHaveURL(/\/dev\/checkout\//, { timeout: 20_000 });
-  await page.getByRole("button", { name: /^Pay / }).click();
+  await page.getByRole("button", { name: starts(testPayment.pay("")) }).click();
   await expect(page).toHaveURL(/\/manage\/.+payment=succeeded/, { timeout: 20_000 });
 }
 
@@ -163,7 +179,7 @@ export const reference = (page: Page): Locator => page.getByText(/^BA-[A-Z0-9-]+
 export async function openMyBookings(page: Page, who: Identity) {
   await signInAs(page, who);
   await page.goto("/my/bookings");
-  await expect(page.getByRole("tablist", { name: "Bookings" })).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByRole("tablist", { name: myBookings.tabs })).toBeVisible({ timeout: 20_000 });
 }
 
 /**

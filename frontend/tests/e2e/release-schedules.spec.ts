@@ -1,6 +1,9 @@
 import { expect, test } from "@playwright/test";
 import { authHeader, requireLiveBackend, signInAs } from "./dashboard-helpers";
 import { createBusiness, flow } from "./journey-helpers";
+import { dayNotOpenYet, timeStep } from "@/lib/copy/booking";
+import { openingControls, openingRules, openingWords } from "@/lib/copy/settings";
+import { like } from "./words";
 
 /**
  * Release schedules (§21): a day stays closed to online booking until its release, the booking page says when it
@@ -41,18 +44,20 @@ test("a closed day says when it opens, and opening it early shows its times", as
   await flow.open(page, shop.slug);
   await flow.service(page, /Exterior wash/);
   // (Nothing to pick a time from yet: a closed day shows neither "Any bay" nor times.)
-  const opens = page.getByText(/^Opens (today|tomorrow|.+) at 23:59$/).first();
+  const opens = page.getByText(like(dayNotOpenYet.opens(openingWords.onDate("*", "23:59")))).first();
   await expect(opens).toBeVisible({ timeout: 20_000 });
-  await expect(page.getByRole("group", { name: "Available times" })).toHaveCount(0);
+  await expect(page.getByRole("group", { name: timeStep.times })).toHaveCount(0);
   const closedDay = await page.getByRole("heading", { level: 3 }).first().textContent();
 
   // The owner opens that day's release now from Settings.
   await signInAs(page, shop.owner);
   await page.goto(`/dashboard/${shop.slug}/settings/release-schedules`);
-  await expect(page.getByText("Each day opens the same day at 23:59.")).toBeVisible({ timeout: 20_000 });
-  const upcoming = page.getByRole("list", { name: "Upcoming releases" });
-  await upcoming.getByRole("listitem").first().getByRole("button", { name: "Open now" }).click();
-  await expect(page.getByText("Opened for booking")).toBeVisible();
+  await expect(page.getByText(openingWords.daily("23:59", openingWords.sameDay))).toBeVisible({
+    timeout: 20_000,
+  });
+  const upcoming = page.getByRole("list", { name: openingRules.upcoming.title });
+  await upcoming.getByRole("listitem").first().getByRole("button", { name: openingControls.openNow }).click();
+  await expect(page.getByText(openingControls.done.opened)).toBeVisible();
 
   // Back on the booking page, the day has times.
   await flow.open(page, shop.slug);
@@ -61,5 +66,5 @@ test("a closed day says when it opens, and opening it early shows its times", as
   await expect(page.getByRole("heading", { level: 3, name: closedDay ?? "" })).toBeVisible({
     timeout: 20_000,
   });
-  await expect(page.getByRole("group", { name: "Available times" })).toBeVisible();
+  await expect(page.getByRole("group", { name: timeStep.times })).toBeVisible();
 });

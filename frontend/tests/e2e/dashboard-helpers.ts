@@ -1,4 +1,6 @@
 import { expect, type Page, type TestInfo } from "@playwright/test";
+import { settingsFrame } from "@/lib/copy/settings";
+import { dashboardMenu } from "@/lib/copy/shared";
 
 /** Dev-auth identities seeded by the backend (`seed-demo`). */
 export const OWNER = { sub: "dev_owner", email: "owner@bookanything.test", name: "Avery Morgan" };
@@ -59,5 +61,19 @@ export async function signInAs(page: Page, identity: typeof OWNER) {
 }
 
 export async function waitForDashboard(page: Page) {
-  await expect(page.getByRole("navigation", { name: "Dashboard" }).first()).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByRole("navigation", { name: dashboardMenu.label }).first()).toBeVisible({
+    timeout: 20_000,
+  });
+}
+
+/** Saves a settings page and waits until the server has it: the button loses its label as soon as the save starts. */
+export async function saveSettings(page: Page) {
+  const button = page.getByRole("button", { name: settingsFrame.save.save });
+  const saved = page.waitForResponse(
+    (r) =>
+      r.request().method() === "PATCH" && /\/api\/v1\/businesses\/[^/]+$/.test(new URL(r.url()).pathname),
+  );
+  await button.click();
+  expect((await saved).ok()).toBe(true);
+  await expect(button).toHaveCount(0, { timeout: 15_000 });
 }

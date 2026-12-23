@@ -1,16 +1,21 @@
 import { expect, test } from "@playwright/test";
+import { startForFree } from "@/lib/copy/marketing";
+import { siteFooter } from "@/lib/copy/shared";
+import { exactly } from "./words";
 
 test("marketing home renders with nav and CTA", async ({ page }) => {
   await page.goto("/");
   // The headline's copy changes; that it is the booking pitch does not.
   await expect(page.getByRole("heading", { level: 1 })).toContainText(/booking/i);
-  await expect(page.getByRole("link", { name: /get started|start for free/i }).first()).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: exactly(startForFree, siteFooter.product.start) }).first(),
+  ).toBeVisible();
 });
 
 test("dev sign-in shows demo accounts", async ({ page }) => {
   await page.goto("/sign-in");
-  await expect(page.getByText("owner@bookanything.test")).toBeVisible();
-  await expect(page.getByText("customer@bookanything.test")).toBeVisible();
+  await expect(page.getByRole("button", { name: /owner@bookanything\.test/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /customer@bookanything\.test/ })).toBeVisible();
 });
 
 test("protected routes redirect to sign-in with redirect_url", async ({ page }) => {

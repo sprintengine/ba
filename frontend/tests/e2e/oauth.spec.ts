@@ -1,6 +1,8 @@
 import { createHash, randomBytes } from "node:crypto";
 import { expect, test } from "@playwright/test";
 import { CUSTOMER, requireLiveBackend, signInAs } from "./dashboard-helpers";
+import { connectedApps, consent } from "@/lib/copy/account";
+import { starts } from "./words";
 
 /**
  * An MCP client connecting to the customer MCP (architecture §20): it registers, sends the browser to our consent page,
@@ -67,7 +69,7 @@ test("an assistant is approved on the consent page, uses the MCP server and is d
   await expect(page.getByText(name).first()).toBeVisible({ timeout: 20_000 });
   await expect(page.getByText(/127\.0\.0\.1/).first()).toBeVisible();
   await expect(page.getByText(/See your bookings/)).toBeVisible();
-  await page.getByRole("button", { name: /^Allow/ }).click();
+  await page.getByRole("button", { name: starts(consent.allow) }).click();
   await expect(page.getByRole("heading", { name: "Connected" })).toBeVisible({ timeout: 15_000 });
 
   const cb = callback as URL | null;
@@ -108,14 +110,11 @@ test("an assistant is approved on the consent page, uses the MCP server and is d
   await page.goto("/my/connected-apps");
   const row = page.getByRole("listitem").filter({ hasText: name });
   await expect(row).toBeVisible({ timeout: 20_000 });
-  await row.getByRole("button", { name: /Disconnect/ }).click();
+  await row.getByRole("button", { name: connectedApps.disconnect }).click();
   const revoked = page.waitForResponse(
     (r) => r.url().includes("/connected-apps/") && r.request().method() === "DELETE",
   );
-  await page
-    .getByRole("alertdialog")
-    .getByRole("button", { name: /Disconnect/ })
-    .click();
+  await page.getByRole("alertdialog").getByRole("button", { name: connectedApps.disconnect }).click();
   expect((await revoked).status()).toBe(204);
   await expect(page.getByRole("listitem").filter({ hasText: name })).toHaveCount(0, { timeout: 15_000 });
   expect((await mcp("tools/list")).status()).toBe(401);
@@ -141,9 +140,11 @@ test("an unregistered redirect is refused on the consent page without redirectin
     state: "x",
   }).forEach(([k, v]) => url.searchParams.set(k, v));
   await page.goto(url.toString());
-  await expect(page.getByText(/didn't register/i)).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByText("This app tried to send you to an address we don't know.")).toBeVisible({
+    timeout: 20_000,
+  });
   await expect(page).toHaveURL(/\/oauth\/authorize/);
-  await expect(page.getByRole("button", { name: /^Allow/ })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: starts(consent.allow) })).toHaveCount(0);
 });
 
 test("someone with no business signs in on the consent page, connects an agent, and it creates their business", async ({
@@ -194,10 +195,10 @@ test("someone with no business signs in on the consent page, connects an agent, 
   // Signed in with no business: the page says the app can create one, and Allow works (A1).
   await signInAs(page, person);
   await page.goto(authorize.toString());
-  await expect(page.getByText(/don't have a business on bookanything yet/i)).toBeVisible({ timeout: 20_000 });
-  await expect(page.getByText(/It can create a business for you/i)).toBeVisible();
+  await expect(page.getByText(consent.noBusiness)).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByText(consent.noBusinessBody)).toBeVisible();
   await expect(page.getByText(/There's no business to connect/i)).toHaveCount(0);
-  await page.getByRole("button", { name: /^Allow/ }).click();
+  await page.getByRole("button", { name: starts(consent.allow) }).click();
   await expect(page.getByRole("heading", { name: "Connected" })).toBeVisible({ timeout: 15_000 });
 
   const cb = callback as URL | null;

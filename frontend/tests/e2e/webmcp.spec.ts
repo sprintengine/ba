@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { CUSTOMER, requireLiveBackend, signInAs } from "./dashboard-helpers";
+import { cancelBooking, myBookings } from "@/lib/copy/booking";
 
 /**
  * WebMCP against a live stack with the demo seed: a stand-in for the browser's `document.modelContext` (installed before
@@ -82,7 +83,7 @@ test("on My bookings an agent opens a cancellation, and nothing changes until th
 }) => {
   await signInAs(page, CUSTOMER);
   await page.goto("/my/bookings");
-  await expect(page.getByRole("heading", { name: "My bookings" })).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByRole("heading", { name: myBookings.title })).toBeVisible({ timeout: 20_000 });
   await expect
     .poll(() => toolNames(page), { timeout: 20_000 })
     .toEqual(["list_my_bookings", "cancel_booking", "reschedule_booking"]);
@@ -97,7 +98,7 @@ test("on My bookings an agent opens a cancellation, and nothing changes until th
 
   const opened = await callTool(page, "cancel_booking", { bookingId: cancellable!.id });
   expect(opened.shown).toMatch(/Nothing is cancelled until they do/);
-  const dialog = page.getByRole("alertdialog", { name: "Cancel your booking?" });
+  const dialog = page.getByRole("alertdialog", { name: cancelBooking.title("booking") });
   await expect(dialog).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
