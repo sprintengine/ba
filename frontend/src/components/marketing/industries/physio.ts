@@ -70,7 +70,7 @@ export const PHYSIO: IndustryContent = {
         label: "What would you like help with?",
         kind: "textarea",
         placeholder: words.preview.questionPlaceholder,
-        help: "Only your therapist will see this.",
+        help: "Only the clinic's team can see this.",
         sensitive: true,
       },
     ],

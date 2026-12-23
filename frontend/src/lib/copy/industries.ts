@@ -158,7 +158,7 @@ export const musicLessons = {
   preview: {
     newStudentHint: "Start with a free trial",
     existingStudentHint: "Book your next lesson",
-    paymentNote: "The trial is free. You don't need a card.",
+    paymentNote: "New students get a free trial. You pay for other lessons when you book.",
   },
 };
 
@@ -184,7 +184,7 @@ export const gpPractice = {
   features: {
     groups: {
       title: "Private and medical card patients",
-      body: "Patients say which group they are in. Medical card (GMS) patients see only the times you keep for them. Private patients see the rest.",
+      body: "Patients say which group they are in. Medical card (GMS) patients see only the times you keep for them. You choose which times private patients see.",
     },
     pay: {
       title: "Pay at the practice",

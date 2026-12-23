@@ -84,7 +84,7 @@ object PhysioTemplate {
             questions = listOf(
                 SetupQuestion(
                     label = "What would you like help with?", kind = "textarea", required = true, sensitive = true,
-                    helpText = "A short description of your injury or symptoms. Only your therapist will see this.",
+                    helpText = "A short description of your injury or symptoms. Only the clinic's team can see it.",
                 ),
                 SetupQuestion(
                     label = "Have you had surgery on this area in the last 12 months?", kind = "select",
