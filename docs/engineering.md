@@ -129,6 +129,7 @@ Inside a feature package, files are named for their role: `XDtos.kt` (wire types
 | `components/<feature>/` | `dashboard`, `site`, `assistant`, `explore`, `offers`, `booking`, `onboarding`, `marketing`, `ai`, `auth`, `invitations`, `oauth`, `public` | `ui`, `lib`, shared, its own files, other features' entry points |
 | `components/{brand,shells,common}/` | shared app chrome: logo, shells and navs, feedback states, theme toggle | `ui`, `lib`, shared, features' entry points |
 | `components/ui/` | the design system (shadcn-style, ours) | `ui`, `lib` only |
+| `lib/copy/` | every word the website shows, one file per area ([`writing.md`](writing.md)) | `lib` only |
 | `lib/` | API client and hooks, auth, formatting, pure domain logic (`lib/site`, `lib/offers`, `lib/explore`, ...) | `lib` only, never components |
 
 `lib/` is **shared with the mobile app** (`docs/mobile.md` §2): a lib module must run on React Native too (no DOM,

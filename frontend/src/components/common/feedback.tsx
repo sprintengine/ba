@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { CircleAlert, Lock, RotateCw } from "lucide-react";
 import { errorMessage, isApiError } from "@/lib/api/client";
 import { signInUrl } from "@/lib/auth/components";
+import { errorState, noAccess } from "@/lib/copy/shared";
 import { cn } from "@/lib/utils";
 import { LogoLoader } from "@/components/brand/logo";
 import { Button } from "@/components/ui/button";
@@ -30,7 +31,7 @@ export function FullPageLoader({ label = "Loading" }: { label?: string }) {
 export function ErrorState({
   error,
   onRetry,
-  title = "This didn’t load",
+  title = errorState.title,
   headingLevel,
   className,
 }: {
@@ -46,14 +47,11 @@ export function ErrorState({
   let heading = title;
   let description = errorMessage(error);
   if (unavailable) {
-    heading = "Can't reach bookanything";
-    description =
-      process.env.NODE_ENV === "production"
-        ? "The server didn't respond. Check your connection and try again."
-        : "The server didn't respond. Check your connection. If you're developing locally, make sure the backend is running.";
+    heading = errorState.offline.title;
+    description = errorState.offline.body;
   } else if (signedOut) {
-    heading = "You're signed out";
-    description = "Your session has ended. Sign in again to carry on.";
+    heading = errorState.signedOut.title;
+    description = errorState.signedOut.body;
   }
   return (
     <EmptyState
@@ -68,7 +66,7 @@ export function ErrorState({
             {signedOut && <SignInAgain />}
             {onRetry && (
               <Button variant="secondary" onClick={onRetry}>
-                <RotateCw /> Try again
+                <RotateCw /> {errorState.tryAgain}
               </Button>
             )}
           </>
@@ -83,17 +81,17 @@ function SignInAgain() {
   const pathname = usePathname();
   return (
     <Button asChild variant="primary">
-      <Link href={signInUrl(pathname)}>Sign in</Link>
+      <Link href={signInUrl(pathname)}>{errorState.signedOut.action}</Link>
     </Button>
   );
 }
 
 /** 403/404 for business-scoped pages. */
 export function NoAccess({
-  title = "You don't have access to this",
-  description = "It may not exist, or your account isn't a member. Check the address or switch account.",
+  title = noAccess.title,
+  description = noAccess.body,
   backHref = "/dashboard",
-  backLabel = "Go to dashboard",
+  backLabel = noAccess.action,
   inShell = false,
   icon = <Lock />,
 }: {
