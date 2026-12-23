@@ -50,7 +50,7 @@ object MarketplaceSettings {
         if (input.listed) {
             if (!eligible(business)) {
                 throw Errors.planLimit(
-                    "You need the Growing or Busy plan to list ${business.name} on the bookanything marketplace.",
+                    "You need the Growing or Busy plan to list ${business.name} on Explore.",
                 )
             }
             MarketplaceRepository.upsert(conn, business.id, category.key, now)

@@ -25,35 +25,38 @@ class SiteDiffTest {
 
     @Test
     fun `theme, palette and SEO changes`() {
-        assertEquals(listOf("Theme: Calm → Bold"), SiteDiff.changes(base, base.copy(theme = SiteTheme.BOLD)))
+        assertEquals(listOf("Style: Calm → Bold"), SiteDiff.changes(base, base.copy(theme = SiteTheme.BOLD)))
         assertEquals(
-            listOf("Main colour changed", "Accent colour removed"),
+            listOf("Main colour changed", "Second colour removed"),
             SiteDiff.changes(base, base.copy(palette = SitePalette("#111111", null))),
         )
-        assertEquals(listOf("Accent colour added"), SiteDiff.changes(base.copy(palette = base.palette.copy(accent = null)), base))
+        assertEquals(listOf("Second colour added"), SiteDiff.changes(base.copy(palette = base.palette.copy(accent = null)), base))
         assertEquals(
-            listOf("Accent colour changed"), SiteDiff.changes(base, base.copy(palette = base.palette.copy(accent = "#c2410c"))),
+            listOf("Second colour changed"), SiteDiff.changes(base, base.copy(palette = base.palette.copy(accent = "#c2410c"))),
         )
-        assertEquals(listOf("SEO updated"), SiteDiff.changes(base, base.copy(seo = SiteSeo("New", null))))
+        assertEquals(listOf("Edited Google and sharing"), SiteDiff.changes(base, base.copy(seo = SiteSeo("New", null))))
     }
 
     @Test
     fun `added, removed, hidden, shown and edited sections`() {
         val gallery = SiteSection("gallery", true, GalleryContent("Gallery"))
-        assertEquals(listOf("Added section: Gallery"), SiteDiff.changes(base, base.copy(sections = base.sections + gallery)))
-        assertEquals(listOf("Removed section: FAQ"), SiteDiff.changes(base, base.copy(sections = base.sections.filter { it.id != "faq" })))
-        assertEquals(listOf("Hid section: Team"), SiteDiff.changes(base, base.edit("team") { it.copy(enabled = false) }))
-        assertEquals(listOf("Showed section: Testimonials"), SiteDiff.changes(base, base.edit("testimonials") { it.copy(enabled = true) }))
+        assertEquals(listOf("Added section: Photos"), SiteDiff.changes(base, base.copy(sections = base.sections + gallery)))
         assertEquals(
-            listOf("Edited Hero"),
+            listOf("Removed section: Questions"),
+            SiteDiff.changes(base, base.copy(sections = base.sections.filter { it.id != "faq" })),
+        )
+        assertEquals(listOf("Hid section: Team"), SiteDiff.changes(base, base.edit("team") { it.copy(enabled = false) }))
+        assertEquals(listOf("Showed section: Reviews"), SiteDiff.changes(base, base.edit("testimonials") { it.copy(enabled = true) }))
+        assertEquals(
+            listOf("Edited Top of page"),
             SiteDiff.changes(base, base.edit("hero") { it.copy(content = (it.content as HeroContent).copy(headline = "Hi")) }),
         )
         assertEquals(
-            listOf("Hid section: Opening hours", "Edited Opening hours"),
+            listOf("Hid section: Hours and location", "Edited Hours and location"),
             SiteDiff.changes(base, base.edit("hours") { it.copy(enabled = false, content = HoursContent("When we're open")) }),
         )
         assertEquals(
-            listOf("Replaced Call to action with Gallery"),
+            listOf("Replaced Booking reminder with Photos"),
             SiteDiff.changes(base, base.edit("cta") { SiteSection("cta", true, GalleryContent()) }),
         )
     }
@@ -62,14 +65,14 @@ class SiteDiffTest {
     fun `only the moved section is reported`() {
         val order = base.sections.map { it.id }
         assertEquals(listOf("hero", "services", "team", "about", "hours", "faq", "testimonials", "cta", "contact"), order)
-        assertEquals(listOf("Moved Testimonials up"), SiteDiff.changes(base, base.move("testimonials", 5)))
-        assertEquals(listOf("Moved Testimonials up"), SiteDiff.changes(base, base.move("testimonials", 1)))
+        assertEquals(listOf("Moved Reviews up"), SiteDiff.changes(base, base.move("testimonials", 5)))
+        assertEquals(listOf("Moved Reviews up"), SiteDiff.changes(base, base.move("testimonials", 1)))
         assertEquals(listOf("Moved Services down"), SiteDiff.changes(base, base.move("services", 8)))
         assertEquals(listOf("Moved Team down"), SiteDiff.changes(base, base.move("team", 5)))
         // An adjacent swap is the same either way round; the section that went up is reported.
-        assertEquals(listOf("Moved Testimonials up"), SiteDiff.changes(base, base.move("faq", 6)))
+        assertEquals(listOf("Moved Reviews up"), SiteDiff.changes(base, base.move("faq", 6)))
         val twoMoves = base.move("contact", 1).move("hero", 8)
-        assertEquals(setOf("Moved Contact up", "Moved Hero down"), SiteDiff.changes(base, twoMoves).toSet())
+        assertEquals(setOf("Moved Contact up", "Moved Top of page down"), SiteDiff.changes(base, twoMoves).toSet())
     }
 
     @Test

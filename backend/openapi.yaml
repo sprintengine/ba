@@ -6783,7 +6783,7 @@ components:
         changes:
           type: array
           items: { type: string }
-          example: ['Theme: Calm → Bold', 'Added section: FAQ', 'Moved Testimonials up']
+          example: ['Style: Calm → Bold', 'Added section: Questions', 'Moved Reviews up']
         actorType: { $ref: '#/components/schemas/ActorType' }
         actorName: { type: [string, 'null'], description: 'The user (for `ai`, the user the assistant acted for).' }
         createdAt: { type: string, format: date-time }

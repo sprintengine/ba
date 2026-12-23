@@ -68,10 +68,10 @@ class BusinessToolContext(
 
     private fun notAllowed(name: String, rules: AiAgentsAccess) = Errors.forbidden(
         if (rules == AiAgentsAccess.OFF) {
-            "AI apps are turned off for $name. The owner can turn them on in Settings › AI agents on bookanything."
+            "AI apps are turned off for $name. The owner can turn them on in Settings › AI apps on bookanything."
         } else {
             "At $name, only owners and admins can use AI apps. The owner can let the whole team use them in Settings › AI " +
-                "agents on bookanything."
+                "apps on bookanything."
         },
     )
 }

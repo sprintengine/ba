@@ -185,7 +185,7 @@ class AiSiteGeneratorTest {
         }
         val result = generator(model).edit(EditRequest(inputs, refs, base, "move reviews higher", CALLER))
         assertEquals(GenerationSource.AI, result.source)
-        assertEquals(listOf("Moved Testimonials up"), SiteDiff.changes(base, result.plan), "the owner's visibility of testimonials is kept")
+        assertEquals(listOf("Moved Reviews up"), SiteDiff.changes(base, result.plan), "the owner's visibility of testimonials is kept")
         assertEquals(owner, (result.plan.sections[1].content as TestimonialsContent).items)
         val prompt = model.prompts.single()
         assertTrue(prompt.contains("<current_plan>") && prompt.contains("<instruction>\nmove reviews higher\n</instruction>"))

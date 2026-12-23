@@ -23,7 +23,7 @@ enum class Scope(val value: String, val resource: McpResource, val label: String
     ),
     MARKETPLACE_READ(
         "marketplace:read", McpResource.CUSTOMER, "Search businesses",
-        "Search the marketplace, see business details and find free times.",
+        "Search the businesses on bookanything, see their details and find free times.",
     ),
     BUSINESS_READ(
         "business:read", McpResource.BUSINESS, "See your businesses",
