@@ -43,6 +43,8 @@ export type IndustryContent = {
   icon: LucideIcon;
   /** Brand colour of the example business (hex). */
   color: string;
+  /** The people the page is for, in the middle of a sentence: "Ready-made for {who}". */
+  who: string;
   /** Singular label used in CTAs: "Start with the {label} template". */
   templateLabel: string;
   business: { name: string; slug: string; tagline: string; logoUrl: string };
@@ -66,3 +68,9 @@ export type IndustryContent = {
     paymentNote: string;
   };
 };
+
+/** What the booking preview needs. Plain data, so that a page sends the browser its own industry and no other. */
+export type PreviewContent = Pick<
+  IndustryContent,
+  "slug" | "color" | "business" | "vocabulary" | "services" | "preview"
+>;

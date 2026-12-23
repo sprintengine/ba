@@ -3,6 +3,7 @@
 import { AnimatePresence, useReducedMotion } from "motion/react";
 import * as m from "motion/react-m";
 import { CircleCheck, RotateCcw } from "lucide-react";
+import { industryPreview } from "@/lib/copy/industries";
 import { Button } from "@/components/ui/button";
 import { LazyMotionFeatures } from "@/components/ui/lazy-motion";
 
@@ -45,11 +46,10 @@ export function BookedOverlay({
               <p className="mt-4 text-base font-semibold">{title}</p>
               <p className="tnum mt-1 text-sm text-muted-foreground">{detail}</p>
               <p className="mt-3 text-xs text-subtle-foreground">
-                This is a preview. Your customers get a confirmation email with a link to manage their{" "}
-                {booking.toLowerCase()}.
+                {industryPreview.booked.note(booking.toLowerCase())}
               </p>
               <Button variant="secondary" size="sm" className="mt-5" onClick={onStartOver}>
-                <RotateCcw /> Start over
+                <RotateCcw /> {industryPreview.booked.startOver}
               </Button>
             </m.div>
           </m.div>

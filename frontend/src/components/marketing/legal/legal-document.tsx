@@ -1,16 +1,71 @@
 import Link from "next/link";
 import { ChevronDown, TriangleAlert } from "lucide-react";
+import { legalPage, type LegalBlock, type LegalCopy } from "@/lib/copy/legal";
+import { cn } from "@/lib/utils";
+import { RichText } from "@/components/common/rich-text";
 import { Container, Eyebrow } from "../section";
 import { LegalToc } from "./legal-toc";
 
-export type LegalSection = { id: string; title: string; body: React.ReactNode };
-
 /** Inline marker for details that must be filled in before publication. */
-export function Tbc({ children = "To be confirmed" }: { children?: React.ReactNode }) {
+function Tbc({ children }: { children: React.ReactNode }) {
   return (
     <mark className="rounded-sm bg-warning-soft px-1 py-0.5 text-[0.9em] font-medium text-warning-soft-foreground">
       [{children}]
     </mark>
+  );
+}
+
+/** A sentence from `lib/copy/legal`: links and bold, and `[[To be confirmed]]` markers. */
+function LegalText({ text }: { text: string }) {
+  // The capture group puts each marker's words at the odd positions.
+  return text
+    .split(/\[\[(.+?)\]\]/)
+    .map((piece, i) => (i % 2 ? <Tbc key={i}>{piece}</Tbc> : <RichText key={i} text={piece} />));
+}
+
+function Block({ block }: { block: LegalBlock }) {
+  if (typeof block === "string")
+    return (
+      <p>
+        <LegalText text={block} />
+      </p>
+    );
+  if ("heading" in block) return <h3>{block.heading}</h3>;
+  if ("list" in block)
+    return (
+      <ul>
+        {block.list.map((item) => (
+          <li key={item}>
+            <LegalText text={item} />
+          </li>
+        ))}
+      </ul>
+    );
+  return (
+    <div className="mt-5 overflow-x-auto rounded-xl border border-border">
+      <table className="w-full min-w-[32rem] border-collapse text-sm">
+        <thead className="bg-surface-sunken text-left text-xs text-subtle-foreground">
+          <tr>
+            {block.table.columns.map((column) => (
+              <th key={column} scope="col" className="px-4 py-2.5 font-medium">
+                {column}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {block.table.rows.map((row) => (
+            <tr key={row[0]} className="border-t border-border-subtle">
+              {row.map((cell, i) => (
+                <td key={i} className={cn("px-4 py-2.5", i === 0 ? "font-medium" : "text-muted-foreground")}>
+                  <LegalText text={cell} />
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }
 
@@ -19,35 +74,29 @@ export function Tbc({ children = "To be confirmed" }: { children?: React.ReactNo
  * on desktop (collapsible on mobile), numbered sections in a readable measure.
  */
 export function LegalDocument({
-  title,
-  summary,
-  sections,
+  copy: { title, summary, sections },
   related,
 }: {
-  title: string;
-  summary: React.ReactNode;
-  sections: LegalSection[];
+  copy: LegalCopy;
   related: { href: string; label: string };
 }) {
   const toc = sections.map(({ id, title }) => ({ id, title }));
   return (
     <Container className="pt-10 pb-24 sm:pt-12">
       <header className="max-w-3xl">
-        <Eyebrow>Legal</Eyebrow>
+        <Eyebrow>{legalPage.eyebrow}</Eyebrow>
         <h1 className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">{title}</h1>
         <p className="mt-3 text-base text-muted-foreground">{summary}</p>
       </header>
 
       <div
         role="note"
-        aria-label="Draft notice"
+        aria-label={legalPage.draftLabel}
         className="mt-6 flex max-w-3xl gap-3 rounded-lg bg-warning-soft px-4 py-3 text-sm leading-6 text-warning-soft-foreground"
       >
         <TriangleAlert className="mt-1 size-4 shrink-0" aria-hidden />
-        <p>
-          <span className="font-semibold">Draft, not legally binding.</span> It hasn&rsquo;t been reviewed by
-          a solicitor and creates no rights or obligations. Items marked{" "}
-          <span className="font-semibold">[To be confirmed]</span> will be completed before launch.
+        <p className="[&_strong]:font-semibold">
+          <RichText text={legalPage.draft} />
         </p>
       </div>
 
@@ -56,7 +105,7 @@ export function LegalDocument({
           <div className="sticky top-24">
             <LegalToc items={toc} />
             <p className="mt-8 border-t border-border-subtle pt-5 text-sm text-muted-foreground">
-              See also{" "}
+              {legalPage.seeAlso}{" "}
               <Link
                 href={related.href}
                 className="text-brand underline underline-offset-4 hover:decoration-2"
@@ -70,7 +119,7 @@ export function LegalDocument({
         <div className="min-w-0">
           <details className="group mb-10 rounded-xl border border-border bg-surface lg:hidden">
             <summary className="flex cursor-pointer list-none items-center justify-between px-4 py-3 text-sm font-medium [&::-webkit-details-marker]:hidden">
-              On this page
+              {legalPage.onThisPage}
               <ChevronDown className="size-4 text-subtle-foreground transition-transform group-open:rotate-180" />
             </summary>
             <ol className="border-t border-border-subtle px-4 py-3 text-sm">
@@ -103,7 +152,9 @@ export function LegalDocument({
                   <span className="tnum text-subtle-foreground">{i + 1}.</span>
                   {s.title}
                 </h2>
-                {s.body}
+                {s.body.map((block, n) => (
+                  <Block key={n} block={block} />
+                ))}
               </section>
             ))}
           </article>

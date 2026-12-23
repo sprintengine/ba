@@ -1,4 +1,5 @@
 import { Banknote, Clock, Lock, ShieldCheck, Stethoscope, Users } from "lucide-react";
+import { gpPractice as words } from "@/lib/copy/industries";
 import type { IndustryContent } from "./types";
 
 export const GP_PRACTICE: IndustryContent = {
@@ -6,7 +7,8 @@ export const GP_PRACTICE: IndustryContent = {
   templateKey: "gp_practice",
   icon: Stethoscope,
   color: "#15803d",
-  templateLabel: "GP practice",
+  who: words.who,
+  templateLabel: words.template,
   business: {
     name: "Meadowbrook Family Practice",
     slug: "meadowbrook-practice",
@@ -20,22 +22,8 @@ export const GP_PRACTICE: IndustryContent = {
     customers: "Patients",
     booking: "Appointment",
   },
-  meta: {
-    title: "Online appointment booking for GP practices",
-    description:
-      "Private and GMS / medical card patients, doctor and nurse appointments, payment at the practice and private reasons for visit. Free for 100 bookings a month. 0% platform fee, plus Stripe's card fees.",
-  },
-  hero: {
-    eyebrow: "For GP practices",
-    title: "Online booking, with separate windows for medical card patients.",
-    description:
-      "Private and GMS / medical card patients each see the right appointment windows. Patients book a doctor or the practice nurse online and pay at the practice. Reasons for visit stay private to your clinical team.",
-    points: [
-      "Patient groups with their own appointment windows",
-      "Pay at the practice, or online if you prefer",
-      "Reason for visit visible to staff only",
-    ],
-  },
+  meta: words.meta,
+  hero: words.hero,
   services: [
     {
       name: "GP consultation",
@@ -67,41 +55,17 @@ export const GP_PRACTICE: IndustryContent = {
     },
   ],
   features: [
-    {
-      icon: Users,
-      title: "Private and GMS patients",
-      body: "Patients say which group they're in. Medical card holders only see the windows you've reserved for them; private patients see the rest.",
-    },
-    {
-      icon: Banknote,
-      title: "Pay at the practice",
-      body: "Appointments are paid at reception by default. Switch any service to deposits or online payment whenever you like.",
-    },
-    {
-      icon: Lock,
-      title: "Reason for visit stays private",
-      body: "An optional, sensitive question: visible to practice staff only, never included in emails and never sent to AI.",
-    },
-    {
-      icon: Stethoscope,
-      title: "Doctors and the practice nurse",
-      body: "GP consultations with a doctor of the patient's choice; bloods, smears and vaccinations with the nurse.",
-    },
-    {
-      icon: Clock,
-      title: "Ten and fifteen-minute slots",
-      body: "Short appointments with tight intervals and a minimum notice period, so the day fills without gaps.",
-    },
-    {
-      icon: ShieldCheck,
-      title: "Staff logins and an audit trail",
-      body: "Each clinician sees their own list; admins see everything. Every change is recorded, with who made it.",
-    },
+    { icon: Users, ...words.features.groups },
+    { icon: Banknote, ...words.features.pay },
+    { icon: Lock, ...words.features.reason },
+    { icon: Stethoscope, ...words.features.doctorsAndNurse },
+    { icon: Clock, ...words.features.short },
+    { icon: ShieldCheck, ...words.features.staff },
   ],
   preview: {
     groups: [
-      { label: "Private patient", hint: "Standard consultation fee" },
-      { label: "GMS / medical card", hint: "Reserved appointment times" },
+      { label: "Private patient", hint: words.preview.privateHint },
+      { label: "GMS / medical card", hint: words.preview.medicalCardHint },
     ],
     serviceIndex: 0,
     serviceIndexes: [0, 1, 2],
@@ -112,12 +76,12 @@ export const GP_PRACTICE: IndustryContent = {
       {
         label: "Reason for visit",
         kind: "textarea",
-        placeholder: "A brief note helps the doctor prepare",
+        placeholder: words.preview.questionPlaceholder,
         help: "Only practice staff can see this.",
         sensitive: true,
         optional: true,
       },
     ],
-    paymentNote: "Pay at the practice. Cancel online up to 4 hours before.",
+    paymentNote: words.preview.paymentNote,
   },
 };

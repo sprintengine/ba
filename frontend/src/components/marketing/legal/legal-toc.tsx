@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { legalPage } from "@/lib/copy/legal";
 import { cn } from "@/lib/utils";
 
 export type TocItem = { id: string; title: string };
@@ -36,8 +37,8 @@ export function LegalToc({ items }: { items: TocItem[] }) {
   }, [items]);
 
   return (
-    <nav aria-label="On this page">
-      <p className="text-xs font-medium text-subtle-foreground">On this page</p>
+    <nav aria-label={legalPage.onThisPage}>
+      <p className="text-xs font-medium text-subtle-foreground">{legalPage.onThisPage}</p>
       <ol className="mt-3 flex flex-col border-l border-border">
         {items.map((item, i) => (
           <li key={item.id}>

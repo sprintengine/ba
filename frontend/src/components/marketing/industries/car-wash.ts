@@ -1,4 +1,5 @@
 import { Car, CarFront, ListChecks, Plus, SquareParking, Timer, Wallet } from "lucide-react";
+import { carWash as words } from "@/lib/copy/industries";
 import type { IndustryContent } from "./types";
 
 export const CAR_WASH: IndustryContent = {
@@ -6,7 +7,8 @@ export const CAR_WASH: IndustryContent = {
   templateKey: "car_wash",
   icon: Car,
   color: "#0369a1",
-  templateLabel: "car wash",
+  who: words.who,
+  templateLabel: words.template,
   business: {
     name: "Gleam Car Wash",
     slug: "gleam-car-wash",
@@ -20,22 +22,8 @@ export const CAR_WASH: IndustryContent = {
     customers: "Customers",
     booking: "Booking",
   },
-  meta: {
-    title: "Online booking for car washes and valeting",
-    description:
-      "Customers book a bay, choose their car size and add extras. Durations and prices adjust, and deposits secure the slot. Free for 100 bookings a month. 0% platform fee, plus Stripe's card fees.",
-  },
-  hero: {
-    eyebrow: "For car washes and valeting",
-    title: "Book a bay, priced by the size of the car.",
-    description:
-      "Customers pick a service and their car size, add extras like a hand wax, and pay a deposit to hold the bay. Durations and prices adjust automatically, and your bays are never double-booked.",
-    points: [
-      "Car size changes duration and price",
-      "Add-ons that add time as well as cost",
-      "Deposits now, balance on collection",
-    ],
-  },
+  meta: words.meta,
+  hero: words.hero,
   services: [
     {
       name: "Exterior wash",
@@ -78,36 +66,12 @@ export const CAR_WASH: IndustryContent = {
     },
   ],
   features: [
-    {
-      icon: CarFront,
-      title: "Priced by car size",
-      body: "Small car, family car or SUV / van: each option sets its own duration and price, so a big valet blocks the bay for as long as it really takes.",
-    },
-    {
-      icon: Plus,
-      title: "Add-ons that add time",
-      body: "Wax or an interior shampoo add to the price and to the booking length. Availability accounts for both.",
-    },
-    {
-      icon: SquareParking,
-      title: "Bays, not staff",
-      body: "Book against Bay 1 and Bay 2 as resources. Customers see a time; you see which bay it's in.",
-    },
-    {
-      icon: Wallet,
-      title: "A deposit to hold the bay",
-      body: "Take a deposit online and the balance on collection, or full payment for quick washes. Refunds follow your policy automatically.",
-    },
-    {
-      icon: ListChecks,
-      title: "Registration upfront",
-      body: "A required “Vehicle registration” question means you know which car is yours before it pulls in.",
-    },
-    {
-      icon: Timer,
-      title: "Clean-up between cars",
-      body: "A 10-minute buffer after each booking to reset the bay, without customers ever seeing the gap.",
-    },
+    { icon: CarFront, ...words.features.carSize },
+    { icon: Plus, ...words.features.extras },
+    { icon: SquareParking, ...words.features.bays },
+    { icon: Wallet, ...words.features.deposit },
+    { icon: ListChecks, ...words.features.registration },
+    { icon: Timer, ...words.features.gap },
   ],
   preview: {
     serviceIndex: 1,
@@ -119,10 +83,10 @@ export const CAR_WASH: IndustryContent = {
       {
         label: "Vehicle registration",
         kind: "text",
-        placeholder: "e.g. 241-G-12345",
+        placeholder: words.preview.questionPlaceholder,
         help: "So we can recognise your car when you arrive.",
       },
     ],
-    paymentNote: "Deposit now, balance on collection.",
+    paymentNote: words.preview.paymentNote,
   },
 };

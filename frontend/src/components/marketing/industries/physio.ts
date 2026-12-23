@@ -1,4 +1,5 @@
 import { Activity, Bell, CreditCard, Layers, Lock, Timer, UserRound } from "lucide-react";
+import { physio as words } from "@/lib/copy/industries";
 import type { IndustryContent } from "./types";
 
 export const PHYSIO: IndustryContent = {
@@ -6,7 +7,8 @@ export const PHYSIO: IndustryContent = {
   templateKey: "physio",
   icon: Activity,
   color: "#0f766e",
-  templateLabel: "physio",
+  who: words.who,
+  templateLabel: words.template,
   business: {
     name: "Lumen Physiotherapy",
     slug: "lumen-physio",
@@ -20,22 +22,8 @@ export const PHYSIO: IndustryContent = {
     customers: "Clients",
     booking: "Appointment",
   },
-  meta: {
-    title: "Online booking for physiotherapy clinics",
-    description:
-      "Book the therapist and the treatment room together, take full prepayment into your own account and keep intake notes private. Free for 100 bookings a month. 0% platform fee, plus Stripe's card fees.",
-  },
-  hero: {
-    eyebrow: "For physiotherapy clinics",
-    title: "Book the therapist and the room in one go.",
-    description:
-      "Clients choose a treatment and a therapist (or whoever is free), pay upfront and tell you what's wrong in a private intake question. bookanything reserves a therapist and a treatment room together, so nobody is ever double-booked.",
-    points: [
-      "Therapist and treatment room reserved together",
-      "Full prepayment to your own account",
-      "Sensitive intake answers kept private",
-    ],
-  },
+  meta: words.meta,
+  hero: words.hero,
   services: [
     {
       name: "Initial assessment",
@@ -64,36 +52,12 @@ export const PHYSIO: IndustryContent = {
     },
   ],
   features: [
-    {
-      icon: Layers,
-      title: "Therapist and room, together",
-      body: "Every appointment reserves a therapist and a free treatment room at the same moment. If either is taken, the slot simply isn't offered.",
-    },
-    {
-      icon: UserRound,
-      title: "Their therapist, or anyone free",
-      body: "Clients can book the therapist they know, or pick “Any therapist” and see every open slot across your team.",
-    },
-    {
-      icon: CreditCard,
-      title: "Paid when booked",
-      body: "Full prepayment by default, straight into your own account. Late cancellations follow your policy automatically.",
-    },
-    {
-      icon: Lock,
-      title: "Private intake questions",
-      body: "“What would you like help with?” is marked sensitive: visible to your team, left out of emails and never sent to AI.",
-    },
-    {
-      icon: Timer,
-      title: "Time to write notes",
-      body: "Buffers after each session give you ten minutes to write up and reset the room, built into availability.",
-    },
-    {
-      icon: Bell,
-      title: "Fewer no-shows",
-      body: "Email reminders the day before, with a link to reschedule within your policy. Text reminders cost 9c each, on any plan.",
-    },
+    { icon: Layers, ...words.features.room },
+    { icon: UserRound, ...words.features.choice },
+    { icon: CreditCard, ...words.features.paid },
+    { icon: Lock, ...words.features.privateQuestions },
+    { icon: Timer, ...words.features.gap },
+    { icon: Bell, ...words.features.noShows },
   ],
   preview: {
     serviceIndex: 0,
@@ -105,11 +69,11 @@ export const PHYSIO: IndustryContent = {
       {
         label: "What would you like help with?",
         kind: "textarea",
-        placeholder: "For example: right knee pain when running",
+        placeholder: words.preview.questionPlaceholder,
         help: "Only your therapist will see this.",
         sensitive: true,
       },
     ],
-    paymentNote: "Paid securely by card. Free cancellation up to 24 hours before.",
+    paymentNote: words.preview.paymentNote,
   },
 };

@@ -1,4 +1,5 @@
 import { Clock, CreditCard, DoorOpen, Gift, ListChecks, Music, Repeat } from "lucide-react";
+import { musicLessons as words } from "@/lib/copy/industries";
 import type { IndustryContent } from "./types";
 
 export const MUSIC_LESSONS: IndustryContent = {
@@ -6,7 +7,8 @@ export const MUSIC_LESSONS: IndustryContent = {
   templateKey: "music_lessons",
   icon: Music,
   color: "#7c3aed",
-  templateLabel: "music lessons",
+  who: words.who,
+  templateLabel: words.template,
   business: {
     name: "Cadence Music Studio",
     slug: "cadence-music",
@@ -20,22 +22,8 @@ export const MUSIC_LESSONS: IndustryContent = {
     customers: "Students",
     booking: "Lesson",
   },
-  meta: {
-    title: "Online booking for music teachers and schools",
-    description:
-      "Free trial lessons for new students, 30, 45 or 60-minute lessons, instrument and level questions, and payment when booking. Free for 100 bookings a month. 0% platform fee, plus Stripe's card fees.",
-  },
-  hero: {
-    eyebrow: "For music teachers and schools",
-    title: "Fill your timetable, starting with a free trial.",
-    description:
-      "New students book a free 30-minute trial with the teacher they like. Regulars choose 30, 45 or 60-minute lessons and pay when they book. Instrument, level and age are asked upfront, so every lesson starts prepared.",
-    points: [
-      "Free trial lessons for new students only",
-      "30, 45 or 60-minute lessons, priced to match",
-      "Teacher and practice room booked together",
-    ],
-  },
+  meta: words.meta,
+  hero: words.hero,
   services: [
     {
       name: "Trial lesson",
@@ -59,42 +47,17 @@ export const MUSIC_LESSONS: IndustryContent = {
     },
   ],
   features: [
-    {
-      icon: Gift,
-      title: "Free trials, for new students",
-      body: "The trial lesson is only offered to new students, so regulars can't book free lessons by accident.",
-    },
-    {
-      icon: Clock,
-      title: "A price for each lesson length",
-      body: "30, 45 or 60 minutes, each with its own price. Students pick the length and the timetable takes care of the rest.",
-    },
-    {
-      icon: ListChecks,
-      title: "Instrument, level and age",
-      body: "Questions on the booking form mean you know it's a beginner on guitar, aged nine, before they walk in.",
-    },
-    {
-      icon: DoorOpen,
-      title: "Teacher and room together",
-      body: "Lessons reserve a teacher and the practice room, so two teachers never end up sharing the piano.",
-    },
-    {
-      icon: CreditCard,
-      title: "Paid when booked",
-      body: "Lessons are paid online at booking, straight to your own account. No more chasing cash at the door.",
-    },
-    {
-      icon: Repeat,
-      title: "Weekly recurring lessons",
-      body: "Book the same slot every week for the whole term in one go.",
-      comingSoon: true,
-    },
+    { icon: Gift, ...words.features.trial },
+    { icon: Clock, ...words.features.lengths },
+    { icon: ListChecks, ...words.features.questions },
+    { icon: DoorOpen, ...words.features.room },
+    { icon: CreditCard, ...words.features.paid },
+    { icon: Repeat, ...words.features.weekly, comingSoon: true },
   ],
   preview: {
     groups: [
-      { label: "New student", hint: "Start with a free trial" },
-      { label: "Existing student", hint: "Book your next lesson" },
+      { label: "New student", hint: words.preview.newStudentHint },
+      { label: "Existing student", hint: words.preview.existingStudentHint },
     ],
     serviceIndex: 0,
     serviceIndexes: [0, 1],
@@ -113,6 +76,6 @@ export const MUSIC_LESSONS: IndustryContent = {
         options: ["Complete beginner", "Beginner", "Intermediate", "Advanced"],
       },
     ],
-    paymentNote: "Free trial, no card needed.",
+    paymentNote: words.preview.paymentNote,
   },
 };
