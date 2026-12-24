@@ -2,6 +2,7 @@ import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { SmsSettings } from "@/lib/api/types";
+import { textReminders } from "@/lib/copy/settings";
 import { expectNoAxeViolations } from "@/test/axe";
 import { mockApi, renderDashboard } from "../../test/render";
 import { TextRemindersCard } from "../text-reminders-card";
@@ -68,7 +69,7 @@ describe("TextRemindersCard", () => {
     const { container } = renderDashboard(<TextRemindersCard businessId="b1" />);
     expect(await screen.findByText("Send a text with each reminder")).toBeInTheDocument();
     expect(screen.getByText(/€0\.09 a text, on any plan/)).toBeInTheDocument();
-    const cap = screen.getByRole("textbox", { name: "Monthly cap for texts" });
+    const cap = screen.getByRole("textbox", { name: textReminders.limit });
     await user.clear(cap);
     await user.type(cap, "35");
     await user.click(screen.getByRole("button", { name: "Add a card" }));
@@ -84,9 +85,9 @@ describe("TextRemindersCard", () => {
     nav.search = "texts=success&session_id=cs_test_1";
     const calls = api(() => sms());
     renderDashboard(<TextRemindersCard businessId="b1" />);
-    expect(await screen.findByText(/Visa ending 4242/)).toBeInTheDocument();
+    expect(await screen.findByText(/your Visa card ending 4242/)).toBeInTheDocument();
     // The input shows the cap that the owner chose at Checkout, not the default that it opened with.
-    expect(screen.getByRole("textbox", { name: "Monthly cap for texts" })).toHaveValue("35.00");
+    expect(screen.getByRole("textbox", { name: textReminders.limit })).toHaveValue("35.00");
     expect(calls.filter((c) => c.path.endsWith("/confirm"))).toEqual([
       expect.objectContaining({ body: { sessionId: "cs_test_1" } }),
     ]);
@@ -100,23 +101,23 @@ describe("TextRemindersCard", () => {
     const user = userEvent.setup();
     renderDashboard(<TextRemindersCard businessId="b1" />);
     expect(await screen.findByText("12 texts this month, €1.08")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Save" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: textReminders.save })).not.toBeInTheDocument();
     await user.click(screen.getByRole("switch", { name: "Send a text with each reminder" }));
     await waitFor(() =>
       expect(calls.at(-1)).toMatchObject({ method: "PATCH", body: { enabled: false, capCents: 2000 } }),
     );
 
-    const cap = screen.getByRole("textbox", { name: "Monthly cap for texts" });
+    const cap = screen.getByRole("textbox", { name: textReminders.limit });
     await user.clear(cap);
     await user.type(cap, "50");
-    await user.click(screen.getByRole("button", { name: "Save" }));
+    await user.click(screen.getByRole("button", { name: textReminders.save }));
     await waitFor(() => expect(calls.at(-1)).toMatchObject({ method: "PATCH", body: { capCents: 5000 } }));
   });
 
   it("says that texts are stopped after a failed payment, and offers a new card", async () => {
     api(() => sms({ enabled: true, card: { brand: "visa", last4: "4242" }, paymentFailed: true }));
     renderDashboard(<TextRemindersCard businessId="b1" />);
-    expect(await screen.findByText("Texts are stopped because a payment failed")).toBeInTheDocument();
+    expect(await screen.findByText(textReminders.failed.title)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Add a new card" })).toBeInTheDocument();
   });
 });

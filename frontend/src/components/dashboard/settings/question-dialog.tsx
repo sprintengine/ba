@@ -6,6 +6,7 @@ import type { FormQuestion } from "@/lib/api/types";
 import { useCreateQuestion, useServices, useUpdateQuestion } from "@/lib/api/hooks";
 import { useCurrentBusiness } from "@/lib/business/business-context";
 import { QUESTION_KINDS } from "@/lib/catalog/questions";
+import { questionSettings } from "@/lib/copy/settings";
 import { renameFieldErrors } from "@/lib/settings/api-fields";
 import {
   ALL_SERVICES,
@@ -29,6 +30,8 @@ import {
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/components/ui/toast";
+
+const copy = questionSettings.form;
 
 /** Create or edit a booking question. */
 export function QuestionDialog({
@@ -67,15 +70,15 @@ export function QuestionDialog({
       onOpenChange={onOpenChange}
       returnFocusTo={returnFocusTo}
       form={form}
-      title={question ? "Edit question" : "New question"}
-      description="Keep it short — people answer on their phones."
-      submitLabel={question ? "Save" : "Add question"}
+      title={question ? copy.editTitle : copy.newTitle}
+      description={copy.body}
+      submitLabel={question ? copy.save : copy.create}
       onSubmit={async (v) => {
         const input = formValuesToQuestionInput(v, question?.sortOrder ?? nextSort);
         try {
           if (question) await update.mutateAsync({ id: question.id, input });
           else await create.mutateAsync(input);
-          toast.success(question ? "Question saved" : "Question added");
+          toast.success(question ? copy.saved : copy.created);
           onOpenChange(false);
         } catch (err) {
           // The choices are typed into `optionsText`; the server names them `options` and `options[i]`.
@@ -86,14 +89,14 @@ export function QuestionDialog({
         }
       }}
     >
-      <FormField<V, "label"> name="label" label="Question" required>
-        {(field) => <Input {...field} placeholder="e.g. What would you like help with?" autoFocus />}
+      <FormField<V, "label"> name="label" label={copy.question} required>
+        {(field) => <Input {...field} placeholder={copy.questionPlaceholder} autoFocus />}
       </FormField>
-      <FormField<V, "helpText"> name="helpText" label="Hint" optional>
+      <FormField<V, "helpText"> name="helpText" label={copy.hint} optional>
         {(field) => <Input {...field} />}
       </FormField>
       <div className="grid gap-5 sm:grid-cols-2">
-        <FormField<V, "kind"> name="kind" label="Answer type">
+        <FormField<V, "kind"> name="kind" label={copy.kind}>
           {(field) => (
             <Select value={field.value} onValueChange={field.onChange}>
               <SelectTrigger ref={field.ref}>
@@ -109,14 +112,14 @@ export function QuestionDialog({
             </Select>
           )}
         </FormField>
-        <FormField<V, "serviceId"> name="serviceId" label="Ask for">
+        <FormField<V, "serviceId"> name="serviceId" label={copy.askFor}>
           {(field) => (
             <Select value={field.value} onValueChange={field.onChange}>
               <SelectTrigger ref={field.ref}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value={ALL_SERVICES}>All services</SelectItem>
+                <SelectItem value={ALL_SERVICES}>{questionSettings.allServices}</SelectItem>
                 <SelectSeparator />
                 {(services.data ?? []).map((s) => (
                   <SelectItem key={s.id} value={s.id}>
@@ -129,28 +132,28 @@ export function QuestionDialog({
         </FormField>
       </div>
       {kind === "select" && (
-        <FormField<V, "optionsText"> name="optionsText" label="Choices" help="One per line.">
-          {(field) => <Textarea {...field} rows={4} placeholder={"Piano\nGuitar\nVoice"} />}
+        <FormField<V, "optionsText"> name="optionsText" label={copy.choices} help={copy.choicesHelp}>
+          {(field) => <Textarea {...field} rows={4} placeholder={copy.choicesPlaceholder} />}
         </FormField>
       )}
       <FormField<V, "required">
         name="required"
         orientation="horizontal"
-        label="Required"
-        help="People can't book online without answering. Your team can skip it."
+        label={copy.required}
+        help={copy.requiredHelp}
       >
         {(field) => <Switch checked={field.value} onCheckedChange={field.onChange} />}
       </FormField>
       <FormField<V, "sensitive">
         name="sensitive"
         orientation="horizontal"
-        label="Sensitive"
-        help="For health or personal details: never included in emails or shared with AI, and hidden until revealed in the dashboard."
+        label={copy.sensitive}
+        help={copy.sensitiveHelp}
       >
         {(field) => <Switch checked={field.value} onCheckedChange={field.onChange} />}
       </FormField>
       {question && (
-        <FormField<V, "isActive"> name="isActive" orientation="horizontal" label="Active">
+        <FormField<V, "isActive"> name="isActive" orientation="horizontal" label={copy.on}>
           {(field) => <Switch checked={field.value} onCheckedChange={field.onChange} />}
         </FormField>
       )}

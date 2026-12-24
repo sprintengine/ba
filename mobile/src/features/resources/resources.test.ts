@@ -1,3 +1,4 @@
+import { weeklyHours } from "@shared/copy/services";
 import { resource, resourceSparse } from "@shared/api/__tests__/fixtures/catalog";
 import { teamMember } from "@shared/api/__tests__/fixtures/business";
 import type { AvailabilityOverride, Resource } from "@shared/api/types";
@@ -46,12 +47,12 @@ describe("resources helpers", () => {
   });
 
   it("describes a resource under its name", () => {
-    expect(resourceSubtitle(resource, "Avery")).toBe("Linked to Avery");
-    expect(resourceSubtitle(resourceSparse, null)).toBe("Not linked");
-    expect(resourceSubtitle(r({ isActive: false }), "Avery")).toBe("Inactive");
-    expect(resourceSubtitle(r({ kind: "space", capacity: 4 }), null)).toBe("Space · 4 places");
+    expect(resourceSubtitle(resource, "Avery")).toBe("Signs in as Avery");
+    expect(resourceSubtitle(resourceSparse, null)).toBe("Doesn't sign in");
+    expect(resourceSubtitle(r({ isActive: false }), "Avery")).toBe("Off");
+    expect(resourceSubtitle(r({ kind: "space", capacity: 4 }), null)).toBe("Room or space · 4 places");
     expect(resourceSubtitle(r({ kind: "equipment", capacity: 1 }), null)).toBe("Equipment");
-    expect(resourceA11yLabel(resource, "Avery")).toBe("Alex Morgan, Person, Linked to Avery");
+    expect(resourceA11yLabel(resource, "Avery")).toBe("Alex Morgan, Person, Signs in as Avery");
   });
 
   it("keeps upcoming overrides in date and time order", () => {
@@ -100,7 +101,7 @@ describe("resources helpers", () => {
       [1, 2, 3, 4, 5],
       [6, 7],
     ]);
-    expect(periodError("2026-06-01", "2026-05-01")).toBe("The end is before the start");
+    expect(periodError("2026-06-01", "2026-05-01")).toBe(weeklyHours.season.endBeforeStart);
     expect(periodError("2026-06-01", null)).toBeNull();
     expect(periodError(null, "2026-05-01")).toBeNull();
   });
@@ -109,7 +110,7 @@ describe("resources helpers", () => {
     const rows = resourceRows([r({ id: "a" }), r({ id: "b" }), r({ id: "c", isActive: false })]);
     expect(
       rows.map((x) => (x.kind === "header" ? x.title : `${x.key}${x.first ? "<" : ""}${x.last ? ">" : ""}`)),
-    ).toEqual(["a<", "b>", "Inactive", "c<>"]);
+    ).toEqual(["a<", "b>", "Turned off", "c<>"]);
     expect(resourceRows([r({ id: "a" })]).map((x) => x.key)).toEqual(["a"]);
   });
 });

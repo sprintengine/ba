@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { must } from "@/test/must";
 import type { Offer } from "@/lib/api/types";
+import { offerForm, offersPage } from "@/lib/copy/services";
 import { mockApi, renderDashboard } from "@/components/dashboard/test/render";
 import { OffersPage } from "../offers-page";
 import { offer, service } from "./fixtures";
@@ -38,18 +39,20 @@ describe("offers list", () => {
     api([]);
     renderDashboard(<OffersPage />);
     expect(await screen.findByText("No offers yet")).toBeInTheDocument();
-    expect(screen.getByText("Off-peak")).toBeInTheDocument();
-    expect(screen.getByText("Last-minute")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /new offer/i })).toBeInTheDocument();
+    expect(screen.getByText(offersPage.starters.quiet.title)).toBeInTheDocument();
+    expect(screen.getByText(offersPage.starters.lastMinute.title)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: offersPage.add })).toBeInTheDocument();
   });
 
   it("opens a suggestion filled in, ready to change and create", async () => {
     api([]);
     const user = userEvent.setup();
     renderDashboard(<OffersPage />);
-    await user.click(await screen.findByRole("button", { name: /Off-peak/ }));
-    const sheet = await screen.findByRole("dialog", { name: "New offer" });
-    expect(within(sheet).getByRole("textbox", { name: /^Name/ })).toHaveValue("Off-peak afternoons");
+    await user.click(
+      await screen.findByRole("button", { name: new RegExp(offersPage.starters.quiet.title) }),
+    );
+    const sheet = await screen.findByRole("dialog", { name: offerForm.newTitle });
+    expect(within(sheet).getByRole("textbox", { name: /^Name/ })).toHaveValue(offersPage.starters.quiet.name);
   });
 
   it("lists offers with label, status, summary, services and usage", async () => {
@@ -73,8 +76,8 @@ describe("offers list", () => {
     const [first, second] = [must(items[0], "first offer"), must(items[1], "second offer")];
     expect(first).toHaveTextContent("Quiet Tuesdays");
     expect(within(first).getByText("20% off")).toBeInTheDocument();
-    expect(within(first).getByText("Active")).toBeInTheDocument();
-    expect(first).toHaveTextContent("Off-peak · Tue, 13:00–17:00");
+    expect(within(first).getByText(offersPage.states.active)).toBeInTheDocument();
+    expect(first).toHaveTextContent(`${offersPage.kinds.offPeak} · Tue, 13:00–17:00`);
     await waitFor(() => expect(first).toHaveTextContent("Sports massage"));
     expect(first).toHaveTextContent("4 of 50 used");
     expect(within(second).getByText("Paused")).toBeInTheDocument();
@@ -91,7 +94,7 @@ describe("offers list", () => {
     await waitFor(() =>
       expect(calls).toContainEqual({ method: "POST", path: "/v1/businesses/b1/offers/of1/pause" }),
     );
-    await user.click(screen.getByRole("button", { name: /resume late deals/i }));
+    await user.click(screen.getByRole("button", { name: offersPage.resumeOffer("Late deals") }));
     await waitFor(() =>
       expect(calls).toContainEqual({ method: "POST", path: "/v1/businesses/b1/offers/of2/resume" }),
     );
@@ -113,6 +116,6 @@ describe("offers list", () => {
   it("is admin-only", () => {
     api([]);
     renderDashboard(<OffersPage />, "staff");
-    expect(screen.getByText("Offers are for admins")).toBeInTheDocument();
+    expect(screen.getByText(offersPage.noAccess.title)).toBeInTheDocument();
   });
 });

@@ -3,17 +3,18 @@
  * period) of day → time ranges, and back; plus the editor's validation and helpers.
  */
 import type { AvailabilityRule, AvailabilityRuleInput, DayOfWeek } from "@/lib/api/types";
+import { weekdayNames, weeklyHours } from "@/lib/copy/services";
 import { minutesToTime, timeToMinutes } from "@/lib/format/datetime";
 import { endMinutes, LATEST_END, mergeIntervals, rangeError } from "./windows";
 
 export const WEEKDAYS: { day: DayOfWeek; short: string; long: string }[] = [
-  { day: 1, short: "Mon", long: "Monday" },
-  { day: 2, short: "Tue", long: "Tuesday" },
-  { day: 3, short: "Wed", long: "Wednesday" },
-  { day: 4, short: "Thu", long: "Thursday" },
-  { day: 5, short: "Fri", long: "Friday" },
-  { day: 6, short: "Sat", long: "Saturday" },
-  { day: 7, short: "Sun", long: "Sunday" },
+  { day: 1, ...weekdayNames[0] },
+  { day: 2, ...weekdayNames[1] },
+  { day: 3, ...weekdayNames[2] },
+  { day: 4, ...weekdayNames[3] },
+  { day: 5, ...weekdayNames[4] },
+  { day: 6, ...weekdayNames[5] },
+  { day: 7, ...weekdayNames[6] },
 ];
 
 export type TimeRange = { startTime: string; endTime: string; audienceGroupIds: string[] };
@@ -133,9 +134,7 @@ export const MAX_RULES_PER_RESOURCE = 100;
 /** Why these schedules can't be saved as a whole, or null: too many time ranges in all. */
 export function schedulesError(schedules: readonly Schedule[]): string | null {
   const count = schedulesToRules(schedules).length;
-  return count > MAX_RULES_PER_RESOURCE
-    ? `At most ${MAX_RULES_PER_RESOURCE} time ranges in all (there are ${count})`
-    : null;
+  return count > MAX_RULES_PER_RESOURCE ? weeklyHours.errors.tooMany(MAX_RULES_PER_RESOURCE, count) : null;
 }
 
 /** Copy one day's ranges to other days (deep copy). */
@@ -218,7 +217,7 @@ export function validateDay(ranges: readonly TimeRange[]): (string | null)[] {
   let prev: (typeof order)[number] | undefined;
   for (const cur of order) {
     if (prev && timeToMinutes(cur.r.startTime) < endMinutes(prev.r.endTime) && !errors[cur.i]) {
-      errors[cur.i] = `Overlaps ${prev.r.startTime}–${prev.r.endTime}`;
+      errors[cur.i] = weeklyHours.errors.overlaps(`${prev.r.startTime}–${prev.r.endTime}`);
     }
     prev = cur;
   }
@@ -230,8 +229,7 @@ export function validateWeek(week: WeekHours): boolean {
 }
 
 export function validatePeriod(s: Pick<Schedule, "validFrom" | "validUntil">): string | null {
-  if (s.validFrom && s.validUntil && s.validUntil < s.validFrom)
-    return "The end date is before the start date";
+  if (s.validFrom && s.validUntil && s.validUntil < s.validFrom) return weeklyHours.season.endBeforeStart;
   return null;
 }
 

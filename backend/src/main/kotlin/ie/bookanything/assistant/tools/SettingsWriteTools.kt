@@ -47,7 +47,7 @@ private fun affected(
 }.filter { b ->
     val zone = ctx.business.zone
     o.start == null || (b.start.atZone(zone).toLocalTime() < o.end!! && b.end.atZone(zone).toLocalTime() > o.start)
-}.map { ProposalItem(bookingLine(it, ctx), "Stays booked: move or cancel it if needed") }
+}.map { ProposalItem(bookingLine(it, ctx), "Stays booked. Move or cancel it if you need to.") }
 
 private fun window(o: ValidOverride) = if (o.start != null && o.end != null) "${o.start}–${o.end}" else "all day"
 
@@ -79,14 +79,14 @@ object BlockTime : WriteTool<BlockTimeInput> {
         val items = affected(ctx, o.date, listOf(resourceId), o)
         return Proposal(
             title = "Block time",
-            summary = "${resource.name} unavailable on " +
+            summary = "${resource.name} can't be booked on " +
                 "${ToolViews.day(o.date.atStartOfDay(ctx.business.zone).toInstant(), ctx.business.zone)}, ${window(o)}",
             changes = listOfNotNull(
                 ProposalChange("Unavailable", null, "${o.date} · ${window(o)}"),
                 o.reason?.let { ProposalChange("Reason", null, it) },
             ),
             items = items,
-            warnings = listOfNotNull("${ctx.bookings(items.size)} already in this time will stay booked.".takeIf { items.isNotEmpty() }),
+            warnings = listOfNotNull("${ctx.bookings(items.size)} at this time will stay booked.".takeIf { items.isNotEmpty() }),
             confirmLabel = "Block time",
         )
     }
@@ -103,7 +103,7 @@ data class CloseDateInput(val date: String, val reason: String?)
 
 object CloseDate : WriteTool<CloseDateInput> {
     override val name = "close_date"
-    override val label = "Preparing a closure"
+    override val label = "Preparing to close for a day"
     override val minRole = Role.ADMIN
     override val input = serializer<CloseDateInput>()
     override val changeKind = AgentChangeKind.TIME_OFF
@@ -149,8 +149,9 @@ object UpdateService : WriteTool<UpdateServiceInput> {
     override val input = serializer<UpdateServiceInput>()
     override val changeKind = AgentChangeKind.SETTINGS
     override val setup = true
-    override val description = "Proposes changing a service's base price and/or duration. Existing bookings keep their price and time. " +
-        "Nothing changes until the user confirms."
+    override val description =
+        "Proposes changing a service's base price and/or duration. Existing bookings keep their price and time. " +
+            "Nothing changes until the user confirms."
     override val schema = obj(
         "serviceId" to string("Service id from list_services"),
         "priceCents" to nullable(integer("New price in minor units (EUR 45.00 = 4500), or null to keep")),
@@ -162,7 +163,7 @@ object UpdateService : WriteTool<UpdateServiceInput> {
         if (input.priceCents == null && input.durationMinutes == null) throw Errors.invalid("Give a new price or duration.")
         val s = ctx.read { conn ->
             ServiceRepository.get(conn, ctx.access.businessId, parseUuid(input.serviceId, "serviceId"))
-        } ?: throw Errors.notFound("Service")
+        } ?: throw Errors.notFound("service")
         val updated = s.toInput().copy(
             priceCents = input.priceCents ?: s.priceCents, durationMinutes = input.durationMinutes ?: s.durationMinutes,
         )
@@ -179,8 +180,8 @@ object UpdateService : WriteTool<UpdateServiceInput> {
                 input.durationMinutes?.let { ProposalChange("Length", "${s.durationMinutes} min", "$it min") },
             ),
             warnings = listOfNotNull(
-                "Existing bookings keep their price and time.",
-                "This service has options with their own prices and lengths; only the base changes.".takeIf { s.options.isNotEmpty() },
+                "Bookings you already have keep their price and time.",
+                "This service's options have their own prices and lengths. Those don't change.".takeIf { s.options.isNotEmpty() },
             ),
             confirmLabel = "Update service",
         )
@@ -188,7 +189,7 @@ object UpdateService : WriteTool<UpdateServiceInput> {
 
     override fun execute(ctx: ToolContext, run: Execution, input: UpdateServiceInput): ActionResult {
         val id = parseUuid(input.serviceId, "serviceId")
-        val s = ServiceRepository.get(run.conn, ctx.access.businessId, id) ?: throw Errors.notFound("Service")
+        val s = ServiceRepository.get(run.conn, ctx.access.businessId, id) ?: throw Errors.notFound("service")
         val updated = s.toInput().copy(
             priceCents = input.priceCents ?: s.priceCents, durationMinutes = input.durationMinutes ?: s.durationMinutes,
         )
@@ -205,7 +206,7 @@ data class MemoryToolInput(val action: MemoryAction, val memoryId: String?, val 
 
 object UpdateMemory : WriteTool<MemoryToolInput> {
     override val name = "update_memory"
-    override val label = "Preparing a memory change"
+    override val label = "Preparing to change what I remember"
     override val minRole = Role.ADMIN
     override val input = serializer<MemoryToolInput>()
     override val changeKind = AgentChangeKind.SETTINGS
@@ -226,7 +227,7 @@ object UpdateMemory : WriteTool<MemoryToolInput> {
             return Proposal("Remember this", text, listOf(ProposalChange("Memory", null, text)), confirmLabel = "Remember")
         }
         val id = parseUuid(input.memoryId, "memoryId")
-        val row = ctx.read { conn -> MemoryRepository.get(conn, ctx.access.businessId, id) } ?: throw Errors.notFound("Memory")
+        val row = ctx.read { conn -> MemoryRepository.get(conn, ctx.access.businessId, id) } ?: throw Errors.notFound("note")
         return when (input.action) {
             MemoryAction.UPDATE -> MemoryCommands.text(input.text).let { text ->
                 Proposal("Update memory", text, listOf(ProposalChange("Memory", row.text, text)), confirmLabel = "Update")

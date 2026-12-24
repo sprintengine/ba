@@ -29,11 +29,10 @@ Busy EUR 99.
 ### Fees on payments
 
 **W5.** The site never says or suggests that taking payments is free.
-Wherever it says "0% platform fee", it also says that Stripe's card fees
-apply. Today it says "0% platform fee" on its own in the home page, the
-pricing page, the industry pages, the page descriptions and the share images.
+Wherever it says "We don't take a cut", it also says that Stripe's card fees
+apply.
 
-**W6.** The pricing page's question "What does 0% platform fee mean?" says
+**W6.** The pricing page's question "Do you take a cut of my payments?" says
 what Stripe charges for a European card, and links to Stripe's pricing page.
 
 ### Payment logos
@@ -103,7 +102,7 @@ bookanything" badge. This is already true in the code.
 
 ## How it is checked
 
-- A test fails if any page says "0% platform fee" without the words about
+- A test fails if any page says "take a cut" without the words about
   Stripe's card fees nearby (W5).
 - The prices in the page tests come from `plans.ts`, so the pages and the
   plans can't drift apart (W4).

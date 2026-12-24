@@ -5,6 +5,7 @@ import type { BookingDetail } from "@/lib/api/types";
 import { useMarkPaidInPerson } from "@/lib/api/hooks";
 import { balanceDueCents } from "@/lib/booking/booking";
 import { useCurrentBusiness } from "@/lib/business/business-context";
+import { bookingDetail } from "@/lib/copy/dashboard";
 import { canMarkPaidInPerson } from "@/lib/dashboard/booking-capabilities";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -14,7 +15,9 @@ import { DealLine, DealPrice } from "@/components/offers/deal-price";
 import { PanelSection, useFmt } from "../common";
 import { amountDue } from "@/lib/dashboard/booking-copy";
 
-/** Price (with any deal), deposit, paid, refunded and what is still due, then each payment. Due at the venue: mark it paid. */
+const words = bookingDetail.payment;
+
+/** Price (with any deal), deposit, paid, refunded and what is still due, then each payment. Due in person: mark it paid. */
 export function PaymentSection({ booking: b }: { booking: BookingDetail }) {
   const fmt = useFmt();
   const due = amountDue(b);
@@ -39,20 +42,20 @@ export function PaymentSection({ booking: b }: { booking: BookingDetail }) {
     );
   }
   return (
-    <PanelSection title="Payment">
+    <PanelSection title={words.title}>
       <dl className="flex flex-col divide-y divide-border-subtle border-y border-border-subtle text-sm">
         <PriceRow booking={b} />
-        {hasDeposit && <MoneyRow label="Deposit" value={money(b.depositCents ?? 0)} />}
-        {b.amountPaidCents > 0 && <MoneyRow label="Paid" value={money(b.amountPaidCents)} />}
+        {hasDeposit && <MoneyRow label={words.deposit} value={money(b.depositCents ?? 0)} />}
+        {b.amountPaidCents > 0 && <MoneyRow label={words.paid} value={money(b.amountPaidCents)} />}
         {b.amountRefundedCents > 0 && (
-          <MoneyRow label="Refunded" value={`−${money(b.amountRefundedCents)}`} />
+          <MoneyRow label={words.refunded} value={`−${money(b.amountRefundedCents)}`} />
         )}
         {hasDue && (
           <MoneyRow
             label={
               b.paymentStatus === "pay_at_venue" || balanceDueCents(b) !== null
-                ? "Due at venue"
-                : "Outstanding"
+                ? words.dueInPerson
+                : words.due
             }
             value={money(due)}
             strong
@@ -69,13 +72,13 @@ export function PaymentSection({ booking: b }: { booking: BookingDetail }) {
 function PriceRow({ booking: b }: { booking: BookingDetail }) {
   const fmt = useFmt();
   if (!b.offer || b.originalPriceCents == null || b.originalPriceCents <= b.priceCents) {
-    return <MoneyRow label="Price" value={fmt.price(b.priceCents, b.currency)} />;
+    return <MoneyRow label={words.price} value={fmt.price(b.priceCents, b.currency)} />;
   }
   return (
     <>
       <DealLine deal={b.offer} currency={b.currency} locale={fmt.locale} className="py-2" />
       <MoneyRow
-        label="Price"
+        label={words.price}
         value={
           <DealPrice
             originalCents={b.originalPriceCents}
@@ -89,7 +92,7 @@ function PriceRow({ booking: b }: { booking: BookingDetail }) {
   );
 }
 
-/** Record that what is due at the venue was paid there (confirmed first: a recorded payment can't be undone). */
+/** Record that what is due in person was paid (confirmed first: a recorded payment can't be undone). */
 function MarkPaidInPerson({ booking, amount }: { booking: BookingDetail; amount: string }) {
   const business = useCurrentBusiness();
   const mark = useMarkPaidInPerson(business.id);
@@ -97,26 +100,18 @@ function MarkPaidInPerson({ booking, amount }: { booking: BookingDetail; amount:
     <ConfirmDialog
       trigger={
         <Button size="sm" variant="secondary" className="self-start">
-          <HandCoins /> Mark as paid in person
+          <HandCoins /> {words.markPaid}
         </Button>
       }
-      title={`Mark ${amount} as paid in person?`}
-      description="Records that this was paid at the venue. It counts in your reports and can't be refunded online."
-      confirmLabel="Mark as paid"
+      title={words.markPaidTitle(amount)}
+      description={words.markPaidBody}
+      confirmLabel={words.markPaidConfirm}
       loading={mark.isPending}
       onConfirm={async () => {
-        await withToast(() => mark.mutateAsync(booking.id), `${amount} marked as paid in person`);
+        await withToast(() => mark.mutateAsync(booking.id), words.markedPaid(amount));
       }}
     />
   );
-}
-
-/** How a payment was made: the provider, or in person at the venue. */
-function providerLabel(provider: string) {
-  if (provider === "dev") return "test payment";
-  if (provider === "in_person") return "in person";
-  if (provider === "stripe") return "Stripe";
-  return provider;
 }
 
 function PaymentList({ payments }: { payments: BookingDetail["payments"] }) {
@@ -136,7 +131,8 @@ function PaymentList({ payments }: { payments: BookingDetail["payments"] }) {
                     : "bg-subtle-foreground",
               )}
             />
-            {p.kind === "refund" ? "Refund" : "Charge"} · {providerLabel(p.provider)} · {p.status}
+            {p.kind === "refund" ? words.refund : words.charge} · {words.providers[p.provider] ?? p.provider}{" "}
+            · {words.states[p.status] ?? p.status}
           </span>
           <span className="tnum">
             {p.kind === "refund" ? "−" : ""}

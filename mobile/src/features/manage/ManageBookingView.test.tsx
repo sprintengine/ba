@@ -2,6 +2,7 @@ import { act, fireEvent, screen, waitFor } from "@testing-library/react-native";
 import * as WebBrowser from "expo-web-browser";
 import { managedBooking } from "@shared/api/__tests__/fixtures/bookings";
 import type { ManagedBooking } from "@shared/api/types";
+import * as bookingCopy from "@shared/copy/booking";
 import { apiError, calls, mockApi } from "~/test/api-mock";
 import { availabilityWith, business, slotAt, tomorrow } from "~/test/customer";
 import { authState, renderScreen } from "~/test/render";
@@ -123,9 +124,7 @@ describe("ManageBookingView", () => {
     fireEvent.press(await screen.findByTestId("reschedule"));
     fireEvent.press(await screen.findByTestId("slot-15:00"));
     fireEvent.press(screen.getByTestId("reschedule-confirm"));
-    expect(await screen.findByTestId("reschedule-error")).toHaveTextContent(
-      "That time was just taken. We've refreshed the available times.",
-    );
+    expect(await screen.findByTestId("reschedule-error")).toHaveTextContent(bookingCopy.changeTime.justTaken);
   });
 
   it("pays a held booking through Checkout, then reads it again until paid", async () => {
@@ -142,8 +141,8 @@ describe("ManageBookingView", () => {
       },
     );
     renderScreen(<ManageBookingView token={TOKEN} context={null} />);
-    expect(await screen.findByText("Complete your payment")).toBeOnTheScreen();
-    expect(screen.getByText(/Your time is held for \d+:\d\d\./)).toBeOnTheScreen();
+    expect(await screen.findByText(bookingCopy.manageBooking.payToFinish)).toBeOnTheScreen();
+    expect(screen.getByText(/We're keeping this time for you\. Time left: \d+:\d\d$/)).toBeOnTheScreen();
     paid = true;
     fireEvent.press(screen.getByTestId("manage-pay"));
     await waitFor(() =>
@@ -163,11 +162,11 @@ describe("ManageBookingView", () => {
         upcoming({ status: "held", paymentStatus: "pending", amountPaidCents: 0, holdExpiresAt }),
       );
       renderScreen(<ManageBookingView token={TOKEN} context="paid" />);
-      expect(await screen.findByText("Confirming your payment…")).toBeOnTheScreen();
+      expect(await screen.findByText(bookingCopy.manageBooking.checkingPayment)).toBeOnTheScreen();
       await act(async () => {
         await jest.advanceTimersByTimeAsync(61_000);
       });
-      expect(screen.getByText("Still confirming your payment")).toBeOnTheScreen();
+      expect(screen.getByText(bookingCopy.manageBooking.stillChecking)).toBeOnTheScreen();
       const reads = calls(fetch).filter((c) => c.endsWith(MANAGE)).length;
       await act(async () => {
         await jest.advanceTimersByTimeAsync(10_000);
@@ -182,7 +181,7 @@ describe("ManageBookingView", () => {
     setup(() => apiError(404, "NOT_FOUND", "No such booking."));
     renderScreen(<ManageBookingView token={TOKEN} context={null} />);
     expect(await screen.findByTestId("manage-not-found")).toBeOnTheScreen();
-    expect(screen.getByText("This link isn't valid anymore")).toBeOnTheScreen();
+    expect(screen.getByText(bookingCopy.manageBooking.notFound.title)).toBeOnTheScreen();
   });
 
   it("shows other errors with a retry", async () => {
@@ -206,7 +205,7 @@ describe("ManageBookingView", () => {
     setup(() => upcoming({ canCancel: false, canReschedule: false }));
     renderScreen(<ManageBookingView token={TOKEN} context={null} />);
     expect(
-      await screen.findByText(/Need to change something\? Contact Lumen Physiotherapy directly/),
+      await screen.findByText(/Need to change something\? Contact Lumen Physiotherapy/),
     ).toBeOnTheScreen();
   });
 });
@@ -241,7 +240,7 @@ describe("calendar", () => {
     expect(event.title).toBe("Initial assessment · Lumen Physiotherapy");
     expect(event.location).toBe("Unit 4, Lantern Quay, Grand Canal Dock, Dublin, D02 X285");
     expect(event.notes).toBe(
-      "Reference BA-7K3F9Q\nWith Alex Morgan\nManage: https://bookanything.ie/manage/t",
+      "Reference BA-7K3F9Q\nWith Alex Morgan\nSee your booking: https://bookanything.ie/manage/t",
     );
   });
 

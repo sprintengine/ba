@@ -5,6 +5,7 @@ import { Check } from "lucide-react";
 import type { PublicService, SiteContext, SitePlan, SiteThemeKey } from "@/lib/api/types";
 import { SITE_THEME_KEYS, SITE_THEMES } from "@/lib/site/themes";
 import { cn } from "@/lib/utils";
+import { stylePicker } from "@/lib/copy/booking";
 import { ScaledFrame } from "./scaled-frame";
 import type { SiteBusiness } from "./site-render-context";
 import { SiteRenderer } from "./site-renderer";
@@ -35,7 +36,7 @@ export function ThemePicker({
   return (
     <div
       role="radiogroup"
-      aria-label="Theme"
+      aria-label={stylePicker.website}
       className={cn("grid gap-3", columns === 3 ? "sm:grid-cols-3" : "grid-cols-2")}
     >
       {SITE_THEME_KEYS.map((key) => {

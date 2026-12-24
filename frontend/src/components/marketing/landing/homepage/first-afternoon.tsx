@@ -1,4 +1,5 @@
 import { Bell, Check, Link2, Tag, Users } from "lucide-react";
+import { howItWorks } from "@/lib/copy/marketing";
 import { cn } from "@/lib/utils";
 import { PrismContainer, PrismHeading } from "../heading";
 import { SetupDraft, SetupSentence } from "./setup-draft";
@@ -33,7 +34,7 @@ function Times() {
         ))}
       </div>
       <span className="rounded-lg bg-primary py-1.5 text-center text-sm font-semibold text-primary-foreground">
-        Book and pay €60
+        {howItWorks.pictures.pay("€60")}
       </span>
     </div>
   );
@@ -58,9 +59,9 @@ function Reminder() {
         <Bell className="size-3.5" aria-hidden />
       </span>
       <span>
-        <span className="block font-semibold">See you tomorrow at 15:30</span>
+        <span className="block font-semibold">{howItWorks.pictures.reminder}</span>
         <span className="flex items-center gap-1 text-muted-foreground">
-          <Check className="size-3.5" aria-hidden /> Sent to Rory
+          <Check className="size-3.5" aria-hidden /> {howItWorks.pictures.reminderSent}
         </span>
       </span>
     </div>
@@ -79,32 +80,17 @@ function Quiet() {
       </p>
       <p className="flex items-center gap-2.5 rounded-xl bg-surface px-3 py-2.5 shadow-xs ring-1 ring-border">
         <Users className="size-4 shrink-0 text-subtle-foreground" aria-hidden />
-        <span className="font-medium">Members</span>
-        <span className="ml-auto text-muted-foreground">Their own times and prices</span>
+        <span className="font-medium">{howItWorks.pictures.members}</span>
+        <span className="ml-auto text-muted-foreground">{howItWorks.pictures.membersDetail}</span>
       </p>
     </div>
   );
 }
 
 const STOPS: { at: string; title: string; body: string; pictures: React.ComponentType[] }[] = [
-  {
-    at: "14:20",
-    title: "Share your link",
-    body: "Put it on your website, Instagram or Google profile. Clients need no account.",
-    pictures: [Share],
-  },
-  {
-    at: "15:08",
-    title: "A client books and pays",
-    body: "They pick a free time and pay online. It lands on your calendar, with the right person and room, and nothing for you to type.",
-    pictures: [Times, Landed],
-  },
-  {
-    at: "After that",
-    title: "It keeps itself full",
-    body: "Reminders go out by email and text, so people turn up. Quiet hours fill at lower prices, and regulars get their own times.",
-    pictures: [Reminder, Quiet],
-  },
+  { at: "14:20", ...howItWorks.share, pictures: [Share] },
+  { at: "15:08", ...howItWorks.booked, pictures: [Times, Landed] },
+  { ...howItWorks.after, pictures: [Reminder, Quiet] },
 ];
 
 /** One point on the hour rail: the time, then what happens at it. */
@@ -140,15 +126,15 @@ export function FirstAfternoonSection() {
           <PrismHeading
             id="product-title"
             align="left"
-            label="How it works"
-            title="Tell us what you do."
-            lit="It’s ready this afternoon."
+            label={howItWorks.label}
+            title={howItWorks.title}
+            lit={howItWorks.titleEnd}
             punch
-            lead="Describe your business in a sentence, or paste your website. We set out what you told us, suggest the rest, and nothing goes live until you’ve checked it."
+            lead={howItWorks.body}
           />
           <ol className="lg:col-start-1 lg:row-start-2">
             <Stop at="14:00" className="last:pb-10 sm:last:pb-12">
-              <h3 className="text-lg font-semibold tracking-tight">Describe your business</h3>
+              <h3 className="text-lg font-semibold tracking-tight">{howItWorks.describe.title}</h3>
               <SetupSentence />
             </Stop>
           </ol>

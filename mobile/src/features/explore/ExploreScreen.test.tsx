@@ -1,6 +1,7 @@
 import { act, fireEvent, screen, waitFor } from "@testing-library/react-native";
 import { listing, listingSparse, marketplaceSearchResult } from "@shared/api/__tests__/fixtures/marketplace";
 import type { MarketplaceMeta } from "@shared/api/types";
+import * as exploreCopy from "@shared/copy/explore";
 import { DEFAULT_FILTERS, type ExploreFilters } from "@shared/explore/filters";
 import { apiError, mockApi } from "~/test/api-mock";
 import { renderScreen } from "~/test/render";
@@ -58,7 +59,7 @@ describe("ExploreScreen", () => {
     const app = renderScreen(<ExploreScreen />, { routes: { "[slug]/index": () => <></> } });
     const card = await screen.findByTestId(`listing-${listing.business.slug}`);
     expect(card).toHaveAccessibleName(
-      /^Lumen Physiotherapy\. Physiotherapy\. Dublin · 1\.4 km\. from €45\. Deals: 20% off\. Next free times: /,
+      /^Lumen Physiotherapy\. Physiotherapy\. Dublin · 1\.4 km\. from €45\. Offers: 20% off\. Next free times: /,
     );
     expect(screen.getByText("Businesses across Ireland")).toBeOnTheScreen();
     fireEvent.press(card);
@@ -111,9 +112,9 @@ describe("ExploreScreen", () => {
     renderScreen(<ExploreScreen />);
     fireEvent.press(await screen.findByTestId("explore-near-me"));
     expect(await screen.findByTestId("near-me-error")).toHaveTextContent(
-      /Location access is off for bookanything/,
+      /Your phone isn't sharing your location with bookanything/,
     );
-    fireEvent.press(screen.getByRole("button", { name: "Dismiss" }));
+    fireEvent.press(screen.getByRole("button", { name: exploreCopy.exploreLocation.dismiss }));
     expect(screen.queryByTestId("near-me-error")).toBeNull();
   });
 
@@ -124,7 +125,7 @@ describe("ExploreScreen", () => {
     fireEvent.press(screen.getByTestId("explore-filters"));
     fireEvent.press(await screen.findByRole("tab", { name: "Today" }));
     fireEvent.changeText(screen.getByTestId("filters-max"), "abc");
-    expect(screen.getByText("Enter an amount in euro, like 25 or 12.50")).toBeOnTheScreen();
+    expect(screen.getByText("Enter a price, like 25 or 12.50")).toBeOnTheScreen();
     fireEvent.changeText(screen.getByTestId("filters-max"), "60");
     fireEvent(screen.getByTestId("filters-deals"), "valueChange", true);
     fireEvent.press(screen.getByTestId("filters-apply"));
@@ -140,14 +141,14 @@ describe("ExploreScreen", () => {
     expect(await screen.findByTestId("explore-empty")).toBeOnTheScreen();
     expect(screen.getByText("Nothing within 20 km of Galway matches your search.")).toBeOnTheScreen();
     expect(screen.getByRole("button", { name: "Clear filters" })).toBeOnTheScreen();
-    expect(screen.getByRole("button", { name: "Widen to 50 km" })).toBeOnTheScreen();
+    expect(screen.getByRole("button", { name: exploreCopy.exploreResults.widen(50) })).toBeOnTheScreen();
     expect(screen.getByRole("button", { name: "Search all of Ireland" })).toBeOnTheScreen();
   });
 
   it("explains rate limiting and errors", async () => {
     setup(() => apiError(429, "RATE_LIMITED", "Slow down."));
     renderScreen(<ExploreScreen />);
-    expect(await screen.findByText("Lots of searches in a short time")).toBeOnTheScreen();
+    expect(await screen.findByText(exploreCopy.exploreResults.tooMany)).toBeOnTheScreen();
   });
 
   it("explains filters the server refused", async () => {
@@ -171,13 +172,11 @@ describe("explore wording", () => {
   it("describes the scope and the empty result", () => {
     expect(describeScope(DEFAULT_FILTERS, meta, null)).toBe("Businesses across Ireland");
     expect(describeScope(near, meta, null)).toBe("Businesses near you · within 25 km");
-    expect(emptyDescription(DEFAULT_FILTERS, meta, null)).toBe(
-      "No businesses are listed yet. Check back soon.",
-    );
+    expect(emptyDescription(DEFAULT_FILTERS, meta, null)).toBe(exploreCopy.exploreResults.emptyEverywhere);
     expect(emptyDescription({ ...DEFAULT_FILTERS, q: "x" }, meta, null)).toBe(
-      "No listed business matches your search.",
+      exploreCopy.exploreResults.emptySearch,
     );
-    expect(emptyDescription(near, meta, null)).toBe("Nothing within 25 km of you is listed yet.");
+    expect(emptyDescription(near, meta, null)).toBe(exploreCopy.exploreResults.emptyNearYou(25));
     expect(locationLabel(near, meta)).toBe("Near you");
     expect(locationLabel({ ...DEFAULT_FILTERS, location: { kind: "city", slug: "dublin" } }, meta)).toBe(
       "Dublin",

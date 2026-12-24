@@ -97,7 +97,7 @@ class NotificationProvidersTest {
         val confirmed = EmailPreviews.render(EmailTemplates.BOOKING_CONFIRMED)!!
         assertTrue(confirmed.text.contains("Manage appointment: http://localhost:3000/manage/sample-token"))
         assertTrue(confirmed.html.contains("href=\"http://localhost:3000/manage/sample-token\""))
-        assertTrue(EmailPreviews.render(EmailTemplates.CANCELLED)!!.text.contains("A refund of €32.50"))
+        assertTrue(EmailPreviews.render(EmailTemplates.CANCELLED)!!.text.contains("We're refunding €32.50"))
 
         val brand = EmailBrand("<script>alert(1)</script> & Co", "#ffff00")
         val html = EmailTemplates.html(brand, EmailTemplates.teamInvitation(brand, "Eve \"x\"", "admin", "https://a.test/i?x=1&y=2"))

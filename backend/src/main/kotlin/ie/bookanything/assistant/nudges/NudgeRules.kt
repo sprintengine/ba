@@ -74,8 +74,10 @@ object NudgeRules {
         val noun = (if (n == 1) v.booking else v.bookings).lowercase()
         Nudge(
             "pending_approvals:$n", NudgeKind.PENDING_APPROVALS, NudgeSeverity.WARNING,
-            "$n $noun waiting for approval", "Accept or decline them so the times aren't held for nothing.",
-            "Show me the ${v.bookings.lowercase()} waiting for my approval.", NudgeAction("Review", "bookings?status=pending_approval"),
+            "$n $noun waiting for approval",
+            "Approve or decline them. We're keeping those times for them until you do.",
+            "Show me the ${v.bookings.lowercase()} waiting for my approval.",
+            NudgeAction("See requests", "bookings?status=pending_approval"),
         )
     }
 
@@ -84,7 +86,8 @@ object NudgeRules {
         val services = f.noShowServicesWithoutDeposit.take(3).joinToString(", ")
         Nudge(
             "no_show_streak:${f.today.withDayOfMonth(1)}", NudgeKind.NO_SHOW_STREAK, NudgeSeverity.WARNING,
-            "${f.noShows30d} no-shows in 30 days", "Taking a deposit on $services usually cuts no-shows.",
+            "${f.noShows30d} no-shows in 30 days",
+            "Fewer people miss a booking when they pay a deposit. You could ask for one on $services.",
             "We've had ${f.noShows30d} no-shows in the last 30 days. Which services were affected, and should I take deposits?",
             NudgeAction("Open services", "services"),
         )
@@ -108,7 +111,7 @@ object NudgeRules {
         if (!f.needsOnlinePayments || f.paymentsReady) return@NudgeRule null
         Nudge(
             "payments_not_set_up", NudgeKind.PAYMENTS_NOT_SET_UP, NudgeSeverity.WARNING,
-            "Online payments aren't set up", "Services that take payment online can't be booked until you connect payments.",
+            "Online payments aren't set up", "Services that take payment online can't be booked until you set up payments.",
             "Which of my services need online payments, and what happens until payments are set up?",
             NudgeAction("Set up payments", "settings/payments"),
         )
@@ -118,8 +121,8 @@ object NudgeRules {
         if (!f.sitesEnabled || f.sitePublished) return@NudgeRule null
         Nudge(
             "site_not_published", NudgeKind.SITE_NOT_PUBLISHED, NudgeSeverity.INFO,
-            "Your site isn't published yet", "Visitors see a starter design. Publish your own when you're ready.",
-            "What should I check before publishing my site?", NudgeAction("Open site editor", "site"),
+            "Your website isn't live yet", "Visitors see a simple starter page. Publish your own when you're ready.",
+            "What should I check before publishing my site?", NudgeAction("Edit website", "site"),
         )
     }
 
@@ -133,16 +136,17 @@ object NudgeRules {
             // With overage billing nothing pauses: say that extra use is billed rather than that Bo has stopped.
             c.limitReached && f.overage -> Nudge(
                 "ai_credits_low:${c.period.start}:overage", NudgeKind.AI_CREDITS_LOW, NudgeSeverity.INFO,
-                "Monthly AI credits used", "AI keeps working; extra use until ${c.period.resetsOn} is billed with your plan.",
+                "You've used this month's AI credits",
+                "You can keep using AI. We'll add any extra use until ${c.period.resetsOn} to your bill.",
                 prompt, usage,
             )
             c.limitReached -> Nudge(
-                "ai_credits_low:${c.period.start}", NudgeKind.AI_CREDITS_LOW, NudgeSeverity.WARNING, "AI credits used up",
-                "${if (f.sitesEnabled) "Bo and the AI site builder are" else "Bo is"} paused until ${c.period.resetsOn}.", prompt, usage,
+                "ai_credits_low:${c.period.start}", NudgeKind.AI_CREDITS_LOW, NudgeSeverity.WARNING, "You've used all your AI credits",
+                "${if (f.sitesEnabled) "Bo and the website builder" else "Bo"} will be back on ${c.period.resetsOn}.", prompt, usage,
             )
             else -> Nudge(
-                "ai_credits_low:${c.period.start}", NudgeKind.AI_CREDITS_LOW, NudgeSeverity.INFO, "Running low on AI credits",
-                "$left credits left until ${c.period.resetsOn}.", prompt, usage,
+                "ai_credits_low:${c.period.start}", NudgeKind.AI_CREDITS_LOW, NudgeSeverity.INFO, "Your AI credits are running low",
+                "You have $left left until ${c.period.resetsOn}.", prompt, usage,
             )
         }
     }

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { CustomerGroup } from "@/lib/api/types";
+import { groupSettings } from "@/lib/copy/settings";
 import { formValuesToGroupInput, groupFormSchema, groupToFormValues } from "./group-form";
 
 const group: CustomerGroup = {
@@ -37,6 +38,6 @@ describe("group form", () => {
 
   it("needs a name", () => {
     const r = groupFormSchema.safeParse(groupToFormValues(null));
-    expect(r.success ? [] : r.error.issues.map((i) => i.message)).toEqual(["Name the group"]);
+    expect(r.success ? [] : r.error.issues.map((i) => i.message)).toEqual([groupSettings.form.nameMissing]);
   });
 });

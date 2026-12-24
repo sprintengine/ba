@@ -1,8 +1,9 @@
 import { cn } from "@/lib/utils";
+import { controls } from "@/lib/copy/shared";
 
 export function Spinner({
   className,
-  label = "Loading",
+  label = controls.loading,
   ...props
 }: React.ComponentProps<"svg"> & { label?: string }) {
   return (

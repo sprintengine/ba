@@ -6,6 +6,7 @@ import { bookingSparse } from "@shared/api/__tests__/fixtures/bookings";
 import { business } from "@shared/api/__tests__/fixtures/business";
 import { overview as overviewFixture } from "@shared/api/__tests__/fixtures/dashboard";
 import type { AssistantState, Booking, Overview } from "@shared/api/types";
+import * as dashboardCopy from "@shared/copy/dashboard";
 import { apiError, calls, mockApi, pending } from "~/test/api-mock";
 import { B, renderOpsScreen, type OpsScreenOptions } from "~/test/render-ops-screen";
 import * as layout from "~/ui/layout";
@@ -109,7 +110,7 @@ describe("TodayScreen", () => {
     expect(await screen.findByLabelText("Today, loading")).toBeOnTheScreen();
     expect(screen.getByLabelText("Loading")).toBeOnTheScreen();
     answer(new Response(JSON.stringify({ ...overview, today: [] }), { status: 200 }));
-    expect(await screen.findByLabelText("Today: 0. A quiet day")).toBeOnTheScreen();
+    expect(await screen.findByLabelText("Today: 0. Nothing booked")).toBeOnTheScreen();
     expect(screen.getByText(/ · No appointments today$/)).toBeOnTheScreen();
     expect(screen.queryByLabelText(/^Revenue/)).toBeNull();
     // Staff don't see Bo's nudges or setup.
@@ -196,7 +197,7 @@ describe("TodayScreen", () => {
       });
       render();
       const card = await screen.findByTestId("pending-approvals");
-      expect(within(card).getByText("Patients hear back as soon as you decide.")).toBeOnTheScreen();
+      expect(within(card).getByText("We'll tell the patient when you approve or decline.")).toBeOnTheScreen();
       expect(within(card).getByText("1")).toBeOnTheScreen();
       expect(within(card).getByText(/^Initial assessment · .+, \d\d:\d\d$/)).toBeOnTheScreen();
       fireEvent.press(within(card).getByLabelText("Approve Sam Pending"));
@@ -334,7 +335,7 @@ describe("TodayScreen", () => {
       const app = render();
       const card = await screen.findByTestId("setup-checklist");
       expect(within(card).getByText("50%")).toBeOnTheScreen();
-      expect(within(card).getByText("1 of 2 done")).toBeOnTheScreen();
+      expect(within(card).getByText(dashboardCopy.overview.setup.oneLeft)).toBeOnTheScreen();
       expect(within(card).getByLabelText("Setup progress")).toHaveAccessibilityValue({ now: 50 });
       expect(within(card).getByText("Add your services (done)")).toBeOnTheScreen();
       fireEvent.press(within(card).getByText("Publish your page"));
@@ -355,7 +356,7 @@ describe("TodayScreen", () => {
       render({ role: "admin" });
       const card = await screen.findByTestId("setup-checklist");
       expect(within(card).getByText("Ask the owner to do this.")).toBeOnTheScreen();
-      expect(within(card).getByText("What people can book, with prices and durations.")).toBeOnTheScreen();
+      expect(within(card).getByText(dashboardCopy.overview.setup.services.hint)).toBeOnTheScreen();
     });
 
     it("goes away once everything is done", async () => {
@@ -374,13 +375,13 @@ describe("TodayScreen", () => {
       const card = await screen.findByTestId("share-card");
       expect(within(card).getByText("Live")).toBeOnTheScreen();
       expect(within(card).getByText(/lumen-physio$/)).toBeOnTheScreen();
-      expect(within(card).queryByRole("button", { name: "Publish settings" })).toBeNull();
+      expect(within(card).queryByRole("button", { name: dashboardCopy.overview.share.publish })).toBeNull();
       fireEvent.press(within(card).getByRole("button", { name: "Share link" }));
       expect(share).toHaveBeenCalledWith({
         message: expect.stringMatching(/\/lumen-physio$/),
         url: expect.stringMatching(/\/lumen-physio$/),
       });
-      fireEvent.press(within(card).getByRole("button", { name: "Open" }));
+      fireEvent.press(within(card).getByRole("button", { name: dashboardCopy.overview.share.open }));
       expect(WebBrowser.openBrowserAsync).toHaveBeenCalledWith(expect.stringMatching(/\/lumen-physio$/));
     });
 
@@ -388,9 +389,9 @@ describe("TodayScreen", () => {
       api();
       const app = render({ business: { ...business, status: "draft" } });
       const card = await screen.findByTestId("share-card");
-      expect(within(card).getByText("Draft")).toBeOnTheScreen();
-      expect(within(card).getByText("Only your team can see it until you publish.")).toBeOnTheScreen();
-      fireEvent.press(within(card).getByRole("button", { name: "Publish settings" }));
+      expect(within(card).getByText(dashboardCopy.overview.share.draft)).toBeOnTheScreen();
+      expect(within(card).getByText(dashboardCopy.overview.share.draftBody)).toBeOnTheScreen();
+      fireEvent.press(within(card).getByRole("button", { name: dashboardCopy.overview.share.publish }));
       expect(await screen.findByText("Settings page")).toBeOnTheScreen();
       expect(app.getPathname()).toBe("/dashboard/lumen-physio/settings/general");
     });

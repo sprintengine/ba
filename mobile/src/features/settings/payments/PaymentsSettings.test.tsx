@@ -1,6 +1,7 @@
 import { act, fireEvent, screen, waitFor } from "@testing-library/react-native";
 import * as WebBrowser from "expo-web-browser";
 import { Alert } from "react-native";
+import { paymentSettings as copy } from "@shared/copy/settings";
 import { business } from "@shared/api/__tests__/fixtures/business";
 import { paymentsStatus } from "@shared/api/__tests__/fixtures/dashboard";
 import type { PaymentsStatus } from "@shared/api/types";
@@ -81,16 +82,16 @@ describe("Settings › Payments", () => {
     let status = notConnected;
     const { fetch, bodies } = api(() => status);
     render();
-    expect(await screen.findByText("Not connected")).toBeOnTheScreen();
-    expect(screen.getByText("0% platform fee")).toBeOnTheScreen();
+    expect(await screen.findByText(copy.connect.chip)).toBeOnTheScreen();
+    expect(screen.getByText(copy.how.fee)).toBeOnTheScreen();
     status = paymentsStatus;
-    await act(async () => fireEvent.press(screen.getByRole("button", { name: "Connect with Stripe" })));
+    await act(async () => fireEvent.press(screen.getByRole("button", { name: copy.connect.start })));
 
     await waitFor(() => expect(openBrowser).toHaveBeenCalledWith(STRIPE_URL));
     expect(bodies).toEqual([
       { returnUrl: expect.stringMatching(/\/dashboard\/lumen-physio\/settings\/payments$/) },
     ]);
-    expect(await screen.findByText("Ready to take payments")).toBeOnTheScreen();
+    expect(await screen.findByText(copy.account.ready)).toBeOnTheScreen();
     expect(calls(fetch).filter((c) => c.endsWith("/payments/status")).length).toBeGreaterThanOrEqual(2);
   });
 
@@ -99,7 +100,7 @@ describe("Settings › Payments", () => {
     const { bodies } = api(() => status);
     openAuthSession.mockResolvedValue({ type: "success", url: `${BACK}?stripe=complete&code=ac_1&state=s1` });
     render();
-    expect(await screen.findByText("Create one for me")).toBeOnTheScreen();
+    expect(await screen.findByText(copy.choices.create.title)).toBeOnTheScreen();
     status = {
       ...paymentsStatus,
       connectMethod: "oauth",
@@ -113,7 +114,7 @@ describe("Settings › Payments", () => {
     );
     expect(await screen.findByText("Your Stripe account is connected.")).toBeOnTheScreen();
     expect(bodies).toEqual([{ existing: { returnUrl: BACK } }, { complete: { code: "ac_1", state: "s1" } }]);
-    expect(await screen.findByText(/Stripe account Lumen Ltd/)).toBeOnTheScreen();
+    expect(await screen.findByText(/^Stripe account: Lumen Ltd/)).toBeOnTheScreen();
     expect(screen.queryByTestId("payments-connect")).toBeNull();
     await act(async () => fireEvent.press(screen.getByTestId("payments-dashboard")));
     expect(openBrowser).toHaveBeenLastCalledWith("https://dashboard.stripe.com");
@@ -125,11 +126,11 @@ describe("Settings › Payments", () => {
     openAuthSession.mockResolvedValue({ type: "success", url: `${BACK}?stripe=complete&code=ac_2&state=s2` });
     render();
     await act(async () => fireEvent.press(await screen.findByTestId("payments-connect-existing")));
-    expect(await screen.findByText(/pays out in GBP but this business charges in EUR/)).toBeOnTheScreen();
+    expect(await screen.findByText(/pays out in GBP, but this business charges in EUR/)).toBeOnTheScreen();
 
     openAuthSession.mockResolvedValue({ type: "success", url: `${BACK}?stripe=connect_error&reason=denied` });
     await act(async () => fireEvent.press(screen.getByTestId("payments-connect-existing")));
-    expect(await screen.findByText(/declined on Stripe's page/)).toBeOnTheScreen();
+    expect(await screen.findByText(copy.outcome.denied)).toBeOnTheScreen();
   });
 
   it("finishes connecting when the website's payments page opens the app with Stripe's answer", async () => {
@@ -151,12 +152,12 @@ describe("Settings › Payments", () => {
     render();
     await act(async () => fireEvent.press(await screen.findByTestId("payments-disconnect")));
     expect(alert).toHaveBeenCalledWith(
-      "Disconnect Stripe?",
-      expect.stringMatching(/Our access to your Stripe account ends/),
+      copy.disconnect.confirmTitle,
+      expect.stringMatching(/We'll no longer have access to your Stripe account/),
       expect.anything(),
     );
     await waitFor(() => expect(bodies).toEqual(["disconnect"]));
-    expect(await screen.findByText("Stripe is disconnected")).toBeOnTheScreen();
+    expect(await screen.findByText(copy.disconnect.done)).toBeOnTheScreen();
     // The status is read again (this mock still answers connected).
     await waitFor(() =>
       expect(calls(fetch).filter((c) => c.endsWith("/payments/status")).length).toBeGreaterThanOrEqual(2),
@@ -168,27 +169,27 @@ describe("Settings › Payments", () => {
   it("lets the owner update a connected account", async () => {
     api(paymentsStatus);
     render();
-    expect(await screen.findByText("Stripe is connected")).toBeOnTheScreen();
-    expect(screen.getByLabelText(/^Ready to take payments\. Refunds/)).toBeOnTheScreen();
+    expect(await screen.findByText(copy.account.title)).toBeOnTheScreen();
+    expect(screen.getByLabelText(`${copy.account.ready}. ${copy.account.readyHelp}`)).toBeOnTheScreen();
     await act(async () => fireEvent.press(screen.getByTestId("payments-connect")));
     await waitFor(() => expect(openBrowser).toHaveBeenCalledWith(STRIPE_URL));
-    expect(screen.getByTestId("payments-connect")).toHaveAccessibleName("Update Stripe details");
+    expect(screen.getByTestId("payments-connect")).toHaveAccessibleName(copy.account.update);
   });
 
   it.each([
-    [false, "Finish your Stripe setup to start taking payments."],
-    [true, "Stripe is reviewing your details. This usually takes a few minutes."],
+    [false, copy.account.waitingSetup],
+    [true, copy.account.waitingReview],
   ])("explains an unfinished setup (details submitted: %s)", async (detailsSubmitted, text) => {
     api({ ...notConnected, connected: true, detailsSubmitted });
     render();
     expect(await screen.findByText(text)).toBeOnTheScreen();
-    expect(screen.getByRole("button", { name: "Continue setup" })).toBeOnTheScreen();
+    expect(screen.getByRole("button", { name: copy.account.finish })).toBeOnTheScreen();
   });
 
   it("says when connecting fails, without opening the browser", async () => {
     api(notConnected, () => apiError(503, "PAYMENTS_NOT_CONFIGURED", "Stripe isn't set up on this server"));
     render();
-    fireEvent.press(await screen.findByRole("button", { name: "Connect with Stripe" }));
+    fireEvent.press(await screen.findByRole("button", { name: copy.connect.start }));
     expect(await screen.findByText("Stripe isn't set up on this server")).toBeOnTheScreen();
     expect(openBrowser).not.toHaveBeenCalled();
   });
@@ -196,20 +197,20 @@ describe("Settings › Payments", () => {
   it("tells admins only an owner can connect", async () => {
     api(notConnected);
     render("admin");
-    expect(await screen.findByText("Only an owner can connect payments.")).toBeOnTheScreen();
+    expect(await screen.findByText(copy.connect.ownerOnly)).toBeOnTheScreen();
     expect(screen.queryByTestId("payments-connect")).toBeNull();
   });
 
   it("doesn't offer updating a connected account to admins", async () => {
     api(paymentsStatus);
     render("admin");
-    expect(await screen.findByText("Stripe is connected")).toBeOnTheScreen();
+    expect(await screen.findByText(copy.account.title)).toBeOnTheScreen();
     expect(screen.queryByTestId("payments-connect")).toBeNull();
   });
 
   it.each([
-    ["none", "Payments aren't available yet", "Not configured"],
-    ["dev", "Test payments", "Test mode is on"],
+    ["none", copy.notReady.title, copy.notReady.label],
+    ["dev", copy.test.title, copy.test.label],
   ] as const)("explains the %s provider", async (provider, title, line) => {
     api({ ...notConnected, provider });
     render();
@@ -226,6 +227,6 @@ describe("Settings › Payments", () => {
     expect(await screen.findByText("Payments are down")).toBeOnTheScreen();
     fail = false;
     await act(async () => fireEvent.press(screen.getByRole("button", { name: /try again/i })));
-    expect(await screen.findByText("Stripe is connected")).toBeOnTheScreen();
+    expect(await screen.findByText(copy.account.title)).toBeOnTheScreen();
   });
 });

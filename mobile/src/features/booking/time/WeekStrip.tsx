@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { CalendarDays, ChevronLeft, ChevronRight, Lock } from "lucide-react-native";
+import { timeStep } from "@shared/copy/booking";
 import {
   addDaysToPlainDate,
   formatDate,
@@ -75,7 +76,7 @@ export function WeekStrip({
           variant="ghost"
           size="sm"
           icon={CalendarDays}
-          label={showMonth ? "Week" : "Month"}
+          label={showMonth ? timeStep.week : timeStep.month}
           accessibilityState={{ expanded: showMonth }}
           onPress={() => setShowMonth((v) => !v)}
         />
@@ -83,7 +84,7 @@ export function WeekStrip({
           <>
             <IconButton
               icon={ChevronLeft}
-              accessibilityLabel="Previous week"
+              accessibilityLabel={timeStep.previousWeek}
               disabled={!canPrev}
               accessibilityState={{ disabled: !canPrev }}
               color={canPrev ? "foreground" : "subtleForeground"}
@@ -91,7 +92,7 @@ export function WeekStrip({
             />
             <IconButton
               icon={ChevronRight}
-              accessibilityLabel="Next week"
+              accessibilityLabel={timeStep.nextWeek}
               disabled={!canNext}
               accessibilityState={{ disabled: !canNext }}
               color={canNext ? "foreground" : "subtleForeground"}

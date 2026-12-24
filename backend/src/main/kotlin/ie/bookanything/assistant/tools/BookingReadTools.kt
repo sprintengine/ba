@@ -35,7 +35,7 @@ data class ScheduleView(val timezone: String, val days: List<ScheduleDay>, val t
 
 object GetSchedule : ReadTool<ScheduleInput> {
     override val name = "get_schedule"
-    override val label = "Checking the schedule"
+    override val label = "Checking the calendar"
     override val minRole = Role.STAFF
     override val input = serializer<ScheduleInput>()
     override val description =
@@ -51,7 +51,7 @@ object GetSchedule : ReadTool<ScheduleInput> {
 
     override fun run(ctx: ToolContext, input: ScheduleInput): ToolOutput {
         val from = parseDate(input.date, "date")
-        if (input.days !in 1..7) throw Errors.field("days", "Must be between 1 and 7")
+        if (input.days !in 1..7) throw Errors.field("days", "Enter a number from 1 to 7")
         val to = from.plusDays(input.days - 1L)
         val resourceIds = listOfNotNull(input.resourceId?.let { parseUuid(it, "resourceId") })
         val rows = ctx.read { conn -> ctx.staff.list(conn, ctx.access, BookingFilter(from, to, ON_SCHEDULE, resourceIds, limit = LIMIT)) }
@@ -98,7 +98,7 @@ object FindBookings : ReadTool<FindBookingsInput> {
         val today = LocalDate.ofInstant(ctx.now, ctx.business.zone)
         val from = input.from?.let { parseDate(it, "from") } ?: today.minusDays(90)
         val to = input.to?.let { parseDate(it, "to") } ?: today.plusDays(180)
-        if (to.isBefore(from)) throw Errors.field("to", "Must be on or after from")
+        if (to.isBefore(from)) throw Errors.field("to", "The last day can't be before the first day")
         val status = input.status?.let { BookingStatus.parseOrNull(it) ?: throw Errors.field("status", "Unknown status") }
         val filter = BookingFilter(
             from = from, to = to, statuses = listOfNotNull(status), q = input.query?.trim()?.takeIf { it.isNotEmpty() }?.take(100),

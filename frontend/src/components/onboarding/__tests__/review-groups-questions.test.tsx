@@ -1,4 +1,15 @@
 /** The review step's collapsible customer groups and booking questions sections, and jumping to their problems. */
+import { questionKinds } from "@/lib/copy/services";
+import { containing } from "@/test/containing";
+import { formErrors } from "@/lib/copy/shared";
+import {
+  checkStep,
+  groupsPart,
+  questionsPart,
+  resourcesPart,
+  setupErrors,
+  setupFieldNames,
+} from "@/lib/copy/setup";
 import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -14,7 +25,7 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 const groupsToggle = () => screen.getByRole("button", { name: /customer groups/i });
-const questionsToggle = () => screen.getByRole("button", { name: /booking questions/i });
+const questionsToggle = () => screen.getByRole("button", { name: containing(questionsPart.title) });
 
 describe("Customer groups", () => {
   it("is collapsed to a summary and opens from the keyboard", async () => {
@@ -23,12 +34,12 @@ describe("Customer groups", () => {
     const toggle = groupsToggle();
     expect(toggle).toHaveAttribute("aria-expanded", "false");
     expect(toggle).toHaveTextContent("Members");
-    expect(screen.queryByRole("textbox", { name: "Group name" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("textbox", { name: groupsPart.name })).not.toBeInTheDocument();
 
     toggle.focus();
     await user.keyboard("{Enter}");
     expect(toggle).toHaveAttribute("aria-expanded", "true");
-    expect(screen.getByRole("textbox", { name: "Group name" })).toHaveValue("Members");
+    expect(screen.getByRole("textbox", { name: groupsPart.name })).toHaveValue("Members");
     await expectNoAxeViolations(container);
 
     await user.keyboard(" ");
@@ -39,24 +50,24 @@ describe("Customer groups", () => {
     const user = userEvent.setup();
     renderReview();
     await user.click(groupsToggle());
-    await user.click(screen.getByRole("button", { name: "Add group" }));
+    await user.click(screen.getByRole("button", { name: groupsPart.add }));
 
-    const [members, added] = screen.getAllByRole("textbox", { name: "Group name" });
-    expect(added).toHaveValue("New group");
+    const [members, added] = screen.getAllByRole("textbox", { name: groupsPart.name });
+    expect(added).toHaveValue(groupsPart.newName);
     expect(added).toHaveAttribute("maxLength", String(GROUP_LIMITS.name));
     await user.clear(must(added, "new group"));
-    expect(added).toHaveAccessibleDescription("Give this group a name");
+    expect(added).toHaveAccessibleDescription(setupErrors.groupName);
     await paste(user, must(added, "new group"), "members");
-    expect(added).toHaveAccessibleDescription("Another group has this name");
+    expect(added).toHaveAccessibleDescription(setupErrors.groupNameUsed);
     await user.clear(must(added, "new group"));
     await paste(user, must(added, "new group"), "Students");
     expect(added).not.toHaveAttribute("aria-invalid");
     expect(members).toHaveValue("Members");
 
-    const descriptions = screen.getAllByRole("textbox", { name: "Group description" });
+    const descriptions = screen.getAllByRole("textbox", { name: groupsPart.description });
     await paste(user, must(descriptions[1], "new description"), "Full-time students");
 
-    const restricted = screen.getAllByRole("switch", { name: /only book times reserved/i });
+    const restricted = screen.getAllByRole("switch", { name: containing(groupsPart.ownTimesOnly) });
     expect(restricted[0]).toBeChecked();
     await user.click(must(restricted[1], "Students restricted"));
     expect(restricted[1]).toBeChecked();
@@ -64,13 +75,13 @@ describe("Customer groups", () => {
     // Both remove buttons (icon on large screens, text on small) are named for the group.
     expect(screen.getAllByRole("button", { name: "Remove Students" })).toHaveLength(2);
     await user.click(must(screen.getAllByRole("button", { name: "Remove Students" })[0], "Remove Students"));
-    expect(screen.getAllByRole("textbox", { name: "Group name" })).toHaveLength(1);
+    expect(screen.getAllByRole("textbox", { name: groupsPart.name })).toHaveLength(1);
     expect(groupsToggle()).toHaveTextContent("Members");
   });
 
   it("says groups are optional when there are none", () => {
     renderReview({ ...fixture(), customerGroups: [], services: [], resources: [] });
-    expect(groupsToggle()).toHaveTextContent("Optional. Everyone books the same way.");
+    expect(groupsToggle()).toHaveTextContent(groupsPart.summaryEmpty);
   });
 });
 
@@ -79,7 +90,7 @@ describe("Booking questions", () => {
     const user = userEvent.setup();
     const { container } = renderReview();
     await user.click(questionsToggle());
-    expect(questionsToggle()).toHaveTextContent("2 questions asked when booking.");
+    expect(questionsToggle()).toHaveTextContent(questionsPart.summary(2));
 
     await user.click(rowToggle(/^Vehicle registration/));
     const label = screen.getByRole("textbox", { name: /^Question/ });
@@ -87,19 +98,25 @@ describe("Booking questions", () => {
     await expectNoAxeViolations(container);
 
     await user.clear(label);
-    expect(label).toHaveAccessibleDescription("Write the question");
+    expect(label).toHaveAccessibleDescription(setupErrors.question);
     await paste(user, label, "Registration");
-    await paste(user, screen.getByRole("textbox", { name: /help text/i }), "As on the windscreen");
+    await paste(
+      user,
+      screen.getByRole("textbox", { name: containing(questionsPart.helpText) }),
+      "As on the windscreen",
+    );
 
-    await user.click(screen.getByRole("combobox", { name: "Ask for" }));
+    await user.click(screen.getByRole("combobox", { name: questionsPart.askFor }));
     await user.click(await screen.findByRole("option", { name: "Full valet" }));
-    expect(screen.getByRole("combobox", { name: "Ask for" })).toHaveTextContent("Full valet");
+    expect(screen.getByRole("combobox", { name: questionsPart.askFor })).toHaveTextContent("Full valet");
 
-    await user.click(screen.getByRole("switch", { name: /^Sensitive/ }));
-    await user.click(screen.getByRole("switch", { name: /^Required/ }));
+    await user.click(screen.getByRole("switch", { name: containing(questionsPart.private) }));
+    await user.click(screen.getByRole("switch", { name: containing(questionsPart.required) }));
     const row = screen.getByRole("button", { name: /^Registration/, expanded: true });
-    expect(row).toHaveTextContent("Short answer · Optional · Only for Full valet");
-    expect(row).toHaveTextContent("Sensitive");
+    expect(row).toHaveTextContent(
+      `Short answer · ${questionsPart.canSkip} · ${questionsPart.onlyFor("Full valet")}`,
+    );
+    expect(row).toHaveTextContent(questionsPart.private);
   });
 
   it("turns a question into a dropdown with choices that must not be blank", async () => {
@@ -108,17 +125,17 @@ describe("Booking questions", () => {
     await user.click(questionsToggle());
     await user.click(rowToggle(/^Vehicle registration/));
 
-    const kind = screen.getByRole("combobox", { name: "Answer type" });
+    const kind = screen.getByRole("combobox", { name: questionsPart.answerType });
     kind.focus();
     await user.keyboard("{Enter}");
-    await user.click(await screen.findByRole("option", { name: "Dropdown" }));
+    await user.click(await screen.findByRole("option", { name: questionKinds.select }));
     expect(screen.getByRole("textbox", { name: "Choice 1" })).toHaveValue("Option 1");
     expect(screen.getByRole("textbox", { name: "Choice 2" })).toHaveValue("Option 2");
 
-    await user.click(screen.getByRole("button", { name: "Add choice" }));
+    await user.click(screen.getByRole("button", { name: questionsPart.addChoice }));
     const third = screen.getByRole("textbox", { name: "Choice 3" });
     expect(third).toHaveAttribute("aria-invalid", "true");
-    expect(third).toHaveAccessibleDescription("Choices can't be blank");
+    expect(third).toHaveAccessibleDescription(formErrors.choices.empty);
     expect(screen.getByRole("textbox", { name: "Choice 1" })).not.toHaveAttribute("aria-invalid");
 
     await paste(user, third, "Van");
@@ -130,16 +147,18 @@ describe("Booking questions", () => {
   it("adds a question opened for editing and removes it", async () => {
     const user = userEvent.setup();
     renderReview({ ...fixture(), questions: [] });
-    expect(questionsToggle()).toHaveTextContent("Optional. Ask for anything you need before a booking.");
+    expect(questionsToggle()).toHaveTextContent(questionsPart.summaryEmpty);
     await user.click(questionsToggle());
-    await user.click(screen.getByRole("button", { name: "Add question" }));
-    expect(screen.getByRole("button", { name: /^Untitled question/, expanded: true })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: questionsPart.add }));
+    expect(
+      screen.getByRole("button", { name: containing(questionsPart.noName), expanded: true }),
+    ).toBeInTheDocument();
     expect(screen.getByRole("textbox", { name: /^Question/ })).toHaveAccessibleDescription(
-      "Write the question",
+      setupErrors.question,
     );
 
-    await user.click(screen.getByRole("button", { name: "Remove question" }));
-    expect(screen.queryByRole("button", { name: /^Untitled question/ })).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: questionsPart.remove }));
+    expect(screen.queryByRole("button", { name: containing(questionsPart.noName) })).not.toBeInTheDocument();
   });
 });
 
@@ -154,11 +173,13 @@ describe("Jumping to a problem", () => {
     expect(questionsToggle()).toHaveAttribute("aria-expanded", "false");
 
     await user.click(createButton());
-    expect(
-      screen.getAllByRole("alert").some((el) => /1 thing to fix before creating/.test(el.textContent)),
-    ).toBe(true);
+    expect(screen.getAllByRole("alert").some((el) => el.textContent.includes(checkStep.toFixFirst(1)))).toBe(
+      true,
+    );
     expect(questionsToggle()).toHaveAttribute("aria-expanded", "true");
-    expect(screen.getByRole("button", { name: /^Untitled question/, expanded: true })).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: containing(questionsPart.noName), expanded: true }),
+    ).toBeInTheDocument();
     await waitFor(() => expect(screen.getByRole("textbox", { name: /^Question/ })).toHaveFocus());
   });
 
@@ -172,11 +193,13 @@ describe("Jumping to a problem", () => {
     });
     const problem = (name: RegExp) =>
       must(screen.getAllByRole("button", { name })[0], `problem ${String(name)}`);
-    await user.click(problem(/^Alex Morgan · Capacity/));
+    await user.click(problem(containing(`Alex Morgan · ${setupFieldNames.fields.capacity}`)));
     expect(screen.getByRole("button", { name: /^Alex Morgan/, expanded: true })).toBeInTheDocument();
-    await waitFor(() => expect(screen.getByRole("textbox", { name: /capacity/i })).toHaveFocus());
+    await waitFor(() =>
+      expect(screen.getByRole("textbox", { name: containing(resourcesPart.howMany) })).toHaveFocus(),
+    );
 
-    await user.click(problem(/Give this group a name/));
+    await user.click(problem(containing(setupErrors.groupName)));
     expect(groupsToggle()).toHaveAttribute("aria-expanded", "true");
   });
 });

@@ -1,5 +1,7 @@
 import { StyleSheet, View } from "react-native";
 import { Trash2 } from "lucide-react-native";
+import { serviceForm } from "@shared/copy/services";
+import { serviceDetails, servicesPart } from "@shared/copy/setup";
 import type { BusinessSetup, PaymentMode } from "@shared/api/types";
 import { PAYMENT_MODE_COPY, PAYMENT_MODES } from "@shared/catalog/services";
 import type { SetupAction } from "@shared/onboarding/actions";
@@ -47,7 +49,7 @@ export function ServiceSheet({
     if (index === null || !service) return;
     const ok = await confirmAction({
       title: `Remove ${service.name.trim() || "this service"}?`,
-      message: "You can add services again any time.",
+      message: "You can add services again at any time.",
       confirmLabel: "Remove",
       destructive: true,
     });
@@ -67,7 +69,7 @@ export function ServiceSheet({
       {service ? (
         <>
           <TextField
-            label="Name"
+            label={serviceDetails.name}
             testID="onboarding-service-name"
             value={service.name}
             onChangeText={(name) => update({ name })}
@@ -75,17 +77,17 @@ export function ServiceSheet({
             maxLength={120}
           />
           <NumberField
-            label="Duration"
+            label={serviceDetails.duration}
             testID="onboarding-service-duration"
             unit="min"
             unitLabel="minutes"
-            hint={service.options.length ? "Each option sets its own length." : undefined}
+            hint={service.options.length ? "Each option has its own length." : undefined}
             value={service.durationMinutes}
             onChange={(minutes: unknown) => update({ durationMinutes: amount(minutes) ?? 0 })}
             error={fieldErrors.durationMinutes}
           />
           <Select<PaymentMode>
-            label="Payment"
+            label={serviceDetails.payment}
             testID="onboarding-service-payment"
             value={service.paymentMode}
             options={PAYMENT_MODES.map((m) => ({
@@ -98,11 +100,11 @@ export function ServiceSheet({
           />
           {service.paymentMode === "free" ? null : (
             <MoneyField
-              label="Price"
+              label={serviceDetails.price}
               testID="onboarding-service-price"
               currency={setup.currency}
               locale={setup.locale}
-              hint={service.options.length ? "Each option sets its own price." : undefined}
+              hint={service.options.length ? serviceForm.price.priceHelp : undefined}
               value={service.priceCents}
               onChange={(cents: unknown) => update({ priceCents: amount(cents) ?? 0 })}
               error={fieldErrors.priceCents}
@@ -110,7 +112,7 @@ export function ServiceSheet({
           )}
           {service.paymentMode === "deposit" ? (
             <MoneyField
-              label="Deposit"
+              label={serviceDetails.deposit}
               testID="onboarding-service-deposit"
               currency={setup.currency}
               locale={setup.locale}
@@ -120,7 +122,7 @@ export function ServiceSheet({
             />
           ) : null}
           {others.length > 0 ? (
-            <Banner tone="warning" title="Also needs fixing" testID="onboarding-service-other-problems">
+            <Banner tone="warning" title="Something else to fix" testID="onboarding-service-other-problems">
               <View style={styles.problems}>
                 {others.map(([field, message]) => (
                   <Text key={field} variant="callout">
@@ -128,18 +130,18 @@ export function ServiceSheet({
                   </Text>
                 ))}
                 <Text variant="callout">
-                  These can&apos;t be changed in the app yet. Remove the service and add it again later in
-                  Services, or finish setting up on the website.
+                  You can&apos;t change these in the app yet. Finish setting up on our website, or remove the
+                  service and add it again later.
                 </Text>
               </View>
             </Banner>
           ) : null}
           <Text variant="footnote" tone="subtle">
-            {extras ? `Includes ${extras}. ` : ""}Options, add-ons, who&apos;s needed and booking rules can be
-            changed in Services after you create your business.
+            {extras ? `This service has ${extras}. ` : ""}After you create your business, you can change its
+            options, extras and booking rules, and who does it.
           </Text>
           <Button
-            label="Remove service"
+            label={servicesPart.remove}
             variant="ghost"
             icon={Trash2}
             testID="onboarding-service-remove"

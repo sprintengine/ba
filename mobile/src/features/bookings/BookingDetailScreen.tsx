@@ -4,6 +4,7 @@ import { CircleSlash } from "lucide-react-native";
 import { isApiError } from "@shared/api/client";
 import { useBooking } from "@shared/api/hooks/use-bookings";
 import { useCurrentBusiness } from "@shared/business/business-context";
+import { bookingDetail } from "@shared/copy/dashboard";
 import { useVocabulary } from "@shared/vocabulary";
 import { usePullToRefresh } from "~/api/use-refresh";
 import { EmptyState, ErrorState, Screen, Skeleton } from "~/ui";
@@ -25,8 +26,8 @@ export function BookingPanel({ bookingId }: { bookingId: string }) {
         <EmptyState
           testID="booking-unavailable"
           icon={CircleSlash}
-          title={`This ${v("booking")} isn't available`}
-          description="It may have been removed, or it's on a calendar you don't have access to."
+          title={bookingDetail.noAccess.title(v("booking"))}
+          description={bookingDetail.noAccess.body}
         />
       );
     }

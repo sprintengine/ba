@@ -4,6 +4,7 @@ import { ChevronRight } from "lucide-react-native";
 import type { AvailabilityWindows } from "@shared/api/hooks/use-public";
 import type { Slot } from "@shared/api/types";
 import { firstAvailableDate } from "@shared/booking/windows";
+import { timeStep } from "@shared/copy/booking";
 import {
   addDaysToPlainDate,
   addMonths,
@@ -102,11 +103,7 @@ export function SlotPicker(props: SlotPickerProps) {
 
   const times =
     availability.isError && availability.days.size === 0 ? (
-      <ErrorState
-        error={availability.error}
-        onRetry={availability.refetch}
-        title="We couldn't load available times"
-      />
+      <ErrorState error={availability.error} onRetry={availability.refetch} title={timeStep.timesFailed} />
     ) : noneAtAll ? (
       <NoTimesAtAll />
     ) : !date || !loaded(date) ? (
@@ -183,9 +180,8 @@ function useFirstAvailableDate({
 
 export function NoTimesAtAll() {
   return (
-    <Callout tone="dashed" icon={null} title="No times available right now" testID="no-times">
-      Nothing is open for online booking in the coming weeks. Please check back soon or contact the business
-      directly.
+    <Callout tone="dashed" icon={null} title={timeStep.noneAtAll.title} testID="no-times">
+      {timeStep.noneAtAll.body}
     </Callout>
   );
 }
@@ -216,7 +212,7 @@ function DayTimes({
         </Text>
         {availability.isFetching ? (
           <Text variant="footnote" tone="subtle" accessibilityLiveRegion="polite">
-            Updating…
+            {timeStep.updating}
           </Text>
         ) : null}
       </View>
@@ -242,7 +238,7 @@ function DayTimes({
         <Callout
           tone="dashed"
           icon={null}
-          title="No free times on this day"
+          title={timeStep.noneOnDay}
           testID="no-times-on-day"
           action={
             nextAvailable ? (
@@ -250,7 +246,7 @@ function DayTimes({
                 variant="secondary"
                 size="sm"
                 icon={ChevronRight}
-                label={`Next available: ${formatRelativeDay(nextAvailable, timeZone, locale)}`}
+                label={timeStep.nextFree(formatRelativeDay(nextAvailable, timeZone, locale))}
                 onPress={() => onDateChange(nextAvailable, "user")}
               />
             ) : nextMonth <= max.slice(0, 7) ? (
@@ -258,13 +254,13 @@ function DayTimes({
                 variant="secondary"
                 size="sm"
                 icon={ChevronRight}
-                label={`Check ${formatDate(`${nextMonth}-01`, "UTC", "monthYear", locale)}`}
+                label={timeStep.checkMonth(formatDate(`${nextMonth}-01`, "UTC", "monthYear", locale))}
                 onPress={() => onMonthChange(nextMonth)}
               />
             ) : null
           }
         >
-          {nextAvailable ? "Pick another day, or go to the next one with free times." : "Try another date."}
+          {nextAvailable ? timeStep.noneOnDayTryNext : timeStep.noneOnDayTryAnother}
         </Callout>
       )}
     </View>

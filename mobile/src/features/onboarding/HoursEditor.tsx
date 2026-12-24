@@ -1,5 +1,7 @@
 import { StyleSheet, View } from "react-native";
 import { Copy, CopyCheck, Plus, X } from "lucide-react-native";
+import { weeklyHours } from "@shared/copy/services";
+import { hoursPart } from "@shared/copy/setup";
 import type { SetupAction } from "@shared/onboarding/actions";
 import { DAY_LONG, WEEKDAYS, windowsForDay } from "@shared/onboarding/hours";
 import type { SetupErrors, SetupGroup, SetupResource } from "@shared/onboarding/types";
@@ -38,13 +40,13 @@ export function HoursEditor({
   return (
     <View style={styles.root}>
       <View style={styles.header}>
-        <Text variant="headline">Weekly hours</Text>
+        <Text variant="headline">{hoursPart.title}</Text>
         <View style={styles.copy}>
           <Button
             size="sm"
             variant="ghost"
             icon={Copy}
-            label="Copy Monday to weekdays"
+            label={hoursPart.copyMonday}
             testID="onboarding-hours-copy-monday"
             disabled={!mondayOpen}
             onPress={() => dispatch({ type: "copyDayToWeekdays", resourceKey: key, fromDay: 1 })}
@@ -54,7 +56,7 @@ export function HoursEditor({
               size="sm"
               variant="ghost"
               icon={CopyCheck}
-              label={`Use for all ${resourcesNoun.toLowerCase()}`}
+              label={hoursPart.useForAll(resourcesNoun.toLowerCase())}
               testID="onboarding-hours-copy-all"
               onPress={() => dispatch({ type: "copyHoursToAll", resourceKey: key })}
             />
@@ -72,7 +74,7 @@ export function HoursEditor({
           >
             <Switch
               label={DAY_LONG[day]}
-              description={open ? undefined : "Closed"}
+              description={open ? undefined : hoursPart.closed}
               value={open}
               testID={`onboarding-hours-open-${day}`}
               onValueChange={(value) => dispatch({ type: "setDayOpen", resourceKey: key, day, open: value })}
@@ -112,7 +114,7 @@ export function HoursEditor({
                   />
                   {w.audienceGroupKeys.length > 0 ? (
                     <Text variant="footnote" tone="muted">
-                      Only for {w.audienceGroupKeys.map(groupName).join(", ")}
+                      {hoursPart.groupsOnly(w.audienceGroupKeys.map(groupName).join(", "))}
                     </Text>
                   ) : null}
                 </View>
@@ -121,7 +123,7 @@ export function HoursEditor({
                     icon={X}
                     size={18}
                     color="mutedForeground"
-                    accessibilityLabel={`Remove ${DAY_LONG[day]} ${w.startTime} to ${w.endTime}`}
+                    accessibilityLabel={hoursPart.removeTime(w.startTime, w.endTime, DAY_LONG[day])}
                     testID={`onboarding-hours-${day}-${windowIndex}-remove`}
                     onPress={() => dispatch({ type: "removeWindow", resourceKey: key, day, windowIndex })}
                   />
@@ -133,8 +135,8 @@ export function HoursEditor({
                 size="sm"
                 variant="ghost"
                 icon={Plus}
-                label="Add hours"
-                accessibilityLabel={`Add hours on ${DAY_LONG[day]}`}
+                label={weeklyHours.day.add}
+                accessibilityLabel={weeklyHours.day.addTo(DAY_LONG[day])}
                 testID={`onboarding-hours-add-${day}`}
                 onPress={() => dispatch({ type: "addWindow", resourceKey: key, day })}
               />

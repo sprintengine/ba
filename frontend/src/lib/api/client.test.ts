@@ -16,6 +16,7 @@ import {
   setAuthTokenGetter,
   type SseMessage,
 } from "./client";
+import { requestErrors } from "@/lib/copy/shared";
 
 const fetchMock = vi.fn<typeof fetch>();
 
@@ -160,7 +161,7 @@ describe("apiFetch", () => {
     expect(error.status).toBe(404);
     expect(error.code).toBe("NOT_FOUND");
     expect(error.isNotFound).toBe(true);
-    expect(error.message).toBe("We couldn't find that.");
+    expect(error.message).toBe(requestErrors.notFound);
     expect(error.fields).toEqual({});
   });
 
@@ -231,11 +232,11 @@ describe("apiFetch error mapping", () => {
   };
 
   it.each([
-    [400, "INVALID_REQUEST", "Something went wrong. Please try again."],
-    [403, "FORBIDDEN", "You don't have access to this."],
-    [409, "CONFLICT", "Something went wrong. Please try again."],
-    [418, "INTERNAL_SERVER_ERROR", "Something went wrong. Please try again."],
-    [429, "RATE_LIMITED", "Too many requests. Please wait a moment and try again."],
+    [400, "INVALID_REQUEST", requestErrors.unknown],
+    [403, "FORBIDDEN", requestErrors.noAccess],
+    [409, "CONFLICT", requestErrors.unknown],
+    [418, "INTERNAL_SERVER_ERROR", requestErrors.unknown],
+    [429, "RATE_LIMITED", requestErrors.tooMany],
   ])("an empty %i body maps to %s", async (status, code, message) => {
     const error = await failure(empty(status));
     expect(error).toMatchObject({ status, code, message, fields: {} });
@@ -244,14 +245,14 @@ describe("apiFetch error mapping", () => {
   it.each([502, 503, 504])("an envelope-less %i means the backend is unreachable", async (status) => {
     const error = await failure(empty(status));
     expect(error.code).toBe("SERVICE_UNAVAILABLE");
-    expect(error.message).toBe("bookanything is temporarily unavailable. Please try again shortly.");
+    expect(error.message).toBe(requestErrors.down);
     expect(error.isUnavailable).toBe(true);
   });
 
   it("a 503 envelope without code or message is the database being down", async () => {
     const error = await failure(envelope(503, {}));
     expect(error.code).toBe("DATABASE_UNAVAILABLE");
-    expect(error.message).toBe("bookanything is temporarily unavailable. Please try again shortly.");
+    expect(error.message).toBe(requestErrors.down);
     expect(error.isUnavailable).toBe(true);
   });
 
@@ -264,13 +265,13 @@ describe("apiFetch error mapping", () => {
   it("a 502 envelope without a code gets the generic code and the unavailable message", async () => {
     const error = await failure(envelope(502, {}));
     expect(error.code).toBe("INTERNAL_SERVER_ERROR");
-    expect(error.message).toBe("bookanything is temporarily unavailable. Please try again shortly.");
+    expect(error.message).toBe(requestErrors.down);
   });
 
   it("an empty envelope message is kept, and errorMessage shows the fallback for it", async () => {
     const error = await failure(envelope(422, { code: "POLICY_VIOLATION", message: "" }));
     expect(error.message).toBe("");
-    expect(errorMessage(error)).toBe("Something went wrong. Please try again.");
+    expect(errorMessage(error)).toBe(requestErrors.unknown);
   });
 
   it("a malformed JSON error body falls back to the status", async () => {
@@ -358,7 +359,7 @@ describe("apiFetch timeouts", () => {
     expect(error.status).toBe(0);
     expect(error.code).toBe("NETWORK_ERROR");
     expect(error.isUnavailable).toBe(true);
-    expect(error.message).toMatch(/taking too long/);
+    expect(error.message).toBe(requestErrors.slow);
   });
 
   it("applies an explicit timeout to a write", async () => {
@@ -540,8 +541,8 @@ describe("helpers", () => {
 
   it("errorMessage falls back for errors without a message", () => {
     expect(errorMessage(new ApiError(500, "INTERNAL_SERVER_ERROR", ""), "fallback")).toBe("fallback");
-    expect(errorMessage(new Error(""))).toBe("Something went wrong. Please try again.");
-    expect(errorMessage(null)).toBe("Something went wrong. Please try again.");
+    expect(errorMessage(new Error(""))).toBe(requestErrors.unknown);
+    expect(errorMessage(null)).toBe(requestErrors.unknown);
   });
 
   it("isAbortError recognises only AbortError-named objects", () => {

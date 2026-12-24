@@ -6,6 +6,7 @@ import { Menu, Phone, X } from "lucide-react";
 import { BusinessTile } from "@/components/shells/business-tile";
 import type { ButtonProps } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { businessSite as copy } from "@/lib/copy/booking";
 import { BookButton, SiteContainer } from "./primitives";
 import { useSiteRender } from "./site-render-context";
 
@@ -71,7 +72,7 @@ function Nav({
 }) {
   if (nav.length === 0) return null;
   return (
-    <nav aria-label="Site" className={cn("hidden items-center gap-1 @4xl:flex", className)}>
+    <nav aria-label={copy.nav} className={cn("hidden items-center gap-1 @4xl:flex", className)}>
       {nav.map((n) => (
         <a
           key={n.anchor}
@@ -111,7 +112,7 @@ function NavMenu({ nav, className }: { nav: NavItem[]; className?: string }) {
         type="button"
         aria-expanded={open}
         aria-controls={id}
-        aria-label={open ? "Close menu" : "Menu"}
+        aria-label={open ? copy.closeMenu : copy.menu}
         onClick={() => setOpen((o) => !o)}
         className="focus-ring inline-flex size-11 items-center justify-center rounded-button text-current transition-colors hover:bg-current/10"
       >
@@ -120,7 +121,7 @@ function NavMenu({ nav, className }: { nav: NavItem[]; className?: string }) {
       {open && (
         <nav
           id={id}
-          aria-label="Site"
+          aria-label={copy.nav}
           className="absolute inset-x-3 top-[calc(100%+0.5rem)] z-40 flex animate-pop-in flex-col rounded-2xl border border-border bg-surface p-2 text-foreground shadow-lg"
         >
           {nav.map((n) => (
@@ -155,7 +156,7 @@ function HeaderBookButton({
 function BookLabel() {
   const { plan } = useSiteRender();
   const hero = plan.sections.find((s) => s.type === "hero");
-  return <>{(hero?.type === "hero" && hero.content.ctaLabel) || "Book now"}</>;
+  return <>{(hero?.type === "hero" && hero.content.ctaLabel) || copy.bookNow}</>;
 }
 
 function BarHeader({ nav, action }: HeaderProps) {
@@ -167,11 +168,7 @@ function BarHeader({ nav, action }: HeaderProps) {
       <div className="hidden bg-foreground text-background @3xl:block">
         <SiteContainer className="flex h-9 items-center justify-between gap-4 text-xs pointer-coarse:h-11">
           <span className="truncate opacity-80">
-            {[
-              city,
-              openDays > 0 ? `Open ${openDays} day${openDays === 1 ? "" : "s"} a week` : null,
-              "Book online any time",
-            ]
+            {[city, openDays > 0 ? copy.openDays(openDays) : null, copy.bookAnyTime]
               .filter(Boolean)
               .join("  ·  ")}
           </span>

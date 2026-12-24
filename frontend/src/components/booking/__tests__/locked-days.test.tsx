@@ -7,6 +7,8 @@ import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { UseQueryResult } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { dayNotOpenYet, nextTime, timeStep } from "@/lib/copy/booking";
+import { calendarPicker } from "@/lib/copy/shared";
 import { combineWindows, type AvailabilityWindows, type NextSlot } from "@/lib/api/hooks";
 import type { Availability, Slot } from "@/lib/api/types";
 import type { PlainDate } from "@/lib/format";
@@ -67,7 +69,7 @@ function Harness({
   );
 }
 
-const week = () => screen.getByRole("group", { name: "Choose a date" });
+const week = () => screen.getByRole("group", { name: timeStep.chooseDate });
 
 describe("locked days on the booking page", () => {
   it("keeps a closed day selectable and says when it opens", async () => {
@@ -82,23 +84,23 @@ describe("locked days on the booking page", () => {
       />,
     );
     // Monday 5 is closed but selectable, with a lock in place of the dot.
-    const monday = screen.getAllByRole("button", { name: "Monday 5 October 2026, not open for booking yet" });
+    const monday = screen.getAllByRole("button", { name: calendarPicker.lockedDay("Monday 5 October 2026") });
     expect(monday.every((b) => !b.hasAttribute("disabled"))).toBe(true);
     await user.click(screen.getByRole("button", { name: /Next week/ }));
     await user.click(
       screen.getAllByRole("button", {
-        name: "Monday 5 October 2026, not open for booking yet",
+        name: calendarPicker.lockedDay("Monday 5 October 2026"),
       })[0] as HTMLElement,
     );
-    expect(screen.getByText("Opens tomorrow at 17:00")).toBeInTheDocument();
-    expect(screen.getByText(/aren't open for online booking yet/)).toBeInTheDocument();
+    expect(screen.getByText(dayNotOpenYet.opens("tomorrow at 17:00"))).toBeInTheDocument();
+    expect(screen.getByText(/Come back when booking opens/)).toBeInTheDocument();
     // A held day says the business hasn't opened it.
     await user.click(
       screen.getAllByRole("button", {
-        name: "Tuesday 6 October 2026, not open for booking yet",
+        name: calendarPicker.lockedDay("Tuesday 6 October 2026"),
       })[0] as HTMLElement,
     );
-    expect(screen.getByText("Not open for online booking yet")).toBeInTheDocument();
+    expect(screen.getByText(dayNotOpenYet.closed)).toBeInTheDocument();
     await expectNoAxeViolations(container);
   });
 
@@ -111,8 +113,8 @@ describe("locked days on the booking page", () => {
         )}
       />,
     );
-    expect(await screen.findByText("Opens tomorrow at 17:00")).toBeInTheDocument();
-    expect(screen.queryByText("No times available right now")).not.toBeInTheDocument();
+    expect(await screen.findByText(dayNotOpenYet.opens("tomorrow at 17:00"))).toBeInTheDocument();
+    expect(screen.queryByText(timeStep.noneAtAll.title)).not.toBeInTheDocument();
   });
 
   it("counts down in the last hours and offers the next open day", async () => {
@@ -126,9 +128,9 @@ describe("locked days on the booking page", () => {
         initialDate="2026-10-02"
       />,
     );
-    expect(screen.getByText("Opens today at 12:15")).toBeInTheDocument();
-    expect(screen.getByText("Opens in 2 h 15 min")).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: /Next available: Sat, 3 Oct/ }));
+    expect(screen.getByText(dayNotOpenYet.opens("today at 12:15"))).toBeInTheDocument();
+    expect(screen.getByText(dayNotOpenYet.opensIn("2 h 15 min"))).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: timeStep.nextFree("Sat, 3 Oct") }));
     expect(within(week()).getByRole("button", { name: "Saturday 3 October 2026" })).toHaveAttribute(
       "aria-pressed",
       "true",
@@ -259,7 +261,7 @@ describe("next available only", () => {
       next={n}
       stepped={stepped}
       selected={false}
-      chooseLabel="Book this time"
+      chooseLabel={nextTime.book}
       onChoose={vi.fn()}
       onLater={vi.fn()}
       onEarliest={vi.fn()}
@@ -268,11 +270,11 @@ describe("next available only", () => {
 
   it("says when more times open, with or without a time to offer", () => {
     const { rerender } = render(picker(next({ none: true, opensAt: "2026-10-02T17:00:00+01:00" })));
-    expect(screen.getByText("More times open tomorrow at 17:00")).toBeInTheDocument();
-    expect(screen.queryByText("No times available right now")).not.toBeInTheDocument();
+    expect(screen.getByText(nextTime.moreOpen("tomorrow at 17:00"))).toBeInTheDocument();
+    expect(screen.queryByText(timeStep.noneAtAll.title)).not.toBeInTheDocument();
     rerender(picker(next({ slot: slotAt("2026-10-01", "15:00"), opensAt: "2026-10-02T17:00:00+01:00" })));
-    expect(screen.getByText("More times open tomorrow at 17:00.")).toBeInTheDocument();
+    expect(screen.getByText(nextTime.moreOpenLine("tomorrow at 17:00"))).toBeInTheDocument();
     rerender(picker(next({ none: true })));
-    expect(screen.getByText("No times available right now")).toBeInTheDocument();
+    expect(screen.getByText(timeStep.noneAtAll.title)).toBeInTheDocument();
   });
 });

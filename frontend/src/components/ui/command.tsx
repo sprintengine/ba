@@ -4,6 +4,7 @@ import { Command as Cmdk } from "cmdk";
 import { Search, X } from "lucide-react";
 import { Dialog as DialogPrimitive } from "radix-ui";
 import { cn } from "@/lib/utils";
+import { searchMenu } from "@/lib/copy/shared";
 import { DialogOverlay } from "./dialog";
 
 /** cmdk primitives, styled. Used by <Combobox> and <CommandMenu>. */
@@ -101,7 +102,7 @@ export function CommandDialog({
   open,
   onOpenChange,
   children,
-  label = "Command menu",
+  label = searchMenu.label,
   filter,
 }: {
   open: boolean;
@@ -130,7 +131,7 @@ export function CommandDialog({
             {children}
           </Command>
           <DialogPrimitive.Close
-            aria-label="Close search"
+            aria-label={searchMenu.close}
             className="absolute top-0.5 right-0.5 inline-flex size-10 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none [&_svg]:size-4"
           >
             <X aria-hidden />

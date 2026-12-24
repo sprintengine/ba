@@ -6,6 +6,7 @@ import { ExternalLink } from "lucide-react";
 import type { MemberRole } from "@/lib/api/types";
 import { cn } from "@/lib/utils";
 import { useVocabulary } from "@/lib/vocabulary";
+import { dashboardMenu } from "@/lib/copy/shared";
 import { businessNavFor, dashboardHref, isNavItemActive } from "./dashboard-nav";
 
 /**
@@ -25,7 +26,7 @@ export function BusinessStrip({
   const { v } = useVocabulary();
   const items = businessNavFor(role, sitesEnabled);
   if (!items.some((item) => isNavItemActive(item, slug, pathname))) return null;
-  const viewLabel = sitesEnabled ? "View site" : "View booking page";
+  const viewLabel = sitesEnabled ? dashboardMenu.viewSite : dashboardMenu.viewBookingPage;
 
   return (
     // Runs edge to edge across the page, like the header it is.
@@ -34,7 +35,7 @@ export function BusinessStrip({
       className="-mx-4 -mt-6 mb-6 flex items-center gap-4 border-b border-border px-4 sm:-mx-6 sm:-mt-8 sm:mb-8 sm:px-6 lg:-mx-10 lg:px-10"
     >
       <nav
-        aria-label="Business"
+        aria-label={dashboardMenu.business}
         className="flex min-w-0 flex-1 snap-x scrollbar-none gap-5 overflow-x-auto max-sm:[mask-image:linear-gradient(to_right,black_calc(100%-2rem),transparent)] max-sm:pr-8"
       >
         {items.map((item) => {

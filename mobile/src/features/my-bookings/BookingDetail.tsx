@@ -2,6 +2,7 @@ import { StyleSheet, View } from "react-native";
 import { Clock, Mail, MapPin, Phone, UserRound } from "lucide-react-native";
 import type { CustomerBooking } from "@shared/api/types";
 import { balanceDueCents, bookingMinutes, formatAddress, showsPaymentStatus } from "@shared/booking/booking";
+import { businessSite, manageBooking as copy, reviewStep } from "@shared/copy/booking";
 import {
   formatDate,
   formatDateTime,
@@ -9,6 +10,7 @@ import {
   formatMoney,
   formatPrice,
   formatTimeRange,
+  cityTime,
 } from "@shared/format";
 import { BOOKING_STATUS, PAYMENT_STATUS } from "@shared/status";
 import { callNumber, openMaps, sendEmail } from "~/lib/links";
@@ -78,12 +80,12 @@ function WhenAndWhere({ booking: b }: { booking: CustomerBooking }) {
       <ListRow
         icon={Clock}
         title={formatDate(b.start, tz, "full")}
-        subtitle={`${formatTimeRange(b.start, b.end, tz)} (${formatDuration(bookingMinutes(b))}) · ${tz}`}
+        subtitle={`${formatTimeRange(b.start, b.end, tz)} (${formatDuration(bookingMinutes(b))}) · ${cityTime(tz)}`}
       />
       {people ? (
         <>
           <Divider inset={space[12]} />
-          <ListRow icon={UserRound} title={people} subtitle="With" />
+          <ListRow icon={UserRound} title={people} subtitle={copy.with} />
         </>
       ) : null}
       {address ? (
@@ -92,7 +94,7 @@ function WhenAndWhere({ booking: b }: { booking: CustomerBooking }) {
           <ListRow
             icon={MapPin}
             title={address}
-            subtitle="Directions"
+            subtitle={businessSite.directions}
             accessibilityHint="Opens maps"
             onPress={() => void openMaps(`${b.business.name}, ${address}`)}
           />
@@ -104,17 +106,17 @@ function WhenAndWhere({ booking: b }: { booking: CustomerBooking }) {
 
 function Payment({ booking: b }: { booking: CustomerBooking }) {
   const balance = balanceDueCents(b);
-  const rows: [string, string][] = [["Price", formatPrice(b.priceCents, b.currency)]];
+  const rows: [string, string][] = [[copy.price, formatPrice(b.priceCents, b.currency)]];
   if (b.depositCents !== null) rows.push(["Deposit", formatMoney(b.depositCents, b.currency)]);
   if (b.amountPaidCents > 0) rows.push(["Paid online", formatMoney(b.amountPaidCents, b.currency)]);
   if (b.amountPaidInPersonCents > 0)
     rows.push(["Paid in person", formatMoney(b.amountPaidInPersonCents, b.currency)]);
   if (b.amountRefundedCents > 0) rows.push(["Refunded", formatMoney(b.amountRefundedCents, b.currency)]);
-  if (balance !== null) rows.push(["Due at your appointment", formatMoney(balance, b.currency)]);
+  if (balance !== null) rows.push(["To pay at your appointment", formatMoney(balance, b.currency)]);
   return (
     <Card>
       <View style={styles.sectionTitle}>
-        <Text variant="headline">Payment</Text>
+        <Text variant="headline">{reviewStep.payment}</Text>
       </View>
       {rows.map(([label, value]) => (
         <View key={label} style={styles.money} accessible accessibilityLabel={`${label}: ${value}`}>
@@ -128,7 +130,8 @@ function Payment({ booking: b }: { booking: CustomerBooking }) {
       ))}
       {b.status === "held" && b.holdExpiresAt ? (
         <Text variant="callout" tone="warning" style={styles.note}>
-          Held until {formatDateTime(b.holdExpiresAt, b.timezone)}. Pay to confirm it.
+          We're keeping this time for you until {formatDateTime(b.holdExpiresAt, b.timezone)}. Pay by then to
+          confirm it.
         </Text>
       ) : null}
       {b.refundPreview && b.canCancel ? (

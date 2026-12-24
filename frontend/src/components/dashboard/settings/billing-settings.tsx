@@ -6,6 +6,7 @@ import type { BillingInfo, BillingPrice, Plan } from "@/lib/api/types";
 import { errorMessage, isApiError } from "@/lib/api/client";
 import { useBilling, useBillingCheckout, useBillingPortal } from "@/lib/api/hooks";
 import { useBusinessContext, usePermissions } from "@/lib/business/business-context";
+import { billingSettings as copy } from "@/lib/copy/settings";
 import { formatMoney } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { useVocabulary } from "@/lib/vocabulary";
@@ -21,32 +22,27 @@ import { currentPageUrl, SettingGroup, SettingRow, SettingsHeader, settingsStack
 const FALLBACK_PRICES: BillingPrice[] = [
   {
     plan: "free",
-    name: "Free",
+    name: copy.fallback.free.name,
     amountCents: 0,
     currency: "EUR",
     interval: "month",
-    features: [
-      "100 bookings a month",
-      "Unlimited staff and team members",
-      "“Powered by bookanything” badge",
-      "Text reminders at 9c each (add a card)",
-    ],
+    features: copy.fallback.free.features,
   },
   {
     plan: "pro",
-    name: "Growing",
+    name: copy.fallback.pro.name,
     amountCents: 1900,
     currency: "EUR",
     interval: "month",
-    features: ["1,000 bookings a month", "Extra bookings EUR 2 for each 100", "Remove the badge"],
+    features: copy.fallback.pro.features,
   },
   {
     plan: "business",
-    name: "Busy",
+    name: copy.fallback.business.name,
     amountCents: 9900,
     currency: "EUR",
     interval: "month",
-    features: ["Everything in Growing", "10,000 bookings a month", "Priority support"],
+    features: copy.fallback.business.features,
   },
 ];
 
@@ -85,11 +81,8 @@ export function BillingSettings() {
     return (
       <>
         <SettingsHeader segment="billing" />
-        <SettingGroup title="Your plan">
-          <SettingRow
-            label="Only owners manage billing"
-            help="Ask an owner of this business to change the plan or see invoices. You're an admin, so you can manage everything else in Settings."
-          />
+        <SettingGroup title={copy.title}>
+          <SettingRow label={copy.ownerOnly.label} help={copy.ownerOnly.help} />
         </SettingGroup>
       </>
     );
@@ -107,28 +100,28 @@ export function BillingSettings() {
         </div>
       ) : (
         <div className={settingsStack}>
-          <SettingGroup title="Your plan">
+          <SettingGroup title={copy.title}>
             <SettingRow
               action
               label={
                 <span className="flex flex-wrap items-center gap-2">
-                  <span>Current plan: {nameOf(b!.plan)}</span>
+                  <span>{copy.current(nameOf(b!.plan))}</span>
                   {b!.status && b!.status !== "active" && (
-                    <Badge tone="warning" className="capitalize">
-                      {b!.status.replace(/_/g, " ")}
+                    <Badge tone="warning" className="first-letter:uppercase">
+                      {copy.status[b!.status] ?? b!.status.replace(/_/g, " ")}
                     </Badge>
                   )}
                 </span>
               }
-              help={b!.plan === "free" ? "Free until you're busy." : "Thanks for supporting bookanything."}
+              help={b!.plan === "free" ? copy.freeHelp : copy.paidHelp}
             >
               {b!.plan !== "free" ? (
                 <Button variant="secondary" loading={portal.isPending} onClick={() => void openPortal()}>
-                  Manage subscription and invoices
+                  {copy.manage}
                 </Button>
               ) : (
                 <Button asChild variant="secondary">
-                  <a href="#plans">See plans</a>
+                  <a href="#plans">{copy.seePlans}</a>
                 </Button>
               )}
             </SettingRow>
@@ -136,7 +129,7 @@ export function BillingSettings() {
               <UsageMeter
                 used={b!.usage.bookingsThisMonth}
                 limit={b!.usage.limit}
-                label={`${v("bookings", { title: true })} this month`}
+                label={copy.usage.label(v("bookings", { title: true }))}
                 note={usageNote(b!, nameOf, v)}
               />
             </SettingRow>
@@ -153,10 +146,7 @@ export function BillingSettings() {
             >
               <CircleAlert className="mt-0.5 size-4 shrink-0" />
               <span>
-                <strong className="font-medium">
-                  Plan changes aren&apos;t available on this server yet.
-                </strong>{" "}
-                {notConfigured}
+                <strong className="font-medium">{copy.notReady}</strong> {notConfigured}
               </span>
             </div>
           )}
@@ -164,14 +154,9 @@ export function BillingSettings() {
           {/* The plan you're on is the group above; these are the ones to move to. */}
           <SettingGroup
             id="plans"
-            title="Other plans"
+            title={copy.plans.title}
             className="scroll-mt-20"
-            note={
-              "Prices exclude VAT. One price per business, however many people work there. Cancel any time." +
-              (b!.betaOffer && !subscribed
-                ? " During the beta, paid plans are 50% off for the first 12 months."
-                : "")
-            }
+            note={copy.plans.note + (b!.betaOffer && !subscribed ? ` ${copy.plans.beta}` : "")}
           >
             {others.map((p) => (
               <SettingRow
@@ -181,7 +166,7 @@ export function BillingSettings() {
                   <span className="flex items-baseline gap-2">
                     <span>{p.name ?? p.plan}</span>
                     <span className="tnum font-normal text-muted-foreground">
-                      {formatMoney(p.amountCents, p.currency)} / {p.interval}
+                      {copy.plans.price(formatMoney(p.amountCents, p.currency), p.interval)}
                     </span>
                   </span>
                 }
@@ -204,7 +189,9 @@ export function BillingSettings() {
                           )
                     }
                   >
-                    {b!.plan === "free" ? `Upgrade to ${p.name ?? p.plan}` : `Switch to ${p.name ?? p.plan}`}
+                    {b!.plan === "free"
+                      ? copy.plans.upgrade(p.name ?? p.plan)
+                      : copy.plans.switch(p.name ?? p.plan)}
                   </Button>
                 )}
               </SettingRow>
@@ -227,18 +214,16 @@ function usageNote(b: BillingInfo, nameOf: (plan: Plan) => string, v: Vocab): st
   const { bookingsThisMonth: used, limit, extraBookings, extraCents, betterPlan } = b.usage;
   const pct = (used / Math.max(1, limit)) * 100;
   if (b.plan === "free") {
-    if (pct >= 100) return "Limit reached. New online bookings are paused until next month or an upgrade.";
-    return pct >= 70 ? "You're getting close to the free limit." : null;
+    if (pct >= 100) return copy.usage.freeFull;
+    return pct >= 70 ? copy.usage.freeClose : null;
   }
   if (extraBookings > 0) {
     const extra = `${extraBookings.toLocaleString("en-IE")} ${v("booking", { count: extraBookings })}`;
     const cost = formatMoney(extraCents, "EUR");
-    const better = betterPlan ? ` ${nameOf(betterPlan)} would cost no more.` : "";
-    return `${extra} over your plan this month, which adds ${cost} to your next invoice.${better}`;
+    const better = betterPlan ? ` ${copy.usage.better(nameOf(betterPlan))}` : "";
+    return `${copy.usage.extra(extra, cost)}${better}`;
   }
-  return pct >= 70
-    ? "You're getting close to your plan's limit. Extra bookings cost EUR 2 for each 100."
-    : null;
+  return pct >= 70 ? copy.usage.paidClose : null;
 }
 
 function UsageMeter({

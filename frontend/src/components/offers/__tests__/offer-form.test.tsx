@@ -3,6 +3,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Offer, OfferInput } from "@/lib/api/types";
+import { offerForm, offersPage } from "@/lib/copy/services";
 import { mockApi, renderDashboard } from "@/components/dashboard/test/render";
 import { expectNoAxeViolations } from "@/test/axe";
 import { must } from "@/test/must";
@@ -41,8 +42,8 @@ const saves = (calls: Call[]) =>
 async function openNew() {
   const user = userEvent.setup();
   renderDashboard(<OffersPage previewDelay={0} />);
-  await user.click(await screen.findByRole("button", { name: /new offer/i }));
-  const sheet = await screen.findByRole("dialog", { name: "New offer" });
+  await user.click(await screen.findByRole("button", { name: offersPage.add }));
+  const sheet = await screen.findByRole("dialog", { name: offerForm.newTitle });
   return { user, sheet, form: within(sheet) };
 }
 
@@ -61,9 +62,11 @@ describe("Offers page states", () => {
   it("is axe-clean while loading, empty and listing", async () => {
     api();
     const empty = renderDashboard(<OffersPage previewDelay={0} />);
-    expect(screen.getByRole("status", { name: "Loading offers" })).toBeInTheDocument();
+    expect(screen.getByRole("status", { name: offersPage.loading })).toBeInTheDocument();
     await expectNoAxeViolations(empty.container);
-    expect(await screen.findByRole("heading", { level: 2, name: "No offers yet" })).toBeInTheDocument();
+    expect(
+      await screen.findByRole("heading", { level: 2, name: offersPage.empty.title }),
+    ).toBeInTheDocument();
     await expectNoAxeViolations(empty.container);
     empty.unmount();
 
@@ -85,7 +88,7 @@ describe("Offers page states", () => {
   it("is only for owners and admins", () => {
     api();
     renderDashboard(<OffersPage />, "staff");
-    expect(screen.getByText("Offers are for admins")).toBeInTheDocument();
+    expect(screen.getByText(offersPage.noAccess.title)).toBeInTheDocument();
   });
 });
 
@@ -93,20 +96,20 @@ describe("Offer editor sheet", () => {
   it("is an axe-clean, described dialog that keeps focus inside and closes on Escape", async () => {
     api();
     const { user, sheet, form } = await openNew();
-    expect(sheet).toHaveAccessibleDescription(/Discount quiet times automatically/);
+    expect(sheet).toHaveAccessibleDescription(offerForm.body("Patients"));
     await waitFor(() =>
-      expect(form.getByRole("region", { name: "Affected times" })).toHaveTextContent(/2 of 12/),
+      expect(form.getByRole("region", { name: offerForm.preview.title })).toHaveTextContent(/2 of 12/),
     );
     await expectNoAxeViolations(document.body);
 
     // Tabbing from the last control wraps to the first, inside the sheet.
-    form.getByRole("button", { name: "Create offer" }).focus();
+    form.getByRole("button", { name: offerForm.create }).focus();
     await user.tab();
     expect(sheet).toContainElement(document.activeElement as HTMLElement);
 
     await user.keyboard("{Escape}");
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
-    expect(screen.getByRole("button", { name: /new offer/i })).toHaveFocus();
+    expect(screen.getByRole("button", { name: offersPage.add })).toHaveFocus();
   });
 
   it("validates the discount, hours, last-minute window, dates and limit", async () => {
@@ -121,26 +124,26 @@ describe("Offer editor sheet", () => {
     await user.type(percent, "12.5");
 
     await user.click(form.getByRole("button", { name: /add hours/i }));
-    const to = form.getByRole("textbox", { name: "Window 1 to" });
+    const to = form.getByRole("textbox", { name: offerForm.when.hoursTo(1) });
     await user.clear(to);
     await user.type(to, "12:00");
     await user.tab();
     await user.click(form.getByRole("button", { name: /add hours/i }));
 
-    await user.click(form.getByRole("switch", { name: /last-minute only/i }));
-    const within_ = form.getByRole("textbox", { name: /starting within/i });
+    await user.click(form.getByRole("switch", { name: offerForm.when.lastMinute }));
+    const within_ = form.getByRole("textbox", { name: new RegExp(`^${offerForm.when.within}`) });
     await user.clear(within_);
 
-    await user.click(form.getByRole("button", { name: "Create offer" }));
+    await user.click(form.getByRole("button", { name: offerForm.create }));
 
-    expect(await form.findByText("Use a whole number")).toBeInTheDocument();
+    expect(await form.findByText(offerForm.errors.percentWhole)).toBeInTheDocument();
     expect(percent).toHaveAttribute("aria-invalid", "true");
-    expect(percent).toHaveAccessibleDescription("Use a whole number");
-    expect(to).toHaveAccessibleDescription("Must end after it starts");
-    expect(form.getByRole("textbox", { name: "Window 2 to" })).toHaveAccessibleDescription(
-      /Enter an end time/,
+    expect(percent).toHaveAccessibleDescription(offerForm.errors.percentWhole);
+    expect(to).toHaveAccessibleDescription(offerForm.errors.endBeforeStart);
+    expect(form.getByRole("textbox", { name: offerForm.when.hoursTo(2) })).toHaveAccessibleDescription(
+      new RegExp(offerForm.errors.end),
     );
-    expect(within_).toHaveAccessibleDescription("Enter a number of hours");
+    expect(within_).toHaveAccessibleDescription(offerForm.errors.hours);
     expect(saves(calls)).toHaveLength(0);
 
     // Fixing the discount clears its error as you type (the form was submitted).
@@ -148,9 +151,9 @@ describe("Offer editor sheet", () => {
     await user.type(percent, "15");
     await waitFor(() => expect(percent).not.toHaveAttribute("aria-invalid"));
 
-    await user.click(form.getByRole("button", { name: "Remove window 2" }));
-    await user.click(form.getByRole("button", { name: "Remove window 1" }));
-    expect(form.queryByRole("textbox", { name: /^Window/ })).not.toBeInTheDocument();
+    await user.click(form.getByRole("button", { name: offerForm.when.removeHours(2) }));
+    await user.click(form.getByRole("button", { name: offerForm.when.removeHours(1) }));
+    expect(form.queryByRole("textbox", { name: /^Hours \d/ })).not.toBeInTheDocument();
   });
 
   it("picks days with presets and the keyboard", async () => {
@@ -179,14 +182,14 @@ describe("Offer editor sheet", () => {
   it("selects all services or none, and marks private services", async () => {
     api();
     const { user, form } = await openNew();
-    const group = form.getByRole("group", { name: "Applies to" });
-    expect(within(group).getByText("Private · not on your booking page")).toBeInTheDocument();
+    const group = form.getByRole("group", { name: offerForm.services.legend });
+    expect(within(group).getByText(offerForm.services.teamOnly)).toBeInTheDocument();
     await user.click(form.getByRole("button", { name: "Clear all" }));
     expect(within(group).getByRole("checkbox", { name: /sports massage/i })).not.toBeChecked();
-    await user.click(form.getByRole("button", { name: "Create offer" }));
-    expect(await within(group).findByRole("alert")).toHaveTextContent("Choose at least one service");
+    await user.click(form.getByRole("button", { name: offerForm.create }));
+    expect(await within(group).findByRole("alert")).toHaveTextContent(offerForm.errors.services);
     expect(group).toHaveAttribute("aria-invalid", "true");
-    expect(group).toHaveAccessibleDescription("Choose at least one service");
+    expect(group).toHaveAccessibleDescription(offerForm.errors.services);
 
     await user.click(form.getByRole("button", { name: "Select all" }));
     expect(within(group).getByRole("checkbox", { name: /physio assessment/i })).toBeChecked();
@@ -204,11 +207,11 @@ describe("Offer editor sheet", () => {
     const name = form.getByRole("textbox", { name: /^name/i });
     await user.click(name);
     await user.paste("Quiet Tuesdays");
-    await user.click(form.getByRole("button", { name: "Create offer" }));
+    await user.click(form.getByRole("button", { name: offerForm.create }));
 
     await waitFor(() => expect(name).toHaveAccessibleDescription(/You already have a deal with this name/));
     expect(name).toHaveAttribute("aria-invalid", "true");
-    expect(form.getByRole("group", { name: "Applies to" })).toHaveAccessibleDescription(
+    expect(form.getByRole("group", { name: offerForm.services.legend })).toHaveAccessibleDescription(
       "Sports massage is archived",
     );
     expect(name).toHaveFocus();
@@ -222,7 +225,7 @@ describe("Offer editor sheet", () => {
     const { user, form } = await openNew();
     await user.click(form.getByRole("textbox", { name: /^name/i }));
     await user.paste("Quiet Tuesdays");
-    await user.click(form.getByRole("button", { name: "Create offer" }));
+    await user.click(form.getByRole("button", { name: offerForm.create }));
     expect(await form.findByText("Another admin just changed this deal.")).toBeInTheDocument();
     expect(toast.success).not.toHaveBeenCalled();
   });
@@ -241,14 +244,14 @@ describe("Offer editor sheet", () => {
     await user.click(await screen.findByRole("button", { name: "Edit Quiet Tuesdays" }));
     const sheet = await screen.findByRole("dialog", { name: "Edit Quiet Tuesdays" });
     const form = within(sheet);
-    expect(form.getByRole("textbox", { name: "Window 1 from" })).toHaveValue("13:00");
+    expect(form.getByRole("textbox", { name: offerForm.when.hoursFrom(1) })).toHaveValue("13:00");
 
     await user.click(form.getByRole("button", { name: "Clear start date" }));
     await user.click(form.getByRole("button", { name: "Clear end date" }));
     expect(form.queryByRole("button", { name: /^Clear (start|end) date$/ })).not.toBeInTheDocument();
     await user.clear(form.getByRole("textbox", { name: /limit/i }));
-    await user.click(form.getByRole("switch", { name: "Active" }));
-    await user.click(form.getByRole("radio", { name: /fixed amount/i }));
+    await user.click(form.getByRole("switch", { name: offerForm.limits.on }));
+    await user.click(form.getByRole("radio", { name: new RegExp(`^${offerForm.discount.fixed}`) }));
     await user.type(form.getByRole("textbox", { name: /amount off/i }), "7.50");
     // Switching back restores the percentage.
     await user.click(form.getByRole("radio", { name: /percentage/i }));
@@ -258,7 +261,7 @@ describe("Offer editor sheet", () => {
     await waitFor(() => expect(sent).not.toBeNull());
     expect(must(saves(calls)[0], "a save").method).toBe("PUT");
     expect(sent).toMatchObject({ validFrom: null, validUntil: null, maxRedemptions: null, active: false });
-    expect(toast.success).toHaveBeenCalledWith("Quiet Tuesdays saved");
+    expect(toast.success).toHaveBeenCalledWith(offerForm.saved("Quiet Tuesdays"));
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
   });
 
@@ -267,9 +270,9 @@ describe("Offer editor sheet", () => {
     const { user, form } = await openNew();
     await user.click(form.getByRole("textbox", { name: /^name/i }));
     await user.paste("Fiver off");
-    await user.click(form.getByRole("radio", { name: /fixed amount/i }));
-    await user.click(form.getByRole("button", { name: "Create offer" }));
-    expect(await form.findByText("Enter an amount")).toBeInTheDocument();
+    await user.click(form.getByRole("radio", { name: new RegExp(`^${offerForm.discount.fixed}`) }));
+    await user.click(form.getByRole("button", { name: offerForm.create }));
+    expect(await form.findByText(offerForm.errors.amount)).toBeInTheDocument();
     expect(form.getByRole("textbox", { name: /amount off/i })).toHaveAttribute("aria-invalid", "true");
   });
 
@@ -288,7 +291,7 @@ describe("Offer editor sheet", () => {
     fail = false;
     await user.click(within(alert).getByRole("button", { name: /try again/i }));
     await waitFor(() =>
-      expect(form.getByRole("region", { name: "Affected times" })).toHaveTextContent(/2 of 12/),
+      expect(form.getByRole("region", { name: offerForm.preview.title })).toHaveTextContent(/2 of 12/),
     );
   });
 });

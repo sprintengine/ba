@@ -6,6 +6,7 @@ import ie.bookanything.auth.BusinessAccess
 import ie.bookanything.business.BusinessRepository
 import ie.bookanything.business.BusinessRow
 import ie.bookanything.http.Errors
+import ie.bookanything.http.FILL_IN
 import ie.bookanything.http.formatInstant
 import kotlinx.serialization.json.JsonElement
 import java.sql.Connection
@@ -34,7 +35,7 @@ class SiteService(private val store: SiteStore) {
         SiteRepository.lock(conn, access.businessId)
         var site = store.load(conn, access.business)
         requireBase(site, baseVersion)
-        if (plan == null) throw Errors.field("plan", "Required")
+        if (plan == null) throw Errors.field("plan", FILL_IN)
         val next = SiteValidator(site.refs).parse(plan)
         if (next != site.draft) {
             val commit = store.commit(conn, site, next, SiteVersionSource.OWNER, null, access.actor)
@@ -84,7 +85,7 @@ class SiteService(private val store: SiteStore) {
 
     fun version(conn: Connection, access: BusinessAccess, version: Int): SiteVersionDetailDto {
         val row = SiteRepository.find(conn, access.businessId)
-        val v = SiteRepository.version(conn, access.businessId, version) ?: throw Errors.notFound("Version")
+        val v = SiteRepository.version(conn, access.businessId, version) ?: throw Errors.notFound("version")
         return SiteVersionDetailDto(
             v.version, v.source, v.instruction, v.changes, v.actorType, v.actorName,
             formatInstant(
@@ -98,7 +99,7 @@ class SiteService(private val store: SiteStore) {
     fun restore(conn: Connection, access: BusinessAccess, version: Int): SiteState {
         SiteRepository.lock(conn, access.businessId)
         var site = store.load(conn, access.business)
-        val old = SiteRepository.version(conn, access.businessId, version) ?: throw Errors.notFound("Version")
+        val old = SiteRepository.version(conn, access.businessId, version) ?: throw Errors.notFound("version")
         val plan = SiteValidator(site.refs).check(PlanSanitizer.sanitize(old.plan!!, site.refs))
         if (plan != site.draft) {
             val commit = store.commit(conn, site, plan, SiteVersionSource.RESTORE, null, access.actor)
@@ -136,7 +137,7 @@ class SiteService(private val store: SiteStore) {
         fun requireBase(site: LoadedSite, baseVersion: Int?) {
             if (baseVersion != null && baseVersion != site.draftVersion) {
                 throw Errors.conflict(
-                    "The site was changed elsewhere (now version ${site.draftVersion ?: "none"}). Reload to get the latest draft.",
+                    "Someone else changed the website (now version ${site.draftVersion ?: "none"}). Reload the page to see it.",
                 )
             }
         }

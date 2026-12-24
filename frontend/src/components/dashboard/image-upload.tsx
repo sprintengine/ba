@@ -5,6 +5,7 @@ import { ImageUp } from "lucide-react";
 import { errorMessage } from "@/lib/api/client";
 import { useUploadImage } from "@/lib/api/hooks";
 import type { Upload } from "@/lib/api/types";
+import { imageUpload as words } from "@/lib/copy/dashboard";
 import { uploadProblem } from "@/lib/site/images";
 import { cn } from "@/lib/utils";
 import { Spinner } from "@/components/ui/spinner";
@@ -47,7 +48,7 @@ export function ImageUploadDropzone({
     try {
       onUploaded(await upload.mutateAsync(file));
     } catch (err) {
-      setError(errorMessage(err, "The upload failed. Please try again."));
+      setError(errorMessage(err, words.failed));
     } finally {
       if (input.current) input.current.value = "";
     }
@@ -76,17 +77,14 @@ export function ImageUploadDropzone({
         )}
       >
         {upload.isPending ? (
-          <Spinner label="Uploading" />
+          <Spinner label={words.uploadingLabel} />
         ) : (
           <ImageUp className={cn("text-muted-foreground", compact ? "size-4.5" : "size-6")} aria-hidden />
         )}
-        <span className="text-sm font-medium">
-          {upload.isPending ? "Uploading…" : "Drop an image or click to upload"}
-        </span>
+        <span className="text-sm font-medium">{upload.isPending ? words.uploading : words.prompt}</span>
         {!compact && (
           <span className="text-xs text-muted-foreground">
-            PNG, JPEG or WebP up to {Math.floor(maxBytes / (1024 * 1024))} MB. Location data and other
-            metadata are removed.
+            {words.help(Math.floor(maxBytes / (1024 * 1024)))}
           </span>
         )}
         <input

@@ -5,7 +5,8 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import type { Policies } from "@/lib/api/types";
 import { usePaymentsStatus, useUpdateBusiness } from "@/lib/api/hooks";
 import { useBusinessContext } from "@/lib/business/business-context";
-import { formatDuration } from "@/lib/format";
+import { noticeLabel } from "@/lib/catalog/durations";
+import { bookingRules as copy } from "@/lib/copy/settings";
 import { flattenFieldErrors } from "@/lib/settings/api-fields";
 import { policiesSchema, policySummary } from "@/lib/settings/policies-form";
 import { useVocabulary } from "@/lib/vocabulary";
@@ -16,8 +17,6 @@ import { NumberInput } from "@/components/ui/number-input";
 import { SaveBar, SettingFormRow, SettingGroup, SettingsHeader, settingsStack } from "./settings-common";
 
 const NOTICE = [0, 30, 60, 120, 240, 720, 1440, 2880, 10080];
-const noticeLabel = (m: number) =>
-  m === 0 ? "No notice" : m < 1440 ? formatDuration(m) : `${m / 1440} day${m === 1440 ? "" : "s"}`;
 
 export function PoliciesSettings() {
   const { business } = useBusinessContext();
@@ -43,14 +42,11 @@ export function PoliciesSettings() {
           }
         }}
       >
-        <SettingGroup
-          title="When people can book"
-          description="On your public page. Services can override these, and your team can always book any free time."
-        >
+        <SettingGroup title={copy.when.title} description={copy.when.body}>
           <SettingFormRow<Policies, "minNoticeMinutes">
             name="minNoticeMinutes"
-            label="Minimum notice"
-            help="How close to the start someone can still book online."
+            label={copy.when.notice}
+            help={copy.when.noticeHelp}
           >
             {(field) => (
               <Select value={String(field.value)} onValueChange={(x) => field.onChange(Number(x))}>
@@ -71,8 +67,8 @@ export function PoliciesSettings() {
           </SettingFormRow>
           <SettingFormRow<Policies, "maxAdvanceDays">
             name="maxAdvanceDays"
-            label="How far ahead"
-            help="The furthest date people can pick, counted from today. Release schedules can keep days closed until they open."
+            label={copy.when.ahead}
+            help={copy.when.aheadHelp}
           >
             {(field) => (
               <NumberInput
@@ -81,53 +77,53 @@ export function PoliciesSettings() {
                 value={field.value}
                 onValueChange={(n) => field.onChange(n ?? 0)}
                 min={1}
-                unit="days"
+                unit={copy.when.days}
               />
             )}
           </SettingFormRow>
           <SettingFormRow<Policies, "nextAvailableOnly">
             name="nextAvailableOnly"
             fit
-            label="Offer the next available time only"
-            help={`${v("customers", { title: true })} see the earliest time and can ask for a later one. Your team still sees everything.`}
+            label={copy.when.nextOnly}
+            help={copy.when.nextOnlyHelp(v("customers", { title: true }))}
           >
             {(field) => <Switch checked={field.value} onCheckedChange={field.onChange} />}
           </SettingFormRow>
           <SettingFormRow<Policies, "requireCustomerPhone">
             name="requireCustomerPhone"
             fit
-            label="Require a phone number"
-            help="Off, phone is optional when people book online."
+            label={copy.when.phone}
+            help={copy.when.phoneHelp}
           >
             {(field) => <Switch checked={field.value} onCheckedChange={field.onChange} />}
           </SettingFormRow>
         </SettingGroup>
 
         <SettingGroup
-          title="Cancelling and rescheduling"
+          title={copy.cancelling.title}
           description={policySummary(values, v("customers", { title: true }))}
-          note="When you cancel, people always get a full refund. Card processing fees aren't returned by the payment provider."
+          note={copy.cancelling.note}
         >
           <SettingFormRow<Policies, "allowCustomerCancel">
             name="allowCustomerCancel"
             fit
-            label="Let people cancel online"
-            help="From the link in their confirmation email or their account."
+            label={copy.cancelling.cancel}
+            help={copy.cancelling.cancelHelp}
           >
             {(field) => <Switch checked={field.value} onCheckedChange={field.onChange} />}
           </SettingFormRow>
           <SettingFormRow<Policies, "allowCustomerReschedule">
             name="allowCustomerReschedule"
             fit
-            label="Let people reschedule online"
-            help="Only to free times, and only before the cancellation window closes."
+            label={copy.cancelling.move}
+            help={copy.cancelling.moveHelp}
           >
             {(field) => <Switch checked={field.value} onCheckedChange={field.onChange} />}
           </SettingFormRow>
           <SettingFormRow<Policies, "cancellationNoticeHours">
             name="cancellationNoticeHours"
-            label="Free cancellation up to"
-            help="Hours before the start. After this it counts as a late cancellation."
+            label={copy.cancelling.freeUntil}
+            help={copy.cancelling.freeUntilHelp}
           >
             {(field) => (
               <NumberInput
@@ -136,14 +132,14 @@ export function PoliciesSettings() {
                 value={field.value}
                 onValueChange={(n) => field.onChange(n ?? 0)}
                 min={0}
-                unit="hours"
+                unit={copy.cancelling.hours}
               />
             )}
           </SettingFormRow>
           <SettingFormRow<Policies, "lateCancellationRefundPercent">
             name="lateCancellationRefundPercent"
-            label="Refund for late cancellations"
-            help="Share of what they paid online. You can always refund more by hand."
+            label={copy.cancelling.late}
+            help={copy.cancelling.lateHelp}
           >
             {(field) => (
               <Select value={String(field.value)} onValueChange={(x) => field.onChange(Number(x))}>
@@ -155,7 +151,11 @@ export function PoliciesSettings() {
                     .sort((a, b) => a - b)
                     .map((p) => (
                       <SelectItem key={p} value={String(p)}>
-                        {p === 0 ? "No refund" : p === 100 ? "Full refund" : `${p}%`}
+                        {p === 0
+                          ? copy.cancelling.lateNone
+                          : p === 100
+                            ? copy.cancelling.lateFull
+                            : copy.cancelling.latePart(p)}
                       </SelectItem>
                     ))}
                 </SelectContent>
@@ -164,18 +164,11 @@ export function PoliciesSettings() {
           </SettingFormRow>
         </SettingGroup>
 
-        <SettingGroup
-          title="Unpaid holds"
-          description={`When a service is paid online, the time is held while the ${v("customer")} pays. If they don't finish, it's released.`}
-        >
+        <SettingGroup title={copy.paying.title} description={copy.paying.body(v("customers"))}>
           <SettingFormRow<Policies, "holdMinutes">
             name="holdMinutes"
-            label="Hold the slot for"
-            help={
-              stripe
-                ? "Stripe needs at least 30 minutes."
-                : "Long enough to pay, short enough not to block others."
-            }
+            label={copy.paying.keep}
+            help={stripe ? copy.paying.keepHelpStripe : copy.paying.keepHelp}
           >
             {(field) => (
               <NumberInput
@@ -184,7 +177,7 @@ export function PoliciesSettings() {
                 value={field.value}
                 onValueChange={(n) => field.onChange(n ?? 0)}
                 min={stripe ? 30 : 5}
-                unit="min"
+                unit={copy.paying.minutes}
               />
             )}
           </SettingFormRow>

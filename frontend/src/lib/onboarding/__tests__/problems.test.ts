@@ -1,3 +1,4 @@
+import { businessPart, servicesPart, setupFieldNames } from "@/lib/copy/setup";
 import { describe, expect, it } from "vitest";
 import { createDraft } from "../draft";
 import { describeProblem } from "../problems";
@@ -19,13 +20,15 @@ describe("describeProblem", () => {
       index: 0,
       label: "Bay 1 · Sunday · Closing time",
     });
-    expect(describeProblem(s, "name", "x")).toMatchObject({ section: "business", label: "Business name" });
+    expect(describeProblem(s, "name", "x")).toMatchObject({ section: "business", label: businessPart.name });
   });
 
   it("names options, add-ons and requirements by position", () => {
     expect(label("services[1].options[1].priceCents")).toBe("Full valet · Option 2 · Price");
-    expect(label("services[1].addons[0].name")).toBe("Full valet · Add-on 1 · Name");
-    expect(label("services[1].requirements[0].resourceKeys")).toBe("Full valet · Requirement 1 · Pool");
+    expect(label("services[1].addons[0].name")).toBe("Full valet · Extra 1 · Name");
+    expect(label("services[1].requirements[0].resourceKeys")).toBe(
+      `Full valet · List 1 · ${setupFieldNames.fields.resourceKeys}`,
+    );
     expect(label("services[1]")).toBe("Full valet");
   });
 
@@ -52,7 +55,7 @@ describe("describeProblem", () => {
     expect(describeProblem(long, "questions[0].helpText", "x")).toMatchObject({
       section: "questions",
       index: 0,
-      label: "Tell us about your car Tell us about yo… · Help text",
+      label: "Tell us about your car Tell us about yo… · Extra help",
     });
     expect(label("questions[3].label")).toBe("Question 4 · Question");
   });
@@ -63,16 +66,16 @@ describe("describeProblem", () => {
       index: null,
       label: "Bays",
     });
-    expect(label("services")).toBe("Services");
+    expect(label("services")).toBe(servicesPart.title);
     expect(describeProblem(setup(), "customerGroups", "x").section).toBe("groups");
-    expect(label("customerGroups")).toBe("Customer groups");
-    expect(label("questions")).toBe("Questions");
+    expect(label("customerGroups")).toBe(setupFieldNames.groups);
+    expect(label("questions")).toBe(setupFieldNames.questions);
     expect(describeProblem(setup(), "vocabulary.customers", "x")).toMatchObject({
       section: "business",
-      label: "Wording · customers",
+      label: setupFieldNames.word(setupFieldNames.words.customers),
     });
-    expect(label("branding.primaryColor")).toBe("Brand colour");
-    expect(label("timezone")).toBe("Timezone");
+    expect(label("branding.primaryColor")).toBe(businessPart.colour);
+    expect(label("timezone")).toBe(businessPart.timezone);
     expect(label("policies.holdMinutes")).toBe("policies.holdMinutes");
   });
 });

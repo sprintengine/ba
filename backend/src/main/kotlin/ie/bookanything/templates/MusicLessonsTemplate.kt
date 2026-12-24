@@ -23,7 +23,7 @@ object MusicLessonsTemplate {
         setup = BusinessSetup(
             name = "Harmony Music School",
             industry = "music_lessons",
-            description = "Friendly one-to-one music tuition for children and adults, from first notes to exam grades.",
+            description = "Friendly one-to-one music lessons for children and adults, from beginners to exam grades.",
             vocabulary = Vocabulary("Teacher", "Teachers", "Student", "Students", "Lesson", "Lessons"),
             branding = Branding(primaryColor = "#7c3aed"),
             policies = Policies(
@@ -60,7 +60,7 @@ object MusicLessonsTemplate {
             services = listOf(
                 SetupService(
                     name = "Trial lesson", category = "Lessons", color = "#a78bfa",
-                    description = "A free 30-minute taster lesson for new students. Meet your teacher, try the instrument and talk about " +
+                    description = "A free 30-minute lesson for new students. Meet your teacher, try the instrument and talk about " +
                         "your goals.",
                     durationMinutes = 30, bufferAfterMinutes = 5, slotIntervalMinutes = 15, priceCents = 0, paymentMode = "free",
                     allowedGroupKeys = listOf("new"),
@@ -71,7 +71,7 @@ object MusicLessonsTemplate {
                 ),
                 SetupService(
                     name = "Lesson", category = "Lessons", color = "#7c3aed",
-                    description = "A one-to-one lesson tailored to your level, from complete beginner to advanced and exam preparation.",
+                    description = "A one-to-one lesson at your level, from beginner to advanced. We can help you prepare for exams.",
                     durationMinutes = 30, bufferAfterMinutes = 5, slotIntervalMinutes = 15, priceCents = 2500, paymentMode = "full",
                     options = listOf(
                         ServiceOptionInput(name = "30 minutes", durationMinutes = 30, priceCents = 2500, sortOrder = 0),

@@ -3,6 +3,7 @@
 import { useCurrentBusiness } from "@/lib/business/business-context";
 import { LIMITS } from "@/lib/site/schema";
 import { siteTheme } from "@/lib/site/themes";
+import { designTab } from "@/lib/copy/website";
 import { ThemePicker } from "@/components/site/theme-picker";
 import { ColorPicker } from "@/components/ui/color-picker";
 import { Field } from "@/components/ui/field";
@@ -22,10 +23,7 @@ export function DesignPanel() {
   const accentOn = plan.palette.accent != null;
   return (
     <div className="flex flex-col gap-8">
-      <PanelSection
-        title="Theme"
-        description="Fonts, shapes, spacing and backgrounds. Your content stays the same."
-      >
+      <PanelSection title={designTab.style} description={designTab.styleHelp}>
         <ThemePicker
           value={plan.theme}
           onChange={(t) => dispatch({ type: "setTheme", theme: t })}
@@ -36,24 +34,17 @@ export function DesignPanel() {
         />
       </PanelSection>
 
-      <PanelSection
-        title="Colours"
-        description="Buttons and links use your main colour. We adjust shades automatically so text stays readable in light and dark mode."
-      >
-        <Field label="Main colour" error={issues.palette.primaryColor}>
+      <PanelSection title={designTab.colours} description={designTab.coloursHelp}>
+        <Field label={designTab.mainColour} error={issues.palette.primaryColor}>
           <ColorPicker
             value={plan.palette.primaryColor}
             onValueChange={(c) => dispatch({ type: "setPalette", palette: { primaryColor: c } })}
           />
         </Field>
         <Field
-          label="Second colour"
+          label={designTab.secondColour}
           orientation="horizontal"
-          help={
-            theme.defaultAccent
-              ? `${theme.name} adds a matching accent when this is off.`
-              : "Accents use your main colour when this is off."
-          }
+          help={theme.defaultAccent ? designTab.secondFromStyle(theme.name) : designTab.secondOff}
         >
           <Switch
             checked={accentOn}
@@ -66,7 +57,7 @@ export function DesignPanel() {
           />
         </Field>
         {accentOn && (
-          <Field label="Accent colour" error={issues.palette.accent}>
+          <Field label={designTab.secondPicker} error={issues.palette.accent}>
             <ColorPicker
               value={plan.palette.accent ?? ""}
               onValueChange={(c) => dispatch({ type: "setPalette", palette: { accent: c } })}
@@ -75,12 +66,9 @@ export function DesignPanel() {
         )}
       </PanelSection>
 
-      <PanelSection
-        title="Search and sharing"
-        description="How your site appears in Google and when the link is shared."
-      >
+      <PanelSection title={designTab.search} description={designTab.searchHelp}>
         <Field
-          label="Page title"
+          label={designTab.pageTitle}
           optional
           error={issues.seo.title}
           help={`${(plan.seo.title ?? "").length}/${LIMITS.seoTitle}`}
@@ -92,7 +80,7 @@ export function DesignPanel() {
           />
         </Field>
         <Field
-          label="Description"
+          label={designTab.description}
           optional
           error={issues.seo.description}
           help={`${(plan.seo.description ?? "").length}/${LIMITS.seoDescription}`}
@@ -100,7 +88,7 @@ export function DesignPanel() {
           <Textarea
             rows={3}
             value={plan.seo.description ?? ""}
-            placeholder={business.description ?? `Book online with ${business.name}.`}
+            placeholder={business.description ?? designTab.descriptionPlaceholder(business.name)}
             onChange={(e) => dispatch({ type: "setSeo", seo: { description: e.target.value } })}
           />
         </Field>

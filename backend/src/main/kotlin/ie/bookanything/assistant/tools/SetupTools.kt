@@ -88,7 +88,7 @@ object UpdateBusinessDetails : WriteTool<BusinessDetailsInput> {
     override fun propose(ctx: ToolContext, input: BusinessDetailsInput): Proposal {
         ctx.access.requireRole(Role.ADMIN)
         val patch = patch(input)
-        val before = ctx.read { conn -> BusinessRepository.findById(conn, ctx.access.businessId) } ?: throw Errors.notFound("Business")
+        val before = ctx.read { conn -> BusinessRepository.findById(conn, ctx.access.businessId) } ?: throw Errors.notFound("business")
         val after = BusinessSettings.apply(before, patch)
         val changes = detailChanges(before, after).filter { it.before != it.after }
         return Proposal(
@@ -134,7 +134,7 @@ data class PoliciesInput(
  */
 object UpdatePolicies : WriteTool<PoliciesInput> {
     override val name = "update_policies"
-    override val label = "Preparing new policies"
+    override val label = "Preparing new booking rules"
     override val minRole = Role.ADMIN
     override val input = serializer<PoliciesInput>()
     override val changeKind = AgentChangeKind.SETTINGS
@@ -180,16 +180,16 @@ object UpdatePolicies : WriteTool<PoliciesInput> {
     override fun propose(ctx: ToolContext, input: PoliciesInput): Proposal {
         ctx.access.requireRole(Role.ADMIN)
         val policies = policyPatch(input)
-        if (policies == null && input.bookingsNeedApproval == null) throw Errors.invalid("Give at least one policy to change.")
+        if (policies == null && input.bookingsNeedApproval == null) throw Errors.invalid("Give at least one booking rule to change.")
         val (before, services) = ctx.read { conn ->
-            (BusinessRepository.findById(conn, ctx.access.businessId) ?: throw Errors.notFound("Business")) to
+            (BusinessRepository.findById(conn, ctx.access.businessId) ?: throw Errors.notFound("business")) to
                 approvalChanges(ctx, conn, input)
         }
         val after = policies?.let { BusinessSettings.apply(before, Patch(JsonObject(mapOf("policies" to it)))).policies } ?: before.policies
         val changes = policyChanges(before.policies, after).filter { it.before != it.after }
         val approval = input.bookingsNeedApproval
         return Proposal(
-            title = "Update booking policies",
+            title = "Update booking rules",
             summary = (changes.map { it.label.lowercase() } + listOfNotNull("approval".takeIf { services.isNotEmpty() }))
                 .joinToString(", ").replaceFirstChar { it.uppercase() }.ifEmpty { "No change" },
             changes = changes,
@@ -199,24 +199,24 @@ object UpdatePolicies : WriteTool<PoliciesInput> {
                     if (approval ==
                         true
                     ) {
-                        "Bookings will need approval"
+                        "You approve each booking"
                     } else {
-                        "Bookings confirm at once"
+                        "Bookings are confirmed straight away"
                     },
                 )
             },
-            confirmLabel = "Update policies",
+            confirmLabel = "Update rules",
         )
     }
 
     private fun policyChanges(b: Policies, a: Policies) = listOf(
-        ProposalChange("Notice", "${b.minNoticeMinutes} min", "${a.minNoticeMinutes} min"),
-        ProposalChange("Book ahead", "${b.maxAdvanceDays} days", "${a.maxAdvanceDays} days"),
-        ProposalChange("Cancellation window", "${b.cancellationNoticeHours} h", "${a.cancellationNoticeHours} h"),
-        ProposalChange("Late refund", "${b.lateCancellationRefundPercent}%", "${a.lateCancellationRefundPercent}%"),
-        ProposalChange("Hold", "${b.holdMinutes} min", "${a.holdMinutes} min"),
-        ProposalChange("Customers cancel", yesNo(b.allowCustomerCancel), yesNo(a.allowCustomerCancel)),
-        ProposalChange("Customers move", yesNo(b.allowCustomerReschedule), yesNo(a.allowCustomerReschedule)),
+        ProposalChange("Shortest notice to book", "${b.minNoticeMinutes} min", "${a.minNoticeMinutes} min"),
+        ProposalChange("How far ahead to book", "${b.maxAdvanceDays} days", "${a.maxAdvanceDays} days"),
+        ProposalChange("Free cancellation until", "${b.cancellationNoticeHours} hours before", "${a.cancellationNoticeHours} hours before"),
+        ProposalChange("Refund if cancelled later", "${b.lateCancellationRefundPercent}%", "${a.lateCancellationRefundPercent}%"),
+        ProposalChange("Time to pay", "${b.holdMinutes} min", "${a.holdMinutes} min"),
+        ProposalChange("Customers can cancel", yesNo(b.allowCustomerCancel), yesNo(a.allowCustomerCancel)),
+        ProposalChange("Customers can change the time", yesNo(b.allowCustomerReschedule), yesNo(a.allowCustomerReschedule)),
     )
 
     private fun yesNo(value: Boolean) = if (value) "Yes" else "No"
@@ -227,7 +227,7 @@ object UpdatePolicies : WriteTool<PoliciesInput> {
             val updated = s.toInput().copy(requiresApproval = input.bookingsNeedApproval!!)
             ServiceCommands.update(run.conn, ctx.access, java.util.UUID.fromString(s.id), updated, run.actor)
         }
-        return ActionResult("Updated the booking policies.", listOf(ActionLink("Open policies", "settings/policies")))
+        return ActionResult("Updated your booking rules.", listOf(ActionLink("Open booking rules", "settings/policies")))
     }
 }
 

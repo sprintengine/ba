@@ -2,6 +2,7 @@ import { act, fireEvent, screen } from "@testing-library/react-native";
 import { AccessibilityInfo, Text as RNText } from "react-native";
 import { Bell } from "lucide-react-native";
 import { ApiError } from "@shared/api/client";
+import * as sharedCopy from "@shared/copy/shared";
 import { renderWithProviders } from "~/test/render";
 import {
   Badge,
@@ -119,8 +120,8 @@ describe("feedback", () => {
     renderWithProviders(
       <ErrorState error={new ApiError(0, "NETWORK_ERROR", "Check your connection.")} onRetry={onRetry} />,
     );
-    expect(screen.getByText("Can't reach bookanything")).toBeOnTheScreen();
-    expect(screen.getByText("Check your connection.")).toBeOnTheScreen();
+    expect(screen.getByText(sharedCopy.errorState.offline.title)).toBeOnTheScreen();
+    expect(screen.getByText(sharedCopy.errorState.offline.body)).toBeOnTheScreen();
     fireEvent.press(screen.getByRole("button", { name: "Try again" }));
     expect(onRetry).toHaveBeenCalled();
   });

@@ -27,7 +27,7 @@ object ReleaseService {
     fun create(conn: Connection, business: BusinessRow, input: ReleaseScheduleInput, actor: Actor, now: Instant): ReleaseScheduleDto {
         ReleaseRepository.lock(conn, business.id)
         val existing = ReleaseRepository.list(conn, business.id)
-        if (existing.size >= MAX_SCHEDULES) throw Errors.policy("A business can have at most $MAX_SCHEDULES release schedules.")
+        if (existing.size >= MAX_SCHEDULES) throw Errors.policy("You can have up to $MAX_SCHEDULES schedules for when bookings open.")
         val spec = validated(conn, business, input, existing.map { it.schedule })
         val id = ReleaseRepository.insert(conn, business.id, spec, now)
         Audit.record(conn, business.id, actor, "release_schedule.created", "release_schedule", id, audit(spec))
@@ -43,7 +43,7 @@ object ReleaseService {
     ): ReleaseScheduleDto {
         ReleaseRepository.lock(conn, business.id)
         val existing = ReleaseRepository.list(conn, business.id).map { it.schedule }
-        val old = existing.firstOrNull { it.id == id } ?: throw Errors.notFound("Release schedule")
+        val old = existing.firstOrNull { it.id == id } ?: throw Errors.notFound("schedule")
         val spec = validated(conn, business, input, existing.filter { it.id != id })
         if (old.status == ReleaseStatus.ACTIVE && spec.status == ReleaseStatus.ACTIVE && old.timing != spec.timing) {
             keepOpen(conn, business, old, spec.timing, actor, now)
@@ -54,7 +54,7 @@ object ReleaseService {
     }
 
     fun delete(conn: Connection, business: BusinessRow, id: UUID, actor: Actor) {
-        val stored = ReleaseRepository.get(conn, business.id, id) ?: throw Errors.notFound("Release schedule")
+        val stored = ReleaseRepository.get(conn, business.id, id) ?: throw Errors.notFound("schedule")
         ReleaseRepository.delete(conn, business.id, id)
         Audit.record(conn, business.id, actor, "release_schedule.deleted", "release_schedule", id, mapOf("name" to stored.schedule.name))
     }
@@ -99,7 +99,7 @@ object ReleaseService {
     ): ReleasesDto {
         // Serialised with schedule edits, whose keep-open step must not overwrite a change made meanwhile.
         ReleaseRepository.lock(conn, business.id)
-        val schedule = ReleaseRepository.get(conn, business.id, scheduleId)?.schedule ?: throw Errors.notFound("Release schedule")
+        val schedule = ReleaseRepository.get(conn, business.id, scheduleId)?.schedule ?: throw Errors.notFound("schedule")
         val v = Validator()
         val action = v.oneOf(input.action, "action", ReleaseAction.entries.map { it.wire }.toSet()) { ReleaseAction.parse(it) }
         val scope = scope(input.scope, v)
@@ -110,7 +110,7 @@ object ReleaseService {
             ReleaseAction.HOLD -> null
             ReleaseAction.MOVE -> parseInstant(input.opensAt, "opensAt", business.zone).also {
                 val dayEnds = dates.max().plusDays(1).startIn(business.zone)
-                if (!it.isBefore(dayEnds)) throw Errors.field("opensAt", "Must be before the day ends")
+                if (!it.isBefore(dayEnds)) throw Errors.field("opensAt", "Choose a time before the day ends")
             }
         }
         ReleaseRepository.putChanges(conn, business.id, scheduleId, dates, opensAt, actor.userId, now)
@@ -127,7 +127,7 @@ object ReleaseService {
     ): ReleasesDto {
         // Serialised with schedule edits, whose keep-open step must not overwrite a change made meanwhile.
         ReleaseRepository.lock(conn, business.id)
-        val schedule = ReleaseRepository.get(conn, business.id, scheduleId)?.schedule ?: throw Errors.notFound("Release schedule")
+        val schedule = ReleaseRepository.get(conn, business.id, scheduleId)?.schedule ?: throw Errors.notFound("schedule")
         val v = Validator()
         val scope = scope(rawScope ?: SCOPE_RELEASE, v)
         v.throwIfInvalid()
@@ -140,7 +140,7 @@ object ReleaseService {
     }
 
     private fun get(conn: Connection, business: BusinessRow, id: UUID): ReleaseScheduleDto =
-        toDto(ReleaseRepository.get(conn, business.id, id) ?: throw Errors.notFound("Release schedule"), business)
+        toDto(ReleaseRepository.get(conn, business.id, id) ?: throw Errors.notFound("schedule"), business)
 
     private fun keepOpen(conn: Connection, business: BusinessRow, old: ReleaseSchedule, new: ReleaseTiming, actor: Actor, now: Instant) {
         val today = LocalDate.ofInstant(now, business.zone)
@@ -154,7 +154,7 @@ object ReleaseService {
     private fun dates(schedule: ReleaseSchedule, date: LocalDate, scope: String?, business: BusinessRow, now: Instant): List<LocalDate> {
         val today = LocalDate.ofInstant(now, business.zone)
         val all = if (scope == SCOPE_DAY) listOf(date) else ReleaseCalendar.sameRelease(schedule.timing, date)
-        return all.filter { !it.isBefore(today) }.ifEmpty { throw Errors.field("date", "Must be today or later") }
+        return all.filter { !it.isBefore(today) }.ifEmpty { throw Errors.field("date", "Choose today or a later date") }
     }
 
     private fun scope(raw: String, v: Validator): String? = v.oneOf(raw, "scope", setOf(SCOPE_RELEASE, SCOPE_DAY)) { it }
@@ -176,9 +176,9 @@ object ReleaseService {
         // Valid input always yields a spec.
         val s = spec!!
         val services = ServiceRepository.list(conn, business.id, s.serviceIds).associate { UUID.fromString(it.id) to it.name }
-        if (services.size != s.serviceIds.size) throw Errors.field("serviceIds", "Unknown service")
+        if (services.size != s.serviceIds.size) throw Errors.field("serviceIds", "We couldn't find that service")
         val groups = CustomerGroupRepository.list(conn, business.id).associate { UUID.fromString(it.id) to it.name }
-        if (!groups.keys.containsAll(s.groupIds)) throw Errors.field("groupIds", "Unknown customer group")
+        if (!groups.keys.containsAll(s.groupIds)) throw Errors.field("groupIds", "We couldn't find that customer group")
         overlap(s, others, services, groups)?.let { throw Errors.field("serviceIds", it) }
         return s
     }

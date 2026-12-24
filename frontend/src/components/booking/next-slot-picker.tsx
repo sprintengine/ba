@@ -18,6 +18,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { DealPrice } from "@/components/offers/deal-price";
 import { opensLabel } from "@/lib/releases/text";
+import { nextTime, timeStep } from "@/lib/copy/booking";
 import { DateTile } from "./date-tile";
 import { useRefetchAt } from "./locked-day";
 import { NoTimesAtAll } from "./slot-picker";
@@ -68,11 +69,7 @@ export function NextSlotPicker({
     <div className="flex flex-col gap-5">
       {notice}
       {next.isError && !next.slot ? (
-        <ErrorState
-          error={next.error}
-          onRetry={next.refetch}
-          title="We couldn't find the next available time"
-        />
+        <ErrorState error={next.error} onRetry={next.refetch} title={nextTime.failed} />
       ) : next.slot ? (
         <OfferedTime
           slot={next.slot}
@@ -100,7 +97,7 @@ export function NextSlotPicker({
       )}
       {next.slot && opening && (
         <p className="flex items-center gap-2 text-sm text-muted-foreground">
-          <CalendarClock className="size-4 shrink-0" /> More times open {opening}.
+          <CalendarClock className="size-4 shrink-0" /> {nextTime.moreOpenLine(opening)}
         </p>
       )}
       <TimezoneNote timeZone={timeZone} />
@@ -145,7 +142,7 @@ function OfferedTime({
             className="flex items-center gap-1.5 text-xs font-medium tracking-wide text-brand uppercase"
           >
             <CalendarClock className="size-3.5" aria-hidden />
-            {selected ? "Your chosen time" : stepped ? "Next available after that" : "Next available"}
+            {selected ? nextTime.chosen : stepped ? nextTime.nextAfter : nextTime.next}
           </p>
           <p className="text-lg font-semibold tracking-tight">
             {soon ? `${formatRelativeDay(date, timeZone, locale)} · ${longDate}` : longDate}
@@ -169,9 +166,7 @@ function OfferedTime({
             </p>
           )}
           {fewSeats && (
-            <p className="text-sm text-muted-foreground">
-              {slot.seatsLeft} {slot.seatsLeft === 1 ? "place" : "places"} left
-            </p>
+            <p className="text-sm text-muted-foreground">{timeStep.placesLeft(slot.seatsLeft ?? 0)}</p>
           )}
         </div>
       </div>
@@ -181,14 +176,14 @@ function OfferedTime({
           {chooseLabel}
         </Button>
         <Button variant="secondary" size="lg" disabled={busy} onClick={() => onLater(slot)}>
-          Show a later time
+          {nextTime.later}
           <ArrowRight aria-hidden />
         </Button>
       </div>
       {stepped && (
         <Button variant="link" size="sm" className={cn("self-start", touchHitArea)} onClick={onEarliest}>
           <RotateCcw aria-hidden />
-          Back to the earliest time
+          {nextTime.earliest}
         </Button>
       )}
     </section>
@@ -199,14 +194,12 @@ function NoLaterTimes({ onEarliest }: { onEarliest: () => void }) {
   return (
     <div className="flex flex-col items-start gap-3 rounded-xl border border-dashed border-border bg-surface-sunken/50 p-5">
       <div>
-        <p className="font-medium">No later times available</p>
-        <p className="mt-0.5 text-sm text-muted-foreground">
-          That was the last time open for online booking for now.
-        </p>
+        <p className="font-medium">{nextTime.noLater}</p>
+        <p className="mt-0.5 text-sm text-muted-foreground">{nextTime.noLaterBody}</p>
       </div>
       <Button variant="soft" size="sm" onClick={onEarliest}>
         <RotateCcw aria-hidden />
-        Back to the earliest time
+        {nextTime.earliest}
       </Button>
     </div>
   );
@@ -218,7 +211,7 @@ function OfferedTimeSkeleton() {
       className="flex flex-col gap-5 rounded-2xl border border-border p-5 sm:p-6"
       role="status"
       aria-busy
-      aria-label="Finding the next available time"
+      aria-label={nextTime.loading}
     >
       <div className="flex items-start gap-4">
         <Skeleton className="h-16 w-14 rounded-xl" />
@@ -240,13 +233,11 @@ function OfferedTimeSkeleton() {
 function NextOpening({ when, onEarliest }: { when: string; onEarliest?: () => void }) {
   return (
     <div className="flex flex-col items-start gap-3 rounded-xl border border-border bg-surface p-5 dark:bg-surface-raised">
-      <p className="font-medium">More times open {when}</p>
-      <p className="text-sm text-muted-foreground">
-        Nothing is free for online booking right now. Come back then to book.
-      </p>
+      <p className="font-medium">{nextTime.moreOpen(when)}</p>
+      <p className="text-sm text-muted-foreground">{nextTime.moreOpenBody}</p>
       {onEarliest && (
         <Button variant="soft" size="sm" onClick={onEarliest}>
-          <RotateCcw /> Back to the earliest time
+          <RotateCcw /> {nextTime.earliest}
         </Button>
       )}
     </div>

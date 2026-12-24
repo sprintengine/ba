@@ -4,6 +4,7 @@ import { ArrowUp, Check, Plus } from "lucide-react";
 import type { AssistantAction, ToolActivity } from "@/lib/api/types";
 import { NOTHING_HEARD } from "@/lib/assistant/dictation";
 import type { Dictation } from "@/lib/assistant/use-dictation";
+import { ai } from "@/lib/copy/marketing";
 import { cn } from "@/lib/utils";
 import { Composer } from "@/components/assistant/composer";
 import { ProposalView } from "@/components/assistant/proposal-card";
@@ -50,7 +51,7 @@ const MOVE: AssistantAction = {
 const MOVED: AssistantAction = {
   ...MOVE,
   status: "confirmed",
-  result: { message: "Both moved, and each client has been told.", links: [] },
+  result: { message: "Both moved, and both customers have been told.", links: [] },
 };
 
 /** The move on the first screen: the client who has just booked, to the colleague who's free at the same time. */
@@ -115,7 +116,7 @@ export function OwnerChat({ step }: { step: number }) {
     },
   ];
   return (
-    <Chrome title="Your assistant">
+    <Chrome title={ai.ownerChat}>
       <div className="flex min-h-0 flex-1 flex-col justify-end gap-3.5 overflow-hidden [mask-image:linear-gradient(to_bottom,transparent,black_1.75rem)] px-4 pt-4 text-[0.9375rem] leading-6">
         <Mine>Sam’s off on Friday afternoon. Can you sort out their bookings?</Mine>
         <ToolActivityList tools={tools} />
@@ -137,7 +138,7 @@ export function OwnerChat({ step }: { step: number }) {
           busy={false}
           onSend={noop}
           onTyping={noop}
-          placeholder="Ask anything"
+          placeholder={ai.askAnything}
           dictation={OFF}
         />
       </div>
@@ -162,7 +163,7 @@ export function TourChat({ step }: { step: number }) {
   return (
     <div className="absolute inset-0 flex animate-fade-in flex-col bg-surface pt-[3.375rem] text-left">
       <p className="shrink-0 border-b border-border-subtle py-3 text-center text-xl font-semibold">
-        Your assistant
+        {ai.ownerChat}
       </p>
       <div className="flex min-h-0 flex-1 [zoom:1.32] flex-col gap-3 overflow-hidden px-3 pt-3 text-sm leading-[1.4]">
         <Mine>Sam has to leave early. Can you sort out Rory Kane?</Mine>
@@ -187,7 +188,7 @@ export function TourChat({ step }: { step: number }) {
 /** A client's phone: their own assistant, whichever it is, booking and paying with Lumen in the chat. */
 export function ClientChat({ step }: { step: number }) {
   return (
-    <Chrome title="Their assistant">
+    <Chrome title={ai.customerChat}>
       <div className="flex min-h-0 flex-1 flex-col justify-end gap-3.5 overflow-hidden [mask-image:linear-gradient(to_bottom,transparent,black_1.75rem)] px-4 pt-4 text-[0.9375rem] leading-6">
         <Mine theirs>Is there a physio near Lantern Quay I can book online?</Mine>
         <p>Lumen Physiotherapy, Unit 4, Lantern Quay. They take bookings here in the chat.</p>
@@ -245,13 +246,13 @@ export function ClientChat({ step }: { step: number }) {
             </span>
           </div>
           <p className={cn("transition-opacity duration-300", step < 3 && "opacity-0")}>
-            It’s on their calendar, and a reminder is set for Wednesday.
+            You’re booked in. You’ll get a reminder on Wednesday.
           </p>
         </div>
       </div>
       <div className="m-3 flex h-11 shrink-0 items-center gap-2.5 rounded-full bg-muted pr-1.5 pl-4 text-muted-foreground">
         <Plus className="size-4.5" aria-hidden />
-        <span className="flex-1 text-sm">Ask anything</span>
+        <span className="flex-1 text-sm">{ai.askAnything}</span>
         <span className="grid size-8 place-items-center rounded-full bg-primary text-primary-foreground">
           <ArrowUp className="size-4.5" aria-hidden />
         </span>

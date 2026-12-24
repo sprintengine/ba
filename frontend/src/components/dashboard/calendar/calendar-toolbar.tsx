@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import type { Resource } from "@/lib/api/types";
 import { useCurrentBusiness } from "@/lib/business/business-context";
+import { calendar } from "@/lib/copy/dashboard";
 import type { CalendarMode } from "@/lib/dashboard/calendar";
 import type { ResourceChoice } from "@/lib/dashboard/calendar-resources";
 import type { PlainDate } from "@/lib/format/datetime";
@@ -34,6 +35,8 @@ import { useMediaQuery } from "@/components/ui/use-media-query";
 import { useFmt } from "../common";
 import { CalendarResourcePicker } from "./calendar-resource-picker";
 import { CALENDAR_ZOOMS, type CalendarZoom } from "./grid-scale";
+
+const words = calendar.toolbar;
 
 type Setter = (patch: UrlParamsPatch) => void;
 
@@ -87,7 +90,7 @@ export function CalendarToolbar({
   const viewControl = (
     <SegmentedControl
       size="sm"
-      aria-label="Calendar view"
+      aria-label={words.view}
       value={view}
       onValueChange={(val) =>
         val === "list"
@@ -97,13 +100,13 @@ export function CalendarToolbar({
       options={[
         {
           value: "day",
-          label: "Day",
+          label: words.day,
           icon: <Columns3 aria-hidden className="max-xl:hidden @max-[60rem]/tools:hidden" />,
           shortcut: "D",
         },
         {
           value: "week",
-          label: "Week",
+          label: words.week,
           icon: <CalendarRange aria-hidden className="max-xl:hidden @max-[60rem]/tools:hidden" />,
           shortcut: "W",
         },
@@ -113,7 +116,7 @@ export function CalendarToolbar({
           : [
               {
                 value: "list",
-                label: "List",
+                label: words.list,
                 icon: <List aria-hidden className="max-xl:hidden @max-[60rem]/tools:hidden" />,
                 shortcut: "L",
               },
@@ -128,15 +131,15 @@ export function CalendarToolbar({
         checked={showCancelled}
         onCheckedChange={(c) => setParams({ cancelled: c ? "1" : null })}
       />
-      Cancelled
+      {words.showCancelled}
     </label>
   );
   const viewOptions = (
     <Popover>
       <PopoverTrigger asChild>
-        <Button variant="secondary" size="sm" aria-label="View options">
+        <Button variant="secondary" size="sm" aria-label={words.options}>
           <SlidersHorizontal aria-hidden />
-          <span className="max-xl:hidden @max-[60rem]/tools:hidden">View</span>
+          <span className="max-xl:hidden @max-[60rem]/tools:hidden">{words.optionsShort}</span>
         </Button>
       </PopoverTrigger>
       <PopoverContent align="end" className="flex w-64 flex-col gap-1 p-2">
@@ -167,17 +170,21 @@ export function CalendarToolbar({
         </div>
         <div className="flex items-center">
           <IconButton
-            label={view === "day" ? "Previous day" : "Previous week"}
+            label={view === "day" ? words.previousDay : words.previousWeek}
             shortcut="←"
             onClick={() => go(-1)}
           >
             <ChevronLeft />
           </IconButton>
-          <IconButton label={view === "day" ? "Next day" : "Next week"} shortcut="→" onClick={() => go(1)}>
+          <IconButton
+            label={view === "day" ? words.nextDay : words.nextWeek}
+            shortcut="→"
+            onClick={() => go(1)}
+          >
             <ChevronRight />
           </IconButton>
         </div>
-        <Tooltip content="Today" shortcut="T">
+        <Tooltip content={words.today} shortcut="T">
           <Button
             variant="secondary"
             size="sm"
@@ -185,7 +192,7 @@ export function CalendarToolbar({
             disabled={date === today && view === "day"}
             className="@max-[40rem]/tools:hidden"
           >
-            Today
+            {words.today}
           </Button>
         </Tooltip>
         {/* Too narrow for it on this line, it takes a line of its own, as on a phone. */}
@@ -202,11 +209,9 @@ export function CalendarToolbar({
         {waiting > 0 && (
           <AppLink
             href={`${dashboardHref(business.slug, "bookings")}?status=pending_approval`}
-            aria-label={`${waiting} ${waiting === 1 ? "needs" : "need"} you`}
             className="inline-flex h-8 shrink-0 items-center gap-1 rounded-md bg-warning-soft px-2.5 text-sm font-medium whitespace-nowrap text-warning-soft-foreground transition-colors hover:bg-warning-soft/70 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none max-sm:hidden @max-[47rem]/tools:hidden"
           >
-            <span className="tnum">{waiting}</span>
-            <span>{waiting === 1 ? "needs" : "need"} you</span>
+            <span className="tnum">{words.toApprove(waiting)}</span>
           </AppLink>
         )}
         <div className="flex-1 max-sm:hidden" />
@@ -217,7 +222,7 @@ export function CalendarToolbar({
           size="sm"
           onClick={onNew}
           icon={<Plus />}
-          label={`New ${v("booking")}`}
+          label={words.newBooking(v("booking"))}
           shortcut="N"
           // Beside the inspector in a small window the words give way, so the glyph is never cut.
           className="@max-[42rem]/tools:aspect-square @max-[42rem]/tools:px-0 @max-[42rem]/tools:[&>span]:sr-only"
@@ -238,7 +243,7 @@ export function CalendarToolbar({
 /** How tall an hour is drawn. Every choice stays to scale. */
 function ZoomChoice({ zoom, onZoom }: { zoom: CalendarZoom; onZoom: (zoom: CalendarZoom) => void }) {
   return (
-    <div role="radiogroup" aria-label="Calendar zoom" className="flex flex-col">
+    <div role="radiogroup" aria-label={calendar.size.title} className="flex flex-col">
       {CALENDAR_ZOOMS.map((z) => (
         <button
           key={z.value}

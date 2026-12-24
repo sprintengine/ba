@@ -7,6 +7,7 @@ import { useCustomerGroups } from "@shared/api/hooks/use-business";
 import { useCreateCustomer, useInfiniteCustomers } from "@shared/api/hooks/use-customers";
 import type { Customer } from "@shared/api/types";
 import { useCurrentBusiness } from "@shared/business/business-context";
+import { customersList as copy } from "@shared/copy/dashboard";
 import { useDebouncedValue } from "@shared/hooks/use-debounced-value";
 import { useVocabulary } from "@shared/vocabulary";
 import { usePullToRefresh, useRefetchOnFocus } from "~/api/use-refresh";
@@ -92,17 +93,17 @@ export function CustomersScreen() {
     <EmptyState
       testID="customers-empty"
       icon={Search}
-      title={`No ${v("customers")} match “${q}”`}
-      description="Check the spelling, or search by email or phone instead."
+      title={copy.noMatch.title(v("customers"), q)}
+      description={copy.noMatch.body}
       action={{ label: "Clear search", onPress: () => setSearch(""), variant: "secondary" }}
     />
   ) : (
     <EmptyState
       testID="customers-empty"
       icon={Users}
-      title={`No ${v("customers")} yet`}
-      description={`${v("customers", { title: true })} appear here after their first ${v("booking")}. You can also add them yourself.`}
-      action={{ label: `Add ${v("customer")}`, onPress: add, icon: UserPlus }}
+      title={copy.empty.title(v("customers"))}
+      description={copy.empty.body(v("customers", { title: true }), v("booking"))}
+      action={{ label: copy.add(v("customer")), onPress: add, icon: UserPlus }}
     />
   );
 
@@ -118,7 +119,7 @@ export function CustomersScreen() {
         <View style={styles.header}>
           <SearchField
             testID="customers-search"
-            label={`Search ${v("customers")}`}
+            label={copy.searchLabel(v("customers"))}
             placeholder="Name, email or phone"
             value={search}
             onChange={setSearch}
@@ -153,7 +154,9 @@ export function CustomersScreen() {
         options={{
           title: v("customers", { title: true }),
           headerLargeTitle: !isWide,
-          headerRight: () => <HeaderNew label={`Add ${v("customer")}`} onPress={add} testID="add-customer" />,
+          headerRight: () => (
+            <HeaderNew label={copy.add(v("customer"))} onPress={add} testID="add-customer" />
+          ),
         }}
       />
       {isWide ? (
@@ -165,8 +168,8 @@ export function CustomersScreen() {
             ) : (
               <EmptyState
                 icon={Users}
-                title={`Choose a ${v("customer")}`}
-                description={`Their ${v("bookings")}, details and notes show here.`}
+                title="Choose one from the list"
+                description={`You'll see their ${v("bookings")}, details and notes here.`}
               />
             )
           }
@@ -177,18 +180,18 @@ export function CustomersScreen() {
       <Sheet
         visible={adding}
         onClose={() => setAdding(false)}
-        title={`Add a ${v("customer")}`}
+        title={copy.addDialog.title(v("customer"))}
         testID="add-customer-sheet"
       >
-        <Text tone="muted">For people who book by phone or in person.</Text>
+        <Text tone="muted">{copy.addDialog.body}</Text>
         {adding ? (
           <CustomerForm
-            submitLabel={`Add ${v("customer")}`}
+            submitLabel={copy.add(v("customer"))}
             secondary={<Button label="Cancel" variant="secondary" onPress={() => setAdding(false)} />}
             onSubmit={async (input) => {
               const c = await create.mutateAsync(input);
               haptics.success();
-              toast.show(`${c.name} added`, "success");
+              toast.show(copy.addDialog.done(c.name), "success");
               setAdding(false);
               open(c.id);
             }}

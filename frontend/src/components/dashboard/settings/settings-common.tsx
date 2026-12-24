@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ArrowUpRight, ChevronRight } from "lucide-react";
 import { useFormContext } from "react-hook-form";
 import { useCurrentBusiness } from "@/lib/business/business-context";
+import { settingsFrame } from "@/lib/copy/settings";
 import { useVocabulary } from "@/lib/vocabulary";
 import { SETTINGS_NAV, settingsNavText } from "@/components/shells/dashboard-nav";
 import { Button } from "@/components/ui/button";
@@ -167,7 +168,7 @@ export function SaveBar({ dirty, onDiscard }: { dirty: boolean; onDiscard: () =>
   return (
     <>
       <span role="status" className="sr-only">
-        {showSaved ? "Your changes are saved" : ""}
+        {showSaved ? settingsFrame.save.savedAloud : ""}
       </span>
       {(dirty || showSaved) && (
         <div
@@ -180,17 +181,17 @@ export function SaveBar({ dirty, onDiscard }: { dirty: boolean; onDiscard: () =>
         >
           {dirty ? (
             <>
-              <span className="mr-auto text-sm text-muted-foreground">Unsaved changes</span>
+              <span className="mr-auto text-sm text-muted-foreground">{settingsFrame.save.unsaved}</span>
               <Button variant="ghost" onClick={onDiscard}>
-                Discard
+                {settingsFrame.save.discard}
               </Button>
-              <FormSubmit>Save changes</FormSubmit>
+              <FormSubmit>{settingsFrame.save.save}</FormSubmit>
             </>
           ) : (
             <span aria-hidden className="mr-auto flex items-center gap-2.5 text-sm font-medium">
               {/* The lit dot: something just happened. */}
               <span className="size-2 rounded-full bg-[image:var(--prism-gradient)] shadow-[0_0_8px_var(--color-prism-lilac)]" />
-              Changes saved
+              {settingsFrame.save.saved}
             </span>
           )}
         </div>

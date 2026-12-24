@@ -72,7 +72,7 @@ class AssistantFlowTest {
         val tool = events.filter { it.type == "tool" }.map { it.data["tool"]!!.o }
         assertEquals(listOf("running", "done"), tool.map { it.s("status") })
         assertEquals(
-            listOf("get_schedule", "Checking the schedule", "Found 1 booking"),
+            listOf("get_schedule", "Checking the calendar", "Found 1 booking"),
             listOf(tool[1].s("name"), tool[1].s("label"), tool[1].s("summary")),
         )
         assertEquals("You have 1 booking today, with Jordan Casey.", Bo.text(events))
@@ -223,7 +223,7 @@ class AssistantFlowTest {
         Fixtures.book(api, clinic, "Consult", "2026-10-06T10:00:00+01:00", resourceId = clinic.resource("Alex"))
         val failed = Bo.confirm(api, clinic, clinic.owner.token, id).obj()
         assertEquals("failed", failed.s("status"))
-        assertTrue(failed.s("error").contains("no longer available"))
+        assertTrue(failed.s("error").contains("isn't free any more"))
         assertEquals(1, count("SELECT count(*) FROM bookings WHERE business_id = ?", UUID.fromString(clinic.id)))
         assertEquals(
             "ai",

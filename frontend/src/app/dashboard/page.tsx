@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useMe } from "@/lib/api/hooks";
 import { accountHomePath } from "@/lib/auth/components";
+import { dashboardPage } from "@/lib/copy/dashboard";
 import { ErrorState, FullPageLoader } from "@/components/common/feedback";
 
 /**
@@ -27,5 +28,5 @@ export default function DashboardIndex() {
       </div>
     );
   }
-  return <FullPageLoader label="Opening your dashboard" />;
+  return <FullPageLoader label={dashboardPage.opening} />;
 }

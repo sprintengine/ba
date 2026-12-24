@@ -2,6 +2,7 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useForm } from "react-hook-form";
 import { describe, expect, it, vi } from "vitest";
+import { detailsStep } from "@/lib/copy/booking";
 import {
   buildDetailsSchema,
   detailsResolver,
@@ -120,9 +121,9 @@ describe("DetailsStep validation", () => {
     const email = screen.getByRole("textbox", { name: /^Email/ });
     const phone = screen.getByRole("textbox", { name: /^Phone/ });
     await waitFor(() => expect(name).toHaveAttribute("aria-invalid", "true"));
-    expect(errorFor(name)).toBe("Enter your name");
-    expect(errorFor(email)).toBe("Enter your email");
-    expect(errorFor(phone)).toBe("Enter a phone number");
+    expect(errorFor(name)).toBe(detailsStep.errors.name);
+    expect(errorFor(email)).toBe(detailsStep.errors.email);
+    expect(errorFor(phone)).toBe(detailsStep.errors.phone);
     expect(name).toHaveFocus();
     expect(onSubmit).not.toHaveBeenCalled();
   });
@@ -154,8 +155,8 @@ describe("DetailsStep validation", () => {
     await user.type(email, "alex@example");
     await user.type(phone, "call me");
     await user.click(screen.getByRole("button", { name: "Review" }));
-    await waitFor(() => expect(errorFor(email)).toBe("Enter a valid email address"));
-    expect(errorFor(phone)).toBe("Enter a valid phone number");
+    await waitFor(() => expect(errorFor(email)).toBe(detailsStep.errors.emailWrong));
+    expect(errorFor(phone)).toBe(detailsStep.errors.phoneWrong);
   });
 
   it("keeps the name within the backend's 120 characters", async () => {
@@ -165,7 +166,7 @@ describe("DetailsStep validation", () => {
     await user.click(name);
     await user.paste("A".repeat(121));
     await user.tab();
-    await waitFor(() => expect(errorFor(name)).toBe("Keep it under 120 characters"));
+    await waitFor(() => expect(errorFor(name)).toBe(detailsStep.errors.nameTooLong));
   });
 
   it("validates on leaving a field, then clears the error once fixed", async () => {
@@ -184,7 +185,7 @@ describe("DetailsStep validation", () => {
     const user = userEvent.setup();
     const { onSubmit } = renderDetails();
     expect(screen.getByRole("textbox", { name: /^Phone/ })).not.toBeRequired();
-    expect(screen.getByText("For reminders or if plans change.")).toBeInTheDocument();
+    expect(screen.getByText(detailsStep.phoneOptional)).toBeInTheDocument();
     await user.type(screen.getByRole("textbox", { name: /Full name/ }), "Alex Morgan");
     await user.type(screen.getByRole("textbox", { name: /^Email/ }), "alex.morgan@example.com");
     await user.type(screen.getByRole("textbox", { name: /Anything we should know/ }), "Ground floor please");
@@ -204,7 +205,7 @@ describe("DetailsStep validation", () => {
   it("explains why a required phone is needed", () => {
     renderDetails({ requirePhone: true });
     expect(screen.getByRole("textbox", { name: /^Phone/ })).toBeRequired();
-    expect(screen.getByText("Lumen Physiotherapy may call if something changes.")).toBeInTheDocument();
+    expect(screen.getByText(detailsStep.phoneNeeded("Lumen Physiotherapy"))).toBeInTheDocument();
   });
 
   it("puts server field errors under the right field (aria-invalid, described by the message)", async () => {
@@ -235,14 +236,14 @@ describe("DetailsStep questions", () => {
     expect(screen.getByRole("textbox", { name: /Emergency contact/ })).toHaveAttribute("type", "tel");
     expect(screen.getByRole("checkbox", { name: /I agree to the treatment terms/ })).not.toBeChecked();
     // Sensitive answers say who sees them.
-    expect(screen.getByText("Only shared with Lumen Physiotherapy.")).toBeInTheDocument();
+    expect(screen.getByText(detailsStep.onlySharedWith("Lumen Physiotherapy"))).toBeInTheDocument();
     expect(screen.getByText("We'll send them a summary.")).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Review" }));
     const area = screen.getByRole("textbox", { name: /What would you like help with/ });
-    await waitFor(() => expect(errorFor(area)).toBe("Please answer this question"));
-    expect(errorFor(screen.getByRole("combobox", { name: /Experience/ }))).toBe("Choose an option");
-    expect(errorFor(screen.getByRole("checkbox", { name: /I agree/ }))).toBe("Please confirm to continue");
+    await waitFor(() => expect(errorFor(area)).toBe(detailsStep.errors.answer));
+    expect(errorFor(screen.getByRole("combobox", { name: /Experience/ }))).toBe(detailsStep.errors.choose);
+    expect(errorFor(screen.getByRole("checkbox", { name: /I agree/ }))).toBe(detailsStep.errors.tick);
     expect(onSubmit).not.toHaveBeenCalled();
   });
 
@@ -267,9 +268,9 @@ describe("DetailsStep questions", () => {
     await user.click(screen.getByRole("checkbox", { name: /I agree/ }));
     await user.click(screen.getByRole("button", { name: "Review" }));
 
-    await waitFor(() => expect(errorFor(age)).toBe("Enter a number"));
-    expect(errorFor(gp)).toBe("Enter a valid email address");
-    expect(errorFor(contact)).toBe("Enter a valid phone number");
+    await waitFor(() => expect(errorFor(age)).toBe(detailsStep.errors.number));
+    expect(errorFor(gp)).toBe(detailsStep.errors.emailWrong);
+    expect(errorFor(contact)).toBe(detailsStep.errors.phoneWrong);
 
     await user.clear(age);
     await user.type(age, "34");
@@ -305,7 +306,7 @@ describe("DetailsStep questions", () => {
     const { container } = renderDetails({ questions: QUESTIONS });
     await expectNoAxeViolations(container);
     await user.click(screen.getByRole("button", { name: "Review" }));
-    await screen.findAllByText("Please answer this question");
+    await screen.findAllByText(detailsStep.errors.answer);
     await expectNoAxeViolations(container);
   });
 });

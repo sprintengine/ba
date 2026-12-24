@@ -1,5 +1,6 @@
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react-native";
 import { Alert } from "react-native";
+import { servicesPage } from "@shared/copy/services";
 import { json, mockApi } from "~/test/api-mock";
 import { renderBusinessScreen } from "~/test/render-business";
 import * as layout from "~/ui/layout";
@@ -20,15 +21,15 @@ describe("Services list", () => {
     renderBusinessScreen(<ServicesScreen />, { path: "services", routes });
     const row = await screen.findByTestId(`service-row-${assessment.id}`);
     expect(row).toHaveTextContent(/Initial assessment/);
-    expect(row).toHaveTextContent(/Deposit or at venue · 1 option · 1 add-on/);
+    expect(row).toHaveTextContent(/Deposit or in person · 1 option · 1 extra/);
     expect(screen.getByRole("header", { name: "PHYSIOTHERAPY" })).toBeOnTheScreen();
     expect(screen.getByRole("header", { name: "MASSAGE" })).toBeOnTheScreen();
-    expect(screen.getByRole("header", { name: "INACTIVE" })).toBeOnTheScreen();
+    expect(screen.getByRole("header", { name: "TURNED OFF" })).toBeOnTheScreen();
     // Badges are words, and the row reads as one sentence.
     const old = screen.getByTestId(`service-open-${oldClass.id}`);
     expect(old).toHaveProp(
       "accessibilityLabel",
-      expect.stringMatching(/^Old class, Private, 8 seats, Inactive/),
+      expect.stringMatching(/^Old class, Team only, 8 places, Off/),
     );
   });
 
@@ -46,14 +47,14 @@ describe("Services list", () => {
     servicesApi([]);
     const view = renderBusinessScreen(<ServicesScreen />, { path: "services", routes });
     const empty = await screen.findByTestId("services-empty");
-    expect(within(empty).getByText("No services yet")).toBeOnTheScreen();
-    fireEvent.press(within(empty).getByRole("button", { name: "New service" }));
+    expect(within(empty).getByText(servicesPage.empty.title)).toBeOnTheScreen();
+    fireEvent.press(within(empty).getByRole("button", { name: servicesPage.add }));
     expect(await screen.findByTestId("service-editor")).toBeOnTheScreen();
     view.unmount();
 
     servicesApi([]);
     renderBusinessScreen(<ServicesScreen />, { path: "services", role: "staff", routes });
-    expect(await screen.findByText("No services yet")).toBeOnTheScreen();
+    expect(await screen.findByText(servicesPage.empty.title)).toBeOnTheScreen();
     expect(screen.queryByRole("button", { name: "New service" })).toBeNull();
   });
 
@@ -77,29 +78,29 @@ describe("Services list", () => {
     expect(await screen.findByTestId(`service-row-${assessment.id}`)).toBeOnTheScreen();
   });
 
-  it("switches Active and Public from the row, saving the whole service", async () => {
+  it("turns a service off and hides it from the row, saving the whole service", async () => {
     const fetch = servicesApi();
     renderBusinessScreen(<ServicesScreen />, { path: "services", routes });
     fireEvent(await screen.findByTestId(`service-active-${massage.id}`), "valueChange", false);
-    expect(await screen.findByText("Sports massage deactivated")).toBeOnTheScreen();
+    expect(await screen.findByText(servicesPage.done.turnedOff("Sports massage"))).toBeOnTheScreen();
     const [body] = bodies(fetch, "PUT");
     expect(body).toMatchObject({ name: "Sports massage", isActive: false, priceCents: 5000 });
     expect(fetch.mock.calls.some(([url]) => String(url).endsWith(`/services/${massage.id}`))).toBe(true);
 
     fireEvent(screen.getByTestId(`service-public-${assessment.id}`), "valueChange", false);
-    expect(await screen.findByText("Initial assessment is now private")).toBeOnTheScreen();
+    expect(await screen.findByText(servicesPage.done.hidden("Initial assessment"))).toBeOnTheScreen();
   });
 
   it("names each row's switch after its service, and lets a screen reader flip it", async () => {
     const fetch = servicesApi();
     renderBusinessScreen(<ServicesScreen />, { path: "services", routes });
-    const toggle = await screen.findByRole("switch", { name: "Active: Sports massage" });
-    expect(toggle).toHaveProp("accessibilityHint", "Bookable");
+    const toggle = await screen.findByRole("switch", { name: "Turned on: Sports massage" });
+    expect(toggle).toHaveProp("accessibilityHint", "It can be booked");
     fireEvent(toggle, "accessibilityAction", { nativeEvent: { actionName: "activate" } });
-    expect(await screen.findByText("Sports massage deactivated")).toBeOnTheScreen();
+    expect(await screen.findByText(servicesPage.done.turnedOff("Sports massage"))).toBeOnTheScreen();
     expect(bodies(fetch, "PUT")[0]).toMatchObject({ isActive: false });
-    // Public can't be switched on an inactive service.
-    expect(screen.getByRole("switch", { name: "Public: Old class" })).toHaveProp(
+    // A service that is off can't be put on the booking page.
+    expect(screen.getByRole("switch", { name: "On booking page: Old class" })).toHaveProp(
       "accessibilityState",
       expect.objectContaining({ disabled: true }),
     );

@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
+import { shortLink } from "@/lib/copy/booking";
 import { ShortLinkRedirect } from "@/components/booking/short-link-redirect";
 
 export const metadata: Metadata = {
-  title: "Manage your booking",
+  title: shortLink.pageTitle,
   // Personal, code-based page: keep it out of search engines.
   robots: { index: false, follow: false },
 };

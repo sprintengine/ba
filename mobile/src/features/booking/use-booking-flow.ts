@@ -41,6 +41,7 @@ import {
 } from "@shared/booking/steps";
 import type { FlowState } from "@shared/booking/url";
 import { maxBookableDate, pickerWindows, withBookableTime } from "@shared/booking/windows";
+import { timeStep } from "@shared/copy/booking";
 import { todayInTz, toPlainDate, toTimeOfDay, type PlainDate } from "@shared/format";
 import { vocab } from "@shared/vocabulary";
 import { env } from "~/config/env";
@@ -82,11 +83,7 @@ export function useBookingFlow(business: PublicBusiness, services: PublicService
     details,
     goTo,
     onSlotTaken: () => {
-      time.setConflict(
-        time.nextOnly
-          ? "Someone just booked that time. Here's the next one available."
-          : "Someone just booked that time. We've refreshed the times so you can pick another.",
-      );
+      time.setConflict(time.nextOnly ? timeStep.justTakenNext : timeStep.justTaken);
       nav.update({ type: "clearTime" }, "time");
     },
   });

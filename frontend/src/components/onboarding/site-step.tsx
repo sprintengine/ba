@@ -12,6 +12,9 @@ import {
   useSiteState,
 } from "@/lib/api/hooks";
 import type { SiteThemeKey } from "@/lib/api/types";
+import { setupPage, websiteStep } from "@/lib/copy/setup";
+import { controls } from "@/lib/copy/shared";
+import { RichText } from "@/components/common/rich-text";
 import { ErrorState } from "@/components/common/feedback";
 import { ScaledFrame } from "@/components/site/scaled-frame";
 import { SiteRenderer } from "@/components/site/site-renderer";
@@ -23,7 +26,7 @@ import type { CreatedBusiness } from "./draft-storage";
 import { PUBLIC_HOST } from "./slug-field";
 
 /**
- * "Your site" (after the business is created): pick a theme with live thumbnails of the owner's
+ * websiteStep.title (after the business is created): pick a theme with live thumbnails of the owner's
  * own site, or generate one with AI from the description, then publish. Skippable: without it the
  * public page uses the default design for the industry.
  */
@@ -46,9 +49,7 @@ export function SiteStep({ created, onDone }: { created: CreatedBusiness; onDone
     try {
       const result = await generate.mutateAsync({ prompt: business.data.description ?? undefined });
       setTheme(null);
-      toast.success(
-        result.source === "ai" ? "Here's a design made for you" : "Here's a design for your business",
-      );
+      toast.success(result.source === "ai" ? websiteStep.madeByAi : websiteStep.madeForYou);
     } catch (err) {
       toast.error(errorMessage(err));
     }
@@ -57,7 +58,7 @@ export function SiteStep({ created, onDone }: { created: CreatedBusiness; onDone
     try {
       await save.mutateAsync({ plan, baseVersion: site.data.draftVersion });
       await publish.mutateAsync();
-      toast.success("Your site is live");
+      toast.success(websiteStep.published);
       onDone();
     } catch (err) {
       toast.error(errorMessage(err));
@@ -67,13 +68,9 @@ export function SiteStep({ created, onDone }: { created: CreatedBusiness; onDone
   return (
     <div className="mx-auto flex w-full max-w-5xl animate-rise flex-col gap-8">
       <header className="flex flex-col gap-2 text-center">
-        <h1 className="text-3xl font-semibold tracking-tight text-balance">Your site</h1>
+        <h1 className="text-3xl font-semibold tracking-tight text-balance">{websiteStep.title}</h1>
         <p className="mx-auto max-w-xl text-pretty text-muted-foreground">
-          Customers land on{" "}
-          <span className="font-mono text-foreground">
-            {PUBLIC_HOST}/{created.slug}
-          </span>
-          . Pick a look, or let AI design it from your description. You can change everything later.
+          <RichText text={websiteStep.intro(`${PUBLIC_HOST}/${created.slug}`)} />
         </p>
       </header>
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
@@ -92,14 +89,14 @@ export function SiteStep({ created, onDone }: { created: CreatedBusiness; onDone
             disabled={busy}
             onClick={() => void generateWithAi()}
           >
-            <Wand2 aria-hidden /> Generate with AI
+            <Wand2 aria-hidden /> {websiteStep.designWithAi}
           </Button>
         </div>
         <div className="flex flex-col gap-2">
-          <p className="text-sm font-medium text-muted-foreground">Preview</p>
+          <p className="text-sm font-medium text-muted-foreground">{websiteStep.preview}</p>
           {/* A section, so the rendered site's header and footer don't become page landmarks. */}
           <section
-            aria-label="Site preview"
+            aria-label={websiteStep.previewLabel}
             className="h-[30rem] scrollbar-thin overflow-y-auto rounded-2xl border border-border shadow-sm"
           >
             <ScaledFrame width={1280} className="pointer-events-none">
@@ -116,7 +113,7 @@ export function SiteStep({ created, onDone }: { created: CreatedBusiness; onDone
       </div>
       <div className="flex flex-col-reverse items-center justify-center gap-3 sm:flex-row">
         <Button variant="ghost" disabled={busy} onClick={onDone}>
-          Skip for now
+          {setupPage.skip}
         </Button>
         <Button
           variant="primary"
@@ -125,7 +122,7 @@ export function SiteStep({ created, onDone }: { created: CreatedBusiness; onDone
           disabled={busy}
           onClick={() => void publishSite()}
         >
-          Publish my site <ArrowRight aria-hidden />
+          {websiteStep.publish} <ArrowRight aria-hidden />
         </Button>
       </div>
     </div>
@@ -137,7 +134,7 @@ function SiteStepSkeleton() {
     <div
       role="status"
       aria-busy
-      aria-label="Loading"
+      aria-label={controls.loading}
       className="mx-auto grid w-full max-w-5xl gap-6 lg:grid-cols-2"
     >
       <div className="grid grid-cols-2 gap-3">

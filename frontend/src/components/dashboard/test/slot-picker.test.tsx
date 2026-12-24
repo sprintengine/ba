@@ -3,6 +3,8 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Slot } from "@/lib/api/types";
+import * as copy from "@/lib/copy/dashboard";
+import { errorState } from "@/lib/copy/shared";
 import { expectNoAxeViolations } from "@/test/axe";
 import { SlotPicker } from "../booking/slot-picker";
 import { availability, requestUrl, slot } from "./booking-builders";
@@ -190,7 +192,7 @@ describe("dashboard SlotPicker", () => {
     );
     renderDashboard(<Picker />);
     expect(await screen.findByText(/No free times on/)).toHaveTextContent("No free times on Tue, 6 Oct");
-    await userEvent.click(screen.getByRole("button", { name: "Next available: Thu, 8 Oct" }));
+    await userEvent.click(screen.getByRole("button", { name: copy.timePicker.nextFree("Thu, 8 Oct") }));
     await waitFor(() =>
       expect(
         api.mock.calls.some(
@@ -203,7 +205,7 @@ describe("dashboard SlotPicker", () => {
   it("suggests another date or an exact time when the week is full", async () => {
     mockApi(() => availability({ [DAY]: [] }));
     renderDashboard(<Picker />);
-    expect(await screen.findByText(/Nothing in the following week either/)).toBeInTheDocument();
+    expect(await screen.findByText(copy.timePicker.noneThisWeek)).toBeInTheDocument();
   });
 
   it("alerts with the server's message and retries", async () => {
@@ -216,7 +218,7 @@ describe("dashboard SlotPicker", () => {
     renderDashboard(<Picker />);
     expect(await screen.findByRole("alert")).toHaveTextContent("Availability is down");
     fail = false;
-    await userEvent.click(screen.getByRole("button", { name: /retry/i }));
+    await userEvent.click(screen.getByRole("button", { name: errorState.tryAgain }));
     expect(await screen.findByRole("radio", { name: "10:00" })).toBeInTheDocument();
     expect(api).toHaveBeenCalledTimes(2);
   });

@@ -308,9 +308,9 @@ class StripeEventProcessor(
         if (account != (payment.providerAccount ?: business.stripeAccountId)) return
         conn.afterCommit { Telemetry.metrics.refundGivenUp(certain = true) }
         inbox.paymentsAlert(
-            conn, business, "A payment needs refunding",
-            "A payment that didn't match its booking couldn't be refunded automatically (Stripe: " +
-                "${refund.string("failure_reason")?.replace('_', ' ') ?: "failed"}). Please refund Stripe payment $pi another way.",
+            conn, business, "You need to refund a payment",
+            "A customer paid the wrong amount for a booking, and we couldn't refund it for you (Stripe says: " +
+                "${refund.string("failure_reason")?.replace('_', ' ') ?: "failed"}). Please refund the customer another way. The payment in Stripe is $pi.",
             "unmatched:$pi:failed-later",
         )
     }
@@ -350,8 +350,8 @@ class StripeEventProcessor(
         )
         inbox.paymentsAlert(
             conn, business, "Stripe was disconnected",
-            "${business.name} can't take online payments until you connect a Stripe account again. Services that need " +
-                "payment are hidden from your booking page meanwhile.",
+            "${business.name} can't take online payments until you connect a Stripe account again. Until then, " +
+                "customers can't see services that they pay for online.",
             "stripe-deauthorized:${eventId ?: account}",
         )
     }

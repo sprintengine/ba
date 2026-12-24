@@ -1,4 +1,5 @@
 import { act, fireEvent, screen, within } from "@testing-library/react-native";
+import { aiCredits, billingSettings as copy } from "@shared/copy/settings";
 import { aiUsage, aiUsageSparse } from "@shared/api/__tests__/fixtures/ai";
 import { business } from "@shared/api/__tests__/fixtures/business";
 import { billing, billingSparse } from "@shared/api/__tests__/fixtures/dashboard";
@@ -30,9 +31,9 @@ describe("Settings › Billing (read-only)", () => {
     api();
     render();
     const plan = await screen.findByTestId("billing-plan");
-    expect(within(plan).getByText("Current plan: Growing")).toBeOnTheScreen();
+    expect(within(plan).getByText(copy.current("Growing"))).toBeOnTheScreen();
     expect(within(plan).getByText("Active")).toBeOnTheScreen();
-    expect(within(plan).getByText("Thanks for supporting bookanything.")).toBeOnTheScreen();
+    expect(within(plan).getByText(copy.paidHelp)).toBeOnTheScreen();
     expect(screen.queryByTestId("billing-status")).toBeNull();
     expect(screen.getByTestId("billing-bookings-meter")).toHaveAccessibleName("Appointments this month");
     expect(screen.getByTestId("billing-bookings-meter").props.accessibilityValue).toEqual({
@@ -43,7 +44,7 @@ describe("Settings › Billing (read-only)", () => {
     });
     expect(within(plan).getByLabelText("Online payments")).toBeOnTheScreen();
     expect(screen.getByTestId("billing-no-changes")).toHaveTextContent(
-      "Plan changes aren't available in the app.",
+      "You can't change your plan in the app.",
     );
   });
 
@@ -64,9 +65,9 @@ describe("Settings › Billing (read-only)", () => {
   });
 
   it.each([
-    ["trialing", "Trial", "You're on a free trial of this plan."],
-    ["past_due", "Past due", "The latest payment for this plan didn't go through."],
-    ["canceled", "Canceled", "This subscription has been canceled."],
+    ["trialing", "Free trial", "You're on a free trial of this plan."],
+    ["past_due", "Payment late", "Your last payment for this plan didn't go through."],
+    ["canceled", "Cancelled", "This plan has been cancelled."],
   ])("explains a %s subscription", async (status, badge, text) => {
     api({ info: { ...billing, status } });
     render();
@@ -77,9 +78,7 @@ describe("Settings › Billing (read-only)", () => {
   it("P8 past a paid plan's limit, says how many bookings are extra", async () => {
     api({ info: billingSparse });
     render();
-    expect(
-      await screen.findByText("150 appointments over your plan this month, added to your next invoice."),
-    ).toBeOnTheScreen();
+    expect(await screen.findByText(/150 appointments over your plan/)).toBeOnTheScreen();
     expect(screen.getByTestId("billing-bookings-meter")).toBeOnTheScreen();
   });
 
@@ -93,9 +92,9 @@ describe("Settings › Billing (read-only)", () => {
       },
     });
     const view = render();
-    expect(await screen.findByText("Current plan: Free")).toBeOnTheScreen();
-    expect(screen.getByText("Free forever for small businesses.")).toBeOnTheScreen();
-    expect(screen.getByText("You're getting close to the free limit.")).toBeOnTheScreen();
+    expect(await screen.findByText(copy.current("Free"))).toBeOnTheScreen();
+    expect(screen.getByText(copy.freeHelp)).toBeOnTheScreen();
+    expect(screen.getByText(copy.usage.freeClose)).toBeOnTheScreen();
     expect(screen.getByLabelText("100 bookings a month")).toBeOnTheScreen();
     view.unmount();
 
@@ -109,7 +108,7 @@ describe("Settings › Billing (read-only)", () => {
     });
     render();
     expect(
-      await screen.findByText("Limit reached — new online appointments are paused until next month."),
+      await screen.findByText("You've reached your limit. People can't book online until next month."),
     ).toBeOnTheScreen();
   });
 
@@ -117,33 +116,35 @@ describe("Settings › Billing (read-only)", () => {
     api();
     render();
     const meter = await screen.findByTestId("ai-credits-meter");
-    expect(meter).toHaveAccessibleName("AI credits this month");
+    expect(meter).toHaveAccessibleName(aiCredits.meter);
     expect(meter.props.accessibilityValue).toEqual({
       min: 0,
       max: 500,
       now: 120.5,
       text: "379 credits left",
     });
-    expect(screen.getByText(/379 left · resets/)).toBeOnTheScreen();
+    expect(screen.getByText(/379 left\. You get new credits on/)).toBeOnTheScreen();
     expect(screen.queryByTestId("ai-credits-notice")).toBeNull();
     expect(screen.getByTestId("ai-feature-site_generate")).toHaveAccessibleName(
-      "Website builder: 80 credits, 3 requests",
+      "Website builder: 80 credits, 3 times",
     );
     expect(screen.getByTestId("ai-feature-assistant")).toHaveAccessibleName(
-      "Assistant: 40 credits, 12 requests",
+      "Assistant: 40 credits, 12 times",
     );
     expect(screen.getByTestId("ai-day-2026-10-02")).toHaveAccessibleName(/2026: 20 credits$/);
-    expect(screen.queryByText(/No AI model is connected/)).toBeNull();
+    expect(screen.queryByText(/AI isn't connected here/)).toBeNull();
   });
 
   it("says what the credits are for, and leaves them out where nothing uses them", async () => {
-    const description = /^One monthly allowance for (.+)\. Each AI request/;
+    const description = /^You get credits each month for (.+)\. Bigger jobs/;
     const fetch = api();
     const bo = renderBusinessScreen(<BillingSettings />, {
       path: "settings/billing",
       business: { assistantAvailable: true, sitesEnabled: false },
     });
-    expect((await screen.findByText(description)).props.children).toMatch(/^One monthly allowance for Bo\./);
+    expect((await screen.findByText(description)).props.children).toMatch(
+      /^You get credits each month for Bo\./,
+    );
     bo.unmount();
 
     fetch.mockClear();
@@ -162,7 +163,7 @@ describe("Settings › Billing (read-only)", () => {
     });
     const view = render();
     expect(await screen.findByTestId("ai-credits-notice")).toHaveTextContent(
-      /Running low on AI credits: 50 left until/,
+      /You're running low on AI credits\. You have 50 left until/,
     );
     view.unmount();
 
@@ -175,12 +176,12 @@ describe("Settings › Billing (read-only)", () => {
     });
     render();
     expect(await screen.findByTestId("ai-credits-notice")).toHaveTextContent(
-      /This month's AI credits are used up/,
+      /You've used all your AI credits for this month/,
     );
     expect(screen.queryByText(/See plans/)).toBeNull();
-    expect(screen.getByText(/usage past the allowance is billed/)).toBeOnTheScreen();
-    expect(screen.getByText(/No AI model is connected/)).toBeOnTheScreen();
-    expect(screen.getByText("No AI used yet this month.")).toBeOnTheScreen();
+    expect(screen.getByText(/We charge for any that you use above your limit/)).toBeOnTheScreen();
+    expect(screen.getByText(/AI isn't connected here/)).toBeOnTheScreen();
+    expect(screen.getByText(aiCredits.uses.none)).toBeOnTheScreen();
   });
 
   it("shows the last week of days until asked for all of them", async () => {
@@ -220,10 +221,8 @@ describe("Settings › Billing (read-only)", () => {
   it("tells admins that only owners manage billing, without loading it", async () => {
     const fetch = api();
     render("admin");
-    expect(await screen.findByText("Only owners manage billing")).toBeOnTheScreen();
-    expect(
-      screen.getByText("Ask an owner of this business to change the plan or see invoices."),
-    ).toBeOnTheScreen();
+    expect(await screen.findByText(copy.ownerOnly.label)).toBeOnTheScreen();
+    expect(screen.getByText(copy.ownerOnly.help)).toBeOnTheScreen();
     expect(calls(fetch).filter((c) => c.includes("/billing"))).toEqual([]);
   });
 });

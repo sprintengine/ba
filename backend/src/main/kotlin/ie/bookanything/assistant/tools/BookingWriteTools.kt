@@ -39,7 +39,7 @@ import java.time.LocalDate
 /** How a booking the assistant makes is paid (the staff booking payment modes). */
 @Serializable
 enum class BookingPayment(val key: String, val label: String) {
-    @SerialName("at_venue") AT_VENUE("at_venue", "pay at the venue"),
+    @SerialName("at_venue") AT_VENUE("at_venue", "pay in person"),
     @SerialName("collect_online") COLLECT_ONLINE("collect_online", "pay online (a payment link is emailed)"),
     @SerialName("none") NONE("none", "no payment"),
 }
@@ -108,7 +108,7 @@ object CreateBooking : WriteTool<CreateBookingInput> {
         val zone = ctx.business.zone
         return ctx.read { conn ->
             val service = ctx.engine.loadService(conn, ctx.access.businessId, cmd.serviceId)
-            if (!service.isActive) throw Errors.notFound("Service")
+            if (!service.isActive) throw Errors.notFound("service")
             ctx.staff.checkCustomer(conn, ctx.access, cmd) // the staff booking route's customer rule, applied the same way
             val existing = cmd.customer.existingId?.let { visibleCustomer(conn, ctx.access, it) }
             // The booking engine applies the best offer when the booking is made; preview the same quote here.
@@ -119,7 +119,9 @@ object CreateBooking : WriteTool<CreateBookingInput> {
                 forcedResourceIds = cmd.forcedResourceIds,
             )
             val slot = ctx.engine.findSlot(conn, ctx.business, check, ctx.now)
-                ?: throw Errors.slotUnavailable("That time isn't free for this service. Check availability and pick one of the free times.")
+                ?: throw Errors.slotUnavailable(
+                    "That time isn't free for this service. Choose one of the free times (check_availability lists them).",
+                )
             val names = ResourceRepository.list(conn, ctx.access.businessId).associate { it.id to it.name }
             val with = slot.assignments.mapNotNull { names[it.resourceId.toString()] }.joinToString(", ")
             val who = existing?.name ?: cmd.customer.name!!
@@ -144,8 +146,8 @@ object CreateBooking : WriteTool<CreateBookingInput> {
                     cmd.internalNotes?.let { ProposalChange("Team note", null, ToolViews.clip(it, NOTE_PREVIEW)) },
                 ),
                 warnings = listOfNotNull(
-                    "A new customer record will be created for $who.".takeIf { existing == null },
-                    "The booking is held until the customer pays online.".takeIf {
+                    "We'll add $who as a new customer.".takeIf { existing == null },
+                    "It isn't confirmed until the customer pays online.".takeIf {
                         NewBookingRules.onlineAmount(cmd.payment, service.needsOnlinePayment, quote) != null
                     },
                 ),
@@ -180,7 +182,7 @@ data class RescheduleInput(val bookingId: String, val start: String, val resourc
 
 object RescheduleBooking : WriteTool<RescheduleInput> {
     override val name = "reschedule_booking"
-    override val label = "Preparing a reschedule"
+    override val label = "Preparing to move a booking"
     override val minRole = Role.STAFF
     override val input = serializer<RescheduleInput>()
     override val changeKind = AgentChangeKind.BOOKINGS
@@ -200,12 +202,14 @@ object RescheduleBooking : WriteTool<RescheduleInput> {
         ctx.access.staffScope.requireOwn(resourceIds, StaffScope.BOOK_OWN_ONLY)
         return ctx.read { conn ->
             val b = visibleBooking(ctx, conn, input.bookingId)
-            BookingSupport.requireBlockingStatus(b, BookingStatus.MOVABLE, "rescheduled")
+            BookingSupport.requireBlockingStatus(b, BookingStatus.MOVABLE, "moved")
             val service = ctx.engine.loadService(conn, ctx.access.businessId, b.serviceId)
             val forced = ctx.access.staffScope.forMove(resourceIds, b)
             val check = SlotCheck.move(b, service, start, AvailabilityMode.STAFF, forcedResourceIds = forced)
             val slot = ctx.engine.findSlot(conn, ctx.business, check, ctx.now)
-                ?: throw Errors.slotUnavailable("That time isn't free for this booking. Check availability and pick one of the free times.")
+                ?: throw Errors.slotUnavailable(
+                    "That time isn't free for this booking. Choose one of the free times (check_availability lists them).",
+                )
             val names = ResourceRepository.list(conn, ctx.access.businessId).associate { it.id to it.name }
             val newWith = slot.assignments.mapNotNull { names[it.resourceId.toString()] }.joinToString(", ")
             val oldWith = b.resources.joinToString(", ") { it.name }
@@ -291,7 +295,7 @@ object CancelBookings : WriteTool<CancelInput> {
                     input.reason?.takeIf { it.isNotBlank() }?.let { ProposalChange("Reason", null, it.trim().take(500)) },
                     ProposalChange("${ctx.customerLabel} email", null, if (input.notifyCustomer) "Yes" else "No"),
                 ),
-                warnings = listOf("Cancelled bookings can't be restored; the customers would need to book again."),
+                warnings = listOf("You can't undo this. The customers would need to book again."),
                 confirmLabel = "Cancel $n",
                 destructive = true,
             )
@@ -316,7 +320,7 @@ object CancelBookings : WriteTool<CancelInput> {
         val refunding = cancelled.any { b ->
             PaymentRepository.forBooking(run.conn, ctx.access.businessId, b.id).any { it.kind == "refund" && it.status == "pending" }
         }
-        val note = if (refunding) " Refunds are on their way." else ""
+        val note = if (refunding) " We're sending the refunds." else ""
         return ActionResult(
             "Cancelled ${cancelled.joinToString(", ") { it.reference }}.$note",
             listOf(ActionLink("Open calendar", "calendar?date=${LocalDate.ofInstant(cancelled.first().start, ctx.business.zone)}")),
@@ -341,7 +345,7 @@ object SendPaymentLink : WriteTool<PaymentLinkInput> {
         val b = visibleBooking(ctx, conn, input.bookingId)
         ctx.engine.pendingCheckoutUrl(conn, ctx.business, b, ctx.now)
         val email = b.customer.email
-            ?: throw Errors.policy("This ${ctx.business.vocabulary.customer.lowercase()} has no email address, so a link can't be emailed.")
+            ?: throw Errors.policy("This ${ctx.business.vocabulary.customer.lowercase()} has no email address, so we can't email a link.")
         val amount = b.onlineAmountCents
         Proposal(
             title = "Send payment link",

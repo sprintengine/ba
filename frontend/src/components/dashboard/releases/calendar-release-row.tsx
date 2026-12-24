@@ -5,6 +5,7 @@ import { Lock, LockOpen, Pause } from "lucide-react";
 import type { ReleaseDay, ReleaseSchedule, Releases } from "@/lib/api/types";
 import { useReleases, useReleaseSchedules } from "@/lib/api/hooks";
 import { useCurrentBusiness, usePermissions } from "@/lib/business/business-context";
+import { calendarOpening as copy } from "@/lib/copy/settings";
 import type { CalendarMode } from "@/lib/dashboard/calendar";
 import {
   addDaysToPlainDate,
@@ -80,11 +81,7 @@ export function CalendarReleaseRow({
   );
 
   return (
-    <div
-      className="flex border-b border-border bg-background"
-      role="group"
-      aria-label="Online booking releases"
-    >
+    <div className="flex border-b border-border bg-background" role="group" aria-label={copy.label}>
       <div className="sticky left-0 z-10 w-14 shrink-0 bg-background" />
       {view === "day" ? (
         <div className="sticky left-14 flex flex-1 flex-wrap gap-1.5 border-l border-border px-2 py-1.5 [&>div]:flex-row [&>div]:flex-wrap">
@@ -142,7 +139,11 @@ function ReleaseChip({
       <PopoverTrigger asChild>
         <button
           type="button"
-          aria-label={`${schedule.name}, ${formatDate(day.date, business.timezone, "long", locale)}: ${label}`}
+          aria-label={copy.chip(
+            schedule.name,
+            formatDate(day.date, business.timezone, "long", locale),
+            label,
+          )}
           className={cn(
             "flex w-full min-w-0 items-center gap-1.5 rounded-md border px-2 py-1 text-left text-2xs font-medium transition-colors outline-none hover:brightness-110 focus-visible:ring-2 focus-visible:ring-ring",
             TONES[day.state],
@@ -158,7 +159,7 @@ function ReleaseChip({
           )}
           <span className="truncate">
             {showName && <span className="font-semibold">{schedule.name} · </span>}
-            {quiet && day.state !== "open" ? "No free times" : label}
+            {quiet && day.state !== "open" ? copy.noTimes : label}
           </span>
         </button>
       </PopoverTrigger>
@@ -172,12 +173,12 @@ function ReleaseChip({
   );
 }
 
-/** "Open", "On hold", "Opens 22:00" (today), "Wed 17:00": short enough for a week column. */
+/** "Open", "Kept closed", "Opens 22:00" (today), "Wed 17:00": short enough for a week column. */
 function chipLabel(day: ReleaseDay, today: PlainDate, timeZone: string, locale: string): string {
-  if (day.state === "open") return "Open";
-  if (day.state === "held" || day.opensAt === null) return "On hold";
+  if (day.state === "open") return copy.open;
+  if (day.state === "held" || day.opensAt === null) return copy.closed;
   const date = toPlainDate(day.opensAt, timeZone);
   const clock = formatTime(day.opensAt, timeZone, locale);
-  if (date === today) return `Opens ${clock}`;
-  return `${formatDate(day.opensAt, timeZone, "weekday", locale)} ${clock}`;
+  if (date === today) return copy.opensToday(clock);
+  return copy.opensOn(formatDate(day.opensAt, timeZone, "weekday", locale), clock);
 }

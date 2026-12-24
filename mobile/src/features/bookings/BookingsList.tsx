@@ -5,6 +5,7 @@ import { CalendarPlus, CalendarSearch } from "lucide-react-native";
 import { useInfiniteBookings } from "@shared/api/hooks/use-bookings";
 import type { Booking, BookingListQuery } from "@shared/api/types";
 import { useCurrentBusiness } from "@shared/business/business-context";
+import { bookingsList as copy } from "@shared/copy/dashboard";
 import { useVocabulary } from "@shared/vocabulary";
 import { usePullToRefresh, useRefetchOnFocus } from "~/api/use-refresh";
 import { Divider, EmptyState, ErrorState, Skeleton, Text, TextField } from "~/ui";
@@ -66,17 +67,17 @@ export function BookingsList({
     <EmptyState
       testID="bookings-empty"
       icon={CalendarSearch}
-      title={`No ${v("bookings")} match`}
-      description="Try a wider date range or fewer filters."
-      action={{ label: "Clear filters", onPress: onClearFilters }}
+      title={copy.noMatch.title(v("bookings"))}
+      description={copy.noMatch.body}
+      action={{ label: copy.filters.clear, onPress: onClearFilters }}
     />
   ) : (
     <EmptyState
       testID="bookings-empty"
       icon={CalendarPlus}
-      title={`No upcoming ${v("bookings")}`}
-      description={`${v("bookings", { title: true })} made on your booking page or added here show up in this list.`}
-      action={{ label: `New ${v("booking")}`, onPress: onNew, icon: CalendarPlus }}
+      title={copy.empty.title(v("bookings"))}
+      description={copy.empty.body(v("bookings", { title: true }))}
+      action={{ label: copy.newBooking(v("booking")), onPress: onNew, icon: CalendarPlus }}
     />
   );
 

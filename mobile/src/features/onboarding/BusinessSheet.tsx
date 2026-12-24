@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { ActivityIndicator, StyleSheet, View } from "react-native";
 import { Check, CircleAlert, RotateCcw } from "lucide-react-native";
+import { generalSettings } from "@shared/copy/settings";
+import { businessPart, webAddress } from "@shared/copy/setup";
 import type { BusinessSetup } from "@shared/api/types";
 import { CURRENCIES } from "@shared/catalog/currencies";
 import {
@@ -59,12 +61,12 @@ export function BusinessSheet({
     <Sheet
       visible={visible}
       onClose={onClose}
-      title="Your business"
+      title={businessPart.title}
       testID="onboarding-business-sheet"
       footer={<Button label="Done" fullWidth testID="onboarding-business-done" onPress={onClose} />}
     >
       <TextField
-        label="Business name"
+        label={businessPart.name}
         testID="onboarding-business-name"
         value={setup.name}
         onChangeText={(name) => dispatch({ type: "setName", name })}
@@ -75,16 +77,12 @@ export function BusinessSheet({
       />
       <View style={styles.slug}>
         <TextField
-          label="Booking page address"
+          label={webAddress.label}
           testID="onboarding-business-slug"
           value={slug}
           onChangeText={(text) => dispatch({ type: "setSlug", slug: text })}
           error={errors.slug}
-          hint={
-            slugCheck.status === "unknown"
-              ? "We couldn't check availability right now. We'll confirm when you create."
-              : `${host}/${slug || "…"}`
-          }
+          hint={slugCheck.status === "unknown" ? webAddress.cantCheck : `${host}/${slug || "…"}`}
           autoCapitalize="none"
           autoCorrect={false}
           autoComplete="off"
@@ -96,7 +94,7 @@ export function BusinessSheet({
               size="sm"
               variant="secondary"
               testID="onboarding-slug-suggestion"
-              label={`Use ${slugCheck.suggestion}`}
+              label={generalSettings.details.useInstead(slugCheck.suggestion)}
               onPress={() => dispatch({ type: "setSlug", slug: slugCheck.suggestion ?? "" })}
             />
           ) : null}
@@ -106,15 +104,15 @@ export function BusinessSheet({
               variant="ghost"
               icon={RotateCcw}
               testID="onboarding-slug-reset"
-              label="Match business name"
+              label={webAddress.matchName}
               onPress={() => dispatch({ type: "resetSlug" })}
             />
           ) : null}
         </View>
       </View>
       <TextField
-        label="Short description (optional)"
-        hint="Shown at the top of your booking page."
+        label={`${businessPart.description} (optional)`}
+        hint={businessPart.descriptionHelp}
         testID="onboarding-business-description"
         value={setup.description ?? ""}
         onChangeText={(description) => dispatch({ type: "updateBusiness", patch: { description } })}
@@ -125,17 +123,17 @@ export function BusinessSheet({
         maxLength={2000}
       />
       <SearchSelect
-        label="Timezone"
+        label={businessPart.timezone}
         testID="onboarding-business-timezone"
         value={setup.timezone}
         options={zones}
-        searchPlaceholder="Search cities…"
-        hint="Opening hours and bookings use this timezone."
+        searchPlaceholder={businessPart.timezoneSearch}
+        hint={businessPart.timezoneHelp}
         error={errors.timezone}
         onChange={(timezone) => dispatch({ type: "updateBusiness", patch: { timezone } })}
         custom={(query) =>
           isValidTimeZone(query)
-            ? { value: query, label: query.replace(/_/g, " "), hint: "Use this timezone" }
+            ? { value: query, label: query.replace(/_/g, " "), hint: "Use this time zone" }
             : null
         }
       />
@@ -144,12 +142,12 @@ export function BusinessSheet({
           size="sm"
           variant="ghost"
           testID="onboarding-use-device-timezone"
-          label={`Use this phone's timezone (${device.replace(/_/g, " ")})`}
+          label={`Use this phone's time zone (${device.replace(/_/g, " ")})`}
           onPress={() => dispatch({ type: "updateBusiness", patch: { timezone: device } })}
         />
       ) : null}
       <Select
-        label="Currency"
+        label={businessPart.currency}
         testID="onboarding-business-currency"
         value={setup.currency}
         options={currencies.map((c) => ({ value: c.code, label: `${c.code} · ${c.name}` }))}
@@ -157,7 +155,7 @@ export function BusinessSheet({
         onChange={(currency) => dispatch({ type: "updateBusiness", patch: { currency } })}
       />
       <Text variant="footnote" tone="subtle">
-        Prices use this currency. Changing it doesn&apos;t convert the prices in this draft.
+        {businessPart.currencyHelp} Changing it doesn&apos;t convert the prices that are already here.
       </Text>
     </Sheet>
   );
@@ -172,7 +170,7 @@ function SlugStatus({ check, hasError }: { check: SlugCheck; hasError: boolean }
         style={styles.status}
         accessible
         accessibilityLiveRegion="polite"
-        accessibilityLabel="Checking the address"
+        accessibilityLabel={webAddress.checking}
         testID="onboarding-slug-checking"
       >
         <ActivityIndicator size="small" color={colors.mutedForeground} />
@@ -192,7 +190,7 @@ function SlugStatus({ check, hasError }: { check: SlugCheck; hasError: boolean }
       >
         <Icon icon={Check} size={16} color="success" />
         <Text variant="footnote" tone="success">
-          Available
+          {generalSettings.details.free}
         </Text>
       </View>
     );
@@ -202,7 +200,7 @@ function SlugStatus({ check, hasError }: { check: SlugCheck; hasError: boolean }
       <View style={styles.status} accessible accessibilityLiveRegion="polite" testID="onboarding-slug-taken">
         <Icon icon={CircleAlert} size={16} color="danger" />
         <Text variant="footnote" tone="danger">
-          Taken
+          {generalSettings.details.taken}
         </Text>
       </View>
     );

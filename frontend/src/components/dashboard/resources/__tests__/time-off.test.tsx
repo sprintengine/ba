@@ -2,6 +2,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { expectNoAxeViolations } from "@/test/axe";
+import { timeOff, weeklyHours } from "@/lib/copy/services";
 import { renderDashboard } from "@/components/dashboard/test/render";
 import { Closures, TimeOff } from "../time-off";
 import { apiError, fakeResourcesApi, override, resource } from "./fake-resources-api";
@@ -35,7 +36,7 @@ function renderTimeOff(editable = true) {
 
 async function openAddDialog(user: ReturnType<typeof userEvent.setup>) {
   await user.click(await screen.findByRole("button", { name: "Add" }));
-  return screen.findByRole("dialog", { name: "Add time off or extra hours" });
+  return screen.findByRole("dialog", { name: timeOff.form.title });
 }
 
 /** Chooses a type in the dialog with the keyboard (arrow keys move and check, as Radix radios do). */
@@ -50,7 +51,7 @@ describe("TimeOff", () => {
   it("shows a loading state, then upcoming entries in date order", async () => {
     fakeResourcesApi({ resources: [resource()], overrides });
     const { container } = renderTimeOff();
-    expect(screen.getByRole("status", { name: "Loading time off" })).toBeInTheDocument();
+    expect(screen.getByRole("status", { name: timeOff.loading })).toBeInTheDocument();
 
     const list = await screen.findByRole("list");
     const items = within(list).getAllByRole("listitem");
@@ -75,7 +76,7 @@ describe("TimeOff", () => {
   it("says when nothing is planned", async () => {
     fakeResourcesApi({ resources: [resource()] });
     renderTimeOff();
-    expect(await screen.findByText("Nothing planned.")).toBeInTheDocument();
+    expect(await screen.findByText(timeOff.none)).toBeInTheDocument();
   });
 
   it("removes an entry, naming it by date", async () => {
@@ -84,7 +85,7 @@ describe("TimeOff", () => {
     await user.click(await screen.findByRole("button", { name: "Remove Mon, 12 Oct" }));
     await waitFor(() => expect(toast.success).toHaveBeenCalledWith("Removed"));
     expect(api.requests.some((r) => r.method === "DELETE" && r.path.endsWith("/overrides/o1"))).toBe(true);
-    expect(await screen.findByText("Nothing planned.")).toBeInTheDocument();
+    expect(await screen.findByText(timeOff.none)).toBeInTheDocument();
   });
 
   it("says why a removal failed", async () => {
@@ -116,15 +117,15 @@ describe("TimeOff", () => {
 
     await chooseType(user, dialog, 1);
     expect(within(dialog).getByRole("radio", { name: "Part of the day" })).toBeChecked();
-    const from = within(dialog).getByRole("textbox", { name: "Unavailable from" });
-    const until = within(dialog).getByRole("textbox", { name: "Unavailable until" });
+    const from = within(dialog).getByRole("textbox", { name: timeOff.form.from(timeOff.form.notWorking) });
+    const until = within(dialog).getByRole("textbox", { name: timeOff.form.until(timeOff.form.notWorking) });
     expect(from).toHaveValue("09:00");
     expect(until).toHaveValue("13:00");
 
     await user.clear(until);
     await user.type(until, "8:00");
     await user.tab();
-    expect(until).toHaveAccessibleDescription("Ends before it starts");
+    expect(until).toHaveAccessibleDescription(weeklyHours.errors.backwards);
     expect(from).toHaveAttribute("aria-invalid", "true");
     expect(within(dialog).getByRole("button", { name: "Save" })).toBeDisabled();
     await expectNoAxeViolations(document.body);
@@ -150,7 +151,9 @@ describe("TimeOff", () => {
     const { user } = renderTimeOff();
     const dialog = await openAddDialog(user);
     await chooseType(user, dialog, 2);
-    expect(within(dialog).getByRole("textbox", { name: "Available from" })).toBeInTheDocument();
+    expect(
+      within(dialog).getByRole("textbox", { name: timeOff.form.from(timeOff.form.working) }),
+    ).toBeInTheDocument();
     await user.click(within(dialog).getByRole("button", { name: "Save" }));
     await waitFor(() => expect(api.bodies("POST", "/resources/r1/overrides")).toHaveLength(1));
     expect(api.bodies("POST", "/resources/r1/overrides")[0]).toMatchObject({
@@ -173,7 +176,7 @@ describe("TimeOff", () => {
     await user.click(within(dialog).getByRole("button", { name: "Save" }));
 
     const until = await within(dialog).findByRole("textbox", {
-      name: "Unavailable until",
+      name: timeOff.form.until(timeOff.form.notWorking),
       description: "Outside opening hours",
     });
     expect(until).toHaveAttribute("aria-invalid", "true");
@@ -214,7 +217,7 @@ describe("Closures", () => {
       ],
     });
     const { container } = renderDashboard(<Closures editable />);
-    expect(screen.getByRole("status", { name: "Loading closed days" })).toBeInTheDocument();
+    expect(screen.getByRole("status", { name: timeOff.closures.loading })).toBeInTheDocument();
     const items = within(await screen.findByRole("list")).getAllByRole("listitem");
     expect(items.map((li) => li.textContent)).toEqual([
       expect.stringContaining("Christmas"),
@@ -229,17 +232,17 @@ describe("Closures", () => {
     const user = userEvent.setup();
     renderDashboard(<Closures editable={false} />);
     expect(await screen.findByText("Closures failed.")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /add closure/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: timeOff.closures.add })).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Try again" }));
-    expect(await screen.findByRole("heading", { name: "No closures planned" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: timeOff.closures.emptyTitle })).toBeInTheDocument();
   });
 
   it("offers a whole day or part of it (no extra hours) for a closure", async () => {
     const api = fakeResourcesApi({});
     const user = userEvent.setup();
     renderDashboard(<Closures editable />);
-    await user.click(await screen.findByRole("button", { name: /add closure/i }));
-    const dialog = await screen.findByRole("dialog", { name: "Close the business" });
+    await user.click(await screen.findByRole("button", { name: timeOff.closures.add }));
+    const dialog = await screen.findByRole("dialog", { name: timeOff.closures.formTitle });
     expect(
       within(dialog)
         .getAllByRole("radio")
@@ -247,7 +250,7 @@ describe("Closures", () => {
     ).toEqual(["All day", "Part of the day"]);
     await chooseType(user, dialog, 1);
     await user.click(within(dialog).getByRole("button", { name: "Save" }));
-    await waitFor(() => expect(toast.success).toHaveBeenCalledWith("Closure added"));
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith(timeOff.closures.added));
     expect(api.bodies("POST", "/closures")).toEqual([
       { date: "2026-10-01", isAvailable: false, startTime: "09:00", endTime: "13:00", reason: null },
     ]);

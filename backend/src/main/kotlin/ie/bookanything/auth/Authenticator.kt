@@ -17,9 +17,9 @@ class Authenticator(private val verifier: TokenVerifier, private val db: Db) {
     suspend fun optionalUser(call: ApplicationCall): CurrentUser? {
         call.attributes.getOrNull(UserKey)?.let { return it }
         val header = call.request.headers[HttpHeaders.Authorization] ?: return null
-        if (!header.startsWith("Bearer ", ignoreCase = true)) throw Errors.unauthenticated("Unsupported authorization scheme.")
+        if (!header.startsWith("Bearer ", ignoreCase = true)) throw Errors.unauthenticated("We couldn't sign you in. Try again.")
         val token = header.substring(7).trim()
-        val identity = verifier.verify(token) ?: throw Errors.unauthenticated("Your session has expired. Please sign in again.")
+        val identity = verifier.verify(token) ?: throw Errors.unauthenticated("You've been signed out. Sign in again to carry on.")
         // Read first: the row rarely changes, and the upsert takes a row lock (and writes WAL) even when it changes nothing.
         // A deleted user's session token can outlive the deletion by a minute: it must not sign them back in.
         val user = db.read { conn -> UserRepository.findUpToDate(conn, identity) }

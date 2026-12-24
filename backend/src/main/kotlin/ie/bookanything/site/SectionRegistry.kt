@@ -7,17 +7,18 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.serializer
 
+/** The [label]s are the names in the website editor (`sectionKinds` in the frontend's copy/website.ts). */
 @Serializable
 enum class SectionType(override val key: String, val label: String) : KeyedValue {
-    @SerialName("hero") HERO("hero", "Hero"),
+    @SerialName("hero") HERO("hero", "Top of page"),
     @SerialName("services") SERVICES("services", "Services"),
     @SerialName("team") TEAM("team", "Team"),
     @SerialName("about") ABOUT("about", "About"),
-    @SerialName("gallery") GALLERY("gallery", "Gallery"),
-    @SerialName("testimonials") TESTIMONIALS("testimonials", "Testimonials"),
-    @SerialName("faq") FAQ("faq", "FAQ"),
-    @SerialName("hours") HOURS("hours", "Opening hours"),
-    @SerialName("cta") CTA("cta", "Call to action"),
+    @SerialName("gallery") GALLERY("gallery", "Photos"),
+    @SerialName("testimonials") TESTIMONIALS("testimonials", "Reviews"),
+    @SerialName("faq") FAQ("faq", "Questions"),
+    @SerialName("hours") HOURS("hours", "Hours and location"),
+    @SerialName("cta") CTA("cta", "Booking reminder"),
     @SerialName("contact") CONTACT("contact", "Contact"),
 }
 

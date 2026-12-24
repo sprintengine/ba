@@ -1,4 +1,5 @@
 import type { PublicBusiness, SiteImage } from "@/lib/api/types";
+import { websiteSearchText } from "@/lib/copy/website";
 
 /** Title, description and share image for a business's public site (from `site.seo`, else derived). */
 export function siteSeo(b: PublicBusiness): { title: string; description: string; image: string | null } {
@@ -15,8 +16,7 @@ function fallbackDescription(b: PublicBusiness): string {
   const own = b.description?.trim();
   if (own) return own;
   const bookings = b.vocabulary.bookings.toLowerCase() || "appointments";
-  const where = b.address.city ? ` in ${b.address.city}` : "";
-  return `Book ${bookings} with ${b.name} online${where}. See live availability and get instant confirmation.`;
+  return websiteSearchText.description(bookings, b.name, b.address.city);
 }
 
 /** The enabled hero's photo (generated art can't be shared as an image), else the cover image. */

@@ -1,6 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import { heroTour } from "@/lib/copy/marketing";
 import { minutesToTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { BookingPhone } from "../booking-phone";
@@ -52,10 +53,10 @@ export function StagePhone({
 }
 
 const CHAPTERS: { key: Chapter; label: string; entry: Entry }[] = [
-  { key: "book", label: "A client books", entry: "book" },
-  { key: "lands", label: "It lands", entry: "book" },
-  { key: "day", label: "Your day", entry: "day" },
-  { key: "ai", label: "Your AI", entry: "ai" },
+  { key: "book", label: heroTour.chapters.book, entry: "book" },
+  { key: "lands", label: heroTour.chapters.lands, entry: "book" },
+  { key: "day", label: heroTour.chapters.day, entry: "day" },
+  { key: "ai", label: heroTour.chapters.ai, entry: "ai" },
 ];
 
 /**
@@ -83,10 +84,10 @@ export function StageBar({
   return (
     <div className={cn(s.pause, "flex items-center gap-2")}>
       <div className="rounded-full bg-white/70 backdrop-blur-md">
-        <SceneToggle name="product tour" paused={paused} onToggle={onToggle} />
+        <SceneToggle labels={heroTour} paused={paused} onToggle={onToggle} />
       </div>
       <ol
-        aria-label="The tour"
+        aria-label={heroTour.chaptersLabel}
         className="flex h-8 items-center rounded-full bg-white/70 p-0.5 backdrop-blur-md"
       >
         {chapters.map((c) => {
@@ -124,7 +125,7 @@ export function StageBar({
           onClick={onTry}
           className="focus-ring h-8 rounded-full bg-white/70 px-3 text-xs font-semibold whitespace-nowrap text-foreground backdrop-blur-md transition-colors hover:bg-white disabled:opacity-100"
         >
-          {trying ? "Your turn: pick a time on the phone" : "Try it: pick a time"}
+          {trying ? heroTour.yourTurn : heroTour.tryIt}
         </button>
       )}
     </div>

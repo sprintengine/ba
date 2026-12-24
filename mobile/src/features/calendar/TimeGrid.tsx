@@ -9,6 +9,7 @@
 import { memo, useMemo } from "react";
 import { Pressable, StyleSheet, View, type GestureResponderEvent } from "react-native";
 import type { AvailabilityOverride, Booking } from "@shared/api/types";
+import { bookingActions, calendar as calendarCopy } from "@shared/copy/dashboard";
 import { eventAppearance } from "@shared/dashboard/calendar";
 import {
   layoutDay,
@@ -212,7 +213,7 @@ function TimeOffBlocks({
         const s = Math.max(sh * 60 + sm, startHour * 60);
         const e = Math.min(eh * 60 + em, endHour * 60);
         if (!whole && e <= s) return null;
-        const what = o.resourceId === null ? "Closed" : "Time off";
+        const what = o.resourceId === null ? calendarCopy.column.closed : calendarCopy.column.timeOff;
         const text = o.reason ? `${what} · ${o.reason}` : what;
         return (
           <View
@@ -307,8 +308,8 @@ const EventBlock = memo(function EventBlock({
           testID={`event-${b.reference}`}
           accessibilityRole="button"
           accessibilityLabel={label}
-          accessibilityHint="Opens the booking. Actions: move."
-          accessibilityActions={[{ name: "activate" }, { name: "move", label: "Move" }]}
+          accessibilityHint="Opens the booking. You can also change its time."
+          accessibilityActions={[{ name: "activate" }, { name: "move", label: bookingActions.move }]}
           onAccessibilityAction={(ev) => (ev.nativeEvent.actionName === "move" ? onMove(b) : onOpen(b.id))}
           onPress={() => onOpen(b.id)}
           onLongPress={() => onMove(b)}

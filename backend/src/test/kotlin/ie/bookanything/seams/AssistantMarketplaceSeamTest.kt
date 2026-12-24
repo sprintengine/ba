@@ -93,7 +93,9 @@ class AssistantMarketplaceSeamTest {
             // The proposal previews the price the booking engine will charge.
             val action = events.single { it.type == "proposal" }.data["action"]!!.o
             assertEquals("$deal · pay online (a payment link is emailed)", changes(action)["Price"])
-            assertTrue(action["proposal"]!!.o["warnings"]!!.a.any { it.jsonPrimitive.content.contains("held until the customer pays") })
+            assertTrue(
+                action["proposal"]!!.o["warnings"]!!.a.any { it.jsonPrimitive.content.contains("isn't confirmed until the customer pays") },
+            )
 
             // Confirming books through BookingEngine.create: discounted price, snapshot and audit, as the ai actor.
             assertStatus(HttpStatusCode.OK, Bo.confirm(api, clinic, clinic.owner.token, action.s("id")))

@@ -1,4 +1,5 @@
 import { cn } from "@/lib/utils";
+import { controls } from "@/lib/copy/shared";
 
 /**
  * What a screen will look like once it's in use: real components with sample content, dimmed and marked "Example", so
@@ -23,7 +24,7 @@ export function ExamplePreview({
           inset ? "mt-1 mb-1 ml-2.5 inline-block" : "absolute -top-2.5 left-3",
         )}
       >
-        Example
+        {controls.example}
       </span>
       <div className="pointer-events-none [mask-image:linear-gradient(to_bottom,black_75%,transparent)] opacity-75">
         {children}

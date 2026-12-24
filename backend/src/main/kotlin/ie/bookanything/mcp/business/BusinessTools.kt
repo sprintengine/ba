@@ -276,7 +276,7 @@ object BusinessTools {
         val (id, access) = proposal(args)
         val row =
             ctx.db.read(access.businessId) { conn -> ActionRepository.get(conn, access.businessId, id) }
-                ?: throw Errors.notFound("Proposal")
+                ?: throw Errors.notFound("proposal")
         outcome(row, access)
     }
 
@@ -292,7 +292,7 @@ object BusinessTools {
         val input = StrictArgs.decode(serializer<ProposalArgs>(), args)
         val id = parseUuid(input.proposalId, "proposalId")
         val businessId = ctx.db.read { conn -> ActionRepository.businessOfGrantAction(conn, id, principal.grantId) }
-            ?: throw Errors.notFound("Proposal")
+            ?: throw Errors.notFound("proposal")
         return id to access(businessId)
     }
 

@@ -1,3 +1,5 @@
+import { invitation } from "@/lib/copy/account";
+import { containing } from "@/test/containing";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -84,7 +86,10 @@ describe("AcceptInvitation", () => {
     });
     renderPage();
     expect(await screen.findByRole("heading", { name: "You've joined Gleam Car Wash" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Open dashboard" })).toHaveAttribute("href", "/dashboard/gleam");
+    expect(screen.getByRole("link", { name: invitation.openDashboard })).toHaveAttribute(
+      "href",
+      "/dashboard/gleam",
+    );
     expect(accept).toHaveBeenCalledTimes(1);
   });
 
@@ -99,12 +104,10 @@ describe("AcceptInvitation", () => {
       );
     });
     renderPage();
-    expect(
-      await screen.findByRole("heading", { name: "This invitation isn't valid anymore" }),
-    ).toBeInTheDocument();
-    expect(screen.getByText(/different email than rowan@example.test/)).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Go to my bookings" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Use a different account" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: invitation.notWorking })).toBeInTheDocument();
+    expect(screen.getByText(invitation.notWorkingNew("rowan@example.test"))).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: invitation.bookings })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: invitation.otherAccount })).toBeInTheDocument();
   });
 
   it("says it's joining while the account loads, axe-clean", async () => {
@@ -113,8 +116,8 @@ describe("AcceptInvitation", () => {
       vi.fn(() => new Promise(() => {})),
     );
     const { container } = renderPage();
-    expect(screen.getByRole("heading", { level: 1, name: "Joining the team…" })).toBeInTheDocument();
-    expect(screen.getByText("Setting up your access. This only takes a moment.")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: invitation.joining })).toBeInTheDocument();
+    expect(screen.getByText(invitation.joiningBody)).toBeInTheDocument();
     await expectNoAxeViolations(container);
   });
 
@@ -152,42 +155,46 @@ describe("AcceptInvitation", () => {
     api([lumen, gleam], () => accepted([lumen, gleam], gleam));
     renderPage();
     expect(await screen.findByRole("heading", { name: "You've joined Gleam Car Wash" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Open dashboard" })).toHaveAttribute("href", "/dashboard/gleam");
+    expect(screen.getByRole("link", { name: invitation.openDashboard })).toHaveAttribute(
+      "href",
+      "/dashboard/gleam",
+    );
   });
 
   it("falls back to the dashboard chooser when the business joined isn't listed", async () => {
     api([gleam], () => accepted([gleam], { businessId: "b9" }));
     renderPage();
-    expect(await screen.findByRole("heading", { name: "Invitation accepted" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Open dashboard" })).toHaveAttribute("href", "/dashboard");
+    expect(await screen.findByRole("heading", { name: invitation.joinedNoName })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: invitation.openDashboard })).toHaveAttribute(
+      "href",
+      "/dashboard",
+    );
   });
 
   it("sends a member who is already on the team to the dashboard", async () => {
     api([gleam], () => error(409, "CONFLICT", "Already a member."));
     const { container } = renderPage();
-    expect(await screen.findByRole("heading", { name: "You're already on the team" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Go to dashboard" })).toHaveAttribute("href", "/dashboard");
-    expect(screen.queryByRole("button", { name: "Use a different account" })).not.toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: invitation.already })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: invitation.dashboard })).toHaveAttribute("href", "/dashboard");
+    expect(screen.queryByRole("button", { name: invitation.otherAccount })).not.toBeInTheDocument();
     await expectNoAxeViolations(container);
   });
 
   it("explains an invitation someone else used to a member, and offers their dashboard", async () => {
     api([gleam], () => error(404, "NOT_FOUND", "Not found."));
     renderPage();
-    expect(
-      await screen.findByRole("heading", { name: "This invitation isn't valid anymore" }),
-    ).toBeInTheDocument();
-    expect(screen.getByText(/used by another account or withdrawn/)).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Go to dashboard" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: invitation.notWorking })).toBeInTheDocument();
+    expect(screen.getByText(containing(invitation.notWorkingMember))).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: invitation.dashboard })).toBeInTheDocument();
   });
 
   it("explains a full team, and signs out to use a different account", async () => {
     api([], () => error(402, "PLAN_LIMIT_REACHED", "This team has reached its plan's limit."));
     const user = userEvent.setup();
     renderPage();
-    expect(await screen.findByRole("heading", { name: "The team is full" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: invitation.full })).toBeInTheDocument();
     expect(screen.getByText("This team has reached its plan's limit.")).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Use a different account" }));
+    await user.click(screen.getByRole("button", { name: invitation.otherAccount }));
     expect(signOut).toHaveBeenCalledWith({ redirectUrl: "/sign-in?redirect_url=%2Finvitations%2Ftok" });
   });
 });

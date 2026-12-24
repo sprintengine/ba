@@ -1,4 +1,6 @@
 /** The review step's resources section and its weekly hours editor (keyboard first). */
+import { containing } from "@/test/containing";
+import { checkStep, hoursPart, resourcesPart, setupErrors } from "@/lib/copy/setup";
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -35,9 +37,7 @@ describe("Review step: resources", () => {
     const user = userEvent.setup();
     renderReview();
     // The fixture's valeter is a person, so they aren't counted as a bay.
-    expect(
-      within(section()).getByText("2 bays and 1 person with their own weekly hours."),
-    ).toBeInTheDocument();
+    expect(within(section()).getByText(resourcesPart.summary("2 bays and 1 person"))).toBeInTheDocument();
 
     const editor = await openRow(user, /^Bay 2/);
     const name = within(editor).getByRole("textbox", { name: /^Name/ });
@@ -45,26 +45,27 @@ describe("Review step: resources", () => {
 
     await user.clear(name);
     expect(name).toHaveAttribute("aria-invalid", "true");
-    expect(name).toHaveAccessibleDescription("Give this bay a name");
-    expect(within(section()).getByText("1 to fix")).toBeInTheDocument();
+    expect(name).toHaveAccessibleDescription(setupErrors.resourceName("bay"));
+    expect(within(section()).getByText(checkStep.toFix(1))).toBeInTheDocument();
     await paste(user, name, "Wash bay");
 
-    const capacity = within(editor).getByRole("textbox", { name: /capacity/i });
+    const capacity = within(editor).getByRole("textbox", { name: containing(resourcesPart.howMany) });
     await user.clear(capacity);
     await user.type(capacity, "0");
-    expect(capacity).toHaveAccessibleDescription(/Capacity must be between 1 and 1000/);
+    expect(capacity).toHaveAccessibleDescription(containing(setupErrors.between(1, 1000)));
     await user.clear(capacity);
     await user.type(capacity, "2");
     expect(capacity).not.toHaveAttribute("aria-invalid");
 
-    const person = within(within(editor).getByRole("radiogroup", { name: "Kind" })).getByRole("radio", {
-      name: /person/i,
-    });
+    const person = within(within(editor).getByRole("radiogroup", { name: resourcesPart.kind })).getByRole(
+      "radio",
+      {
+        name: /person/i,
+      },
+    );
     await user.click(person);
     expect(person).toHaveAttribute("aria-checked", "true");
-    expect(
-      within(section()).getByText("1 bay and 2 people with their own weekly hours."),
-    ).toBeInTheDocument();
+    expect(within(section()).getByText(resourcesPart.summary("1 bay and 2 people"))).toBeInTheDocument();
 
     // Collapsing shows the edits in the row summary.
     await user.click(screen.getByRole("button", { name: /^Wash bay/, expanded: true }));
@@ -77,22 +78,16 @@ describe("Review step: resources", () => {
     await user.click(within(section()).getByRole("button", { name: "Add bay" }));
 
     expect(screen.getByRole("button", { name: /^Bay 4/, expanded: true })).toBeInTheDocument();
-    expect(
-      within(section()).getByText("2 bays and 2 people with their own weekly hours."),
-    ).toBeInTheDocument();
+    expect(within(section()).getByText(resourcesPart.summary("2 bays and 2 people"))).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Remove Bay 4" }));
     expect(screen.queryByRole("button", { name: /^Bay 4/ })).not.toBeInTheDocument();
-    expect(
-      within(section()).getByText("2 bays and 1 person with their own weekly hours."),
-    ).toBeInTheDocument();
+    expect(within(section()).getByText(resourcesPart.summary("2 bays and 1 person"))).toBeInTheDocument();
   });
 
   it("explains what to add when there are none", () => {
     renderReview({ ...fixture(), resources: [], services: [] });
-    expect(within(section()).getByText(/add the people, rooms or equipment/i)).toBeInTheDocument();
-    expect(
-      within(section()).getByText("Who or what customers book: people, rooms or equipment."),
-    ).toBeInTheDocument();
+    expect(within(section()).getByText(resourcesPart.empty)).toBeInTheDocument();
+    expect(within(section()).getByText(resourcesPart.summaryEmpty)).toBeInTheDocument();
   });
 });
 
@@ -115,8 +110,8 @@ describe("Weekly hours editor", () => {
     await user.type(closes, "7am{Enter}");
     expect(closes).toHaveValue("07:00");
     expect(closes).toHaveAttribute("aria-invalid", "true");
-    expect(closes).toHaveAccessibleDescription("Closing time must be after opening time");
-    expect(opens).toHaveAccessibleDescription("Closing time must be after opening time");
+    expect(closes).toHaveAccessibleDescription(setupErrors.closeAfterOpen);
+    expect(opens).toHaveAccessibleDescription(setupErrors.closeAfterOpen);
 
     // ↑ steps the time by 15 minutes until it's valid again.
     await user.clear(closes);
@@ -155,7 +150,7 @@ describe("Weekly hours editor", () => {
     const editor = await openRow(user, /^Alex Morgan/);
     expect(within(editor).getByRole("switch", { name: "Friday" })).not.toBeChecked();
 
-    await user.click(within(editor).getByRole("button", { name: "Copy Monday to weekdays" }));
+    await user.click(within(editor).getByRole("button", { name: hoursPart.copyMonday }));
     expect(within(editor).getByRole("switch", { name: "Friday" })).toBeChecked();
     expect(within(editor).getByRole("textbox", { name: "Friday opens" })).toHaveValue("09:00");
 
@@ -164,7 +159,7 @@ describe("Weekly hours editor", () => {
 
     // Without Monday hours there is nothing to copy.
     await user.click(within(editor).getByRole("switch", { name: "Monday" }));
-    expect(within(editor).getByRole("button", { name: "Copy Monday to weekdays" })).toBeDisabled();
+    expect(within(editor).getByRole("button", { name: hoursPart.copyMonday })).toBeDisabled();
   });
 
   it("labels times reserved for a customer group", async () => {

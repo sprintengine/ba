@@ -22,6 +22,7 @@ import {
 import { ASSISTANT_NAME, ASSISTANT_SHORTCUT } from "@/lib/assistant/constants";
 import { heardText, joinText } from "@/lib/assistant/dictation";
 import { useDictation } from "@/lib/assistant/use-dictation";
+import { businessMenu, dashboardMenu, searchMenu } from "@/lib/copy/shared";
 import { BoCharacter } from "@/components/assistant/bo-character";
 import { DictationButton } from "@/components/assistant/dictation";
 import { BusinessTile } from "./business-tile";
@@ -84,7 +85,7 @@ export function CommandMenu({
       }}
     >
       <CommandInput
-        placeholder={dictation.listening ? "Listening…" : "Search or jump to…"}
+        placeholder={dictation.listening ? searchMenu.listening : searchMenu.placeholder}
         value={shown}
         onValueChange={(next) => {
           // Typing takes over from dictation: what was heard is already in the text.
@@ -99,9 +100,9 @@ export function CommandMenu({
       />
       {/* Live search results are mounted outside cmdk's own count, so it would call them "nothing". */}
       <CommandList className="max-h-[min(60vh,26rem)] [&:has([cmdk-group]:not([hidden]))_[cmdk-empty]]:hidden">
-        <CommandEmpty>Nothing found.</CommandEmpty>
+        <CommandEmpty>{searchMenu.nothing}</CommandEmpty>
         {extension?.({ search, close: () => onOpenChange(false) })}
-        <CommandGroup heading="Actions">
+        <CommandGroup heading={searchMenu.actions}>
           {onAskAssistant && (
             // The value includes the search, so the entry always matches what was typed.
             <CommandItem
@@ -109,40 +110,42 @@ export function CommandMenu({
               onSelect={() => run(() => onAskAssistant(shown))}
             >
               <BoCharacter size={16} />{" "}
-              {shown.trim() ? `Ask ${ASSISTANT_NAME}: “${shown.trim()}”` : `Ask ${ASSISTANT_NAME}…`}
+              {shown.trim()
+                ? searchMenu.askThis(ASSISTANT_NAME, shown.trim())
+                : searchMenu.ask(ASSISTANT_NAME)}
               <CommandShortcut>{ASSISTANT_SHORTCUT.label}</CommandShortcut>
             </CommandItem>
           )}
           <CommandItem onSelect={() => run(() => router.push(`${dashboardHref(slug, "bookings")}?new=1`))}>
-            <CalendarPlus /> New {v("booking")}
+            <CalendarPlus /> {searchMenu.newBooking(v("booking"))}
           </CommandItem>
           {sitesEnabled && (
             <CommandItem onSelect={() => run(() => window.open(`/${slug}`, "_blank", "noopener"))}>
-              <ExternalLink /> View site
+              <ExternalLink /> {dashboardMenu.viewSite}
             </CommandItem>
           )}
           <CommandItem onSelect={() => run(() => window.open(`/${slug}/book`, "_blank", "noopener"))}>
-            <ExternalLink /> View booking page
+            <ExternalLink /> {dashboardMenu.viewBookingPage}
           </CommandItem>
           {permissionsFor(role, { sitesEnabled }).manageSite && (
             <>
               <CommandItem
-                value="edit site theme sections"
+                value="edit site website theme sections"
                 onSelect={() => run(() => router.push(dashboardHref(slug, "site")))}
               >
-                <PanelsTopLeft /> Edit site
+                <PanelsTopLeft /> {searchMenu.editSite}
               </CommandItem>
               <CommandItem
-                value="change site with ai"
+                value="change site website with ai"
                 onSelect={() => run(() => router.push(`${dashboardHref(slug, "site")}?tab=ai`))}
               >
-                <AiIcon /> Change site with AI
+                <AiIcon /> {searchMenu.editSiteWithAi}
               </CommandItem>
             </>
           )}
         </CommandGroup>
         <CommandSeparator />
-        <CommandGroup heading="Go to">
+        <CommandGroup heading={searchMenu.goTo}>
           {dashboardNavFor(role, sitesEnabled).map((item) => {
             const label = item.vocabulary ? v(item.vocabulary, { title: true }) : item.label;
             return (
@@ -159,7 +162,7 @@ export function CommandMenu({
         {memberships.length > 1 && (
           <>
             <CommandSeparator />
-            <CommandGroup heading="Switch business">
+            <CommandGroup heading={searchMenu.switchBusiness}>
               {memberships
                 .filter((m) => m.slug !== slug)
                 .map((m) => (
@@ -175,28 +178,28 @@ export function CommandMenu({
                       size="sm"
                     />
                     {m.name}
-                    <CommandShortcut className="capitalize">{m.role}</CommandShortcut>
+                    <CommandShortcut>{businessMenu.roles[m.role]}</CommandShortcut>
                   </CommandItem>
                 ))}
             </CommandGroup>
           </>
         )}
         <CommandSeparator />
-        <CommandGroup heading="General">
+        <CommandGroup heading={searchMenu.general}>
           <CommandItem onSelect={() => run(() => router.push("/onboarding"))}>
-            <Plus /> Create a new business
+            <Plus /> {searchMenu.createBusiness}
           </CommandItem>
           <CommandItem onSelect={() => run(() => setTheme("light"))}>
-            <Sun /> Light theme
+            <Sun /> {searchMenu.light}
           </CommandItem>
           <CommandItem onSelect={() => run(() => setTheme("dark"))}>
-            <Moon /> Dark theme
+            <Moon /> {searchMenu.dark}
           </CommandItem>
           <CommandItem onSelect={() => run(() => setTheme("system"))}>
-            <Laptop /> System theme
+            <Laptop /> {searchMenu.system}
           </CommandItem>
           <CommandItem onSelect={() => run(() => void signOut({ redirectUrl: "/" }))}>
-            <LogOut /> Sign out
+            <LogOut /> {searchMenu.signOut}
           </CommandItem>
         </CommandGroup>
       </CommandList>

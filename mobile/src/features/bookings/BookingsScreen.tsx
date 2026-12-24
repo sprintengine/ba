@@ -5,6 +5,7 @@ import { CalendarCheck2 } from "lucide-react-native";
 import { useResources } from "@shared/api/hooks/use-resources";
 import { useServices } from "@shared/api/hooks/use-services";
 import { useCurrentBusiness } from "@shared/business/business-context";
+import { bookingsList } from "@shared/copy/dashboard";
 import {
   bookingListQuery,
   isFilteredView,
@@ -87,8 +88,8 @@ export function BookingsScreen() {
     <View style={styles.header}>
       <SearchField
         testID="bookings-search"
-        label={`Search ${v("bookings")}`}
-        placeholder="Name, email, phone or reference"
+        label={bookingsList.filters.searchLabel(v("bookings"))}
+        placeholder={bookingsList.filters.searchHelp}
         value={search}
         onChange={setSearch}
       />
@@ -124,7 +125,11 @@ export function BookingsScreen() {
           title: v("bookings", { title: true }),
           headerLargeTitle: !isWide,
           headerRight: () => (
-            <HeaderNew label={`New ${v("booking")}`} onPress={newBooking} testID="new-booking" />
+            <HeaderNew
+              label={bookingsList.newBooking(v("booking"))}
+              onPress={newBooking}
+              testID="new-booking"
+            />
           ),
         }}
       />
@@ -137,8 +142,8 @@ export function BookingsScreen() {
             ) : (
               <EmptyState
                 icon={CalendarCheck2}
-                title={`Choose a ${v("booking")}`}
-                description="Its details and actions show here."
+                title="Choose one from the list"
+                description={`You'll see the ${v("booking")} here.`}
               />
             )
           }

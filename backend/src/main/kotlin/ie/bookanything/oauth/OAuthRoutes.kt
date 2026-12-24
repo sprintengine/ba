@@ -187,7 +187,7 @@ fun Route.oauthRoutes(ctx: AppContext) {
         val user = ctx.auth.requireUser(call)
         val id = parseUuid(call.parameters["grantId"], "grantId")
         val revoked = withContext(Dispatchers.IO) { server.store.revokeUserGrant(user.id, id, ctx.now()) }
-        if (!revoked) throw Errors.notFound("Connected app")
+        if (!revoked) throw Errors.notFound("app")
         call.respond(HttpStatusCode.NoContent)
     }
 }

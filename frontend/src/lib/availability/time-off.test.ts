@@ -8,6 +8,7 @@ import {
   timeOffToInput,
   type TimeOffValues,
 } from "./time-off";
+import { timeOff, weeklyHours } from "@/lib/copy/services";
 
 const issues = (v: TimeOffValues) => {
   const r = timeOffSchema.safeParse(v);
@@ -55,18 +56,20 @@ describe("time off form", () => {
 
   it("needs a date, and both times in order for part of a day or extra hours", () => {
     expect(timeOffReady({ ...base, date: null })).toBe(false);
-    expect(issues({ ...base, date: null })).toEqual(["date: Pick a date"]);
+    expect(issues({ ...base, date: null })).toEqual([`date: ${timeOff.errors.date}`]);
     const partial = { ...base, kind: "partial" as const };
     expect(timeOffReady({ ...partial, endTime: null })).toBe(false);
-    expect(issues({ ...partial, endTime: null })).toEqual(["endTime: Enter both times"]);
-    expect(timeOffTimeError({ ...partial, endTime: "08:00" })).toBe("Ends before it starts");
-    expect(timeOffTimeError({ ...partial, endTime: "00:00" })).toBe("Ends at midnight: use 23:59");
+    expect(issues({ ...partial, endTime: null })).toEqual([`endTime: ${timeOff.errors.times}`]);
+    expect(timeOffTimeError({ ...partial, endTime: "08:00" })).toBe(weeklyHours.errors.backwards);
+    expect(timeOffTimeError({ ...partial, endTime: "00:00" })).toBe(weeklyHours.errors.midnight("23:59"));
     expect(timeOffReady({ ...partial, endTime: "00:00" })).toBe(false);
     expect(timeOffTimeError({ ...base, endTime: "08:00" })).toBeNull();
   });
 
   it("keeps the note within the backend's 200 characters", () => {
     expect(issues({ ...base, reason: "x".repeat(200) })).toEqual([]);
-    expect(issues({ ...base, reason: "x".repeat(201) })).toEqual(["reason: Keep it under 200 characters"]);
+    expect(issues({ ...base, reason: "x".repeat(201) })).toEqual([
+      `reason: ${timeOff.errors.lettersMax(200)}`,
+    ]);
   });
 });

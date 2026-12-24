@@ -4,8 +4,9 @@ import Link from "next/link";
 import { MinimalShell } from "@/components/shells/minimal-shell";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
+import { notFound } from "@/lib/copy/shared";
 
-export const metadata: Metadata = { title: "Page not found" };
+export const metadata: Metadata = { title: notFound.pageTitle };
 
 export default function NotFound() {
   return (
@@ -14,15 +15,15 @@ export default function NotFound() {
         size="lg"
         headingLevel={1}
         icon={<DeadEndMark />}
-        title="Page not found"
-        description="This address doesn't lead anywhere. If you were looking for a business, it may have moved."
+        title={notFound.title}
+        description={notFound.body}
         action={
           <>
             <Button asChild variant="primary">
-              <Link href="/explore">Find a business</Link>
+              <Link href="/explore">{notFound.findBusiness}</Link>
             </Button>
             <Button asChild variant="secondary">
-              <Link href="/">Back to home</Link>
+              <Link href="/">{notFound.home}</Link>
             </Button>
           </>
         }

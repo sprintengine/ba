@@ -84,13 +84,13 @@ class SiteAiService(private val db: Db, private val store: SiteStore, private va
         SiteRepository.lock(conn, access.businessId)
         val site = store.load(conn, access.business)
         if (commit.checkBase && site.draftVersion != commit.expectedDraft) {
-            throw Errors.conflict("The site changed while the assistant was working. Please try again.")
+            throw Errors.conflict("Someone changed the website while the assistant was working. Try again.")
         }
         val plan = SiteValidator(site.refs).check(generation.plan)
         if (plan == site.draft) {
             return SiteAiResult(
                 store.state(conn, site), generation.source.key, emptyList(), site.draftVersion,
-                generation.message ?: "Your site already matches this, so nothing was changed.",
+                generation.message ?: "Your website is already like that, so nothing changed.",
             )
         }
         val actor = Actor.ai(access.user.id)

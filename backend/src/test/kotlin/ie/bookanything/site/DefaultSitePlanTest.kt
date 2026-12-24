@@ -124,11 +124,11 @@ class DefaultSitePlanTest {
         )
         val about = full.sections.first { it.type == SectionType.ABOUT }.content as AboutContent
         assertEquals("Friendly physiotherapy by the sea.", about.body)
-        assertEquals(listOf("Book online, day or night", "Reschedule or cancel online", "Choose your therapist"), about.highlights)
+        assertEquals(listOf("Book online, day or night", "Move or cancel online", "Choose your therapist"), about.highlights)
         assertEquals(
             SiteSeo(
                 "Harbour Physio | Physiotherapy in Dublin",
-                "Physiotherapy in Dublin. Book online with Harbour Physio: see services and available times and choose what suits you.",
+                "Physiotherapy in Dublin. Book online with Harbour Physio: see services and free times, and choose what suits you.",
             ),
             full.seo,
         )
@@ -153,67 +153,73 @@ class DefaultSitePlanTest {
         val default = DefaultSitePlan.build(inputs())
         assertEquals(
             listOf(
-                "How do I book?", "Can I change or cancel my appointment?", "How does payment work?", "How far ahead can I book?",
+                "How do I book?", "Can I change or cancel my appointment?", "How do I pay?", "How far ahead can I book?",
             ),
             default.faq().map { it.question },
         )
         assertEquals(
-            "Yes. Use the link in your confirmation email to reschedule or cancel. Changes can be made up to 24 hours before your " +
+            "Yes. Use the link in your confirmation email to move or cancel it. You can change the time up to 24 hours before your " +
                 "appointment. " +
-                "If you paid online and cancel at least 24 hours before, you get a full refund; later cancellations are not refunded.",
+                "If you paid online and cancel at least 24 hours before, you get a full refund. If you cancel later, you don't get a refund.",
             default.answer("Can I change"),
         )
-        assertEquals("You pay online when you book.", default.answer("How does payment"))
-        assertEquals("You can book up to 60 days ahead. Please book at least 1 hour in advance.", default.answer("How far ahead"))
+        assertEquals("You pay online when you book.", default.answer("How do I pay"))
+        assertEquals(
+            "You can book up to 60 days ahead. Please book at least 1 hour before you want to come.",
+            default.answer("How far ahead"),
+        )
 
         fun plan(p: Policies = Policies(), vararg services: ie.bookanything.services.ServiceDto) =
             DefaultSitePlan.build(inputs(business(policies = p), services = services.toList().ifEmpty { listOf(service()) }))
         assertTrue(
-            plan(Policies(lateCancellationRefundPercent = 50)).answer("Can I change").endsWith("later cancellations get a 50% refund."),
+            plan(Policies(lateCancellationRefundPercent = 50)).answer("Can I change").endsWith("If you cancel later, you get 50% back."),
         )
-        assertTrue(plan(Policies(lateCancellationRefundPercent = 100)).answer("Can I change").endsWith("refunded in full too."))
+        assertTrue(
+            plan(Policies(lateCancellationRefundPercent = 100)).answer("Can I change")
+                .endsWith("You also get a full refund if you cancel later."),
+        )
         assertTrue(
             plan(Policies(cancellationNoticeHours = 0)).answer("Can I change").contains(
                 "cancel before your appointment starts, you get a full refund",
             ),
         )
         assertEquals(
-            "Please get in touch with us if you need to change or cancel your appointment.",
+            "Please contact us if you need to change or cancel your appointment.",
             plan(Policies(allowCustomerCancel = false, allowCustomerReschedule = false)).answer("Can I change"),
         )
-        assertTrue(plan(Policies(allowCustomerReschedule = false)).answer("Can I change").startsWith("You can cancel using the link"))
-        assertTrue(plan(Policies(allowCustomerCancel = false)).answer("Can I change").startsWith("You can reschedule using the link"))
+        assertTrue(plan(Policies(allowCustomerReschedule = false)).answer("Can I change").startsWith("You can cancel with the link"))
+        assertTrue(plan(Policies(allowCustomerCancel = false)).answer("Can I change").startsWith("You can change the time with the link"))
         assertFalse(
             plan(Policies(), service(paymentMode = "at_venue")).answer("Can I change").contains("refund"),
             "nothing to refund when paying at the venue",
         )
         assertEquals(
-            "You pay at your appointment. Nothing is charged when you book online.",
-            plan(Policies(), service(paymentMode = "at_venue")).answer("How does payment"),
+            "You pay at your appointment. You don't pay anything when you book online.",
+            plan(Policies(), service(paymentMode = "at_venue")).answer("How do I pay"),
         )
         assertEquals(
-            "A deposit is taken online when you book, and the rest is paid at your appointment.",
-            plan(Policies(), service(paymentMode = "deposit")).answer("How does payment"),
+            "You pay a deposit online when you book, and the rest at your appointment.",
+            plan(Policies(), service(paymentMode = "deposit")).answer("How do I pay"),
         )
         assertTrue(
             plan(
                 Policies(), service(paymentMode = "full"),
                 service(SiteFixtures.SERVICE_B, paymentMode = "at_venue"),
-            ).answer("How does payment").startsWith("It depends on the service"),
+            ).answer("How do I pay").startsWith("It depends on the service"),
         )
         val free = plan(Policies(), service(paymentMode = "free", priceCents = 0))
-        assertEquals("No. There's no payment to make when you book online.", free.answer("Do I need to pay"))
+        assertEquals("No. You don't pay anything when you book online.", free.answer("Do I need to pay"))
         val pricedOption = plan(
             Policies(), service(paymentMode = "full", priceCents = 0, options = listOf(ServiceOptionDto("o", "Long", null, 60, 4000, 0))),
         )
-        assertEquals("You pay online when you book.", pricedOption.answer("How does payment"), "priced options count")
-        assertTrue(plan(Policies(), service(requiresApproval = true)).answer("How do I book").contains("confirmed by us first"))
+        assertEquals("You pay online when you book.", pricedOption.answer("How do I pay"), "priced options count")
+        assertTrue(plan(Policies(), service(requiresApproval = true)).answer("How do I book").contains("approve some bookings first"))
         assertTrue(
             plan(Policies(), service(maxAdvanceDays = 14)).faq().none { it.question == "How far ahead can I book?" },
             "per-service limits aren't generalised",
         )
         assertEquals(
-            "You can book up to 1 day ahead. Please book at least 2 days in advance.",
+            "You can book up to 1 day ahead. Please book at least 2 days before you want to come.",
             plan(Policies(maxAdvanceDays = 1, minNoticeMinutes = 2880)).answer("How far ahead"),
         )
         assertEquals("You can book up to 30 days ahead.", plan(Policies(maxAdvanceDays = 30, minNoticeMinutes = 0)).answer("How far ahead"))

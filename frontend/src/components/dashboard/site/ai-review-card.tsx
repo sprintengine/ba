@@ -6,6 +6,7 @@ import { errorMessage } from "@/lib/api/client";
 import { useRestoreSiteVersion } from "@/lib/api/hooks";
 import type { SiteAiResult } from "@/lib/api/types";
 import { useCurrentBusiness } from "@/lib/business/business-context";
+import { aiReview } from "@/lib/copy/website";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { toast } from "@/components/ui/toast";
@@ -23,7 +24,7 @@ export function AiReviewCard({ result, onDone }: { result: SiteAiResult; onDone:
     if (result.previousVersion == null) return;
     try {
       adopt(await restore.mutateAsync(result.previousVersion));
-      toast.success("Change undone");
+      toast.success(aiReview.undone);
       setConfirming(false);
       onDone();
     } catch (err) {
@@ -32,10 +33,10 @@ export function AiReviewCard({ result, onDone }: { result: SiteAiResult; onDone:
   };
   return (
     <section
-      aria-label="AI changes"
+      aria-label={aiReview.label}
       className="flex animate-rise flex-col gap-3 rounded-xl border border-brand-border bg-brand-soft/50 p-4"
     >
-      <p className="text-sm font-semibold">{changed ? "Here's what changed" : "Nothing changed"}</p>
+      <p className="text-sm font-semibold">{changed ? aiReview.changed : aiReview.same}</p>
       {result.message && (
         <p className="flex items-start gap-2 text-sm text-muted-foreground">
           <Info className="mt-0.5 size-4 shrink-0" aria-hidden /> {result.message}
@@ -52,13 +53,11 @@ export function AiReviewCard({ result, onDone }: { result: SiteAiResult; onDone:
         </ul>
       )}
       {result.source === "template" && changed && (
-        <p className="text-xs text-muted-foreground">
-          Made with the built-in designer (no AI model was used).
-        </p>
+        <p className="text-xs text-muted-foreground">{aiReview.noModel}</p>
       )}
       <div className="flex gap-2">
         <Button size="sm" variant="primary" onClick={onDone}>
-          <Check aria-hidden /> {changed ? "Keep" : "OK"}
+          <Check aria-hidden /> {changed ? aiReview.keep : aiReview.ok}
         </Button>
         {changed && result.previousVersion != null && (
           <Button
@@ -66,23 +65,21 @@ export function AiReviewCard({ result, onDone }: { result: SiteAiResult; onDone:
             loading={restore.isPending}
             onClick={() => (dirty ? setConfirming(true) : void undo())}
           >
-            <Undo2 aria-hidden /> Undo
+            <Undo2 aria-hidden /> {aiReview.undo}
           </Button>
         )}
         <ConfirmDialog
           open={confirming}
           onOpenChange={setConfirming}
-          title="Undo the AI's change?"
-          description="Your draft goes back to how it was before. The edits you've made since then will be lost too."
-          confirmLabel="Undo"
+          title={aiReview.undoTitle}
+          description={aiReview.undoBody}
+          confirmLabel={aiReview.undo}
           destructive
           loading={restore.isPending}
           onConfirm={undo}
         />
       </div>
-      <p className="text-xs text-muted-foreground">
-        Changes are saved to your draft. Publish when you&apos;re happy.
-      </p>
+      <p className="text-xs text-muted-foreground">{aiReview.saved}</p>
     </section>
   );
 }

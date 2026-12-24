@@ -6,6 +6,7 @@ import type { PublicService } from "@/lib/api/types";
 import { durationLabel, priceLabel } from "@/lib/booking/quote";
 import { resolveServices } from "@/lib/site/plan";
 import { cn } from "@/lib/utils";
+import { businessSite, siteHints } from "@/lib/copy/booking";
 import { EmptyHint, SectionIntro, SectionShell, SiteContainer } from "../primitives";
 import { useSiteRender } from "../site-render-context";
 import { CARD, CARD_HOVER } from "../theme-classes";
@@ -22,9 +23,7 @@ export function ServicesSection({ section, anchor }: SectionProps<"services">) {
       <SiteContainer className="flex flex-col gap-10 @3xl:gap-14">
         <SectionIntro heading={c.heading} intro={c.intro} />
         {list.length === 0 ? (
-          <EmptyHint title="No services to show">
-            Add public services in Services, or pick some for this section.
-          </EmptyHint>
+          <EmptyHint title={siteHints.services.title}>{siteHints.services.body}</EmptyHint>
         ) : (
           <Layout services={list} showPrices={c.showPrices} showDurations={c.showDurations} />
         )}
@@ -82,7 +81,7 @@ function ServiceLink({
     <Link
       href={bookHref(service.id)}
       className={cn("group focus-ring", className)}
-      aria-label={`Book ${service.name}`}
+      aria-label={businessSite.bookService(service.name)}
     >
       {children}
     </Link>
@@ -164,7 +163,7 @@ function CardsLayout({ services, showPrices, showDurations }: LayoutProps) {
             <div className="relative mt-auto flex items-end justify-between gap-3 pt-4">
               <Meta service={s} showPrices={showPrices} showDurations={showDurations} />
               <span className="inline-flex items-center gap-1 text-sm font-semibold text-brand">
-                Book{" "}
+                {businessSite.book}{" "}
                 <ArrowUpRight
                   className="size-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
                   aria-hidden

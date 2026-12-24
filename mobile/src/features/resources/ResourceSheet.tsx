@@ -2,6 +2,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm, useWatch } from "react-hook-form";
 import { StyleSheet, View } from "react-native";
 import { Trash2 } from "lucide-react-native";
+import { staffForm as copy } from "@shared/copy/services";
 import type { Resource, TeamMember } from "@shared/api/types";
 import { useCreateResource, useDeleteResource, useUpdateResource } from "@shared/api/hooks/use-resources";
 import { useBusinessContext } from "@shared/business/business-context";
@@ -78,7 +79,7 @@ export function ResourceSheet({
       const saved = resource
         ? await update.mutateAsync({ id: resource.id, input })
         : await create.mutateAsync(input);
-      feedback.saved(resource ? "Saved" : `${saved.name} added`);
+      feedback.saved(resource ? copy.saved : copy.added(saved.name));
       onClose();
       onSaved?.(saved);
     } catch (err) {
@@ -89,13 +90,13 @@ export function ResourceSheet({
   const deleteResource = async () => {
     if (!resource) return;
     const ok = await confirmAction({
-      title: `Delete ${resource.name}?`,
-      message: `If it has any ${v("bookings")} it's deactivated instead, so history stays intact.`,
-      confirmLabel: "Delete",
+      title: copy.remove.title(resource.name),
+      message: copy.remove.body(v("bookings")),
+      confirmLabel: copy.remove.confirm,
       destructive: true,
     });
     if (!ok) return;
-    if (await feedback.run(() => remove.mutateAsync(resource.id), `${resource.name} removed`)) {
+    if (await feedback.run(() => remove.mutateAsync(resource.id), copy.remove.done(resource.name))) {
       onClose();
       onDeleted?.();
     }
@@ -105,30 +106,30 @@ export function ResourceSheet({
     <Sheet
       visible
       onClose={() => void close()}
-      title={resource ? `Edit ${resource.name}` : `Add a ${v("resource")}`}
+      title={resource ? copy.editTitle(resource.name) : copy.addTitle(v("resource"))}
       testID="resource-sheet"
       footer={
         <Button
           testID="resource-save"
-          label={resource ? "Save" : "Add"}
+          label={resource ? copy.save : copy.add}
           fullWidth
           loading={isSubmitting}
           onPress={() => void submit()}
         />
       }
     >
-      <Text tone="muted">A person, room or piece of equipment that services need.</Text>
+      <Text tone="muted">{copy.body}</Text>
       <FormRadioGroup
         control={form.control}
         name="kind"
-        label="Type"
+        label={copy.kind}
         testID="resource-kind"
         options={RESOURCE_KINDS.map((k) => ({ value: k, label: RESOURCE_KIND_TITLE[k] }))}
       />
       <FormTextField
         control={form.control}
         name="name"
-        label="Name"
+        label={copy.name}
         testID="resource-name"
         placeholder={RESOURCE_NAME_PLACEHOLDER[kind]}
         autoComplete="off"
@@ -139,9 +140,9 @@ export function ResourceSheet({
       <FormTextField
         control={form.control}
         name="description"
-        label="Description (optional)"
+        label={`${copy.description} (optional)`}
         testID="resource-description"
-        hint={kind === "person" ? `Shown if ${v("customers")} can choose who they see.` : undefined}
+        hint={kind === "person" ? copy.descriptionHelp(v("customers", { title: true })) : undefined}
         multiline
         numberOfLines={2}
         textAlignVertical="top"
@@ -149,7 +150,7 @@ export function ResourceSheet({
       <FormColorField
         control={form.control}
         name="color"
-        label="Colour"
+        label={copy.colour}
         testID="resource-color"
         swatches={resourceSwatches(resource)}
       />
@@ -158,36 +159,36 @@ export function ResourceSheet({
           <FormSelect
             control={form.control}
             name="memberId"
-            label="Team member"
+            label={copy.person}
             testID="resource-member"
             options={[
-              { value: NO_MEMBER, label: "Not linked" },
+              { value: NO_MEMBER, label: copy.nobody },
               ...team.map((m) => ({
                 value: m.id,
-                label: `${m.name || m.email}${m.status === "invited" ? " (invited)" : ""}`,
+                label: m.status === "invited" ? copy.invited(m.name || m.email) : m.name || m.email,
               })),
             ]}
           />
           <Text variant="footnote" tone="subtle">
-            They see this calendar and can manage its hours.
+            {copy.personHelp}
           </Text>
         </View>
       ) : (
         <FormNumberField
           control={form.control}
           name="capacity"
-          label="Capacity"
+          label={copy.places}
           testID="resource-capacity"
-          hint="For your reference, e.g. seats in a room."
+          hint={copy.placesHelp}
         />
       )}
       {resource ? (
         <FormSwitch
           control={form.control}
           name="isActive"
-          label="Active"
+          label={copy.on}
           testID="resource-active"
-          description="Inactive ones can't be booked and are hidden from the calendar."
+          description={copy.onHelp}
         />
       ) : null}
       <FormRootError control={form.control} />
@@ -197,7 +198,7 @@ export function ResourceSheet({
             testID="resource-delete"
             variant="destructive"
             icon={Trash2}
-            label="Delete"
+            label={copy.remove.button}
             loading={remove.isPending}
             onPress={() => void deleteResource()}
           />

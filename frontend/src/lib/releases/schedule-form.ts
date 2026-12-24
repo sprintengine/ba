@@ -4,6 +4,7 @@
  */
 import * as z from "zod";
 import type { ReleaseSchedule, ReleaseScheduleInput } from "@/lib/api/types";
+import { openingRuleForm } from "@/lib/copy/settings";
 
 export const MAX_SCHEDULE_SERVICES = 50;
 export const MAX_SCHEDULE_GROUPS = 20;
@@ -12,15 +13,17 @@ export const MAX_WEEKS_AHEAD = 4;
 
 const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
 
+const { errors } = openingRuleForm;
+
 export const scheduleFormSchema = z
   .object({
-    name: z.string().trim().min(1, "Give the schedule a name").max(80, "Keep it under 80 characters"),
+    name: z.string().trim().min(1, errors.name).max(80, errors.nameLong),
     serviceIds: z
       .array(z.string())
-      .min(1, "Choose at least one service")
-      .max(MAX_SCHEDULE_SERVICES, `At most ${MAX_SCHEDULE_SERVICES} services`),
+      .min(1, errors.services)
+      .max(MAX_SCHEDULE_SERVICES, errors.servicesMax(MAX_SCHEDULE_SERVICES)),
     everyone: z.boolean(),
-    groupIds: z.array(z.string()).max(MAX_SCHEDULE_GROUPS, `At most ${MAX_SCHEDULE_GROUPS} groups`),
+    groupIds: z.array(z.string()).max(MAX_SCHEDULE_GROUPS, errors.groupsMax(MAX_SCHEDULE_GROUPS)),
     cadence: z.enum(["daily", "weekly"]),
     time: z.string().nullable(),
     daysBefore: z.number().int().min(0).max(MAX_DAYS_BEFORE),
@@ -31,10 +34,10 @@ export const scheduleFormSchema = z
   })
   .superRefine((v, ctx) => {
     if (!v.time || !TIME_RE.test(v.time)) {
-      ctx.addIssue({ code: "custom", path: ["time"], message: "Enter a time like 17:00" });
+      ctx.addIssue({ code: "custom", path: ["time"], message: errors.time });
     }
     if (!v.everyone && v.groupIds.length === 0) {
-      ctx.addIssue({ code: "custom", path: ["groupIds"], message: "Choose at least one group, or everyone" });
+      ctx.addIssue({ code: "custom", path: ["groupIds"], message: errors.groups });
     }
   });
 

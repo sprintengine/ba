@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ArrowRight, Compass } from "lucide-react";
+import { exploreTeaser } from "@/lib/copy/marketing";
 import { Button } from "@/components/ui/button";
 
 /** Landing-page call to action for people looking to book (the commission-free marketplace at `/explore`). */
@@ -15,16 +16,13 @@ export function ExploreTeaser() {
         </span>
         <div className="flex flex-1 flex-col gap-1">
           <h2 id="explore-teaser-title" className="text-lg font-semibold tracking-tight">
-            Looking to book something?
+            {exploreTeaser.title}
           </h2>
-          <p className="text-sm leading-normal text-muted-foreground">
-            Find physios, barbers, car washes, music lessons and more near you. See free times and deals, and
-            book in a minute. Listing is opt-in and commission-free.
-          </p>
+          <p className="text-sm leading-normal text-muted-foreground">{exploreTeaser.body}</p>
         </div>
         <Button asChild variant="secondary" size="lg" className="rounded-xl font-semibold">
           <Link href="/explore">
-            Explore businesses <ArrowRight />
+            {exploreTeaser.action} <ArrowRight />
           </Link>
         </Button>
       </aside>

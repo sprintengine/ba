@@ -1,16 +1,17 @@
 import { router, Stack } from "expo-router";
 import { SearchX } from "lucide-react-native";
+import { notFound } from "@shared/copy/shared";
 import { EmptyState, Screen } from "~/ui";
 
 export default function NotFound() {
   return (
     <Screen testID="not-found">
-      <Stack.Screen options={{ title: "Not found", headerShown: true }} />
+      <Stack.Screen options={{ title: notFound.pageTitle, headerShown: true }} />
       <EmptyState
         icon={SearchX}
-        title="This page doesn't exist"
-        description="The link may be old, or for the website only."
-        action={{ label: "Go home", onPress: () => router.replace("/") }}
+        title={notFound.title}
+        description="The link may be wrong, or the page may only be on our website."
+        action={{ label: notFound.home, onPress: () => router.replace("/") }}
       />
     </Screen>
   );

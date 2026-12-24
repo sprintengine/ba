@@ -251,7 +251,7 @@ function AndroidButton({
       testID={testID}
       accessibilityRole="button"
       accessibilityLabel={`${label}: ${text}`}
-      accessibilityHint="Opens a picker"
+      accessibilityHint="Lets you change it"
       accessibilityState={{ disabled: !!disabled }}
       disabled={disabled}
       onPress={onPress}

@@ -2,6 +2,7 @@
 
 import { SlidersHorizontal } from "lucide-react";
 import type { ExploreFilters } from "@/lib/explore";
+import { exploreFilters as copy } from "@/lib/copy/explore";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -36,9 +37,9 @@ export function MobileFilters({
           variant="secondary"
           size="sm"
           className="xl:hidden"
-          aria-label={activeCount > 0 ? `Filters (${activeCount} active)` : undefined}
+          aria-label={activeCount > 0 ? copy.active(activeCount) : undefined}
         >
-          <SlidersHorizontal /> Filters
+          <SlidersHorizontal /> {copy.title}
           {activeCount > 0 && (
             <Badge tone="solid" className="tnum h-4.5 px-1.5">
               {activeCount}
@@ -48,8 +49,8 @@ export function MobileFilters({
       </DrawerTrigger>
       <DrawerContent>
         <DrawerHeader>
-          <DrawerTitle>Filters</DrawerTitle>
-          <DrawerDescription>Results update as you change them.</DrawerDescription>
+          <DrawerTitle>{copy.title}</DrawerTitle>
+          <DrawerDescription>{copy.body}</DrawerDescription>
         </DrawerHeader>
         <DrawerBody>
           <FiltersPanel filters={filters} onChange={onChange} />
@@ -57,12 +58,12 @@ export function MobileFilters({
         <DrawerFooter>
           <DrawerClose asChild>
             <Button variant="primary" size="lg" block>
-              Show results
+              {copy.showResults}
             </Button>
           </DrawerClose>
           {activeCount > 0 && (
             <Button variant="ghost" size="lg" block onClick={onClear}>
-              Clear filters
+              {copy.clearAll}
             </Button>
           )}
         </DrawerFooter>

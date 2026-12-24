@@ -1,6 +1,7 @@
 import { act, fireEvent, screen, waitFor } from "@testing-library/react-native";
 import * as Notifications from "expo-notifications";
 import { Text } from "react-native";
+import { notifications as copy } from "@shared/copy/account";
 import { me as meFixture } from "@shared/api/__tests__/fixtures/business";
 import { notification, notificationSettings } from "@shared/api/__tests__/fixtures/notifications";
 import type { AppNotification, Me } from "@shared/api/types";
@@ -126,18 +127,18 @@ describe("/my/notifications", () => {
   it("marks everything read and chooses which kinds are emailed (team kinds for members)", async () => {
     const fetch = api();
     renderScreen(<NotificationSettingsScreen />, { routes });
-    fireEvent.press(await screen.findByRole("button", { name: "Mark all read" }));
+    fireEvent.press(await screen.findByRole("button", { name: copy.markAllRead }));
     await waitFor(() => expect(calls(fetch)).toContain("POST /v1/me/notifications/read-all"));
     const toggle = await screen.findByTestId("email-new_booking");
     fireEvent(toggle, "valueChange", true);
     await waitFor(() => expect(calls(fetch)).toContain("PATCH /v1/me/notification-settings"));
-    expect(await screen.findByText("You'll get these by email")).toBeOnTheScreen();
+    expect(await screen.findByText(copy.email.on)).toBeOnTheScreen();
   });
 
   it("customers only see the kinds they can get", async () => {
     api({ me: { ...meFixture, memberships: [] } });
     renderScreen(<NotificationSettingsScreen />, { routes });
-    expect(await screen.findByText("Email me about")).toBeOnTheScreen();
+    expect(await screen.findByText(copy.email.title)).toBeOnTheScreen();
     await waitFor(() => expect(screen.queryByTestId("email-new_booking")).toBeNull());
   });
 });

@@ -1,16 +1,23 @@
 /** The customer form's rules, shared by the customer pages and the new-booking sheet's "new customer" fields. */
 import * as z from "zod";
 import type { Customer, CustomerInput } from "@/lib/api/types";
+import { customerForm } from "@/lib/copy/dashboard";
 import { CUSTOMER_LIMITS, PHONE_PATTERN } from "@/lib/validation/limits";
 
+const { errors } = customerForm;
+
 /** A name is required (after trimming), up to the backend's limit. */
-const customerNameSchema = z.string().trim().min(1, "Enter a name").max(CUSTOMER_LIMITS.name);
+const customerNameSchema = z
+  .string()
+  .trim()
+  .min(1, errors.name)
+  .max(CUSTOMER_LIMITS.name, errors.nameTooLong(CUSTOMER_LIMITS.name));
 
 /** Optional: empty, or a valid address (surrounding spaces are ignored). */
 const customerEmailSchema = z
   .string()
   .trim()
-  .pipe(z.union([z.literal(""), z.email("Enter a valid email")]));
+  .pipe(z.union([z.literal(""), z.email(errors.email)]));
 
 /** Who the customer is: what the new-booking sheet checks for a new customer. */
 export const customerContactSchema = z.object({ name: customerNameSchema, email: customerEmailSchema });
@@ -19,9 +26,9 @@ export const customerSchema = customerContactSchema.extend({
   phone: z
     .string()
     .trim()
-    .refine((v) => v === "" || PHONE_PATTERN.test(v), "Enter a valid phone number"),
+    .refine((v) => v === "" || PHONE_PATTERN.test(v), errors.phone),
   groupId: z.string(),
-  notes: z.string().max(CUSTOMER_LIMITS.notes),
+  notes: z.string().max(CUSTOMER_LIMITS.notes, errors.notesTooLong(CUSTOMER_LIMITS.notes)),
 });
 export type CustomerFormValues = z.infer<typeof customerSchema>;
 

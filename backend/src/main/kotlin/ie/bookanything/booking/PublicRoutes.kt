@@ -8,6 +8,7 @@ import ie.bookanything.business.BusinessRepository
 import ie.bookanything.business.BusinessRow
 import ie.bookanything.business.BusinessViews
 import ie.bookanything.http.Errors
+import ie.bookanything.http.FILL_IN
 import ie.bookanything.http.RateLimiter
 import ie.bookanything.http.cachePublicly
 import ie.bookanything.http.queryInstant
@@ -36,17 +37,17 @@ fun ApplicationCall.idempotencyKey(): String? {
 
 /** Loads an active business by slug; drafts are visible to their members only. */
 suspend fun loadPublicBusiness(ctx: AppContext, call: ApplicationCall): BusinessRow {
-    val slug = call.parameters["slug"]?.lowercase()?.takeIf { it.length in 1..60 } ?: throw Errors.notFound("Business")
-    val business = ctx.db.read { BusinessRepository.findBySlug(it, slug) } ?: throw Errors.notFound("Business")
+    val slug = call.parameters["slug"]?.lowercase()?.takeIf { it.length in 1..60 } ?: throw Errors.notFound("business")
+    val business = ctx.db.read { BusinessRepository.findBySlug(it, slug) } ?: throw Errors.notFound("business")
     call.attributes.put(BusinessIdAttribute, business.id.toString())
     when (business.status) {
         "active" -> return business
         "draft" -> {
-            val user = ctx.auth.optionalUser(call) ?: throw Errors.notFound("Business")
-            ctx.db.read { Memberships.find(it, business.id, user.id) } ?: throw Errors.notFound("Business")
+            val user = ctx.auth.optionalUser(call) ?: throw Errors.notFound("business")
+            ctx.db.read { Memberships.find(it, business.id, user.id) } ?: throw Errors.notFound("business")
             return business
         }
-        else -> throw Errors.notFound("Business")
+        else -> throw Errors.notFound("business")
     }
 }
 
@@ -58,7 +59,7 @@ fun Route.publicRoutes(ctx: AppContext) {
     }
 
     get("/templates/{key}") {
-        val t = Templates.byKey(call.parameters["key"].orEmpty()) ?: throw Errors.notFound("Template")
+        val t = Templates.byKey(call.parameters["key"].orEmpty()) ?: throw Errors.notFound("template")
         call.cachePublicly(TEMPLATES_MAX_AGE)
         call.respond(t.setup.copy(source = "template"))
     }
@@ -82,7 +83,7 @@ fun Route.publicRoutes(ctx: AppContext) {
     get("/businesses/{slug}/availability") {
         ctx.rateLimiter.check(call, RateLimiter.AVAILABILITY, ctx.now())
         val business = loadPublicBusiness(ctx, call)
-        val serviceId = call.queryUuid("serviceId") ?: throw Errors.field("serviceId", "Required")
+        val serviceId = call.queryUuid("serviceId") ?: throw Errors.field("serviceId", FILL_IN)
         val query = AvailabilityQuery(
             serviceId, call.requireQueryDateRange(), call.queryUuid("optionId"), call.queryUuidList("addonIds"), call.queryUuid("groupId"),
             call.queryUuid("resourceId"), call.queryInstant("after", business.zone),

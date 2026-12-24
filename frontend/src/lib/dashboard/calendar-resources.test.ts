@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { calendar } from "@/lib/copy/dashboard";
 import {
   chosenResources,
   parseResourceChoice,
@@ -13,6 +14,8 @@ const studio = { id: "r2", name: "Studio", kind: "space" as const };
 const avery = { id: "p1", name: "Avery", kind: "person" as const };
 const blake = { id: "p2", name: "Blake", kind: "person" as const };
 const all = [room, avery, studio, blake];
+
+const words = calendar.picker;
 
 describe("resource choice", () => {
   it.each<[string, ResourceChoice, string | null]>([
@@ -56,14 +59,14 @@ describe("resource choice", () => {
   it("labels what is showing", () => {
     const label = (choice: ResourceChoice, shown: typeof all) =>
       resourceChoiceLabel(choice, shown, all, "staff");
-    expect(label({ type: "people" }, [avery, blake])).toBe("All people");
-    expect(label({ type: "people" }, [avery, blake, studio])).toBe("All people +Studio");
-    expect(label({ type: "people" }, [avery, room, studio])).toBe("All people +2");
-    expect(label({ type: "everything" }, all)).toBe("All people and spaces");
-    expect(label({ type: "spaces" }, [room, studio])).toBe("All spaces");
+    expect(label({ type: "people" }, [avery, blake])).toBe(words.allStaff);
+    expect(label({ type: "people" }, [avery, blake, studio])).toBe(words.allStaffAnd("Studio"));
+    expect(label({ type: "people" }, [avery, room, studio])).toBe(words.allStaffAndMore(2));
+    expect(label({ type: "everything" }, all)).toBe(words.allStaffAndRooms);
+    expect(label({ type: "spaces" }, [room, studio])).toBe(words.allRooms);
     expect(label({ type: "ids", ids: ["p1"] }, [avery])).toBe("Avery");
     expect(label({ type: "ids", ids: ["p1", "r1"] }, [avery, room])).toBe("Avery, Room 1");
-    expect(label({ type: "ids", ids: [] }, [avery, blake, room])).toBe("3 selected");
+    expect(label({ type: "ids", ids: [] }, [avery, blake, room])).toBe(words.selected(3));
     expect(resourceChoiceLabel({ type: "people" }, [avery, blake], [avery, blake], "staff")).toBe(
       "All staff",
     );

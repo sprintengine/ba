@@ -1,8 +1,11 @@
 /**
- * The plans on the pricing page: you pay for bookings, not people. Each plan is per business, with unlimited staff and
+ * The numbers behind the plans on the pricing page; their words are in lib/copy/marketing.ts. You pay for bookings, not
+ * people. Each plan is per business, with unlimited staff and
  * unlimited appointment types, Free included. Built-in AI is a paid add-on sold as monthly credits; connecting the
  * owner's own assistant is on every plan.
  */
+import { planTable, planWords } from "@/lib/copy/marketing";
+
 export type PlanKey = "free" | "pro" | "business";
 
 export type Plan = {
@@ -21,55 +24,54 @@ export type Plan = {
   features: string[];
 };
 
+/** Bookings a month on each plan. */
+const LIMITS = { free: "100", pro: "1,000", business: "10,000" };
+export const FREE_BOOKINGS = LIMITS.free;
+
+/** What each text reminder costs. */
+const TEXT_PRICE = "9c";
+
+const { free, growing, busy } = planWords;
+
 export const PLANS: Plan[] = [
   {
     key: "free",
-    name: "Free",
+    name: free.name,
     price: 0,
-    tagline: "For solo starters, and anyone starting a business with AI.",
-    summary: "100 bookings a month",
-    cta: { label: "Start for free", href: "/sign-up" },
+    tagline: free.tagline,
+    summary: planWords.bookingsAMonth(LIMITS.free),
+    cta: { label: free.action, href: "/sign-up" },
     highlight: true,
-    badge: "Start here",
-    features: [
-      "100 bookings a month",
-      "Unlimited staff",
-      "Unlimited appointment types",
-      "Connect your own assistant, included (our built-in one runs on paid credits)",
-      "Plug booking into your own site",
-      "0% platform fee on payments (Stripe's card fees apply)",
-      "Text reminders at 9c each (add a card)",
-    ],
+    badge: free.badge,
+    features: free.features(LIMITS.free, TEXT_PRICE),
   },
   {
     key: "pro",
-    name: "Growing",
+    name: growing.name,
     price: 19,
-    tagline: "For when the diary is filling up.",
-    summary: "1,000 bookings a month",
-    cta: { label: "Start with Growing", href: "/sign-up" },
-    intro: "Everything in Free, plus",
-    features: ["1,000 bookings a month", 'No "Powered by bookanything" badge'],
+    tagline: growing.tagline,
+    summary: planWords.bookingsAMonth(LIMITS.pro),
+    cta: { label: growing.action, href: "/sign-up" },
+    intro: growing.intro,
+    features: growing.features(LIMITS.pro),
   },
   {
     key: "business",
-    name: "Busy",
+    name: busy.name,
     price: 99,
-    tagline: "For busy practices that want help setting up.",
-    summary: "10,000 bookings a month",
-    cta: { label: "Start with Busy", href: "/sign-up" },
-    intro: "Everything in Growing, plus",
-    features: [
-      "10,000 bookings a month",
-      "Priority support",
-      "Setup help from our team",
-      "Early access to new features",
-    ],
+    tagline: busy.tagline,
+    summary: planWords.bookingsAMonth(LIMITS.business),
+    cta: { label: busy.action, href: "/sign-up" },
+    intro: busy.intro,
+    features: busy.features(LIMITS.business),
   },
 ];
 
+/** The price of the first paid plan, such as "€19". */
+export const NEXT_PRICE = `€${String(PLANS.find((plan) => plan.key === "pro")?.price ?? 0)}`;
+
 /** What bookings past a paid plan's limit cost (pricing.md P9). Free refuses them instead (P6). */
-export const EXTRA_BOOKINGS = "€2 for each 100";
+export const EXTRA_BOOKINGS = planWords.extraBookings("€2");
 
 export type ComparisonValue = boolean | string;
 export type ComparisonRow = {
@@ -79,71 +81,68 @@ export type ComparisonRow = {
 };
 export type ComparisonGroup = { title: string; rows: ComparisonRow[] };
 
+const t = planTable;
+const ALL: ComparisonRow["values"] = [true, true, true];
+const same = (value: string): ComparisonRow["values"] => [value, value, value];
+const UNLIMITED = same(t.unlimited);
+
 export const PLAN_COMPARISON: ComparisonGroup[] = [
   {
-    title: "Bookings",
+    title: t.bookings.title,
     rows: [
       {
-        label: "Bookings per month",
-        values: ["100", "1,000", "10,000"],
-        hint: `On Growing and Busy, extra bookings cost ${EXTRA_BOOKINGS}.`,
+        label: t.bookings.perMonth,
+        values: [LIMITS.free, LIMITS.pro, LIMITS.business],
+        hint: t.bookings.perMonthHint(EXTRA_BOOKINGS),
       },
-      { label: "Staff", values: ["Unlimited", "Unlimited", "Unlimited"] },
-      { label: "Appointment types", values: ["Unlimited", "Unlimited", "Unlimited"] },
-      { label: "Choose which staff do which appointments", values: [true, true, true] },
-      { label: "Rooms and equipment", values: ["Unlimited", "Unlimited", "Unlimited"] },
-      { label: "Double-booking protection", values: [true, true, true] },
-      { label: "Customer groups and booking questions", values: [true, true, true] },
+      { label: t.bookings.staff, values: UNLIMITED },
+      { label: t.bookings.services, values: UNLIMITED },
+      { label: t.bookings.whoDoesWhat, values: ALL },
+      { label: t.bookings.rooms, values: UNLIMITED },
+      { label: t.bookings.noDoubles, values: ALL },
+      { label: t.bookings.groups, values: ALL },
     ],
   },
   {
-    title: "Your booking page",
+    title: t.page.title,
     rows: [
-      { label: "Your logo and colours", values: [true, true, true] },
-      { label: "Guest booking and self-service changes", values: [true, true, true] },
-      { label: "Plug booking into your own site", values: [true, true, true] },
-      { label: 'Remove the "Powered by bookanything" badge', values: [false, true, true] },
-      { label: "Custom domain", values: [false, "Coming soon", "Coming soon"] },
+      { label: t.page.branding, values: ALL },
+      { label: t.page.noAccount, values: ALL },
+      { label: t.page.ownSite, values: ALL },
+      { label: t.page.noBadge, values: [false, true, true] },
+      { label: t.page.ownAddress, values: [false, t.comingSoon, t.comingSoon] },
     ],
   },
   {
-    title: "Payments",
+    title: t.payments.title,
     rows: [
-      { label: "Platform fee on payments", values: ["0%", "0%", "0%"], hint: "Stripe's card fees apply." },
-      { label: "Full prepayment, deposits or pay at venue", values: [true, true, true] },
-      { label: "Automatic, policy-based refunds", values: [true, true, true] },
+      { label: t.payments.cut, values: same("0%"), hint: t.payments.cutHint },
+      { label: t.payments.ways, values: ALL },
+      { label: t.payments.refunds, values: ALL },
     ],
   },
   {
-    title: "Notifications",
+    title: t.messages.title,
     rows: [
-      { label: "Email confirmations and reminders", values: [true, true, true] },
-      {
-        label: "Text reminders",
-        values: ["9c each", "9c each", "9c each"],
-        hint: "Add a card to switch them on. They're billed monthly, up to a cap that you set.",
-      },
+      { label: t.messages.emails, values: ALL },
+      { label: t.messages.texts, values: same(t.each(TEXT_PRICE)), hint: t.messages.textsHint },
     ],
   },
   {
-    title: "AI",
+    title: t.ai.title,
     rows: [
-      { label: "Connect your own AI assistant", values: [true, true, true] },
-      { label: "Clients book through their own AI", values: [true, true, true] },
-      { label: "Setup drafted from a description or website", values: [true, true, true] },
-      {
-        label: "Built-in assistant",
-        values: ["Add-on", "Add-on", "Add-on"],
-        hint: "A paid add-on, sold as monthly credits.",
-      },
+      { label: t.ai.connect, values: ALL },
+      { label: t.ai.customers, values: ALL },
+      { label: t.ai.setup, values: ALL },
+      { label: t.ai.builtIn, values: same(t.extraCost), hint: t.ai.builtInHint },
     ],
   },
   {
-    title: "Support",
+    title: t.support.title,
     rows: [
-      { label: "Email support", values: [true, true, true] },
-      { label: "Priority support", values: [false, false, true] },
-      { label: "Setup help from our team", values: [false, false, true] },
+      { label: t.support.email, values: ALL },
+      { label: t.support.first, values: [false, false, true] },
+      { label: t.support.setup, values: [false, false, true] },
     ],
   },
 ];

@@ -1,6 +1,7 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { timeOff } from "@/lib/copy/services";
 import { todayInTz } from "@/lib/format/datetime";
 import { business, json, mockApi, renderDashboard } from "@/components/dashboard/test/render";
 import { Closures } from "../time-off";
@@ -22,9 +23,12 @@ describe("closure dialog", () => {
     });
     const user = userEvent.setup();
     renderDashboard(<Closures editable />);
-    await user.click(await screen.findByRole("button", { name: /add closure/i }));
-    const dialog = await screen.findByRole("dialog", { name: "Close the business" });
-    await user.type(within(dialog).getByRole("textbox", { name: /note/i }), " Bank holiday ");
+    await user.click(await screen.findByRole("button", { name: timeOff.closures.add }));
+    const dialog = await screen.findByRole("dialog", { name: timeOff.closures.formTitle });
+    await user.type(
+      within(dialog).getByRole("textbox", { name: new RegExp(`^${timeOff.form.note}`) }),
+      " Bank holiday ",
+    );
     await user.click(within(dialog).getByRole("button", { name: "Save" }));
 
     await waitFor(() =>
@@ -59,11 +63,13 @@ describe("closure dialog", () => {
     });
     const user = userEvent.setup();
     renderDashboard(<Closures editable />);
-    await user.click(await screen.findByRole("button", { name: /add closure/i }));
-    const dialog = await screen.findByRole("dialog", { name: "Close the business" });
+    await user.click(await screen.findByRole("button", { name: timeOff.closures.add }));
+    const dialog = await screen.findByRole("dialog", { name: timeOff.closures.formTitle });
     await user.click(within(dialog).getByRole("button", { name: "Save" }));
 
     expect(await within(dialog).findByText("Must be at most 200 characters")).toBeInTheDocument();
-    expect(within(dialog).getByRole("textbox", { name: /note/i })).toHaveAttribute("aria-invalid", "true");
+    expect(
+      within(dialog).getByRole("textbox", { name: new RegExp(`^${timeOff.form.note}`) }),
+    ).toHaveAttribute("aria-invalid", "true");
   });
 });

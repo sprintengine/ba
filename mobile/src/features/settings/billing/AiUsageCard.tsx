@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { Sparkles } from "lucide-react-native";
+import { aiCredits as copy } from "@shared/copy/settings";
 import type { AiUsage } from "@shared/api/types";
 import { useAiUsage } from "@shared/api/hooks/use-ai";
 import { aiCreditUses, creditsPercent, creditsTone, formatCredits } from "@shared/ai/credits";
@@ -29,11 +30,7 @@ function AiUsageSection({ uses }: { uses: string }) {
   const usage = useAiUsage(business.id);
   const u = usage.data;
   return (
-    <Section
-      title="AI credits"
-      description={`One monthly allowance for ${uses}. Each AI request uses credits in line with the model work it takes; unused credits don't roll over.`}
-      testID="ai-usage"
-    >
+    <Section title={copy.title} description={copy.body(uses)} testID="ai-usage">
       {usage.isError && !u ? (
         <ErrorState error={usage.error} onRetry={() => void usage.refetch()} />
       ) : !u ? (
@@ -58,30 +55,30 @@ function Usage({ usage: u }: { usage: AiUsage }) {
       <View style={styles.meter}>
         <Meter
           testID="ai-credits-meter"
-          label="AI credits this month"
+          label={copy.meter}
           value={`${fmt(c.used)} / ${fmt(c.limit)}`}
           used={c.used}
           limit={c.limit}
           percent={creditsPercent(c)}
           tone={tone}
-          valueText={`${fmt(c.remaining)} credits left`}
+          valueText={copy.left(fmt(c.remaining))}
         />
         <Text variant="footnote" tone="muted">
-          {fmt(c.remaining)} left · resets {resets}
-          {c.overage ? " · usage past the allowance is billed" : ""}
+          {copy.resets(fmt(c.remaining), resets)}
+          {c.overage ? ` ${copy.overage}` : ""}
         </Text>
       </View>
       {tone === "ok" ? null : (
         // The website's CreditsNotice, without its "See plans" link (the app doesn't sell plans).
         <Banner tone={tone === "out" ? "danger" : "warning"} icon={Sparkles} testID="ai-credits-notice">
           {tone === "out"
-            ? `This month's AI credits are used up. They reset on ${resets}.`
-            : `Running low on AI credits: ${fmt(c.remaining)} left until ${resets}.`}
+            ? `${copy.usedUp} ${copy.usedUpNext(resets)}`
+            : `${copy.low} ${copy.lowNext(fmt(c.remaining), resets)}`}
         </Banner>
       )}
       {u.model.configured ? null : (
         <Text variant="callout" tone="muted">
-          No AI model is connected on this server, so AI features use the free built-in helpers.
+          {copy.noModel}
         </Text>
       )}
       <FeatureBreakdown usage={u} />
@@ -98,15 +95,15 @@ function FeatureBreakdown({ usage }: { usage: AiUsage }) {
   if (rows.length === 0) {
     return (
       <Text variant="callout" tone="subtle">
-        No AI used yet this month.
+        {copy.uses.none}
       </Text>
     );
   }
   return (
-    <View style={styles.features} accessibilityRole="list" accessibilityLabel="Credits by feature">
+    <View style={styles.features} accessibilityRole="list" accessibilityLabel={copy.uses.label}>
       {rows.map((r) => {
         const credits = formatCredits(r.credits, business.locale);
-        const requests = `${r.requests} ${r.requests === 1 ? "request" : "requests"}`;
+        const requests = copy.uses.requests(r.requests);
         return (
           <View
             key={r.feature}
@@ -120,7 +117,7 @@ function FeatureBreakdown({ usage }: { usage: AiUsage }) {
                 {r.label}
               </Text>
               <Text variant="footnote" tone="muted" numeric>
-                {credits} credits · {requests}
+                {copy.daily.onDay(credits)} · {requests}
               </Text>
             </View>
             <View style={[styles.track, { backgroundColor: colors.muted }]}>
@@ -145,11 +142,11 @@ function Daily({ usage }: { usage: AiUsage }) {
   if (days.length === 0) return null;
   return (
     <View style={styles.daily}>
-      <Text variant="headline">Credits per day</Text>
+      <Text variant="headline">{copy.daily.title}</Text>
       <View
         style={[styles.table, { borderColor: colors.border }]}
         accessibilityRole="list"
-        accessibilityLabel="Credits per day"
+        accessibilityLabel={copy.daily.title}
       >
         {shown.map((d, i) => {
           const date = formatDate(d.date, business.timezone, "dayMonthYear", business.locale);

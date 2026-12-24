@@ -1,3 +1,4 @@
+import { formErrors } from "@/lib/copy/shared";
 import { describe, expect, it } from "vitest";
 import { optionalHttpUrl, URL_MAX_LENGTH } from "./url";
 
@@ -22,6 +23,6 @@ describe("optionalHttpUrl", () => {
 
   it("refuses addresses over the backend's limit", () => {
     const long = `https://example.com/${"a".repeat(URL_MAX_LENGTH)}`;
-    expect(problem(long)).toBe(`Keep it under ${URL_MAX_LENGTH} characters`);
+    expect(problem(long)).toBe(formErrors.tooLong(URL_MAX_LENGTH));
   });
 });

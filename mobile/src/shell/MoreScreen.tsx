@@ -1,6 +1,8 @@
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { StyleSheet, View } from "react-native";
 import { Bot, UserRound } from "lucide-react-native";
+import { dashboardMenu } from "@shared/copy/shared";
+import { businessAiHelp } from "@shared/copy/help";
 import { useBusinessContext } from "@shared/business/business-context";
 import { Card, Divider, ListRow, ScreenScroll, Text } from "~/ui";
 import { space } from "~/ui/tokens";
@@ -15,7 +17,7 @@ export function MoreScreen() {
   );
   return (
     <>
-      <Stack.Screen options={{ title: "More", headerLargeTitle: true }} />
+      <Stack.Screen options={{ title: dashboardMenu.more, headerLargeTitle: true }} />
       <ScreenScroll testID="more">
         <Card padding={0}>
           {items.map((item, i) => (
@@ -32,7 +34,7 @@ export function MoreScreen() {
         </Card>
         <View style={styles.section}>
           <Text variant="caption" tone="subtle">
-            YOU
+            You
           </Text>
           <Card padding={0}>
             <ListRow
@@ -44,7 +46,7 @@ export function MoreScreen() {
             <Divider inset={space[12]} />
             <ListRow
               icon={Bot}
-              title="Run the business from ChatGPT or Claude"
+              title={businessAiHelp.title}
               onPress={() => router.push({ pathname: "/connect-ai", params: { server: "business" } })}
             />
           </Card>

@@ -24,7 +24,7 @@ object ResourceCommands {
 
     /** Applies [patch] (absent keys keep their value) to the resource. */
     fun update(conn: Connection, access: BusinessAccess, id: UUID, patch: Patch, actor: Actor): ResourceDto {
-        val existing = ResourceRepository.get(conn, access.businessId, id) ?: throw Errors.notFound("Resource")
+        val existing = ResourceRepository.get(conn, access.businessId, id) ?: throw Errors.notFound("staff member or room")
         val merged = merge(existing, patch)
         validateResource(merged).throwIfInvalid()
         val memberId = merged.memberId?.let(UUID::fromString)
@@ -36,7 +36,7 @@ object ResourceCommands {
 
     /** Deletes the resource, or deactivates it while bookings were allocated to it. */
     fun remove(conn: Connection, access: BusinessAccess, id: UUID) {
-        ResourceRepository.get(conn, access.businessId, id) ?: throw Errors.notFound("Resource")
+        ResourceRepository.get(conn, access.businessId, id) ?: throw Errors.notFound("staff member or room")
         Retirement.retire(
             conn, access, "resource", id, ResourceRepository.hasAllocations(conn, access.businessId, id),
             Retirement.Actions(

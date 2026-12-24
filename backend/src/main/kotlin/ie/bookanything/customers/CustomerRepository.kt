@@ -199,7 +199,7 @@ object CustomerRepository {
             """.trimIndent(),
             businessId, id,
         )
-        if (n == 0) throw Errors.notFound("Customer")
+        if (n == 0) throw Errors.notFound("customer")
         conn.update(
             "UPDATE bookings SET answers = '[]'::jsonb, customer_notes = NULL, cancellation_reason = NULL, manage_token_hash = NULL, " +
                 "updated_at = now() WHERE business_id = ? AND customer_id = ?",

@@ -85,7 +85,8 @@ object CreateService : WriteTool<CreateServiceInput> {
     private fun resources(ctx: ToolContext, conn: Connection, input: CreateServiceInput): List<ResourceDto> {
         if (input.resourceIds.isEmpty()) throw Errors.field("resourceIds", "Give at least one member of staff or room")
         return input.resourceIds.distinct().map { raw ->
-            ResourceRepository.get(conn, ctx.access.businessId, parseUuid(raw, "resourceIds")) ?: throw Errors.notFound("Resource")
+            ResourceRepository.get(conn, ctx.access.businessId, parseUuid(raw, "resourceIds"))
+                ?: throw Errors.notFound("staff member or room")
         }
     }
 
@@ -138,7 +139,7 @@ object ArchiveService : WriteTool<ArchiveServiceInput> {
         ctx.access.requireRole(Role.ADMIN)
         val id = parseUuid(input.serviceId, "serviceId")
         val (service, booked) = ctx.read { conn ->
-            val s = ServiceRepository.get(conn, ctx.access.businessId, id) ?: throw Errors.notFound("Service")
+            val s = ServiceRepository.get(conn, ctx.access.businessId, id) ?: throw Errors.notFound("service")
             s to ServiceRepository.hasBookings(conn, ctx.access.businessId, id)
         }
         return Proposal(
@@ -153,7 +154,7 @@ object ArchiveService : WriteTool<ArchiveServiceInput> {
 
     override fun execute(ctx: ToolContext, run: Execution, input: ArchiveServiceInput): ActionResult {
         val id = parseUuid(input.serviceId, "serviceId")
-        val name = ServiceRepository.get(run.conn, ctx.access.businessId, id)?.name ?: throw Errors.notFound("Service")
+        val name = ServiceRepository.get(run.conn, ctx.access.businessId, id)?.name ?: throw Errors.notFound("service")
         ServiceCommands.remove(run.conn, ctx.access, id)
         return ActionResult("Took $name off the booking page.", listOf(ActionLink("Open services", "services")))
     }

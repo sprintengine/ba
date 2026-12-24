@@ -1,6 +1,8 @@
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react-native";
 import { Alert } from "react-native";
 import { router } from "expo-router";
+import { websiteEditor } from "@shared/copy/website";
+import { serviceForm } from "@shared/copy/services";
 import { customerGroup, resource } from "@shared/api/__tests__/fixtures/catalog";
 import { json, mockApi } from "~/test/api-mock";
 import { renderBusinessScreen } from "~/test/render-business";
@@ -97,7 +99,7 @@ describe("Service editor", () => {
     expect(screen.getByTestId(`service-row-${massage.id}`)).toBeOnTheScreen();
   });
 
-  it("creates a service with a price, an option, an add-on and who does it", async () => {
+  it("creates a service with a price, an option, an extra and who does it", async () => {
     const fetch = servicesApi();
     await openEditor("new");
     expect(screen.getByTestId("service-save")).toBeEnabled();
@@ -128,7 +130,7 @@ describe("Service editor", () => {
     fireEvent(screen.getByTestId("service-requirement-0-selectable"), "valueChange", true);
     expect(screen.getByTestId("service-requirement-0-selectable")).toHaveProp(
       "accessibilityHint",
-      "They pick their instructor when booking.",
+      serviceForm.needs.letChooseNamed("instructor"),
     );
 
     await save();
@@ -163,9 +165,9 @@ describe("Service editor", () => {
     fireEvent.changeText(screen.getByTestId("service-deposit"), "500");
     fireEvent.changeText(screen.getByTestId("service-duration"), "");
     await save();
-    expect(await screen.findByText("Give the service a name")).toBeOnTheScreen();
-    expect(screen.getByText("Enter a duration")).toBeOnTheScreen();
-    expect(screen.getByText("Check the highlighted fields")).toBeOnTheScreen();
+    expect(await screen.findByText(serviceForm.errors.name)).toBeOnTheScreen();
+    expect(screen.getByText(serviceForm.errors.length)).toBeOnTheScreen();
+    expect(screen.getByText("Some answers need fixing. Look for the red text.")).toBeOnTheScreen();
 
     // The rules across fields run once each field is valid.
     fireEvent.changeText(screen.getByTestId("service-name"), "Assessment");
@@ -183,7 +185,7 @@ describe("Service editor", () => {
     fireEvent.press(await screen.findByTestId(`service-requirement-1-resources-${resource.id}`));
     fireEvent(screen.getByTestId("service-requirement-1-selectable"), "valueChange", true);
     await save();
-    expect(await screen.findAllByText("Only one requirement can be chosen by the customer")).toHaveLength(2);
+    expect(await screen.findAllByText(serviceForm.errors.needOneChoice)).toHaveLength(2);
   });
 
   it("puts the server's field errors on the fields, and other messages above the save bar", async () => {
@@ -209,7 +211,7 @@ describe("Service editor", () => {
     servicesApi(undefined, failing(500, {}));
     await openEditor(massage.id);
     fireEvent.changeText(screen.getByTestId("service-name"), "Something else");
-    fireEvent.press(screen.getByRole("button", { name: "Discard" }));
+    fireEvent.press(screen.getByRole("button", { name: websiteEditor.discard }));
     expect(screen.getByTestId("service-name")).toHaveDisplayValue("Sports massage");
     expect(screen.getByTestId("service-save")).toBeDisabled();
     expect(screen.queryByTestId("save-bar")).toBeNull();

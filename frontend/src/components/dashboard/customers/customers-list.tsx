@@ -7,6 +7,8 @@ import { Search, UserPlus, Users } from "lucide-react";
 import type { Customer } from "@/lib/api/types";
 import { useCreateCustomer, useCustomerGroups, useInfiniteCustomers } from "@/lib/api/hooks";
 import { useCurrentBusiness, usePermissions } from "@/lib/business/business-context";
+import { customersList as words } from "@/lib/copy/dashboard";
+import { controls } from "@/lib/copy/shared";
 import { useVocabulary } from "@/lib/vocabulary";
 import { ErrorState } from "@/components/common/feedback";
 import { PageContainer } from "@/components/ui/page-container";
@@ -58,28 +60,24 @@ export function CustomersList() {
     <PageContainer size="wide">
       <PageHeader
         title={v("customers", { title: true })}
-        description={
-          perms.manageSettings
-            ? `Everyone who has booked with ${business.name}.`
-            : `Everyone who has booked with you.`
-        }
+        description={perms.manageSettings ? words.body(business.name) : words.bodyStaff}
         actions={
           <ActionButton
             variant="primary"
             onClick={() => setAdding(true)}
             icon={<UserPlus />}
-            label={`Add ${v("customer")}`}
+            label={words.add(v("customer"))}
             collapse={false}
           />
         }
       />
       <div className="pb-4">
         <SearchInput
-          placeholder="Search by name, email or phone"
+          placeholder={words.searchPlaceholder}
           value={search.text}
           onValueChange={search.setText}
           className="sm:w-80"
-          aria-label={`Search ${v("customers")}`}
+          aria-label={words.searchLabel(v("customers"))}
         />
       </div>
 
@@ -91,11 +89,11 @@ export function CustomersList() {
             <EmptyState
               headingLevel={2}
               icon={<Search />}
-              title={`No ${v("customers")} match “${q}”`}
-              description="Check the spelling, or search by email or phone instead."
+              title={words.noMatch.title(v("customers"), q)}
+              description={words.noMatch.body}
               action={
                 <Button variant="secondary" onClick={() => search.setText("")}>
-                  Clear search
+                  {controls.clearSearch}
                 </Button>
               }
             />
@@ -103,11 +101,11 @@ export function CustomersList() {
             <EmptyState
               headingLevel={2}
               icon={<Users />}
-              title={`No ${v("customers")} yet`}
-              description={`${v("customers", { title: true })} appear here after their first ${v("booking")}. You can also add them yourself.`}
+              title={words.empty.title(v("customers"))}
+              description={words.empty.body(v("customers", { title: true }), v("booking"))}
               action={
                 <Button variant="primary" onClick={() => setAdding(true)}>
-                  <UserPlus /> Add {v("customer")}
+                  <UserPlus /> {words.add(v("customer"))}
                 </Button>
               }
             />
@@ -118,11 +116,11 @@ export function CustomersList() {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Name</TableHead>
-                <TableHead className="hidden md:table-cell">Contact</TableHead>
-                {showGroup && <TableHead className="hidden lg:table-cell">Group</TableHead>}
+                <TableHead>{words.table.name}</TableHead>
+                <TableHead className="hidden md:table-cell">{words.table.contact}</TableHead>
+                {showGroup && <TableHead className="hidden lg:table-cell">{words.table.group}</TableHead>}
                 <TableHead align="right">{v("bookings", { title: true })}</TableHead>
-                <TableHead className="hidden sm:table-cell">Last visit</TableHead>
+                <TableHead className="hidden sm:table-cell">{words.table.lastVisit}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -167,7 +165,7 @@ export function CustomersList() {
                               <span className="truncate">{c.name}</span>
                               {c.hasAccount && (
                                 <Badge tone="brand" className="h-5 shrink-0 max-md:hidden">
-                                  Account
+                                  {words.table.hasAccount}
                                 </Badge>
                               )}
                             </span>
@@ -175,7 +173,7 @@ export function CustomersList() {
                               <span className="truncate">{c.email ?? c.phone ?? ""}</span>
                               {c.hasAccount && (
                                 <Badge tone="brand" className="h-4.5 shrink-0">
-                                  Account
+                                  {words.table.hasAccount}
                                 </Badge>
                               )}
                             </span>
@@ -185,7 +183,7 @@ export function CustomersList() {
                       <TableCell className="hidden md:table-cell">
                         <div className="flex flex-col text-sm">
                           <span className="max-w-64 truncate">
-                            {c.email ?? <span className="text-subtle-foreground">No email</span>}
+                            {c.email ?? <span className="text-subtle-foreground">{words.table.noEmail}</span>}
                           </span>
                           {c.phone && <span className="tnum text-xs text-muted-foreground">{c.phone}</span>}
                         </div>
@@ -221,21 +219,21 @@ export function CustomersList() {
       <Dialog open={adding} onOpenChange={setAdding}>
         <DialogContent size="md">
           <DialogHeader>
-            <DialogTitle>Add a {v("customer")}</DialogTitle>
-            <DialogDescription>For people who book by phone or in person.</DialogDescription>
+            <DialogTitle>{words.addDialog.title(v("customer"))}</DialogTitle>
+            <DialogDescription>{words.addDialog.body}</DialogDescription>
           </DialogHeader>
           <DialogBody className="pb-5">
             {adding && (
               <CustomerForm
-                submitLabel={`Add ${v("customer")}`}
+                submitLabel={words.add(v("customer"))}
                 footer={
                   <Button variant="secondary" onClick={() => setAdding(false)}>
-                    Cancel
+                    {controls.cancel}
                   </Button>
                 }
                 onSubmit={async (input) => {
                   const c = await create.mutateAsync(input);
-                  toast.success(`${c.name} added`);
+                  toast.success(words.addDialog.done(c.name));
                   setAdding(false);
                   router.push(href(c));
                 }}

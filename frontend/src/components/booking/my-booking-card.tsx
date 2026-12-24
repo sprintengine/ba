@@ -20,12 +20,13 @@ import {
   showsPaymentStatus,
 } from "@/lib/booking/booking";
 import { formatCountdown } from "@/lib/booking/copy";
-import { formatDate, formatDuration, formatMoney, formatTime, timeZoneLabel } from "@/lib/format";
+import { formatDate, formatDuration, formatMoney, formatTime, cityTime } from "@/lib/format";
 import { useCountdown } from "@/lib/hooks/use-now";
 import { isBlockingStatus, isReleasedStatus } from "@/lib/status";
 import { BusinessThemeProvider } from "@/lib/theme/business-theme";
 import { touchHitArea } from "@/components/ui/touch";
 import { cn } from "@/lib/utils";
+import { changeTime, myBookings as copy } from "@/lib/copy/booking";
 import { BusinessTile } from "@/components/shells/business-tile";
 import { Button } from "@/components/ui/button";
 import {
@@ -92,8 +93,7 @@ export function MyBookingCard({
           {awaitingPayment && (
             <p className="mt-1 flex items-center gap-1.5 text-sm text-warning-soft-foreground">
               <Hourglass className="size-3.5" aria-hidden />
-              Held for <span className="tnum font-medium">{formatCountdown(remaining)}</span>. Pay now to
-              confirm it.
+              {copy.timeToPay} <span className="tnum font-medium">{formatCountdown(remaining)}</span>
             </p>
           )}
           {!inactive && (featured || managing || awaitingPayment) && (
@@ -108,7 +108,7 @@ export function MyBookingCard({
         {/* One clear step, beside the booking it belongs to, on a row of its own only once it's open. */}
         {inactive ? (
           <Button asChild variant="secondary" size="sm" className="shrink-0">
-            <Link href={`/${b.business.slug}`}>Book again</Link>
+            <Link href={`/${b.business.slug}`}>{copy.bookAgain}</Link>
           </Button>
         ) : (
           !featured &&
@@ -121,7 +121,7 @@ export function MyBookingCard({
               aria-expanded={false}
               onClick={() => setManaging(true)}
             >
-              Manage
+              {copy.manage}
             </Button>
           )
         )}
@@ -134,7 +134,7 @@ export function MyBookingCard({
           if (!open && agentAction === "cancel") onAgentActionDone?.();
         }}
         cancel={(reason) => cancel.mutateAsync({ id: b.id, input: { reason } })}
-        successMessage={`${b.service.name} with ${b.business.name} was cancelled`}
+        successMessage={copy.cancelled(b.service.name, b.business.name)}
       />
       {showReschedule && (
         <RescheduleDialog
@@ -159,7 +159,7 @@ function CardTime({ booking: b }: { booking: CustomerBooking }) {
   return (
     <div className="tnum flex w-14 shrink-0 flex-col sm:w-16">
       <span className="text-base font-semibold tracking-tight">{formatTime(b.start, b.timezone)}</span>
-      {elsewhere && <span className="text-xs text-muted-foreground">{timeZoneLabel(b.timezone)}</span>}
+      {elsewhere && <span className="text-xs text-muted-foreground">{cityTime(b.timezone)}</span>}
       <span className="text-xs text-muted-foreground">{formatDuration(bookingMinutes(b))}</span>
     </div>
   );
@@ -221,8 +221,7 @@ function CardFacts({ booking: b, inactive }: { booking: CustomerBooking; inactiv
       )}
       {balance !== null && (
         <li className="tnum flex items-center gap-1.5">
-          <CreditCard className="size-3.5" aria-hidden /> {formatMoney(balance, b.currency)} due at your
-          appointment
+          <CreditCard className="size-3.5" aria-hidden /> {copy.leftToPay(formatMoney(balance, b.currency))}
         </li>
       )}
     </ul>
@@ -256,25 +255,23 @@ function CardActions({
   return (
     <>
       {accepted && !b.canCancel && !b.canReschedule && (
-        <p className="text-xs text-muted-foreground">
-          This one can&rsquo;t be changed online. Contact {b.business.name} if your plans change.
-        </p>
+        <p className="text-xs text-muted-foreground">{copy.cantChange(b.business.name)}</p>
       )}
       <div className="mt-1 -ml-2.5 flex flex-wrap items-center gap-1">
         {awaitingPayment && (
           <Button variant="primary" size="sm" loading={pay.isPending} onClick={onPay}>
-            <CreditCard /> Pay now{due > 0 ? ` · ${formatMoney(due, b.currency)}` : ""}
+            <CreditCard /> {due > 0 ? copy.payNowAmount(formatMoney(due, b.currency)) : copy.payNow}
           </Button>
         )}
         {b.status !== "held" && <AddToCalendar booking={b} variant="ghost" size="sm" />}
         {b.canReschedule && (
           <Button variant="ghost" size="sm" onClick={onReschedule}>
-            Reschedule
+            {copy.changeTime}
           </Button>
         )}
         {b.canCancel && (
           <Button variant="danger-ghost" size="sm" onClick={onCancel}>
-            Cancel
+            {copy.cancel}
           </Button>
         )}
       </div>
@@ -296,10 +293,13 @@ function RescheduleDialog({ booking: b, onClose }: { booking: CustomerBooking; o
           className="flex min-h-0 flex-col"
         >
           <DialogHeader>
-            <DialogTitle>Reschedule {b.service.name}</DialogTitle>
+            <DialogTitle>{changeTime.dialogTitle(b.service.name)}</DialogTitle>
             <DialogDescription>
-              With {b.business.name} · currently {formatDate(b.start, b.timezone, "dayMonth")} at{" "}
-              {formatTime(b.start, b.timezone)}
+              {changeTime.dialogBody(
+                b.business.name,
+                formatDate(b.start, b.timezone, "dayMonth"),
+                formatTime(b.start, b.timezone),
+              )}
             </DialogDescription>
           </DialogHeader>
           <DialogBody className="overflow-y-auto">

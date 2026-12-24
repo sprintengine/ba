@@ -8,6 +8,7 @@ import { formatCountdown } from "@/lib/booking/copy";
 import { manageHeroText, type ManageHero } from "@/lib/booking/manage";
 import { formatMoney } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { manageBooking as copy } from "@/lib/copy/booking";
 import { Button } from "@/components/ui/button";
 
 type ShownHero = Exclude<ManageHero, { kind: "none" }>;
@@ -82,14 +83,13 @@ export function ManageHeroBanner({
 }
 
 function AwaitingPaymentText({ remaining, noun }: { remaining: number | null; noun: string }) {
-  if (remaining === null || remaining <= 0) return `Complete payment to confirm your ${noun}.`;
+  if (remaining === null || remaining <= 0) return copy.payToFinishBody(noun);
   return (
     <>
-      Your time is held for{" "}
+      {copy.keepingTime} {copy.payToFinishBody(noun)} {copy.timeLeft}{" "}
       <span className="tnum font-semibold" aria-live="off">
         {formatCountdown(remaining)}
       </span>
-      . Complete payment to confirm your {noun}.
     </>
   );
 }
@@ -110,7 +110,7 @@ function HeroAction({
     case "awaiting_payment":
       action = (
         <Button variant="primary" onClick={onPay} loading={paying}>
-          <CreditCard /> Pay {formatMoney(amountDueCents(b), b.currency)}
+          <CreditCard /> {copy.pay(formatMoney(amountDueCents(b), b.currency))}
         </Button>
       );
       break;
@@ -118,7 +118,7 @@ function HeroAction({
       action = (
         <Button asChild variant="secondary">
           <Link href={`/${b.business.slug}`}>
-            <Undo2 /> Book another time
+            <Undo2 /> {copy.bookAnother}
           </Link>
         </Button>
       );
@@ -127,7 +127,7 @@ function HeroAction({
     case "past":
       action = (
         <Button asChild variant={kind === "expired" ? "primary" : "secondary"}>
-          <Link href={`/${b.business.slug}`}>Book again</Link>
+          <Link href={`/${b.business.slug}`}>{copy.bookAgain}</Link>
         </Button>
       );
       break;

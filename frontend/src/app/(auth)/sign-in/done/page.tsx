@@ -7,6 +7,7 @@ import { useMe } from "@/lib/api/hooks";
 import { useAuth } from "@/lib/auth/context";
 import { resolvePostSignInPath } from "@/lib/auth/components";
 import { SIGN_IN_PATH } from "@/lib/auth/config";
+import { signIn } from "@/lib/copy/account";
 import { ErrorState } from "@/components/common/feedback";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
@@ -42,11 +43,11 @@ function AfterSignIn() {
         <ErrorState
           error={me.error}
           onRetry={() => me.refetch()}
-          title="We couldn't load your account"
+          title={signIn.failed}
           className="px-0 py-6"
         />
         <Button asChild variant="ghost">
-          <Link href="/">Back to home</Link>
+          <Link href="/">{signIn.home}</Link>
         </Button>
       </div>
     );
@@ -58,7 +59,7 @@ function Working() {
   return (
     <div className="flex flex-col items-center gap-3 py-16 text-sm text-muted-foreground" role="status">
       <Spinner className="size-5" />
-      Signing you in…
+      {signIn.signingIn}
     </div>
   );
 }

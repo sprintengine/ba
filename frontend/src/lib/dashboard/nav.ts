@@ -5,6 +5,7 @@
  */
 import type { Business, MemberRole } from "@/lib/api/types";
 import { hasRole } from "@/lib/business/permissions";
+import { sections, settingsMenu } from "@/lib/copy/dashboard";
 import type { VocabularyKey } from "@/lib/vocabulary";
 
 /** Every primary dashboard section, in sidebar order. */
@@ -36,17 +37,35 @@ export type DashboardSection = {
 
 /** Primary dashboard navigation (architecture §11). Order = sidebar order. */
 export const DASHBOARD_SECTIONS: DashboardSection[] = [
-  { key: "overview", segment: "", label: "Today", minRole: "staff" },
-  { key: "calendar", segment: "calendar", label: "Calendar", minRole: "staff" },
-  { key: "bookings", segment: "bookings", label: "Bookings", vocabulary: "bookings", minRole: "staff" },
-  { key: "customers", segment: "customers", label: "Customers", vocabulary: "customers", minRole: "staff" },
-  { key: "services", segment: "services", label: "Services", minRole: "staff" },
-  { key: "offers", segment: "offers", label: "Offers", minRole: "admin" },
-  { key: "resources", segment: "resources", label: "Resources", vocabulary: "resources", minRole: "staff" },
-  { key: "team", segment: "team", label: "Team", minRole: "staff" },
-  { key: "site", segment: "site", label: "Site", minRole: "admin", requiresSites: true },
-  { key: "reports", segment: "reports", label: "Reports", minRole: "admin" },
-  { key: "settings", segment: "settings", label: "Settings", minRole: "admin" },
+  { key: "overview", segment: "", label: sections.today, minRole: "staff" },
+  { key: "calendar", segment: "calendar", label: sections.calendar, minRole: "staff" },
+  {
+    key: "bookings",
+    segment: "bookings",
+    label: sections.bookings,
+    vocabulary: "bookings",
+    minRole: "staff",
+  },
+  {
+    key: "customers",
+    segment: "customers",
+    label: sections.customers,
+    vocabulary: "customers",
+    minRole: "staff",
+  },
+  { key: "services", segment: "services", label: sections.services, minRole: "staff" },
+  { key: "offers", segment: "offers", label: sections.offers, minRole: "admin" },
+  {
+    key: "resources",
+    segment: "resources",
+    label: sections.resources,
+    vocabulary: "resources",
+    minRole: "staff",
+  },
+  { key: "team", segment: "team", label: sections.team, minRole: "staff" },
+  { key: "site", segment: "site", label: sections.site, minRole: "admin", requiresSites: true },
+  { key: "reports", segment: "reports", label: sections.reports, minRole: "admin" },
+  { key: "settings", segment: "settings", label: sections.settings, minRole: "admin" },
 ];
 
 /** Whether [role] sees [section], given whether the business has websites on. */
@@ -81,64 +100,64 @@ export type SettingsNavItem = {
 export const SETTINGS_NAV: SettingsNavItem[] = [
   {
     segment: "general",
-    label: "General",
+    label: settingsMenu.general.label,
     minRole: "admin",
-    description: "Name, address, timezone and contact details.",
+    description: settingsMenu.general.description,
   },
   {
     segment: "branding",
-    label: "Branding",
+    label: settingsMenu.branding.label,
     minRole: "admin",
-    description: "Colour, logo, cover image and wording.",
+    description: settingsMenu.branding.description,
   },
   {
     segment: "policies",
-    label: (v) => `${v("booking", { title: true })} policies`,
+    label: settingsMenu.policies.label,
     minRole: "admin",
-    description: "Notice, cancellation, refunds and holds.",
+    description: settingsMenu.policies.description,
   },
   {
     segment: "release-schedules",
-    label: "Release schedules",
+    label: settingsMenu.releaseSchedules.label,
     minRole: "admin",
-    description: (v) => `When each day's times open for ${v("customers")} to book online.`,
+    description: (v) => settingsMenu.releaseSchedules.description(v("customers")),
   },
   {
     segment: "customer-groups",
-    label: (v) => `${v("customer", { title: true })} groups`,
+    label: (v) => settingsMenu.customerGroups.label(v("customer", { title: true })),
     minRole: "admin",
-    description: "Groups with their own availability or services.",
+    description: settingsMenu.customerGroups.description,
   },
   {
     segment: "questions",
-    label: "Questions",
+    label: settingsMenu.questions.label,
     minRole: "admin",
-    description: (v) => `What to ask ${v("customers")} when they book.`,
+    description: (v) => settingsMenu.questions.description(v("customers")),
   },
   {
     segment: "marketplace",
-    label: "Marketplace",
+    label: settingsMenu.marketplace.label,
     minRole: "admin",
-    description: (v) => `Get found by new ${v("customers")} on bookanything.`,
+    description: (v) => settingsMenu.marketplace.description(v("customers")),
   },
   {
     segment: "ai-agents",
-    label: "AI agents",
+    label: settingsMenu.aiAgents.label,
     minRole: "admin",
-    description: "Let your team run the business from Claude, ChatGPT and other AI agents.",
+    description: settingsMenu.aiAgents.description,
     shown: (b) => b.aiAgentsAvailable === true,
   },
   {
     segment: "payments",
-    label: "Payments",
+    label: settingsMenu.payments.label,
     minRole: "owner",
-    description: "How you take payments.",
+    description: settingsMenu.payments.description,
   },
   {
     segment: "billing",
-    label: "Billing",
+    label: settingsMenu.billing.label,
     minRole: "owner",
-    description: "Your bookanything plan.",
+    description: settingsMenu.billing.description,
   },
 ];
 

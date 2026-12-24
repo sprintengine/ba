@@ -4,6 +4,7 @@ import type { Resource } from "@/lib/api/types";
 import { useResourceAvailability } from "@/lib/api/hooks";
 import { rulesToSchedules, WEEKDAYS } from "@/lib/availability/weekly-hours";
 import { useCurrentBusiness } from "@/lib/business/business-context";
+import { weeklyHours } from "@/lib/copy/services";
 import { ErrorState } from "@/components/common/feedback";
 import { Skeleton } from "@/components/ui/skeleton";
 import { WeeklyHoursEditor } from "./weekly-hours-editor";
@@ -14,7 +15,7 @@ export function WeeklyHours({ resource, editable }: { resource: Resource; editab
   const availability = useResourceAvailability(business.id, resource.id);
   if (availability.isPending) {
     return (
-      <div className="flex flex-col gap-3" role="status" aria-label="Loading hours">
+      <div className="flex flex-col gap-3" role="status" aria-label={weeklyHours.loading}>
         {WEEKDAYS.map((d) => (
           <Skeleton key={d.day} className="h-11 rounded-lg" />
         ))}

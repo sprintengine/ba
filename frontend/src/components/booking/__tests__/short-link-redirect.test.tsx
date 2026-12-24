@@ -1,5 +1,6 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { shortLink } from "@/lib/copy/booking";
 import { ShortLinkRedirect } from "../short-link-redirect";
 
 const replace = vi.hoisted(() => vi.fn());
@@ -30,7 +31,7 @@ describe("ShortLinkRedirect", () => {
   it("says when the link doesn't lead to a booking", async () => {
     backend(404, { error: { code: "NOT_FOUND", message: "Link not found" } });
     render(<ShortLinkRedirect code="abcdefghjk" />);
-    expect(await screen.findByText(/doesn't lead to a booking/)).toBeInTheDocument();
+    expect(await screen.findByText(shortLink.body)).toBeInTheDocument();
     expect(replace).not.toHaveBeenCalled();
   });
 });

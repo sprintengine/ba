@@ -1,6 +1,7 @@
 "use client";
 
 import { useLayoutEffect, useRef, useState } from "react";
+import { heroTour } from "@/lib/copy/marketing";
 import { useReducedMotion } from "@/lib/hooks/use-reduced-motion";
 import { cn } from "@/lib/utils";
 import { BrowserWindow } from "../browser-window";
@@ -17,9 +18,9 @@ import { useStageClock } from "./use-stage-clock";
 
 /** Without the tour's screens, there's no "your day" to name. */
 const MINI_CHAPTERS = [
-  { key: "book", label: "Book", entry: "book" },
-  { key: "lands", label: "Lands", entry: "book" },
-  { key: "ai", label: "Your AI", entry: "ai" },
+  { key: "book", label: heroTour.chaptersShort.book, entry: "book" },
+  { key: "lands", label: heroTour.chaptersShort.lands, entry: "book" },
+  { key: "ai", label: heroTour.chaptersShort.ai, entry: "ai" },
 ] satisfies React.ComponentProps<typeof StageBar>["chapters"];
 
 /** How long the finished booking stays before the assistant's turn. */
@@ -91,10 +92,14 @@ export function MiniStage({ frameClass }: { frameClass: string }) {
             <CalendarNotice
               title={
                 notice === "moved"
-                  ? "Moved to Aoife"
-                  : `New booking, paid €${String(BOOKED_SERVICE.priceCents / 100)}`
+                  ? heroTour.moved("Aoife")
+                  : heroTour.booked(`€${String(BOOKED_SERVICE.priceCents / 100)}`)
               }
-              detail={notice === "moved" ? `${CLIENT.name} has been told` : `${CLIENT.name}, ${BOOKED_AT}`}
+              detail={
+                notice === "moved"
+                  ? heroTour.movedDetail(CLIENT.name)
+                  : heroTour.bookedDetail(CLIENT.name, BOOKED_AT)
+              }
               className="top-1.5 right-[calc(var(--overlap)+0.375rem)] whitespace-nowrap max-sm:left-1.5 max-sm:gap-2 max-sm:rounded-lg max-sm:px-2 max-sm:py-1.5 max-sm:text-xs sm:top-24"
             />
           )}

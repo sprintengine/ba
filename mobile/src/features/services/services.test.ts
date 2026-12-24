@@ -57,13 +57,13 @@ describe("serviceGroups / serviceRows", () => {
     const rows = serviceRows([make("a", { category: "Physio" }), make("d", { isActive: false })]);
     expect(rows.map((r) => r.key)).toEqual(["h:Physio", "a", "h:inactive", "d"]);
     expect(rows[0]).toMatchObject({ kind: "header", title: "Physio", first: true });
-    expect(rows[2]).toMatchObject({ kind: "header", title: "Inactive", first: false });
+    expect(rows[2]).toMatchObject({ kind: "header", title: "Turned off", first: false });
     expect(rows[3]).toMatchObject({ dashed: true, first: true, last: true });
   });
 
-  it("titles Inactive as the first header when nothing is active", () => {
+  it("titles Turned off as the first header when nothing is active", () => {
     expect(serviceRows([make("d", { isActive: false })])[0]).toMatchObject({
-      title: "Inactive",
+      title: "Turned off",
       first: true,
     });
   });
@@ -128,9 +128,9 @@ describe("serviceSummary", () => {
   it("reads length, price, payment, options and add-ons", () => {
     const parts = serviceSummary(service, "EUR", "en-IE");
     expect(parts[0]).toMatch(/min|h/);
-    expect(parts).toContain("Deposit or at venue");
+    expect(parts).toContain("Deposit or in person");
     expect(parts).toContain("1 option");
-    expect(parts).toContain("1 add-on");
+    expect(parts).toContain("1 extra");
   });
 
   it("pluralises and skips the payment mode when the price already says Free", () => {
@@ -143,24 +143,24 @@ describe("serviceSummary", () => {
       addons: [service.addons[0]!, { ...service.addons[0]!, id: "a2" }],
     });
     expect(serviceSummary(many, "EUR", "en-IE")).toEqual(
-      expect.arrayContaining(["Pay at venue", "2 options", "2 add-ons"]),
+      expect.arrayContaining(["Pay in person", "2 options", "2 extras"]),
     );
   });
 });
 
 describe("badges and the row's label", () => {
-  it("says Private, Approval and seats", () => {
+  it("says Team only, Needs your approval and places", () => {
     const s = make("s", { isPublic: false, requiresApproval: true, capacity: 8 });
     expect(serviceBadges(s)).toEqual([
-      { label: "Private", tone: "neutral" },
-      { label: "Approval", tone: "info" },
-      { label: "8 seats", tone: "neutral" },
+      { label: "Team only", tone: "neutral" },
+      { label: "Needs your approval", tone: "info" },
+      { label: "8 places", tone: "neutral" },
     ]);
     expect(serviceBadges(make("p"))).toEqual([]);
   });
 
   it("reads name, badges, inactive and summary", () => {
     const s = make("Massage", { isActive: false, isPublic: false });
-    expect(serviceRowLabel(s, ["60 min", "€50"])).toBe("Massage, Private, Inactive, 60 min, €50");
+    expect(serviceRowLabel(s, ["60 min", "€50"])).toBe("Massage, Team only, Off, 60 min, €50");
   });
 });

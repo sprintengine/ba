@@ -38,23 +38,25 @@ object RefundPolicy {
         val refundable = (amountPaidCents - amountRefundedCents).coerceAtLeast(0)
         if (refundable == 0) return RefundDecision(0, "Nothing has been paid.")
         return when (override) {
-            RefundOverride.FULL -> RefundDecision(refundable, "Full refund issued by the business.")
-            RefundOverride.NONE -> RefundDecision(0, "No refund (business decision).")
+            RefundOverride.FULL -> RefundDecision(refundable, "The business gave a full refund.")
+            RefundOverride.NONE -> RefundDecision(0, "The business chose not to give a refund.")
             RefundOverride.POLICY -> when (actor) {
-                CancelActor.BUSINESS, CancelActor.SYSTEM -> RefundDecision(refundable, "Cancelled by the business: full refund.")
+                CancelActor.BUSINESS, CancelActor.SYSTEM -> RefundDecision(refundable, "The business cancelled, so it's a full refund.")
                 CancelActor.CUSTOMER -> {
                     val notice = Duration.ofHours(cancellationNoticeHours.toLong())
                     if (!now.plus(notice).isAfter(start)) {
-                        RefundDecision(refundable, "Cancelled at least $cancellationNoticeHours hours before the start: full refund.")
+                        RefundDecision(
+                            refundable, "Cancelled ${enough(cancellationNoticeHours)} the start, so it's a full refund.",
+                        )
                     } else {
                         val pct = lateCancellationRefundPercent.coerceIn(0, 100)
                         val amount = minOf(refundable, (amountPaidCents.toLong() * pct / 100).toInt())
                         RefundDecision(
                             amount,
                             if (pct == 0) {
-                                "Cancelled less than $cancellationNoticeHours hours before the start: no refund."
+                                "Cancelled ${tooLate(cancellationNoticeHours)} the start, so there's no refund."
                             } else {
-                                "Cancelled less than $cancellationNoticeHours hours before the start: $pct% refund."
+                                "Cancelled ${tooLate(cancellationNoticeHours)} the start, so it's a $pct% refund."
                             },
                         )
                     }
@@ -62,4 +64,11 @@ object RefundPolicy {
             }
         }
     }
+
+    private fun hours(count: Int) = if (count == 1) "1 hour" else "$count hours"
+
+    private fun enough(noticeHours: Int) = if (noticeHours == 0) "before" else "at least ${hours(noticeHours)} before"
+
+    /** With no notice needed, only a cancellation after the start is late. */
+    private fun tooLate(noticeHours: Int) = if (noticeHours == 0) "after" else "less than ${hours(noticeHours)} before"
 }

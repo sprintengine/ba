@@ -11,6 +11,7 @@ import { cn } from "@/lib/utils";
 import type { SetupAction } from "@/lib/onboarding/actions";
 import { DAY_LONG, DAY_SHORT, WEEKDAYS, windowsForDay } from "@/lib/onboarding/hours";
 import type { SetupErrors, SetupGroup, SetupResource } from "@/lib/onboarding/types";
+import { hoursPart } from "@/lib/copy/setup";
 
 /**
  * Per-day open/closed toggles with one or more time windows per day. Windows restricted to a
@@ -40,7 +41,7 @@ export function WeeklyHoursEditor({
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-sm font-medium">Weekly hours</p>
+        <p className="text-sm font-medium">{hoursPart.title}</p>
         <div className="flex flex-wrap gap-1.5">
           <Button
             size="xs"
@@ -49,7 +50,7 @@ export function WeeklyHoursEditor({
             onClick={() => dispatch({ type: "copyDayToWeekdays", resourceKey: key, fromDay: 1 })}
           >
             <Copy />
-            Copy Monday to weekdays
+            {hoursPart.copyMonday}
           </Button>
           {otherResourceCount > 0 && (
             <Button
@@ -58,7 +59,7 @@ export function WeeklyHoursEditor({
               onClick={() => dispatch({ type: "copyHoursToAll", resourceKey: key })}
             >
               <CopyCheck />
-              Use for all {resourcesNoun.toLowerCase()}
+              {hoursPart.useForAll(resourcesNoun.toLowerCase())}
             </Button>
           )}
         </div>
@@ -102,7 +103,7 @@ export function WeeklyHoursEditor({
                             <TimeInput
                               size="sm"
                               className="w-full"
-                              aria-label={`${DAY_LONG[day]} opens`}
+                              aria-label={hoursPart.opens(DAY_LONG[day])}
                               aria-invalid={!!errors[`${p}startTime`] || undefined}
                               aria-describedby={describedBy}
                               value={w.startTime}
@@ -125,7 +126,7 @@ export function WeeklyHoursEditor({
                             <TimeInput
                               size="sm"
                               className="w-full"
-                              aria-label={`${DAY_LONG[day]} closes`}
+                              aria-label={hoursPart.closes(DAY_LONG[day])}
                               aria-invalid={!!errors[`${p}endTime`] || undefined}
                               aria-describedby={describedBy}
                               value={w.endTime}
@@ -143,7 +144,7 @@ export function WeeklyHoursEditor({
                           </div>
                           {i === windows.length - 1 ? (
                             <IconButton
-                              label={`Add another time on ${DAY_LONG[day]}`}
+                              label={hoursPart.addTime(DAY_LONG[day])}
                               size="sm"
                               onClick={() => dispatch({ type: "addWindow", resourceKey: key, day })}
                             >
@@ -152,7 +153,7 @@ export function WeeklyHoursEditor({
                           ) : null}
                           {windows.length > 1 && (
                             <IconButton
-                              label={`Remove ${w.startTime}–${w.endTime} on ${DAY_LONG[day]}`}
+                              label={hoursPart.removeTime(w.startTime, w.endTime, DAY_LONG[day])}
                               size="sm"
                               onClick={() =>
                                 dispatch({ type: "removeWindow", resourceKey: key, day, windowIndex: i })
@@ -162,9 +163,9 @@ export function WeeklyHoursEditor({
                             </IconButton>
                           )}
                           {w.audienceGroupKeys.length > 0 && (
-                            <Tooltip content="Only these customers can book this time">
+                            <Tooltip content={hoursPart.groupsOnlyHelp}>
                               <Badge tone="info" tabIndex={0}>
-                                {w.audienceGroupKeys.map(groupName).join(", ")} only
+                                {hoursPart.groupsOnly(w.audienceGroupKeys.map(groupName).join(", "))}
                               </Badge>
                             </Tooltip>
                           )}
@@ -183,7 +184,9 @@ export function WeeklyHoursEditor({
                   })}
                 </div>
               ) : (
-                <p className={cn("flex h-8 items-center text-sm text-subtle-foreground")}>Closed</p>
+                <p className={cn("flex h-8 items-center text-sm text-subtle-foreground")}>
+                  {hoursPart.closed}
+                </p>
               )}
             </li>
           );

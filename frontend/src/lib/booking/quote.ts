@@ -6,6 +6,7 @@
  */
 import type { PaymentMode, SlotOffer } from "@/lib/api/types";
 import { formatDuration, formatMoney } from "@/lib/format";
+import { prices } from "@/lib/copy/booking";
 
 type MoneyOptions = NonNullable<Parameters<typeof formatMoney>[2]>;
 
@@ -173,11 +174,11 @@ export function priceLabel(
   const summary = priceSummary(service);
   switch (summary.kind) {
     case "free":
-      return "Free";
+      return prices.free;
     case "fixed":
       return formatMoney(summary.cents, currency, money);
     case "from":
-      return `${capitalize ? "From" : "from"} ${formatMoney(summary.cents, currency, money)}`;
+      return `${capitalize ? prices.fromCapital : prices.from} ${formatMoney(summary.cents, currency, money)}`;
   }
 }
 

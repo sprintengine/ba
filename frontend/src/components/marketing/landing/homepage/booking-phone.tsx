@@ -4,6 +4,7 @@ import { useMemo } from "react";
 import { CalendarDays, ChevronLeft, Clock, Ellipsis, Lock, MapPin } from "lucide-react";
 import { quote } from "@/lib/booking/quote";
 import { EMPTY_SELECTION } from "@/lib/booking/selection";
+import { samplePhone } from "@/lib/copy/marketing";
 import {
   addDaysToPlainDate,
   formatDate,
@@ -118,7 +119,7 @@ function Confirmed({ demo }: { demo: BookingDemo }) {
   return (
     <div className="flex flex-col gap-5">
       <ManageHeroBanner
-        hero={{ kind: "confirmed", title: "You’re booked and paid", tone: "success" }}
+        hero={{ kind: "confirmed", title: samplePhone.done, tone: "success" }}
         booking={booking}
         knowsBusiness
         remaining={null}
@@ -131,13 +132,13 @@ function Confirmed({ demo }: { demo: BookingDemo }) {
         className="flex flex-col divide-y divide-border-subtle rounded-xl border border-border bg-surface px-4 shadow-xs"
       >
         {[
-          [CalendarDays, "When", formatDate(demo.date, TZ, "long", LUMEN.locale)],
+          [CalendarDays, samplePhone.when, formatDate(demo.date, TZ, "long", LUMEN.locale)],
           [
             Clock,
             service.name,
             `${formatTime(start, TZ, LUMEN.locale)} · ${formatDuration(service.durationMinutes)}`,
           ],
-          [MapPin, "Where", "Unit 4, Lantern Quay, Dublin"],
+          [MapPin, samplePhone.where, "Unit 4, Lantern Quay, Dublin"],
         ].map(([Icon, label, value]) => {
           const I = Icon as typeof Clock;
           return (
@@ -152,7 +153,7 @@ function Confirmed({ demo }: { demo: BookingDemo }) {
         })}
       </dl>
       <p className="text-sm text-muted-foreground">
-        Paid €{(service.priceCents / 100).toFixed(2)}. Change or cancel up to 24 hours before.
+        {samplePhone.paid(`€${(service.priceCents / 100).toFixed(2)}`)}
       </p>
     </div>
   );
@@ -228,7 +229,7 @@ export function BookingPhone({ demo }: { demo: BookingDemo }) {
           {!done && !paying && <StepProgress index={Math.max(stepIndex, 0)} total={STEPS.length} />}
           {step === "service" && (
             <>
-              <StepHeader index={0} total={3} title="Choose a service" />
+              <StepHeader index={0} total={3} title={samplePhone.chooseService} />
               <ServiceStep
                 services={SERVICES}
                 currency={LUMEN.currency}
@@ -236,15 +237,17 @@ export function BookingPhone({ demo }: { demo: BookingDemo }) {
                 value={null}
                 onSelect={demo.pickService}
               />
-              <p className="text-sm leading-6 text-muted-foreground">
-                Live availability, confirmed by email. Change or cancel online up to 24 hours before. Secure
-                payments.
-              </p>
+              <p className="text-sm leading-6 text-muted-foreground">{samplePhone.serviceNote}</p>
             </>
           )}
           {step === "time" && (
             <>
-              <StepHeader index={1} total={3} title="Pick a time" onBack={() => demo.goTo("service")} />
+              <StepHeader
+                index={1}
+                total={3}
+                title={samplePhone.pickTime}
+                onBack={() => demo.goTo("service")}
+              />
               <Times
                 demo={demo}
                 entries={entries}
@@ -254,14 +257,19 @@ export function BookingPhone({ demo }: { demo: BookingDemo }) {
           )}
           {step === "review" && (
             <>
-              <StepHeader index={2} total={3} title="Check and pay" onBack={() => demo.goTo("time")} />
+              <StepHeader
+                index={2}
+                total={3}
+                title={samplePhone.checkAndPay}
+                onBack={() => demo.goTo("time")}
+              />
               <Review demo={demo} />
             </>
           )}
           {paying && (
             <div className="flex flex-1 animate-fade-in flex-col items-center justify-center gap-4 text-center">
-              <Spinner className="size-6" label="Paying" />
-              <p className="font-medium">Paying €{price}</p>
+              <Spinner className="size-6" label={samplePhone.payingLabel} />
+              <p className="font-medium">{samplePhone.paying(`€${price}`)}</p>
             </div>
           )}
           {done && <Confirmed demo={demo} />}
@@ -269,7 +277,7 @@ export function BookingPhone({ demo }: { demo: BookingDemo }) {
         {step === "review" && (
           <div className="shrink-0 border-t border-border bg-background px-4 py-3">
             <Button data-demo="pay" variant="primary" size="lg" className="w-full" onClick={demo.pay}>
-              <Lock /> Pay €{price}
+              <Lock /> {samplePhone.pay(`€${price}`)}
             </Button>
           </div>
         )}

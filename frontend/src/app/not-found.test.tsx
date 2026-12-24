@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import NotFound, { metadata } from "./not-found";
 import RootError from "./error";
+import { brokenPage } from "@/lib/copy/shared";
 
 describe("error pages", () => {
   it("titles the not found page and heads it with an h1", () => {
@@ -13,7 +14,7 @@ describe("error pages", () => {
 
   it("heads the error page with an h1", () => {
     render(<RootError error={new Error("Boom")} reset={() => {}} />);
-    expect(screen.getByRole("heading", { level: 1, name: "Something went wrong" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: brokenPage.title })).toBeInTheDocument();
   });
 
   it("offers to try again without the auth or query providers (they are not mounted on every page)", () => {

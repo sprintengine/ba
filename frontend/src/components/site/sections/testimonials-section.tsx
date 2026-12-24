@@ -2,6 +2,7 @@
 
 import { Quote } from "lucide-react";
 import type { Testimonial } from "@/lib/api/types";
+import { siteHints } from "@/lib/copy/booking";
 import { cn } from "@/lib/utils";
 import { EmptyHint, SectionIntro, SectionShell, SiteContainer } from "../primitives";
 import { useSiteRender } from "../site-render-context";
@@ -17,9 +18,7 @@ export function TestimonialsSection({ section, anchor }: SectionProps<"testimoni
       <SiteContainer className="flex flex-col gap-10 @3xl:gap-14">
         <SectionIntro heading={section.content.heading} align={items.length === 1 ? "center" : "start"} />
         {items.length === 0 ? (
-          <EmptyHint title="No testimonials yet">
-            Add quotes from real customers (with their permission). This section stays hidden until you do.
-          </EmptyHint>
+          <EmptyHint title={siteHints.testimonials.title}>{siteHints.testimonials.body}</EmptyHint>
         ) : featured ? (
           <FeaturedQuote item={featured} />
         ) : (

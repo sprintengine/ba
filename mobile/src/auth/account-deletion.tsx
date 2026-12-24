@@ -29,11 +29,11 @@ export class AccountDeletionError extends Error {
 }
 
 export const REVERIFY_MESSAGE =
-  "For your security, deleting your account needs a recent sign-in. Sign out, sign in again, then delete it straight away.";
+  "To keep your account safe, we need you to sign in again first. Sign out, sign in, then delete your account straight away.";
 
 const AccountDeletionContext = createContext<AccountDeletion>({
   available: false,
-  reason: "Deleting your account isn't available in this build.",
+  reason: "You can't delete your account in this version of the app.",
 });
 
 export const AccountDeletionProvider = AccountDeletionContext.Provider;

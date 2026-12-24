@@ -32,7 +32,7 @@ object EmailPreviews {
         priceText = "€65.00",
         paymentText = "Paid online: €65.00",
         manageUrl = "http://localhost:3000/manage/sample-token",
-        policyText = "Need to change plans? You can cancel or reschedule online up to 24 hours before the start.",
+        policyText = "Need to change it? You can cancel or move it online up to 24 hours before it starts.",
     )
 
     fun content(template: String): EmailTemplates.Content? = when (template) {
@@ -48,7 +48,7 @@ object EmailPreviews {
         EmailTemplates.RESCHEDULED -> EmailTemplates.rescheduled(brand, facts, "Tuesday 6 October 2026 at 09:00")
         EmailTemplates.REMINDER -> EmailTemplates.reminder(brand, facts)
         EmailTemplates.PAYMENT_REQUESTED -> EmailTemplates.paymentRequested(
-            brand, facts.copy(paymentText = "Awaiting payment: €65.00"),
+            brand, facts.copy(paymentText = "Not paid yet: €65.00"),
             "€65.00", "10:45 on Monday 5 October", "http://localhost:3000/dev/checkout/sample-payment",
         )
         EmailTemplates.PAYMENT_REFUNDED -> EmailTemplates.paymentRefunded(brand, facts, "€65.00")
@@ -110,7 +110,7 @@ fun Route.emailPreviewRoutes(ctx: AppContext) {
     }
     get("/dev/emails/{template}") {
         if (ctx.config.isProduction) throw Errors.notFound()
-        val m = EmailPreviews.render(call.parameters["template"].orEmpty()) ?: throw Errors.notFound("Template")
+        val m = EmailPreviews.render(call.parameters["template"].orEmpty()) ?: throw Errors.notFound("template")
         if (call.request.queryParameters["format"] == "text") {
             call.respondText("Subject: ${m.subject}\n\n${m.text}", ContentType.Text.Plain)
         } else {

@@ -1,5 +1,6 @@
 import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
+import { exploreResults } from "@/lib/copy/explore";
 import { must } from "@/test/must";
 import { ListingCard } from "../listing-card";
 import { listing } from "./fixtures";
@@ -24,7 +25,7 @@ describe("ListingCard", () => {
 
   it("shows deals with their label and summary", () => {
     render(<ListingCard listing={listing()} now={now} />);
-    expect(screen.getByText("Deals")).toBeInTheDocument();
+    expect(screen.getByText(exploreResults.deals)).toBeInTheDocument();
     expect(screen.getByText("20% off")).toBeInTheDocument();
     expect(screen.getByText(/Fri, 13:00–17:00/)).toBeInTheDocument();
   });
@@ -50,7 +51,7 @@ describe("ListingCard", () => {
       />,
     );
     expect(screen.queryByText(/rating|stars|reviews/i)).toBeNull();
-    expect(screen.queryByText("Deals")).toBeNull();
+    expect(screen.queryByText(exploreResults.deals)).toBeNull();
     expect(screen.queryByText(/from €/)).toBeNull();
     expect(screen.getByText("Dublin")).toBeInTheDocument();
     expect(screen.getByText("No free times in the next few days")).toBeInTheDocument();

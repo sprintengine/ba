@@ -7,6 +7,8 @@ import { useConnectedApps } from "@/lib/api/hooks";
 import type { ConnectedApp } from "@/lib/api/types";
 import { AI_HELP_PATH } from "@/lib/oauth/app-url";
 import { viewerTimeZone } from "@/lib/oauth/format";
+import { connectedApps } from "@/lib/copy/account";
+import { accountMenu } from "@/lib/copy/shared";
 import { ErrorState } from "@/components/common/feedback";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -20,14 +22,14 @@ import { ConnectedAppCard } from "./connected-app-card";
 const EXAMPLE_APP: ConnectedApp = {
   id: "example",
   clientId: "example",
-  name: "Your assistant",
+  name: connectedApps.example.name,
   clientUri: null,
   kind: "dynamic",
-  redirectHost: "your assistant's app",
+  redirectHost: connectedApps.example.host,
   audience: "customer",
   scopes: [
-    { key: "bookings:read", label: "See your bookings", description: "" },
-    { key: "bookings:write", label: "Book and move them, with your OK", description: "" },
+    { key: "bookings:read", label: connectedApps.example.see, description: "" },
+    { key: "bookings:write", label: connectedApps.example.book, description: "" },
   ],
   connectedAt: "2026-01-01T09:00:00Z",
   lastUsedAt: null,
@@ -41,14 +43,14 @@ export function ConnectedAppsPage() {
   return (
     <>
       <PageHeader
-        back={{ href: "/my/bookings", label: "My bookings" }}
-        title="Connected apps"
-        description="Apps and AI assistants you've allowed to use your bookanything account. Disconnect one and it loses access straight away."
+        back={{ href: "/my/bookings", label: accountMenu.myBookings }}
+        title={connectedApps.title}
+        description={connectedApps.intro}
       />
       {apps.isError ? (
         <ErrorState error={apps.error} onRetry={() => apps.refetch()} />
       ) : !apps.data ? (
-        <div className="flex flex-col gap-3" role="status" aria-busy aria-label="Loading connected apps">
+        <div className="flex flex-col gap-3" role="status" aria-busy aria-label={connectedApps.loading}>
           {Array.from({ length: 2 }, (_, i) => (
             <Skeleton key={i} className="h-32 rounded-xl" />
           ))}
@@ -61,12 +63,12 @@ export function ConnectedAppsPage() {
           <EmptyState
             size="sm"
             headingLevel={2}
-            title="No connected apps"
-            description="Connect an AI assistant such as Claude or ChatGPT and it shows up here with what it's allowed to do."
+            title={connectedApps.emptyTitle}
+            description={connectedApps.empty}
             action={
               <Button asChild variant="secondary">
                 <Link href={AI_HELP_PATH}>
-                  <BookOpen /> How to connect an assistant
+                  <BookOpen /> {connectedApps.how}
                 </Link>
               </Button>
             }
@@ -85,9 +87,9 @@ export function ConnectedAppsPage() {
             <AgentSettingsCard />
           </div>
           <p className="mt-6 text-sm text-muted-foreground">
-            Want to add another assistant?{" "}
+            {connectedApps.another}{" "}
             <Link href={AI_HELP_PATH} className="text-brand underline-offset-4 hover:underline">
-              How to connect an assistant
+              {connectedApps.how}
             </Link>
           </p>
         </>

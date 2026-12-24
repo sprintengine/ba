@@ -7,17 +7,12 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton, SkeletonText } from "@/components/ui/skeleton";
+import { consent } from "@/lib/copy/account";
 
 /** Matches the consent card's layout while the request is checked. */
 export function ConsentSkeleton() {
   return (
-    <Card
-      variant="panel"
-      className="rounded-2xl"
-      role="status"
-      aria-busy
-      aria-label="Loading connection request"
-    >
+    <Card variant="panel" className="rounded-2xl" role="status" aria-busy aria-label={consent.loading}>
       <CardContent className="flex flex-col items-center gap-6 p-6 sm:p-8">
         <div className="flex items-center gap-3">
           <Skeleton className="size-14 rounded-[28%]" />
@@ -51,18 +46,16 @@ export function InvalidAuthorizeRequest({ message }: { message: string }) {
         size="lg"
         headingLevel={1}
         icon={<DeadEndMark />}
-        title="This connection link isn't valid"
+        title={consent.badLink}
         description={
           <>
             <span className="block">{message}</span>
-            <span className="mt-2 block">
-              Nothing was shared. To try again, start from the app you came from.
-            </span>
+            <span className="mt-2 block">{consent.badLinkHelp}</span>
           </>
         }
         action={
           <Button asChild variant="primary">
-            <Link href="/my/bookings">Go to my bookings</Link>
+            <Link href="/my/bookings">{consent.bookings}</Link>
           </Button>
         }
       />
@@ -75,7 +68,7 @@ export function ReturningToApp() {
   return (
     <div role="status" className="flex flex-col items-center gap-3 py-16 text-sm text-muted-foreground">
       <LogoLoader className="h-8" />
-      Returning you to the app…
+      {consent.returning}
     </div>
   );
 }

@@ -89,7 +89,7 @@ object CreateCustomer : WriteTool<CreateCustomerInput> {
         val d = details(input)
         ctx.read { conn ->
             if (d.email != null && CustomerRepository.emailTaken(conn, ctx.access.businessId, d.email, null)) {
-                throw Errors.conflict("A customer with this email already exists. Use find_customers to find them.")
+                throw Errors.conflict("You already have a customer with this email address. Use find_customers to find them.")
             }
         }
         return Proposal(
@@ -154,7 +154,7 @@ object UpdateCustomer : WriteTool<UpdateCustomerInput> {
             if (after.email != null && after.email != c.email &&
                 CustomerRepository.emailTaken(conn, ctx.access.businessId, after.email, c.id)
             ) {
-                throw Errors.conflict("Another customer already has this email.")
+                throw Errors.conflict("Another customer already has this email address.")
             }
             val changes = listOfNotNull(
                 ProposalChange("Name", c.name, after.name).takeIf { c.name != after.name },
@@ -168,7 +168,7 @@ object UpdateCustomer : WriteTool<UpdateCustomerInput> {
                 summary = "Update ${c.name}",
                 changes = changes,
                 warnings = listOfNotNull(
-                    "Their account is unlinked from this record when the email changes.".takeIf {
+                    "Changing the email address disconnects their bookanything account from these details.".takeIf {
                         c.userId != null && after.email != c.email
                     },
                 ),

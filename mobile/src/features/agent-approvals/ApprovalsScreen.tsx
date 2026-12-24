@@ -6,6 +6,7 @@ import { router, Stack, useLocalSearchParams } from "expo-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { Linking, StyleSheet, View } from "react-native";
 import { Bot, CircleCheck, Unplug } from "lucide-react-native";
+import { approvals as copy, changeCard } from "@shared/copy/account";
 import {
   useAgentRequest,
   useAgentRequests,
@@ -63,7 +64,7 @@ export function AgentRequestCard({ request }: { request: AgentRequest }) {
       <View style={styles.from} accessible>
         <Icon icon={Bot} size={14} color="mutedForeground" />
         <Text variant="footnote" tone="muted" style={styles.flex}>
-          {`From ${app} · ${fmt.dateTime(action.createdAt)}`}
+          {copy.from(app, fmt.dateTime(action.createdAt))}
         </Text>
       </View>
       <ProposalView
@@ -71,7 +72,7 @@ export function AgentRequestCard({ request }: { request: AgentRequest }) {
         confirm={approve}
         reject={decline}
         canDecide={!request.appDisconnected}
-        retryHint={`Ask ${app} to try again.`}
+        retryHint={changeCard.askAppAgain(app)}
         formatTime={fmt.time}
         onLink={openLink}
         onDecided={(outcome) => {
@@ -84,17 +85,15 @@ export function AgentRequestCard({ request }: { request: AgentRequest }) {
       />
       {pending && request.appDisconnected ? (
         <Note icon={Unplug} testID="app-disconnected">
-          {`${app} was disconnected, so this can't go ahead.`}
+          {copy.disconnected(app)}
         </Note>
       ) : null}
       {pending && !request.needsApproval && !request.appDisconnected ? (
         <Text variant="footnote" tone="muted">
-          {`Your business lets agents make this kind of change, so ${app} can also go ahead once you say yes there.`}
+          {copy.business.alsoInApp(app)}
         </Text>
       ) : null}
-      {action.status === "confirmed" ? (
-        <Note icon={CircleCheck}>{`You can go back to ${app}: it can see that this went ahead.`}</Note>
-      ) : null}
+      {action.status === "confirmed" ? <Note icon={CircleCheck}>{copy.goBack(app)}</Note> : null}
     </View>
   );
 }
@@ -128,10 +127,8 @@ export function ApprovalsScreen() {
       onRefresh={() => void onRefresh()}
       contentContainerStyle={styles.content}
     >
-      <Stack.Screen options={{ title: "Approvals", headerLargeTitle: !isWide }} />
-      <Text tone="muted">
-        {`Changes your AI agents asked to make at ${business.name}, and whether they went ahead.`}
-      </Text>
+      <Stack.Screen options={{ title: copy.title, headerLargeTitle: !isWide }} />
+      <Text tone="muted">{copy.business.intro}</Text>
       {requests.isError && !requests.data ? (
         <ErrorState error={requests.error} onRetry={() => void requests.refetch()} />
       ) : requests.isPending ? (
@@ -140,10 +137,10 @@ export function ApprovalsScreen() {
         <EmptyState
           testID="approvals-empty"
           icon={Bot}
-          title="Nothing to approve"
-          description="When your AI agent (Claude, ChatGPT and others) prepares a change here, it appears for you to approve."
+          title={copy.emptyTitle}
+          description={copy.business.empty}
           action={{
-            label: "Connect your agent",
+            label: copy.business.connect,
             variant: "secondary",
             onPress: () => void openWebsite(AI_AGENTS_HELP_PATH),
           }}
@@ -152,7 +149,7 @@ export function ApprovalsScreen() {
         <>
           {waiting.length > 0 ? (
             <View style={styles.section} testID="approvals-waiting">
-              <SectionTitle title="Waiting for you" />
+              <SectionTitle title={copy.waiting} />
               {waiting.map((r) => (
                 <AgentRequestCard key={r.action.id} request={r} />
               ))}
@@ -160,7 +157,7 @@ export function ApprovalsScreen() {
           ) : null}
           {decided.length > 0 ? (
             <View style={styles.section} testID="approvals-decided">
-              <SectionTitle title="This week" />
+              <SectionTitle title={copy.thisWeek} />
               {decided.map((r) => (
                 <AgentRequestCard key={r.action.id} request={r} />
               ))}
@@ -178,7 +175,7 @@ export function ApprovalScreen() {
   const business = useCurrentBusiness();
   const request = useAgentRequest(business.id, id);
   const { refreshing, onRefresh } = usePullToRefresh(request.refetch);
-  const app = request.data?.app ?? "Your AI agent";
+  const app = request.data?.app ?? copy.yourApp;
 
   return (
     <ScreenScroll
@@ -187,11 +184,11 @@ export function ApprovalScreen() {
       onRefresh={() => void onRefresh()}
       contentContainerStyle={styles.content}
     >
-      <Stack.Screen options={{ title: "Approve a change" }} />
+      <Stack.Screen options={{ title: copy.business.one }} />
       <Text tone="muted">
         {request.data?.needsApproval === false
-          ? `${app} wants to make this change at ${business.name}.`
-          : `${app} wants to make this change at ${business.name}. Nothing happens until you approve it.`}
+          ? copy.business.wants(app, business.name)
+          : copy.business.wantsFirst(app, business.name)}
       </Text>
       {request.data ? (
         <AgentRequestCard request={request.data} />

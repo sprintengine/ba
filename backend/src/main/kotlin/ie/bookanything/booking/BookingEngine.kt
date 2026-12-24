@@ -18,6 +18,7 @@ import ie.bookanything.db.afterCommit
 import ie.bookanything.db.constraintName
 import ie.bookanything.db.sqlState
 import ie.bookanything.http.Errors
+import ie.bookanything.http.FILL_IN
 import ie.bookanything.notifications.NotificationKind
 import ie.bookanything.notifications.Notify
 import ie.bookanything.notifications.inbox.Inbox
@@ -63,7 +64,7 @@ class BookingEngine(
     internal var checkoutWait: Duration = CHECKOUT_WAIT
 
     fun loadService(conn: Connection, businessId: UUID, serviceId: UUID): ServiceDef =
-        ServiceRepository.get(conn, businessId, serviceId)?.toDef() ?: throw Errors.notFound("Service")
+        ServiceRepository.get(conn, businessId, serviceId)?.toDef() ?: throw Errors.notFound("service")
 
     /**
      * Creates a booking in its own transaction (a concurrent request with the same Idempotency-Key becomes a replay).
@@ -166,7 +167,7 @@ class BookingEngine(
             val replay = db.read(business.id) { conn -> replay(conn, business, cmd) } ?: return createInTx(business, cmd)
             if (!replay.awaitingCheckout) return replay
         }
-        throw Errors.conflict("This booking is still being set up. Please try again in a moment.")
+        throw Errors.conflict("We're still making this booking. Try again in a minute.")
     }
 
     private fun replay(conn: Connection, business: BusinessRow, cmd: CreateCommand): CreateOutcome? {
@@ -276,9 +277,9 @@ class BookingEngine(
 
     /** Active (and public, for the customer's own booking), and paid at the venue only if the service lets the customer choose it. */
     private fun checkBookable(service: ServiceDef, cmd: CreateCommand, public: Boolean) {
-        if (!service.isActive || (public && !service.isPublic)) throw Errors.notFound("Service")
+        if (!service.isActive || (public && !service.isPublic)) throw Errors.notFound("service")
         if (public && cmd.payment == PaymentChoice.AT_VENUE && !service.offersPayAtVenue) {
-            throw Errors.field("payment", "This service is paid online when you book.")
+            throw Errors.field("payment", "You pay for this service online when you book.")
         }
     }
 
@@ -287,10 +288,10 @@ class BookingEngine(
         val existingGroup = cmd.customer.existingId?.let { CustomerRepository.get(conn, business.id, it)?.groupId }
         val groupId = cmd.groupId ?: cmd.customer.groupId ?: existingGroup
         if (groupId != null && !CustomerGroupRepository.activeExists(conn, business.id, groupId)) {
-            throw Errors.field("groupId", "Unknown customer group")
+            throw Errors.field("groupId", "We couldn't find that customer group")
         }
         if (!AvailabilityService.groupMayBook(service, groupId)) {
-            throw Errors.policy("This service is only available to specific customer groups.")
+            throw Errors.policy("Only some customer groups can book this service.")
         }
         return groupId
     }
@@ -312,11 +313,13 @@ class BookingEngine(
     private fun resolveCustomer(conn: Connection, business: BusinessRow, cmd: CreateCommand, groupId: UUID?, now: Instant): UUID {
         val c = cmd.customer
         if (c.existingId != null) {
-            val existing = CustomerRepository.get(conn, business.id, c.existingId) ?: throw Errors.field("customerId", "Unknown customer")
-            if (existing.erasedAt != null) throw Errors.field("customerId", "This customer record has been erased")
+            val existing =
+                CustomerRepository.get(conn, business.id, c.existingId)
+                    ?: throw Errors.field("customerId", "We couldn't find that customer")
+            if (existing.erasedAt != null) throw Errors.field("customerId", "This customer's details have been deleted")
             return existing.id
         }
-        val name = c.name ?: throw Errors.field("customer.name", "Required")
+        val name = c.name ?: throw Errors.field("customer.name", FILL_IN)
         if (cmd.mode == AvailabilityMode.PUBLIC) {
             return CustomerRepository.resolveForPublicBooking(conn, business.id, cmd.user, name, c.email!!, c.phone, groupId, now)
         }
@@ -336,10 +339,10 @@ class BookingEngine(
     /** The checkout link of a booking that is still held for payment; POLICY_VIOLATION otherwise. */
     fun pendingCheckoutUrl(conn: Connection, business: BusinessRow, booking: BookingRow, now: Instant): String {
         if (booking.status != BookingStatus.HELD || booking.holdExpiresAt?.isAfter(now) != true) {
-            throw Errors.policy("This booking is not waiting for payment.")
+            throw Errors.policy("There's nothing to pay for this booking right now.")
         }
         return PaymentRepository.pendingCharge(conn, business.id, booking.id)?.checkoutUrl
-            ?: throw Errors.policy("This booking is not waiting for payment.")
+            ?: throw Errors.policy("There's nothing to pay for this booking right now.")
     }
 
     fun insertAllocations(conn: Connection, businessId: UUID, bookingId: UUID, service: ServiceDef, slot: ComputedSlot) {
@@ -355,10 +358,10 @@ class BookingEngine(
      * excluded from the busy set, then replaced atomically.
      */
     fun reschedule(conn: Connection, business: BusinessRow, move: Reschedule, now: Instant): BookingRow {
-        val booking = BookingRepository.get(conn, business.id, move.bookingId, forUpdate = true) ?: throw Errors.notFound("Booking")
-        BookingSupport.requireBlockingStatus(booking, BookingStatus.MOVABLE, "rescheduled")
+        val booking = BookingRepository.get(conn, business.id, move.bookingId, forUpdate = true) ?: throw Errors.notFound("booking")
+        BookingSupport.requireBlockingStatus(booking, BookingStatus.MOVABLE, "moved")
         val service = loadService(conn, business.id, booking.serviceId)
-        if (!service.isActive) throw Errors.policy("This service is no longer offered, so the booking can't be moved.")
+        if (!service.isActive) throw Errors.policy("This service isn't offered any more, so you can't move the booking.")
         if (move.mode == AvailabilityMode.PUBLIC) OfferGuard.requireCovers(conn, business, booking, move.start, now)
         val poolIds = service.requirements.flatMap { it.resourceIds }
         AllocationRepository.lockResources(conn, business.id, poolIds + booking.resourceIds)

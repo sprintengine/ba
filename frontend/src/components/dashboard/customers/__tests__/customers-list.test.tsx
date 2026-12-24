@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Customer, CustomerGroup, CustomerInput, Page } from "@/lib/api/types";
+import * as copy from "@/lib/copy/dashboard";
 import { expectNoAxeViolations } from "@/test/axe";
 import { must } from "@/test/must";
 import { json, renderDashboard } from "../../test/render";
@@ -145,7 +146,7 @@ describe("CustomersList", () => {
         .getAllByRole("cell")
         .map((c) => c.textContent),
     ).toEqual([
-      expect.stringMatching(/Alex MorganAccount/),
+      expect.stringMatching(new RegExp(`Alex Morgan${copy.customersList.table.hasAccount}`)),
       "alex@example.test+353871234567",
       "Members",
       "3",
@@ -221,7 +222,7 @@ describe("CustomersList", () => {
       const [headerButton] = screen.getAllByRole("button", { name: "Add patient" });
       await user.click(must(headerButton, "add button"));
 
-      const dialog = await screen.findByRole("dialog", { name: "Add a patient" });
+      const dialog = await screen.findByRole("dialog", { name: "Add patient" });
       await expectNoAxeViolations(document.body);
       await user.click(within(dialog).getByRole("button", { name: "Add patient" }));
       const name = within(dialog).getByRole("textbox", { name: "Name" });
@@ -234,10 +235,10 @@ describe("CustomersList", () => {
       await user.type(within(dialog).getByRole("textbox", { name: /phone/i }), "abc");
       await user.click(within(dialog).getByRole("button", { name: "Add patient" }));
       expect(within(dialog).getByRole("textbox", { name: /email/i })).toHaveAccessibleDescription(
-        "Enter a valid email",
+        copy.customerForm.errors.email,
       );
       expect(within(dialog).getByRole("textbox", { name: /phone/i })).toHaveAccessibleDescription(
-        "Enter a valid phone number",
+        copy.customerForm.errors.phone,
       );
 
       await user.clear(within(dialog).getByRole("textbox", { name: /email/i }));

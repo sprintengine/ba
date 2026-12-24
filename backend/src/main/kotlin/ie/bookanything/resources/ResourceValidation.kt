@@ -22,5 +22,5 @@ internal fun ResourceInput.normalised() = copy(
 
 /** A resource may be linked only to a current team member. */
 internal fun requireMember(conn: Connection, businessId: UUID, memberId: UUID) {
-    if (!ResourceRepository.validMember(conn, businessId, memberId)) throw Errors.field("memberId", "Unknown team member")
+    if (!ResourceRepository.validMember(conn, businessId, memberId)) throw Errors.field("memberId", "We couldn't find that team member")
 }

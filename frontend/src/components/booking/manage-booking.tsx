@@ -30,6 +30,7 @@ import { formatDuration } from "@/lib/format";
 import { useCountdown, useNow } from "@/lib/hooks/use-now";
 import { isBlockingStatus } from "@/lib/status";
 import { vocab } from "@/lib/vocabulary";
+import { changeTime, manageBooking as copy } from "@/lib/copy/booking";
 import { ErrorState } from "@/components/common/feedback";
 import { PublicBookingShell, shellThemeProps } from "@/components/shells/public-booking-shell";
 import { Button } from "@/components/ui/button";
@@ -71,15 +72,15 @@ export function ManageBookingPage({ token }: { token: string }) {
             size="lg"
             headingLevel={1}
             icon={<DeadEndMark />}
-            title="This booking link isn't valid"
-            description="Manage links stop working after the appointment, or the link may be incomplete. Check the latest email from the business, or contact them directly."
+            title={copy.notFound.title}
+            description={copy.notFound.body}
             action={
               <>
                 <Button asChild variant="primary">
-                  <Link href="/my/bookings">Sign in to see your bookings</Link>
+                  <Link href="/my/bookings">{copy.notFound.signIn}</Link>
                 </Button>
                 <Button asChild variant="secondary">
-                  <Link href="/">Back to home</Link>
+                  <Link href="/">{copy.notFound.home}</Link>
                 </Button>
               </>
             }
@@ -93,7 +94,7 @@ export function ManageBookingPage({ token }: { token: string }) {
   if (!booking.data) {
     return (
       <PublicBookingShell business={null} loading>
-        <div className="flex flex-col gap-6" role="status" aria-busy aria-label="Loading">
+        <div className="flex flex-col gap-6" role="status" aria-busy aria-label={copy.loading}>
           <Skeleton className="h-28 rounded-2xl" />
           <Skeleton className="h-64 rounded-2xl" />
           <Skeleton className="h-32 rounded-2xl" />
@@ -118,7 +119,7 @@ export function ManageBookingPage({ token }: { token: string }) {
       showCover={false}
       headerAction={
         <Button asChild variant="ghost" size="sm">
-          <Link href={`/${b.business.slug}`}>Book again</Link>
+          <Link href={`/${b.business.slug}`}>{copy.bookAgain}</Link>
         </Button>
       }
     >
@@ -198,7 +199,7 @@ function ManageBookingView({
   return (
     <div className="flex flex-col gap-6">
       {/* The page's heading when there is no headline to show (a plain revisit). */}
-      {hero.kind === "none" && <h1 className="sr-only">Your {noun}</h1>}
+      {hero.kind === "none" && <h1 className="sr-only">{copy.title(noun)}</h1>}
       <ManageHeroBanner
         hero={hero}
         booking={b}
@@ -232,7 +233,7 @@ function ManageBookingView({
         open={cancelOpen}
         onOpenChange={setCancelOpen}
         cancel={(reason) => cancel.mutateAsync({ reason })}
-        successMessage={`Your ${noun} was cancelled`}
+        successMessage={copy.cancelledToast(noun)}
         themeProps={shellThemeProps({
           branding: business?.branding ?? b.business.branding,
           site: business?.site ?? null,
@@ -278,9 +279,9 @@ function ManageReschedule({
           className="-my-2.5 -ml-1 inline-flex h-11 w-fit items-center gap-1 rounded-md px-1 text-sm text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
         >
           <ChevronLeft className="size-4" aria-hidden />
-          Back to your {noun}
+          {changeTime.back(noun)}
         </button>
-        <h1 className="text-2xl font-semibold tracking-tight">Choose a new time</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">{changeTime.title}</h1>
         <p className="text-sm text-muted-foreground">
           {b.service.name}
           {b.option && ` · ${b.option.name}`} · {formatDuration(bookingMinutes(b))}

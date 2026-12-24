@@ -1,4 +1,5 @@
 /** Dictation in Bo's composer, against a scriptable SpeechRecognition (lib/assistant/__tests__). */
+import { assistant, dictation } from "@/lib/copy/account";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -36,8 +37,8 @@ function renderComposer(props: Partial<React.ComponentProps<typeof Composer>> = 
       <Composer disabled={false} busy={false} onSend={onSend} onTyping={onTyping} {...props} />
     </TooltipProvider>,
   );
-  const box = () => screen.getByRole("textbox", { name: "Message Bo" });
-  const mic = () => screen.getByRole("button", { name: "Dictate" });
+  const box = () => screen.getByRole("textbox", { name: assistant.messageLabel("Bo") });
+  const mic = () => screen.getByRole("button", { name: dictation.label });
   return { ...view, user, onSend, onTyping, box, mic };
 }
 
@@ -45,8 +46,8 @@ describe("Composer dictation", () => {
   it("has no microphone where the browser can't recognise speech", () => {
     uninstallSpeechRecognition();
     renderComposer();
-    expect(screen.queryByRole("button", { name: "Dictate" })).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Send" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: dictation.label })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: assistant.send })).toBeInTheDocument();
   });
 
   it("fills the box with what is heard, after what was typed, and makes Bo listen", async () => {
@@ -56,7 +57,7 @@ describe("Composer dictation", () => {
     await user.click(mic());
 
     expect(mic()).toHaveAttribute("aria-pressed", "true");
-    expect(screen.getByRole("status")).toHaveTextContent("Listening. Speak now.");
+    expect(screen.getByRole("status")).toHaveTextContent(dictation.listeningSpoken);
     expect(onTyping).toHaveBeenLastCalledWith(true);
     expect(fake.latest().started).toBe(true);
 
@@ -64,12 +65,12 @@ describe("Composer dictation", () => {
     expect(box()).toHaveValue("Please move");
     fake.latest().hear({ final: ["move Robin"], interim: "to Friday" });
     expect(box()).toHaveValue("Please move Robin to Friday");
-    expect(screen.getByRole("button", { name: "Send" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: assistant.send })).toBeEnabled();
 
     await user.click(mic());
     expect(mic()).toHaveAttribute("aria-pressed", "false");
     expect(box()).toHaveValue("Please move Robin to Friday");
-    expect(screen.getByRole("status")).toHaveTextContent("Stopped listening.");
+    expect(screen.getByRole("status")).toHaveTextContent(dictation.stoppedSpoken);
     expect(onTyping).toHaveBeenLastCalledWith(false);
   });
 
@@ -88,7 +89,7 @@ describe("Composer dictation", () => {
     await user.click(mic());
     const recognition = fake.latest();
     recognition.hear({ final: ["What's on"], interim: "today" });
-    await user.click(screen.getByRole("button", { name: "Send" }));
+    await user.click(screen.getByRole("button", { name: assistant.send }));
 
     expect(onSend).toHaveBeenCalledExactlyOnceWith("What's on today");
     expect(recognition.aborted).toBe(true);
@@ -129,9 +130,7 @@ describe("Composer dictation", () => {
     const { user, box, mic } = renderComposer();
     await user.click(mic());
     fake.latest().error("not-allowed");
-    expect(screen.getByRole("alert")).toHaveTextContent(
-      "Microphone access is blocked. Allow it in your browser settings to dictate.",
-    );
+    expect(screen.getByRole("alert")).toHaveTextContent(dictation.errors["not-allowed"]);
     expect(mic()).toHaveAttribute("aria-pressed", "false");
     await user.type(box(), "x");
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
@@ -157,7 +156,7 @@ describe("Composer dictation", () => {
     fake.latest().hear({ interim: "Hello" });
     await expectNoAxeViolations(container);
     fake.latest().error("audio-capture");
-    expect(screen.getByRole("alert")).toHaveTextContent("No microphone found.");
+    expect(screen.getByRole("alert")).toHaveTextContent(dictation.errors["audio-capture"]);
     await expectNoAxeViolations(container);
   });
 });
@@ -175,19 +174,21 @@ describe("dictating in Bo's panel", () => {
         <AssistantPanel />
       </AssistantProvider>,
     );
-    await user.click(await screen.findByRole("button", { name: /^Open Bo/ }));
+    await user.click(await screen.findByRole("button", { name: new RegExp(`^${assistant.open("Bo")}`) }));
     const dialog = await screen.findByRole("dialog");
-    const mic = within(dialog).getByRole("button", { name: "Dictate" });
+    const mic = within(dialog).getByRole("button", { name: dictation.label });
     await waitFor(() => expect(mic).toBeEnabled());
     await user.click(mic);
-    expect(within(dialog).getByRole("img", { name: "Bo, listening" })).toBeInTheDocument();
+    expect(within(dialog).getByRole("img", { name: `Bo, ${assistant.moods.listening}` })).toBeInTheDocument();
 
     fake.latest().hear({ interim: "What's on today" });
     await user.keyboard("{Escape}");
     expect(screen.getByRole("dialog")).toBeInTheDocument();
     expect(mic).toHaveAttribute("aria-pressed", "false");
-    expect(within(dialog).getByRole("textbox", { name: "Message Bo" })).toHaveValue("What's on today");
-    expect(within(dialog).getByRole("img", { name: "Bo, ready" })).toBeInTheDocument();
+    expect(within(dialog).getByRole("textbox", { name: assistant.messageLabel("Bo") })).toHaveValue(
+      "What's on today",
+    );
+    expect(within(dialog).getByRole("img", { name: `Bo, ${assistant.moods.idle}` })).toBeInTheDocument();
 
     await user.keyboard("{Escape}");
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());

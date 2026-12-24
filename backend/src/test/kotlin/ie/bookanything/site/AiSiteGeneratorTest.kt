@@ -185,7 +185,7 @@ class AiSiteGeneratorTest {
         }
         val result = generator(model).edit(EditRequest(inputs, refs, base, "move reviews higher", CALLER))
         assertEquals(GenerationSource.AI, result.source)
-        assertEquals(listOf("Moved Testimonials up"), SiteDiff.changes(base, result.plan), "the owner's visibility of testimonials is kept")
+        assertEquals(listOf("Moved Reviews up"), SiteDiff.changes(base, result.plan), "the owner's visibility of testimonials is kept")
         assertEquals(owner, (result.plan.sections[1].content as TestimonialsContent).items)
         val prompt = model.prompts.single()
         assertTrue(prompt.contains("<current_plan>") && prompt.contains("<instruction>\nmove reviews higher\n</instruction>"))
@@ -204,7 +204,7 @@ class AiSiteGeneratorTest {
         )
             .edit(EditRequest(inputs, refs, base, "looks good", CALLER))
         assertEquals(base, unchanged.plan)
-        assertEquals("No changes were needed for that request.", unchanged.message)
+        assertEquals("Your website is already like that, so nothing changed.", unchanged.message)
 
         val fallback = generator(FakeAiModel { reply("refusal", "") }).edit(EditRequest(inputs, refs, base, "use the bold theme", CALLER))
         assertEquals(GenerationSource.TEMPLATE, fallback.source)

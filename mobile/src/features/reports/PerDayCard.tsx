@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { ChartColumn } from "lucide-react-native";
 import type { ReportSummary } from "@shared/api/types";
+import { reports } from "@shared/copy/dashboard";
 import { isEmptyReport } from "@shared/dashboard/reports";
 import { useVocabulary } from "@shared/vocabulary";
 import { EmptyState, Section, SegmentedControl, Skeleton } from "~/ui";
@@ -9,6 +10,8 @@ import { space } from "~/ui/tokens";
 import { BarChart } from "./chart/BarChart";
 import { DataTable } from "./DataTable";
 import { useBusinessFormat } from "./format";
+
+const copy = reports.perDay;
 
 export type Measure = "bookings" | "revenue";
 
@@ -32,30 +35,30 @@ export function PerDayCard({ data, loading }: { data: ReportSummary | undefined;
   );
   const valueText = (value: number) =>
     measure === "bookings" ? `${value} ${v("booking", { count: value })}` : fmt.money(value);
-  const title = measure === "bookings" ? `${v("bookings", { title: true })} per day` : "Revenue per day";
+  const title = measure === "bookings" ? copy.bookings(v("bookings", { title: true })) : copy.revenue;
 
   return (
-    <Section title={title} description={`By the date of the ${v("booking")}.`} testID="reports-per-day">
+    <Section title={title} testID="reports-per-day">
       <View style={styles.controls}>
         <View style={styles.control}>
           <SegmentedControl
-            accessibilityLabel="Measure"
+            accessibilityLabel="What to show"
             value={measure}
             onChange={setMeasure}
             segments={[
               { value: "bookings", label: v("bookings", { title: true }) },
-              { value: "revenue", label: "Revenue" },
+              { value: "revenue", label: copy.revenueColumn },
             ]}
           />
         </View>
         <View style={styles.control}>
           <SegmentedControl
-            accessibilityLabel="Display"
+            accessibilityLabel={copy.display}
             value={asTable ? "table" : "chart"}
             onChange={(x) => setAsTable(x === "table")}
             segments={[
-              { value: "chart", label: "Chart" },
-              { value: "table", label: "Table" },
+              { value: "chart", label: copy.chart },
+              { value: "table", label: copy.table },
             ]}
           />
         </View>
@@ -65,17 +68,17 @@ export function PerDayCard({ data, loading }: { data: ReportSummary | undefined;
       ) : isEmptyReport(data.totals) ? (
         <EmptyState
           icon={ChartColumn}
-          title="Nothing in this period"
-          description={`Try a longer range once ${v("bookings")} start coming in.`}
+          title={copy.empty.title}
+          description={copy.empty.body(v("bookings"))}
           testID="reports-empty"
         />
       ) : asTable ? (
         <DataTable
           testID="reports-table"
           columns={[
-            { key: "date", label: "Date" },
+            { key: "date", label: copy.date },
             { key: "bookings", label: v("bookings", { title: true }), align: "right" },
-            { key: "revenue", label: "Revenue", align: "right" },
+            { key: "revenue", label: copy.revenueColumn, align: "right" },
           ]}
           rows={data.byDay.map((d) => {
             const date = fmt.date(d.date, "dayMonthYear");
@@ -96,7 +99,7 @@ export function PerDayCard({ data, loading }: { data: ReportSummary | undefined;
           formatTick={(value) => (measure === "bookings" ? String(value) : fmt.moneyTick(value))}
           formatLabel={(date) => fmt.date(date, "short")}
           describe={(d) => ({ title: fmt.date(d.key, "dayMonthYear"), value: valueText(d.value) })}
-          accessibilityLabel={`${measure === "bookings" ? v("bookings", { title: true }) : "Revenue"} per day, ${series.length} days. Switch to the table for exact values.`}
+          accessibilityLabel={copy.chartLabel(title, series.length)}
         />
       )}
     </Section>

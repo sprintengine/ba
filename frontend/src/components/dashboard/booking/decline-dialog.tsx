@@ -4,6 +4,7 @@ import { useState } from "react";
 import type { Booking } from "@/lib/api/types";
 import { useDeclineBooking } from "@/lib/api/hooks";
 import { useCurrentBusiness } from "@/lib/business/business-context";
+import { declineBooking as words } from "@/lib/copy/dashboard";
 import { useVocabulary } from "@/lib/vocabulary";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Field } from "@/components/ui/field";
@@ -47,18 +48,18 @@ export function DeclineBookingDialog({
       onOpenChange={(o) => {
         if (!decline.isPending) onOpenChange(o);
       }}
-      title={`Decline this ${v("booking")}?`}
-      description={`${booking.customer.name} · ${booking.service.name} · ${fmt.date(booking.start, "dayMonth")}, ${fmt.time(booking.start)}. The ${v("customer")} is emailed and the time becomes free.${
-        paid > 0 ? ` The ${fmt.money(paid)} they paid online is refunded in full.` : ""
+      title={words.title(v("booking"))}
+      description={`${booking.customer.name} · ${booking.service.name} · ${fmt.date(booking.start, "dayMonth")}, ${fmt.time(booking.start)}. ${words.body(v("customer"))}${
+        paid > 0 ? words.refund(fmt.money(paid)) : ""
       }${paidInPersonNote(booking)}`}
-      confirmLabel="Decline"
-      cancelLabel="Keep request"
+      confirmLabel={words.confirm}
+      cancelLabel={words.keep}
       destructive
       loading={decline.isPending}
       onConfirm={async () => {
         const declined = await withToast(
           () => decline.mutateAsync({ id: booking.id, reason }),
-          `${v("booking", { title: true })} declined`,
+          words.done(v("booking", { title: true })),
         );
         if (!declined) return;
         setReason("");
@@ -66,13 +67,13 @@ export function DeclineBookingDialog({
         onDeclined?.();
       }}
     >
-      <Field label="Reason" optional help={`Included in the email to the ${v("customer")}.`}>
+      <Field label={words.reason} optional help={words.reasonHelp(v("customer"))}>
         <Textarea
           value={reason}
           onChange={(e) => setReason(e.target.value)}
           rows={2}
           maxLength={500}
-          placeholder="e.g. We're fully booked that week"
+          placeholder={words.reasonPlaceholder}
         />
       </Field>
     </ConfirmDialog>

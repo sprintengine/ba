@@ -4,6 +4,7 @@
  * + available overrides − whole-business closures, merged into disjoint intervals of wall-clock minutes.
  */
 import type { AvailabilityOverride, AvailabilityRule } from "@/lib/api/types";
+import { weeklyHours } from "@/lib/copy/services";
 import { isoWeekday, timeToMinutes, type PlainDate } from "@/lib/format/datetime";
 
 /** Wall-clock minutes since midnight, `start` inclusive, `end` exclusive. */
@@ -22,8 +23,8 @@ export const LATEST_END = "23:59";
 
 /** Why a start–end time range can't be saved, or null when it can. */
 export function rangeError(startTime: string, endTime: string): string | null {
-  if (endTime === "00:00" || endTime === "24:00") return `Ends at midnight: use ${LATEST_END}`;
-  return timeToMinutes(endTime) <= timeToMinutes(startTime) ? "Ends before it starts" : null;
+  if (endTime === "00:00" || endTime === "24:00") return weeklyHours.errors.midnight(LATEST_END);
+  return timeToMinutes(endTime) <= timeToMinutes(startTime) ? weeklyHours.errors.backwards : null;
 }
 
 export function mergeIntervals(intervals: readonly MinuteInterval[]): MinuteInterval[] {

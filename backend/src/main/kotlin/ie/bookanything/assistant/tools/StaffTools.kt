@@ -97,7 +97,7 @@ object AddStaff : WriteTool<AddStaffInput> {
 
     private fun services(ctx: ToolContext, conn: Connection, input: AddStaffInput): List<ServiceDto> =
         input.serviceIds.orEmpty().distinct().map { raw ->
-            ServiceRepository.get(conn, ctx.access.businessId, parseUuid(raw, "serviceIds")) ?: throw Errors.notFound("Service")
+            ServiceRepository.get(conn, ctx.access.businessId, parseUuid(raw, "serviceIds")) ?: throw Errors.notFound("service")
         }
 
     override fun propose(ctx: ToolContext, input: AddStaffInput): Proposal {
@@ -171,7 +171,7 @@ object RemoveStaff : WriteTool<RemoveStaffInput> {
         val id = parseUuid(input.resourceId, "resourceId")
         val (person, stranded) = ctx.read { conn ->
             val r = ResourceRepository.get(conn, ctx.access.businessId, id)?.takeIf { it.kind == "person" }
-                ?: throw Errors.notFound("Member of staff")
+                ?: throw Errors.notFound("member of staff")
             // Services that only they can do: nobody could book those afterwards.
             r to ServiceRepository.list(conn, ctx.access.businessId).filter { s ->
                 s.isActive && s.requirements.any { it.resourceIds == listOf(r.id) }
@@ -191,7 +191,7 @@ object RemoveStaff : WriteTool<RemoveStaffInput> {
     override fun execute(ctx: ToolContext, run: Execution, input: RemoveStaffInput): ActionResult {
         val id = parseUuid(input.resourceId, "resourceId")
         val person = ResourceRepository.get(run.conn, ctx.access.businessId, id)?.takeIf { it.kind == "person" }
-            ?: throw Errors.notFound("Member of staff")
+            ?: throw Errors.notFound("member of staff")
         ResourceCommands.remove(run.conn, ctx.access, id)
         return ActionResult("Took ${person.name} off the booking page.", listOf(ActionLink("Open resources", "resources")))
     }
@@ -305,9 +305,9 @@ object InviteMember : WriteTool<InviteMemberInput> {
         val c = check(ctx, input)
         val calendar = ctx.read { conn ->
             if (TeamRepository.hasMemberOrInvitation(conn, ctx.access.businessId, c.email)) {
-                throw Errors.conflict("${c.email} is already a member or has a pending invitation.")
+                throw Errors.conflict("${c.email} is already on the team or has been invited.")
             }
-            c.resourceId?.let { ResourceRepository.get(conn, ctx.access.businessId, it) ?: throw Errors.notFound("Resource") }
+            c.resourceId?.let { ResourceRepository.get(conn, ctx.access.businessId, it) ?: throw Errors.notFound("staff member or room") }
         }
         return Proposal(
             title = "Invite ${c.email}",

@@ -42,14 +42,14 @@ class TeamCommands(private val tokens: TokenService) {
         return TeamRepository.dto(conn, b.id, b.zone, id)
     }
 
-    private fun alreadyInvited(email: String) = Errors.conflict("$email is already a member or has a pending invitation.")
+    private fun alreadyInvited(email: String) = Errors.conflict("$email is already on the team or has been invited.")
 
     /** `PATCH /team/{memberId}`: `role` and/or `resourceId`. */
     fun update(conn: Connection, access: BusinessAccess, id: UUID, patch: Patch): TeamMemberDto {
         val member = current(conn, access, id)
         if (patch.has("role")) {
             val raw = patch.requiredString("role", member.role.value)
-            if (raw !in Role.VALUES) throw Errors.field("role", "Must be owner, admin or staff")
+            if (raw !in Role.VALUES) throw Errors.field("role", "Choose owner, admin or staff")
             val role = Role.parse(raw)
             TeamPolicy.requireMayChangeRole(access.role, member.role, role)
             if (role != Role.OWNER && TeamPolicy.isLastOwner(member, TeamRepository.ownerCount(conn, access.businessId))) {
@@ -69,7 +69,7 @@ class TeamCommands(private val tokens: TokenService) {
         val member = current(conn, access, id)
         TeamPolicy.requireMayRemove(access.role, member.role)
         if (TeamPolicy.isLastOwner(member, TeamRepository.ownerCount(conn, access.businessId))) {
-            throw Errors.policy("You can't remove the last owner.")
+            throw Errors.policy("You can't remove the only owner. Make someone else an owner first.")
         }
         TeamRepository.markRemoved(conn, id)
         TeamRepository.unlinkResources(conn, access.businessId, id)
@@ -77,7 +77,7 @@ class TeamCommands(private val tokens: TokenService) {
     }
 
     private fun current(conn: Connection, access: BusinessAccess, id: UUID): MemberRow =
-        TeamRepository.get(conn, access.businessId, id)?.takeIf { it.status != "removed" } ?: throw Errors.notFound("Team member")
+        TeamRepository.get(conn, access.businessId, id)?.takeIf { it.status != "removed" } ?: throw Errors.notFound("team member")
 }
 
 /** One pending invitation per address and business (changeset 0024). */

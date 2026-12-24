@@ -4,6 +4,7 @@ import { useDeferredValue, useEffect, useRef, useState } from "react";
 import { Monitor, Moon, Smartphone, Sun } from "lucide-react";
 import { useCurrentBusiness } from "@/lib/business/business-context";
 import { cn } from "@/lib/utils";
+import { websitePreview } from "@/lib/copy/website";
 import { ScaledFrame } from "@/components/site/scaled-frame";
 import { SiteRenderer } from "@/components/site/site-renderer";
 import { SegmentedControl } from "@/components/ui/segmented-control";
@@ -59,7 +60,7 @@ export function SitePreview({
   // banner and contentinfo landmark on the dashboard page.
   return (
     <section
-      aria-label="Site preview"
+      aria-label={websitePreview.label}
       className={cn(
         "flex min-h-0 flex-col overflow-hidden rounded-2xl border border-border bg-surface-sunken",
         className,
@@ -68,24 +69,24 @@ export function SitePreview({
       <div className="flex items-center gap-2 border-b border-border bg-surface px-3 py-2">
         <SegmentedControl
           size="sm"
-          aria-label="Preview size"
+          aria-label={websitePreview.size}
           collapseLabels="sm"
           value={device}
           onValueChange={setDevice}
           options={[
-            { value: "desktop", label: "Desktop", icon: <Monitor /> },
-            { value: "mobile", label: "Mobile", icon: <Smartphone /> },
+            { value: "desktop", label: websitePreview.computer, icon: <Monitor /> },
+            { value: "mobile", label: websitePreview.phone, icon: <Smartphone /> },
           ]}
         />
         <SegmentedControl
           size="sm"
-          aria-label="Preview colour mode"
+          aria-label={websitePreview.colours}
           collapseLabels="sm"
           value={mode}
           onValueChange={setMode}
           options={[
-            { value: "light", label: "Light", icon: <Sun /> },
-            { value: "dark", label: "Dark", icon: <Moon /> },
+            { value: "light", label: websitePreview.light, icon: <Sun /> },
+            { value: "dark", label: websitePreview.dark, icon: <Moon /> },
           ]}
         />
         <span className="ml-auto hidden truncate font-mono text-xs text-muted-foreground sm:block">

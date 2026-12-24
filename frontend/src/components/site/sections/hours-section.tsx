@@ -5,6 +5,7 @@ import { isoWeekday, todayInTz } from "@/lib/format";
 import { formatIntervals, mapLink, WEEKDAY_NAMES } from "@/lib/site/plan";
 import { touchHitArea } from "@/components/ui/touch";
 import { cn } from "@/lib/utils";
+import { businessSite } from "@/lib/copy/booking";
 import { SectionIntro, SectionShell, SiteContainer } from "../primitives";
 import { useSiteRender } from "../site-render-context";
 import { CARD } from "../theme-classes";
@@ -55,7 +56,7 @@ export function HoursSection({ section, anchor }: SectionProps<"hours">) {
                     touchHitArea,
                   )}
                 >
-                  Get directions <ArrowUpRight className="size-4" aria-hidden />
+                  {businessSite.directions} <ArrowUpRight className="size-4" aria-hidden />
                 </a>
               )}
             </div>
@@ -80,12 +81,12 @@ export function HoursSection({ section, anchor }: SectionProps<"hours">) {
                 {WEEKDAY_NAMES[day - 1]}
                 {day === today && (
                   <span className="rounded-full bg-brand px-2 py-0.5 text-2xs font-semibold text-brand-foreground">
-                    Today
+                    {businessSite.today}
                   </span>
                 )}
               </dt>
               <dd className={cn("tnum text-right", !hours && "text-muted-foreground")}>
-                {hours ?? "Closed"}
+                {hours ?? businessSite.closed}
               </dd>
             </div>
           ))}

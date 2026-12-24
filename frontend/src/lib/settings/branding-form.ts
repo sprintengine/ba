@@ -4,16 +4,19 @@
  */
 import * as z from "zod";
 import type { Business, SiteThemeKey, UpdateBusiness } from "@/lib/api/types";
+import { brandingSettings } from "@/lib/copy/settings";
 import { SITE_THEME_KEYS } from "@/lib/site/themes";
 import { HEX_COLOR } from "@/lib/theme/color";
 import { BUSINESS_LIMITS } from "@/lib/validation/limits";
 import { optionalHttpUrl } from "@/lib/validation/url";
 
-const imageUrl = optionalHttpUrl("Enter a full image address starting with https://");
-const word = z.string().trim().min(1, "Required").max(BUSINESS_LIMITS.vocabularyWord);
+const { errors } = brandingSettings;
+
+const imageUrl = optionalHttpUrl(errors.image);
+const word = z.string().trim().min(1, errors.word).max(BUSINESS_LIMITS.vocabularyWord);
 
 export const brandingSchema = z.object({
-  primaryColor: z.string().regex(HEX_COLOR, "Use a hex colour like #0e7c70"),
+  primaryColor: z.string().regex(HEX_COLOR, errors.colour),
   logoUrl: imageUrl,
   coverImageUrl: imageUrl,
   /** The booking portal's style preset. */

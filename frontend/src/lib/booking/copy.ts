@@ -1,28 +1,37 @@
 /** Customer-facing booking copy that depends on policy and payment. Pure. */
 import type { CustomerBooking, PaymentMode, Policies, PublicService } from "@/lib/api/types";
 import { formatDate, formatMoney, formatRelativeDay, formatTime } from "@/lib/format";
+import {
+  bookingSummary,
+  cancelBooking,
+  cancellationRules as rules,
+  extrasStep,
+  manageBooking,
+  reviewStep,
+} from "@/lib/copy/booking";
 import type { Quote } from "./quote";
 
 export function cancellationSummary(policies: Policies, mode: PaymentMode, businessName: string): string {
   if (!policies.allowCustomerCancel) {
-    return `Online cancellation isn't available. Contact ${businessName} if your plans change.`;
+    return rules.notOnline(businessName);
   }
   const h = policies.cancellationNoticeHours;
-  const window = h === 0 ? "any time before your appointment" : `up to ${formatHours(h)} before`;
+  const window = h === 0 ? rules.anyTime : rules.upTo(formatHours(h));
   const paid = mode === "full" || mode === "deposit";
-  if (!paid) return `Free cancellation ${window}.`;
-  return `Cancel ${window} for a full refund.${h === 0 ? "" : lateRefund(policies.lateCancellationRefundPercent)}`;
+  if (!paid) return rules.free(window);
+  const full = rules.fullRefund(window);
+  return h === 0 ? full : `${full} ${lateRefund(policies.lateCancellationRefundPercent)}`;
 }
 
 function lateRefund(percent: number): string {
-  if (percent >= 100) return " Later cancellations are still refunded in full.";
-  if (percent <= 0) return " Later cancellations aren't refunded.";
-  return ` Later cancellations are refunded ${percent}%.`;
+  if (percent >= 100) return rules.laterFull;
+  if (percent <= 0) return rules.laterNone;
+  return rules.laterPart(percent);
 }
 
 function formatHours(h: number): string {
-  if (h % 24 === 0 && h >= 48) return `${h / 24} days`;
-  return h === 1 ? "1 hour" : `${h} hours`;
+  if (h % 24 === 0 && h >= 48) return rules.days(h / 24);
+  return rules.hours(h);
 }
 
 /**
@@ -43,7 +52,7 @@ export function refundCopy(
   const money = (c: number) => formatMoney(c, booking.currency);
   const inPerson =
     booking.amountPaidInPersonCents > 0
-      ? ` ${money(booking.amountPaidInPersonCents)} paid in person isn't refunded online — the business settles that with you directly.`
+      ? ` ${cancelBooking.paidInPerson(money(booking.amountPaidInPersonCents))}`
       : "";
   return onlineRefundCopy(booking, money) + inPerson;
 }
@@ -51,23 +60,21 @@ export function refundCopy(
 function onlineRefundCopy(booking: Parameters<typeof refundCopy>[0], money: (c: number) => string): string {
   const paid = booking.amountPaidCents - booking.amountPaidInPersonCents - booking.amountRefundedCents;
   if (paid <= 0) {
-    return booking.paymentStatus === "pending"
-      ? "Nothing has been paid yet, so there's nothing to refund."
-      : "Nothing has been paid online, so there's nothing to refund.";
+    return booking.paymentStatus === "pending" ? cancelBooking.notPaidYet : cancelBooking.nothingOnline;
   }
-  const online = booking.amountPaidInPersonCents > 0 ? " online" : "";
   const preview = booking.refundPreview;
-  const reason = lowerFirst(preview?.reason ?? "");
-  if (!preview || preview.amountCents <= 0) {
-    return `No refund applies${reason ? ` — ${reason}` : ""}. You paid ${money(paid)}${online}.`;
-  }
-  if (preview.amountCents >= paid) return `You'll get a full refund of ${money(paid)}.`;
-  return `You'll be refunded ${money(preview.amountCents)} of the ${money(paid)} you paid${online}${reason ? ` (${reason})` : ""}.`;
+  const refund = preview?.amountCents ?? 0;
+  if (refund >= paid) return cancelBooking.fullRefund(money(paid));
+  const reason = asSentence(preview?.reason ?? "");
+  if (refund > 0) return cancelBooking.partRefund(money(refund), money(paid - refund)) + reason;
+  const none = booking.amountRefundedCents > 0 ? cancelBooking.noFurtherRefund : cancelBooking.noRefund;
+  return none(money(paid)) + reason;
 }
 
-function lowerFirst(s: string) {
-  const t = s.trim().replace(/[.\s]+$/, "");
-  return t ? t.charAt(0).toLowerCase() + t.slice(1) : t;
+/** The server's reason as a sentence of its own after ours ("" when there is none). */
+function asSentence(reason: string) {
+  const text = reason.trim().replace(/[.\s]+$/, "");
+  return text ? ` ${text}.` : "";
 }
 
 /** A hold countdown: 1_445_000 ms → "24:05". */
@@ -81,9 +88,9 @@ export function formatCountdown(ms: number): string {
 /** "later today at 14:00", "tomorrow at 09:30" or "on Friday 9 October" (business timezone). */
 export function seeYouWhen(start: string, timeZone: string): string {
   const rel = formatRelativeDay(start, timeZone);
-  if (rel === "Today") return `later today at ${formatTime(start, timeZone)}`;
-  if (rel === "Tomorrow") return `tomorrow at ${formatTime(start, timeZone)}`;
-  return `on ${formatDate(start, timeZone, "long")}`;
+  if (rel === "Today") return manageBooking.laterToday(formatTime(start, timeZone));
+  if (rel === "Tomorrow") return manageBooking.tomorrow(formatTime(start, timeZone));
+  return manageBooking.onDate(formatDate(start, timeZone, "long"));
 }
 
 /** The extras step's subtitle for a service with options and/or add-ons. */
@@ -91,9 +98,9 @@ export function extrasStepDescription(service: {
   options: readonly unknown[];
   addons: readonly unknown[];
 }): string {
-  if (service.options.length > 0 && service.addons.length > 0) return "Choose an option and any extras.";
-  if (service.options.length > 0) return "Choose the option that suits you.";
-  return "Add any extras you'd like.";
+  if (service.options.length > 0 && service.addons.length > 0) return extrasStep.optionAndExtras;
+  if (service.options.length > 0) return extrasStep.option;
+  return extrasStep.extras;
 }
 
 /** "+353 1 555 0101 or hello@lumen.ie": how to reach the business directly ("" when neither is set). */
@@ -101,7 +108,7 @@ export function contactLine(business: { contactPhone: string | null; contactEmai
   return [business.contactPhone, business.contactEmail].filter(Boolean).join(" or ");
 }
 
-/** How paying works for this quote ("Paid securely online when you book."); null when it is free. */
+/** How paying works for this quote ("You pay online when you book."); null when it is free. */
 export function paymentModeCopy(
   q: Pick<Quote, "mode" | "dueNowCents" | "dueLaterCents">,
   currency: string,
@@ -111,11 +118,14 @@ export function paymentModeCopy(
     case "free":
       return null;
     case "full":
-      return "Paid securely online when you book.";
+      return bookingSummary.paidInFull;
     case "deposit":
-      return `${formatMoney(q.dueNowCents, currency, { locale })} deposit online now, ${formatMoney(q.dueLaterCents, currency, { locale })} at your appointment.`;
+      return bookingSummary.deposit(
+        formatMoney(q.dueNowCents, currency, { locale }),
+        formatMoney(q.dueLaterCents, currency, { locale }),
+      );
     case "at_venue":
-      return "Nothing to pay now. Pay at your appointment.";
+      return bookingSummary.inPerson;
   }
 }
 
@@ -128,9 +138,9 @@ export function submitLabel(
   bookingNoun: string,
 ): string {
   if (q.mode === "full" || q.mode === "deposit")
-    return `Continue to payment · ${formatMoney(q.dueNowCents, currency, { locale })}`;
-  if (service.requiresApproval) return "Send request";
+    return reviewStep.continueToPayment(formatMoney(q.dueNowCents, currency, { locale }));
+  if (service.requiresApproval) return reviewStep.sendRequest;
   if (q.mode === "at_venue" && q.totalCents > 0)
-    return `Confirm ${bookingNoun} · ${formatMoney(q.totalCents, currency, { locale })} at venue`;
-  return `Confirm ${bookingNoun}`;
+    return reviewStep.confirmInPerson(bookingNoun, formatMoney(q.totalCents, currency, { locale }));
+  return reviewStep.confirm(bookingNoun);
 }

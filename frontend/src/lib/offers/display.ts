@@ -1,22 +1,23 @@
 /** Copy and small helpers for showing deals (dashboard and public). Pure; tested in display.test.ts. */
 import type { Offer, OfferKind } from "@/lib/api/types";
+import { offersPage, publicOffers, weekdayNames } from "@/lib/copy/services";
 import { DEFAULT_LOCALE, formatMoney } from "@/lib/format";
 
 /** ISO weekdays, Monday first (matches `OfferSchedule.daysOfWeek`). */
 export const WEEKDAYS = [
-  { value: 1, short: "Mon", long: "Monday" },
-  { value: 2, short: "Tue", long: "Tuesday" },
-  { value: 3, short: "Wed", long: "Wednesday" },
-  { value: 4, short: "Thu", long: "Thursday" },
-  { value: 5, short: "Fri", long: "Friday" },
-  { value: 6, short: "Sat", long: "Saturday" },
-  { value: 7, short: "Sun", long: "Sunday" },
+  { value: 1, ...weekdayNames[0] },
+  { value: 2, ...weekdayNames[1] },
+  { value: 3, ...weekdayNames[2] },
+  { value: 4, ...weekdayNames[3] },
+  { value: 5, ...weekdayNames[4] },
+  { value: 6, ...weekdayNames[5] },
+  { value: 7, ...weekdayNames[6] },
 ] as const;
 
 export const OFFER_KIND_LABEL: Record<OfferKind, string> = {
-  off_peak: "Off-peak",
-  last_minute: "Last-minute",
-  always: "Always on",
+  off_peak: offersPage.kinds.offPeak,
+  last_minute: offersPage.kinds.lastMinute,
+  always: offersPage.kinds.always,
 };
 
 export type OfferState = "active" | "paused" | "scheduled" | "ended" | "limit_reached";
@@ -26,11 +27,11 @@ export const OFFER_STATE: Record<
   OfferState,
   { label: string; tone: "success" | "neutral" | "info" | "warning" }
 > = {
-  active: { label: "Active", tone: "success" },
-  paused: { label: "Paused", tone: "neutral" },
-  scheduled: { label: "Scheduled", tone: "info" },
-  ended: { label: "Ended", tone: "neutral" },
-  limit_reached: { label: "Limit reached", tone: "warning" },
+  active: { label: offersPage.states.active, tone: "success" },
+  paused: { label: offersPage.states.paused, tone: "neutral" },
+  scheduled: { label: offersPage.states.scheduled, tone: "info" },
+  ended: { label: offersPage.states.ended, tone: "neutral" },
+  limit_reached: { label: offersPage.states.limitReached, tone: "warning" },
 };
 
 /** Whether a deal applies today (`today` in the business timezone). Paused wins over everything else. */
@@ -48,8 +49,8 @@ export function offerState(
 /** "3 used" or "3 of 50 used". */
 export function redemptionsText(redemptions: number, max: number | null): string {
   return max === null
-    ? `${redemptions} used`
-    : `${redemptions} of ${max.toLocaleString(DEFAULT_LOCALE)} used`;
+    ? offersPage.used(String(redemptions))
+    : offersPage.usedOf(String(redemptions), max.toLocaleString(DEFAULT_LOCALE));
 }
 
 /** Accessible text for a struck-through price: "was €50, now €40". */
@@ -59,6 +60,6 @@ export function wasNowText(
   currency: string,
   locale?: string,
 ): string {
-  const now = priceCents === 0 ? "free" : formatMoney(priceCents, currency, { locale });
-  return `was ${formatMoney(originalCents, currency, { locale })}, now ${now}`;
+  const now = priceCents === 0 ? publicOffers.free : formatMoney(priceCents, currency, { locale });
+  return publicOffers.wasNow(formatMoney(originalCents, currency, { locale }), now);
 }

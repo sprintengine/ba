@@ -58,7 +58,7 @@ class StripePaymentProvider(
     override fun createConnectLink(business: BusinessRow, returnUrl: String): ConnectLink {
         // Account Links only onboard accounts we created; an account the owner brought is managed in their own dashboard.
         if (business.stripeConnectMethod == "oauth") {
-            throw Errors.conflict("This business uses a Stripe account you connected. Manage its details in your Stripe dashboard.")
+            throw Errors.conflict("You connected your own Stripe account. Change its details in your Stripe dashboard.")
         }
         var created: String? = null
         val accountId = business.stripeAccountId ?: gateway.createAccount(
@@ -315,7 +315,7 @@ class StripePaymentProvider(
             .build()
 
     override fun createBillingCheckout(business: BusinessRow, plan: Plan, returnUrl: String, ownerEmail: String?): BillingSession {
-        val price = priceFor(plan) ?: throw Errors.paymentsNotConfigured("Billing prices are not configured on this server.")
+        val price = priceFor(plan) ?: throw Errors.paymentsNotConfigured("You can't buy a plan here yet.")
         var created: String? = null
         val customerId = business.stripeCustomerId ?: gateway.createCustomer(
             CustomerCreateParams.builder()
@@ -398,7 +398,7 @@ class StripePaymentProvider(
 
     override fun createBillingPortal(business: BusinessRow, returnUrl: String): String {
         val customerId = business.stripeCustomerId
-            ?: throw Errors.conflict("There is no billing account yet. Choose a plan first.")
+            ?: throw Errors.conflict("You don't have a plan to manage yet. Choose a plan first.")
         return gateway.createPortalSession(PortalSessionCreateParams.builder().setCustomer(customerId).setReturnUrl(returnUrl).build())
     }
 

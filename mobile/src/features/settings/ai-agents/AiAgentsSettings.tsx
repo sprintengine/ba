@@ -1,6 +1,7 @@
 import { router, type Href } from "expo-router";
 import { Share, StyleSheet, View } from "react-native";
 import { Bot, ExternalLink, Share2 } from "lucide-react-native";
+import { aiAppSettings as copy } from "@shared/copy/settings";
 import type { AgentChangeKind, AiAgentsAccess, UpdateBusiness } from "@shared/api/types";
 import { useUpdateBusiness } from "@shared/api/hooks/use-business";
 import { useBusinessContext } from "@shared/business/business-context";
@@ -33,11 +34,9 @@ export function AiAgentsSettings() {
           <EmptyState
             testID="ai-agents-unavailable"
             icon={Bot}
-            title="Not available yet"
+            title={copy.unavailable.heading}
             description={
-              business.assistantAvailable
-                ? "Connecting your own AI agents isn't switched on for bookanything yet. The assistant in the dashboard works as usual."
-                : "Connecting your own AI agents isn't switched on for bookanything yet."
+              business.assistantAvailable ? copy.unavailable.bodyWithAssistant : copy.unavailable.body
             }
           />
         </Card>
@@ -50,44 +49,35 @@ export function AiAgentsSettings() {
 
   const setKind = (kind: AgentChangeKind, on: boolean) => {
     const next = KINDS.map((k) => k.value).filter((k) => (k === kind ? on : auto.has(k)));
-    save(
-      { aiAgentsAutoApprove: next },
-      on ? "Agents can make these without approval" : "These need approval again",
-    );
+    save({ aiAgentsAutoApprove: next }, on ? copy.approval.turnedOn : copy.approval.turnedOff);
   };
 
   const locked = !isOwner || update.isPending;
   const ownerOnly = isOwner ? null : (
     <Text variant="callout" tone="muted">
-      Only an owner can change this.
+      {copy.ownerOnly}
     </Text>
   );
 
   return (
     <SettingsPage segment="ai-agents">
-      <Section
-        title="Who can use AI agents"
-        description={`Your team can manage ${business.name} from Claude, ChatGPT and other AI agents, with the same role they have here.`}
-      >
+      <Section title={copy.access.title} description={copy.access.body}>
         <RadioGroup<AiAgentsAccess>
-          label="Who can use AI agents"
+          label={copy.access.title}
           hideLabel
           testID="ai-access"
           value={access}
           options={accessOptions(!!business.assistantAvailable)}
           disabled={locked}
-          onChange={(value) => save({ aiAgentsAccess: value }, "Saved who can use AI agents")}
+          onChange={(value) => save({ aiAgentsAccess: value }, copy.access.saved)}
         />
         {ownerOnly}
       </Section>
 
-      <Section
-        title="Approving changes"
-        description="An agent can only prepare a change. It goes ahead once the person using the agent approves it here on bookanything: the agent gives them a link. Tick the kinds of change an agent can make once the person says yes in their AI app instead."
-      >
+      <Section title={copy.approval.title} description={copy.approval.body}>
         <View
           accessibilityRole="list"
-          accessibilityLabel="Changes that don't need approval here"
+          accessibilityLabel="Changes that people can approve in their AI app"
           style={styles.kinds}
         >
           {KINDS.map((k) => (
@@ -103,16 +93,12 @@ export function AiAgentsSettings() {
           ))}
         </View>
         <Text variant="callout" tone="muted">
-          A change to several {v("bookings")} at once always needs approval here. Everything an agent changes
-          is in the activity log, marked as done by AI with the app&apos;s name.
+          {copy.approval.note(v("bookings"))}
         </Text>
         {ownerOnly}
       </Section>
 
-      <Section
-        title="Connect your agent"
-        description="Add this address to your AI app as a custom connector, then sign in and approve it. One connection covers every business you belong to."
-      >
+      <Section title={copy.connect.title} description={copy.connect.addressHelp}>
         <ServerUrl url={websiteUrl(BUSINESS_MCP_PATH)} />
         <View style={styles.links}>
           <Button
@@ -120,21 +106,21 @@ export function AiAgentsSettings() {
             variant="ghost"
             size="sm"
             icon={ExternalLink}
-            label="Step-by-step for Claude and ChatGPT"
+            label={copy.connect.guide}
             onPress={() => router.push({ pathname: "/connect-ai", params: { server: "business" } })}
           />
           <Button
             testID="ai-requests"
             variant="ghost"
             size="sm"
-            label="Your agents’ requests"
+            label={copy.connect.requests}
             onPress={() => router.push(`/dashboard/${business.slug}/approvals` as Href)}
           />
           <Button
             testID="ai-connected-apps"
             variant="ghost"
             size="sm"
-            label="Your connected apps"
+            label={copy.connect.apps}
             onPress={() => router.push(CONNECTED_APPS_PATH as Href)}
           />
         </View>
@@ -151,7 +137,7 @@ function ServerUrl({ url }: { url: string }) {
       <View
         style={[styles.urlBox, { backgroundColor: colors.surfaceSunken, borderColor: colors.border }]}
         accessible
-        accessibilityLabel={`Business server URL, ${url}`}
+        accessibilityLabel={`${copy.connect.address}, ${url}`}
       >
         <Text selectable numberOfLines={2} testID="ai-server-url">
           {url}

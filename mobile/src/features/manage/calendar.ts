@@ -5,6 +5,7 @@
  */
 import type { CustomerBooking } from "@shared/api/types";
 import { formatAddress } from "@shared/booking/booking";
+import { addToCalendar as copy } from "@shared/copy/booking";
 import { logError } from "~/lib/logger";
 
 export type CalendarEvent = {
@@ -26,9 +27,9 @@ export function bookingCalendarEvent(booking: CustomerBooking, manageUrl?: strin
     endDate: new Date(booking.end),
     location: location || null,
     notes: [
-      `Reference ${booking.reference}`,
-      people.length ? `With ${people.join(", ")}` : null,
-      manageUrl ? `Manage: ${manageUrl}` : null,
+      copy.reference(booking.reference),
+      people.length ? copy.with(people.join(", ")) : null,
+      manageUrl ? copy.manage(manageUrl) : null,
     ]
       .filter(Boolean)
       .join("\n"),

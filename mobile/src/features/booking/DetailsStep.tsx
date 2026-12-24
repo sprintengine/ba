@@ -3,6 +3,7 @@ import { StyleSheet, View } from "react-native";
 import { Controller, type Control } from "react-hook-form";
 import { Lock, UserRound } from "lucide-react-native";
 import type { DetailsValues, Question } from "@shared/booking/details-schema";
+import { detailsStep as copy } from "@shared/copy/booking";
 import { Badge, Button, Checkbox, Divider, Icon, Select, Text, TextField, useTheme } from "~/ui";
 import { radius, space } from "~/ui/tokens";
 import type { DetailsForm } from "./use-booking-flow";
@@ -33,7 +34,7 @@ export function DetailsStep({ details, businessName }: { details: DetailsForm; b
       ) : (
         <View style={styles.signIn}>
           <Text variant="callout" tone="muted" style={styles.flex}>
-            Have an account? Sign in to keep all your bookings in one place.
+            Sign in to keep all your bookings in one place.
           </Text>
           <Button variant="secondary" size="sm" label="Sign in" onPress={() => router.push("/sign-in")} />
         </View>
@@ -45,7 +46,7 @@ export function DetailsStep({ details, businessName }: { details: DetailsForm; b
         render={({ field, fieldState }) => (
           <TextField
             testID="details-name"
-            label="Full name"
+            label={copy.name}
             value={field.value}
             onChangeText={field.onChange}
             onBlur={field.onBlur}
@@ -63,12 +64,12 @@ export function DetailsStep({ details, businessName }: { details: DetailsForm; b
         render={({ field, fieldState }) => (
           <TextField
             testID="details-email"
-            label="Email"
+            label={copy.email}
             value={field.value}
             onChangeText={field.onChange}
             onBlur={field.onBlur}
             error={fieldState.error?.message}
-            hint="We'll send your confirmation and a link to manage it here."
+            hint={copy.emailHelp}
             keyboardType="email-address"
             autoCapitalize="none"
             autoCorrect={false}
@@ -84,20 +85,16 @@ export function DetailsStep({ details, businessName }: { details: DetailsForm; b
         render={({ field, fieldState }) => (
           <TextField
             testID="details-phone"
-            label={requirePhone ? "Phone" : "Phone (optional)"}
+            label={requirePhone ? copy.phone : `${copy.phone} (optional)`}
             value={field.value}
             onChangeText={field.onChange}
             onBlur={field.onBlur}
             error={fieldState.error?.message}
-            hint={
-              requirePhone
-                ? `${businessName} may call if something changes.`
-                : "For reminders or if plans change."
-            }
+            hint={requirePhone ? copy.phoneNeeded(businessName) : copy.phoneOptional}
             keyboardType="phone-pad"
             autoComplete="tel"
             textContentType="telephoneNumber"
-            placeholder="+353 87 123 4567"
+            placeholder={copy.phoneExample}
           />
         )}
       />
@@ -118,12 +115,12 @@ export function DetailsStep({ details, businessName }: { details: DetailsForm; b
         render={({ field, fieldState }) => (
           <TextField
             testID="details-notes"
-            label={`Anything ${businessName} should know? (optional)`}
+            label={`${copy.notes} (optional)`}
             value={field.value}
             onChangeText={field.onChange}
             onBlur={field.onBlur}
             error={fieldState.error?.message}
-            placeholder="Access notes, preferences…"
+            placeholder={copy.notesExample}
             multiline
             numberOfLines={3}
           />
@@ -142,9 +139,7 @@ function QuestionField({
   control: Control<DetailsValues>;
   businessName: string;
 }) {
-  const help = [q.helpText, q.sensitive ? `Only shared with ${businessName}.` : null]
-    .filter(Boolean)
-    .join(" ");
+  const help = [q.helpText, q.sensitive ? copy.onlySharedWith(businessName) : null].filter(Boolean).join(" ");
   const label = `${q.label}${q.required ? "" : " (optional)"}`;
   const name = `answers.${q.id}` as const;
   return (
@@ -152,7 +147,7 @@ function QuestionField({
       {q.sensitive ? (
         <View style={styles.private}>
           <Icon icon={Lock} size={12} color="mutedForeground" />
-          <Badge label="Private" />
+          <Badge label={copy.private} />
         </View>
       ) : null}
       <Controller

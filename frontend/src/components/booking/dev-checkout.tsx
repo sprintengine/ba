@@ -9,6 +9,7 @@ import { formatDate, formatMoney, formatTimeRange } from "@/lib/format";
 import { formatCountdown } from "@/lib/booking/copy";
 import { useCountdown } from "@/lib/hooks/use-now";
 import { BusinessThemeProvider } from "@/lib/theme/business-theme";
+import { testPayment as copy } from "@/lib/copy/booking";
 import { ErrorState } from "@/components/common/feedback";
 import { BusinessTile } from "@/components/shells/business-tile";
 import { Button } from "@/components/ui/button";
@@ -45,7 +46,7 @@ export function DevCheckout({ paymentId }: { paymentId: string }) {
   const banner = (
     <div className="flex items-center justify-center gap-2 bg-warning-soft px-4 py-2 text-center text-xs font-medium text-warning-soft-foreground">
       <FlaskConical className="size-3.5 shrink-0" aria-hidden />
-      Development payment — no real money is charged
+      {copy.banner}
     </div>
   );
 
@@ -54,12 +55,7 @@ export function DevCheckout({ paymentId }: { paymentId: string }) {
       <div className="min-h-dvh bg-background">
         {banner}
         {info.error.isNotFound ? (
-          <EmptyState
-            size="lg"
-            icon={<CreditCard />}
-            title="Payment not found"
-            description="This test payment doesn't exist, or development payments are turned off on this server."
-          />
+          <EmptyState size="lg" icon={<CreditCard />} title={copy.notFound} description={copy.notFoundBody} />
         ) : (
           <ErrorState error={info.error} onRetry={() => info.refetch()} />
         )}
@@ -74,7 +70,7 @@ export function DevCheckout({ paymentId }: { paymentId: string }) {
           className="mx-auto grid max-w-5xl gap-10 px-6 py-16 md:grid-cols-2"
           role="status"
           aria-busy
-          aria-label="Loading"
+          aria-label={copy.loading}
         >
           <div className="flex flex-col gap-4">
             <Skeleton className="h-8 w-40" />
@@ -107,11 +103,11 @@ export function DevCheckout({ paymentId }: { paymentId: string }) {
             />
             <span className="font-medium">{business.name}</span>
             <span className="rounded-md bg-warning-soft px-1.5 py-0.5 text-2xs font-semibold tracking-wide text-warning-soft-foreground uppercase">
-              Test mode
+              {copy.testMode}
             </span>
           </div>
           <div>
-            <p className="text-sm text-muted-foreground">Pay {business.name}</p>
+            <p className="text-sm text-muted-foreground">{copy.payBusiness(business.name)}</p>
             <p className="tnum mt-1 text-4xl font-semibold tracking-tight">{amount}</p>
           </div>
           <div className="flex items-start justify-between gap-4 border-t border-border pt-6 text-sm">
@@ -124,14 +120,14 @@ export function DevCheckout({ paymentId }: { paymentId: string }) {
                 {formatDate(booking.start, tz, "dayMonthYear")} ·{" "}
                 {formatTimeRange(booking.start, booking.end, tz)}
               </p>
-              <p className="text-muted-foreground">Ref {booking.reference}</p>
+              <p className="text-muted-foreground">{copy.reference(booking.reference)}</p>
             </div>
             <span className="tnum shrink-0 font-medium">{amount}</span>
           </div>
           {pending && remaining !== null && remaining > 0 && (
             <p className="text-sm text-muted-foreground">
-              Your time is held for{" "}
-              <span className="tnum font-medium text-foreground">{formatCountdown(remaining)}</span>.
+              {copy.keepingTime}{" "}
+              <span className="tnum font-medium text-foreground">{formatCountdown(remaining)}</span>
             </p>
           )}
         </section>
@@ -142,30 +138,28 @@ export function DevCheckout({ paymentId }: { paymentId: string }) {
             <div className="flex flex-col gap-3">
               <h1 className="text-lg font-semibold">
                 {payment.status === "succeeded"
-                  ? "This payment is complete"
+                  ? copy.done
                   : expired || booking.status === "expired"
-                    ? "This checkout has expired"
-                    : "This checkout is closed"}
+                    ? copy.ranOut
+                    : copy.closed}
               </h1>
               <p className="text-sm text-muted-foreground">
-                {payment.status === "succeeded"
-                  ? "Nothing more to do — check your email for the confirmation."
-                  : "Start a new booking from the business's booking page."}
+                {payment.status === "succeeded" ? copy.doneBody : copy.startAgain}
               </p>
               <Button asChild variant="secondary" className="w-fit">
-                <a href={`/${business.slug}`}>Back to {business.name}</a>
+                <a href={`/${business.slug}`}>{copy.back(business.name)}</a>
               </Button>
             </div>
           ) : (
             <>
-              <h1 className="text-lg font-semibold">Pay with card</h1>
+              <h1 className="text-lg font-semibold">{copy.title}</h1>
               <div className="flex flex-col gap-3">
                 <label className="flex flex-col gap-1.5 text-sm font-medium">
-                  Email
+                  {copy.email}
                   <Input readOnly value={booking.customer.email ?? ""} size="lg" />
                 </label>
                 <div className="flex flex-col gap-1.5 text-sm font-medium">
-                  Card information
+                  {copy.card}
                   <div className="overflow-hidden rounded-lg border border-input shadow-xs">
                     <div className="flex items-center gap-2 border-b border-input bg-surface px-3.5 py-2.5 text-base text-muted-foreground dark:bg-surface-sunken">
                       <CreditCard className="size-4" aria-hidden /> 4242 4242 4242 4242
@@ -175,9 +169,7 @@ export function DevCheckout({ paymentId }: { paymentId: string }) {
                       <span className="px-3.5 py-2.5">123</span>
                     </div>
                   </div>
-                  <span className="text-xs font-normal text-muted-foreground">
-                    Test card — nothing to fill in.
-                  </span>
+                  <span className="text-xs font-normal text-muted-foreground">{copy.cardHelp}</span>
                 </div>
               </div>
               {error && (
@@ -194,7 +186,7 @@ export function DevCheckout({ paymentId }: { paymentId: string }) {
                   disabled={submitting !== null}
                   onClick={() => finish("succeeded")}
                 >
-                  <Lock /> Pay {amount}
+                  <Lock /> {copy.pay(amount)}
                 </Button>
                 <Button
                   variant="ghost"
@@ -203,13 +195,10 @@ export function DevCheckout({ paymentId }: { paymentId: string }) {
                   disabled={submitting !== null}
                   onClick={() => finish("cancelled")}
                 >
-                  Cancel and return
+                  {copy.cancel}
                 </Button>
               </div>
-              <p className="text-center text-xs text-subtle-foreground">
-                Simulates the payment provider for local development. In production this is Stripe Checkout,
-                and payments go straight to {business.name}.
-              </p>
+              <p className="text-center text-xs text-subtle-foreground">{copy.about(business.name)}</p>
             </>
           )}
         </section>

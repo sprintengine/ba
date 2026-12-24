@@ -14,6 +14,7 @@ import { useCancelMyBooking, useMyBookings, usePayMyBooking } from "@shared/api/
 import type { CustomerBooking } from "@shared/api/types";
 import { amountDueCents, hasEnded } from "@shared/booking/booking";
 import { formatCountdown } from "@shared/booking/copy";
+import { addToCalendar as calendarCopy, myBookings as copy } from "@shared/copy/booking";
 import { formatMoney } from "@shared/format";
 import { useCountdown, useNow } from "@shared/hooks/use-now";
 import { isBlockingStatus, isReleasedStatus } from "@shared/status";
@@ -88,7 +89,7 @@ export function BookingActions({ booking: b }: { booking: CustomerBooking }) {
         <View style={styles.hold}>
           <Icon icon={Hourglass} size={16} color="warningSoftForeground" />
           <Text variant="callout" tone="warning" numeric style={styles.flex}>
-            Held for {formatCountdown(remaining)}. Pay now to confirm it.
+            {copy.timeToPay} {formatCountdown(remaining)}
           </Text>
         </View>
       ) : null}
@@ -99,7 +100,7 @@ export function BookingActions({ booking: b }: { booking: CustomerBooking }) {
             variant="primary"
             icon={CreditCard}
             loading={pay.isPending}
-            label={`Pay now${due > 0 ? ` · ${formatMoney(due, b.currency)}` : ""}`}
+            label={due > 0 ? copy.payNowAmount(formatMoney(due, b.currency)) : copy.payNow}
             onPress={() => void onPay()}
           />
         ) : null}
@@ -108,11 +109,11 @@ export function BookingActions({ booking: b }: { booking: CustomerBooking }) {
             testID="booking-calendar"
             variant="secondary"
             icon={CalendarPlus}
-            label="Add to calendar"
+            label={calendarCopy.button}
             onPress={() =>
               void addToCalendar(b).then((r) => {
                 if (r === "saved") toast.show("Added to your calendar");
-                if (r === "failed") toast.show("We couldn't open your calendar.", "danger");
+                if (r === "failed") toast.show("We couldn't open your calendar. Try again.", "danger");
               })
             }
           />
@@ -122,7 +123,7 @@ export function BookingActions({ booking: b }: { booking: CustomerBooking }) {
             testID="booking-reschedule"
             variant="secondary"
             icon={CalendarClock}
-            label="Reschedule"
+            label={copy.changeTime}
             onPress={() => setSheet("reschedule")}
           />
         ) : null}
@@ -131,7 +132,7 @@ export function BookingActions({ booking: b }: { booking: CustomerBooking }) {
             testID="booking-cancel"
             variant="ghost"
             icon={CalendarX2}
-            label="Cancel"
+            label={copy.cancel}
             accessibilityLabel="Cancel booking"
             onPress={() => setSheet("cancel")}
           />
@@ -143,7 +144,7 @@ export function BookingActions({ booking: b }: { booking: CustomerBooking }) {
         visible={sheet === "cancel"}
         onClose={() => setSheet(null)}
         cancel={(reason) => cancel.mutateAsync({ id: b.id, input: { reason } })}
-        successMessage={`${b.service.name} with ${b.business.name} was cancelled`}
+        successMessage={copy.cancelled(b.service.name, b.business.name)}
       />
     </Card>
   );

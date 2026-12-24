@@ -4,6 +4,7 @@ import { useState } from "react";
 import type { FieldValues, SubmitHandler, UseFormReturn } from "react-hook-form";
 import { useUnsavedChangesGuard } from "@/lib/hooks/use-unsaved-changes-guard";
 import { cn } from "@/lib/utils";
+import { controls } from "@/lib/copy/shared";
 import { Button } from "./button";
 import {
   Dialog,
@@ -22,7 +23,7 @@ import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetT
 /**
  * Editor dialogs and sheets: a react-hook-form form with a title, a body, Cancel and a submit button. What every one
  * of them needs is built in:
- *  - closing with unsaved edits (Escape, the overlay, the close button, Cancel) asks "Discard changes?" first, and
+ *  - closing with unsaved edits (Escape, the overlay, the close button, Cancel) asks "Leave without saving?" first, and
  *    leaving the page asks too (useUnsavedChangesGuard); discarding resets the form;
  *  - it can't be closed while the form is submitting;
  *  - focus goes back to `returnFocusTo`, else to whatever had focus when it opened.
@@ -59,7 +60,7 @@ function useFormShell<V extends FieldValues>({
   const dirty = form.formState.isDirty;
   useUnsavedChangesGuard(open && dirty);
   const discard = useDiscardChanges(dirty, (o) => {
-    // Closing (unchanged, or after "Discard") leaves the form as it was opened, for a dialog that stays mounted.
+    // Closing (unchanged, or after "Leave without saving") leaves the form as it was opened, for a dialog that stays mounted.
     if (!o) form.reset();
     onOpenChange(o);
   });
@@ -146,7 +147,7 @@ export function FormSheet<V extends FieldValues>({
 
 function FormActions<V extends FieldValues>({
   footerStart,
-  cancelLabel = "Cancel",
+  cancelLabel = controls.cancel,
   submitLabel,
   submitDisabled,
   onCancel,

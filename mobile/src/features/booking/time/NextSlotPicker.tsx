@@ -3,6 +3,7 @@ import { StyleSheet, View } from "react-native";
 import { ArrowRight, CalendarClock, Check, RotateCcw } from "lucide-react-native";
 import type { NextSlot } from "@shared/api/hooks/use-next-slot";
 import type { Slot } from "@shared/api/types";
+import { nextTime as copy, timeStep } from "@shared/copy/booking";
 import {
   diffPlainDates,
   formatDate,
@@ -62,11 +63,7 @@ export function NextSlotPicker({
     <View style={styles.root} testID="next-slot-picker">
       {notice}
       {next.isError && !next.slot ? (
-        <ErrorState
-          error={next.error}
-          onRetry={next.refetch}
-          title="We couldn't find the next available time"
-        />
+        <ErrorState error={next.error} onRetry={next.refetch} title={copy.failed} />
       ) : next.slot ? (
         <OfferedTime
           slot={next.slot}
@@ -85,43 +82,43 @@ export function NextSlotPicker({
         opening ? (
           <Callout
             icon={null}
-            title={`More times open ${opening}`}
+            title={copy.moreOpen(opening)}
             action={
               stepped ? (
                 <Button
                   variant="secondary"
                   size="sm"
                   icon={RotateCcw}
-                  label="Back to the earliest time"
+                  label={copy.earliest}
                   onPress={onEarliest}
                 />
               ) : null
             }
           >
-            Nothing is free for online booking right now. Come back then to book.
+            {copy.moreOpenBody}
           </Callout>
         ) : stepped ? (
           <Callout
             tone="dashed"
             icon={null}
-            title="No later times available"
+            title={copy.noLater}
             action={
               <Button
                 variant="secondary"
                 size="sm"
                 icon={RotateCcw}
-                label="Back to the earliest time"
+                label={copy.earliest}
                 onPress={onEarliest}
               />
             }
           >
-            That was the last time open for online booking for now.
+            {copy.noLaterBody}
           </Callout>
         ) : (
           <NoTimesAtAll />
         )
       ) : (
-        <View accessible accessibilityLabel="Finding the next available time" accessibilityRole="progressbar">
+        <View accessible accessibilityLabel={copy.loading} accessibilityRole="progressbar">
           <Card>
             <View style={styles.offer}>
               <Skeleton width={56} height={64} radius="xl" />
@@ -138,7 +135,7 @@ export function NextSlotPicker({
         <View style={styles.row}>
           <Icon icon={CalendarClock} size={16} color="mutedForeground" />
           <Text variant="callout" tone="muted">
-            More times open {opening}.
+            {copy.moreOpenLine(opening)}
           </Text>
         </View>
       ) : null}
@@ -173,12 +170,7 @@ function OfferedTime({
           <View style={styles.row}>
             <Icon icon={CalendarClock} size={14} color="brand" />
             <Text variant="caption" tone="brand">
-              {(selected
-                ? "Your chosen time"
-                : stepped
-                  ? "Next available after that"
-                  : "Next available"
-              ).toUpperCase()}
+              {(selected ? copy.chosen : stepped ? copy.nextAfter : copy.next).toUpperCase()}
             </Text>
           </View>
           <Text variant="title3">
@@ -202,7 +194,7 @@ function OfferedTime({
           ) : null}
           {fewSeats ? (
             <Text variant="callout" tone="muted">
-              {slot.seatsLeft} {slot.seatsLeft === 1 ? "place" : "places"} left
+              {timeStep.placesLeft(slot.seatsLeft ?? 0)}
             </Text>
           ) : null}
         </View>
@@ -224,18 +216,12 @@ function OfferedTime({
           size="lg"
           fullWidth
           icon={ArrowRight}
-          label="Show a later time"
+          label={copy.later}
           disabled={busy}
           onPress={() => onLater(slot)}
         />
         {stepped ? (
-          <Button
-            variant="ghost"
-            size="sm"
-            icon={RotateCcw}
-            label="Back to the earliest time"
-            onPress={onEarliest}
-          />
+          <Button variant="ghost" size="sm" icon={RotateCcw} label={copy.earliest} onPress={onEarliest} />
         ) : null}
       </View>
     </Card>

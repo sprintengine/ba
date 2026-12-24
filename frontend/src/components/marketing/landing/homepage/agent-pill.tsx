@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { agentPrompt as t } from "@/lib/copy/marketing";
 import { publicHost } from "@/lib/oauth/app-url";
 import { cn, copyText } from "@/lib/utils";
 import { toast } from "@/components/ui/toast";
@@ -42,7 +43,7 @@ export function AgentPill({ className }: { className?: string }) {
 
   async function copy() {
     if (await copyText(prompt)) setCopied(true);
-    else toast.error("Couldn't copy. Select the prompt and copy it yourself.");
+    else toast.error(t.copyFailed);
   }
 
   return (
@@ -52,7 +53,7 @@ export function AgentPill({ className }: { className?: string }) {
         className,
       )}
     >
-      <span role="img" aria-label={AGENTS.map((agent) => agent.name).join(" and ")} className="flex shrink-0">
+      <span role="img" aria-label={AGENTS.map((agent) => agent.name).join(t.and)} className="flex shrink-0">
         {AGENTS.map((agent, index) => (
           <span
             key={agent.name}
@@ -76,7 +77,7 @@ export function AgentPill({ className }: { className?: string }) {
         onClick={copy}
         className="focus-ring h-10 min-w-[7.5rem] shrink-0 rounded-full bg-foreground px-4 text-sm font-semibold text-background hover:bg-foreground/85"
       >
-        <span aria-live="polite">{copied ? "Copied" : "Copy prompt"}</span>
+        <span aria-live="polite">{copied ? t.copied : t.copy}</span>
       </button>
     </div>
   );

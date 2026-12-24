@@ -2,6 +2,7 @@ import { act, fireEvent, screen, waitFor, within } from "@testing-library/react-
 import { business } from "@shared/api/__tests__/fixtures/business";
 import { reportSummary } from "@shared/api/__tests__/fixtures/dashboard";
 import type { ReportSummary } from "@shared/api/types";
+import * as dashboardCopy from "@shared/copy/dashboard";
 import { addDaysToPlainDate, todayInTz } from "@shared/format";
 import { json, mockApi, pending } from "~/test/api-mock";
 import { renderBusinessScreen } from "~/test/render-business";
@@ -100,7 +101,7 @@ describe("Reports", () => {
     expect(screen.getByText("Appointments per day")).toBeOnTheScreen();
     expect(screen.getByTestId("reports-chart")).toHaveProp(
       "accessibilityLabel",
-      "Appointments per day, 3 days. Switch to the table for exact values.",
+      "Appointments per day, 3 days. Switch to the table for exact numbers.",
     );
 
     // Busiest service first, each read as a sentence.
@@ -115,7 +116,7 @@ describe("Reports", () => {
     );
     expect(screen.getByTestId("reports-utilisation-r2")).toHaveProp(
       "accessibilityLabel",
-      "Room 1 utilisation",
+      dashboardCopy.reports.howBusy.meterLabel("Room 1"),
     );
   });
 
@@ -142,7 +143,7 @@ describe("Reports", () => {
   it("picks a custom range with From and To", async () => {
     const ranges = api();
     renderBusinessScreen(<ReportsScreen />, { role: "owner", path: "reports" });
-    await pickRange("Custom");
+    await pickRange(dashboardCopy.reports.ranges.custom);
     // Custom starts from the period on screen.
     const from = await screen.findByTestId("reports-from-picker");
     expect(screen.getByTestId("reports-to-picker")).toBeOnTheScreen();
@@ -181,7 +182,7 @@ describe("Reports", () => {
     expect(screen.getByText("Revenue per day")).toBeOnTheScreen();
     expect(chart).toHaveProp(
       "accessibilityLabel",
-      "Revenue per day, 3 days. Switch to the table for exact values.",
+      "Revenue per day, 3 days. Switch to the table for exact numbers.",
     );
     // Big amounts get compact ticks.
     expect(svgTexts()).toEqual(["€0", "€1K", "€2K", "€3K", "1 Sept", "2 Sept", "3 Sept"]);
@@ -235,8 +236,11 @@ describe("Reports", () => {
   it("says when there's nothing in the period", async () => {
     api(empty);
     renderBusinessScreen(<ReportsScreen />, { role: "owner", path: "reports" });
-    expect(await screen.findByTestId("reports-empty")).toHaveTextContent(/Nothing in this period/);
-    expect(screen.getByText("No appointments in this period.")).toBeOnTheScreen();
+    expect(await screen.findByTestId("reports-empty")).toHaveTextContent(
+      dashboardCopy.reports.perDay.empty.title,
+      { exact: false },
+    );
+    expect(screen.getByText(dashboardCopy.reports.byService.empty("appointments"))).toBeOnTheScreen();
     expect(screen.getByText("Nothing to show yet.")).toBeOnTheScreen();
     // No percentages of nothing.
     expect(screen.getByLabelText("Cancelled: 0")).toBeOnTheScreen();
@@ -275,7 +279,7 @@ describe("Reports", () => {
   it("tells staff the reports are for admins, without asking for them", async () => {
     const ranges = api();
     renderBusinessScreen(<ReportsScreen />, { role: "staff", path: "reports" });
-    expect(await screen.findByText("Reports are for admins")).toBeOnTheScreen();
+    expect(await screen.findByText(dashboardCopy.reports.noAccess.title)).toBeOnTheScreen();
     expect(ranges).toEqual([]);
   });
 });

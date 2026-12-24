@@ -1,5 +1,6 @@
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react-native";
 import { router } from "expo-router";
+import { offerForm as copy } from "@shared/copy/services";
 import { business } from "@shared/api/__tests__/fixtures/business";
 import { service } from "@shared/api/__tests__/fixtures/catalog";
 import { offer, offerPreview } from "@shared/api/__tests__/fixtures/offers";
@@ -64,29 +65,29 @@ describe("Offer editor", () => {
 
     // Active services only, all of them to start with; private ones say so.
     expect(screen.getByTestId(`offer-services-${service.id}`)).toBeChecked();
-    expect(screen.getByTestId("offer-services-s_follow")).toHaveTextContent("Follow-up (private)");
+    expect(screen.getByTestId("offer-services-s_follow")).toHaveTextContent("Follow-up (team only)");
     expect(screen.queryByTestId("offer-services-s_old")).toBeNull();
 
     // Nothing named, nothing chosen: the schema's messages.
     fireEvent.press(screen.getByTestId("offer-services-all"));
     await act(async () => fireEvent.press(screen.getByTestId("offer-save")));
-    expect(await screen.findByText("Give the deal a name")).toBeOnTheScreen();
-    expect(screen.getByText("Choose at least one service")).toBeOnTheScreen();
+    expect(await screen.findByText(copy.errors.name)).toBeOnTheScreen();
+    expect(screen.getByText(copy.errors.services)).toBeOnTheScreen();
 
     fireEvent.changeText(name, "  Quiet evenings ");
     fireEvent.press(screen.getByTestId("offer-services-all"));
     fireEvent.press(screen.getByTestId("offer-services-s_follow"));
 
     // Fixed amount, and the percentage is remembered when switching back and forth.
-    fireEvent.press(screen.getByRole("tab", { name: "Fixed amount" }));
+    fireEvent.press(screen.getByRole("tab", { name: copy.discount.fixed }));
     fireEvent.changeText(screen.getByTestId("offer-amount"), "12.50");
-    fireEvent.press(screen.getByRole("tab", { name: "Percentage" }));
+    fireEvent.press(screen.getByRole("tab", { name: copy.discount.percent }));
     expect(screen.getByTestId("offer-percent")).toHaveDisplayValue("20");
-    fireEvent.press(screen.getByRole("tab", { name: "Fixed amount" }));
+    fireEvent.press(screen.getByRole("tab", { name: copy.discount.fixed }));
     expect(screen.getByTestId("offer-amount")).toHaveDisplayValue("12.50");
 
     // Weekdays, then not Fridays.
-    expect(screen.getByText("No days picked: every day.")).toBeOnTheScreen();
+    expect(screen.getByText(copy.when.daysNone)).toBeOnTheScreen();
     fireEvent.press(screen.getByTestId("offer-days-weekdays"));
     fireEvent.press(screen.getByTestId("offer-days-5"));
     expect(screen.getByTestId("offer-days-1")).toBeChecked();
@@ -95,10 +96,10 @@ describe("Offer editor", () => {
     // Two windows, the second moved, then removed again; the first kept.
     fireEvent.press(screen.getByTestId("offer-add-hours"));
     fireEvent.press(screen.getByTestId("offer-add-hours"));
-    expect(screen.getByLabelText("Window 2 from: 17:00")).toBeOnTheScreen();
+    expect(screen.getByLabelText(`${copy.when.hoursFrom(2)}: 17:00`)).toBeOnTheScreen();
     pick("offer-window-1-end", 18);
-    expect(screen.getByLabelText("Window 2 to: 18:00")).toBeOnTheScreen();
-    fireEvent.press(screen.getByRole("button", { name: "Remove window 2" }));
+    expect(screen.getByLabelText(`${copy.when.hoursTo(2)}: 18:00`)).toBeOnTheScreen();
+    fireEvent.press(screen.getByRole("button", { name: copy.when.removeHours(2) }));
     expect(screen.queryByTestId("offer-window-1")).toBeNull();
     pick("offer-window-0-start", 12, 30);
 
@@ -109,7 +110,7 @@ describe("Offer editor", () => {
     fireEvent(screen.getByTestId("offer-active"), "valueChange", false);
 
     await act(async () => fireEvent.press(screen.getByTestId("offer-save")));
-    expect(await screen.findByText("Quiet evenings created")).toBeOnTheScreen();
+    expect(await screen.findByText(copy.created("Quiet evenings"))).toBeOnTheScreen();
     expect(writes).toEqual([
       {
         method: "POST",
@@ -147,7 +148,7 @@ describe("Offer editor", () => {
     fireEvent.press(screen.getByRole("button", { name: "Clear Ends" }));
     fireEvent.press(screen.getByTestId("offer-days-every-day"));
     await act(async () => fireEvent.press(screen.getByTestId("offer-save")));
-    expect(await screen.findByText("Quiet Tuesdays saved")).toBeOnTheScreen();
+    expect(await screen.findByText(copy.saved("Quiet Tuesdays"))).toBeOnTheScreen();
     expect(writes[0]).toMatchObject({
       method: "PUT",
       path: `${BASE}/offers/${offer.id}`,
@@ -200,9 +201,9 @@ describe("Offer editor", () => {
     const summary = await screen.findByTestId("offer-preview-summary");
     expect(summary).toHaveTextContent("20 of 120 times in the next 7 days");
     expect(screen.getAllByLabelText("was €70, now €56")).toHaveLength(6);
-    expect(screen.getByText("+ 2 more")).toBeOnTheScreen();
-    expect(screen.getByText("Showing the first 8 times.")).toBeOnTheScreen();
-    expect(screen.getByLabelText("Share of times discounted")).toHaveProp("accessibilityValue", {
+    expect(screen.getByText(copy.preview.more(2))).toBeOnTheScreen();
+    expect(screen.getByText(copy.preview.first(8))).toBeOnTheScreen();
+    expect(screen.getByLabelText(copy.preview.share)).toHaveProp("accessibilityValue", {
       min: 0,
       max: 100,
       now: 17,
@@ -213,18 +214,18 @@ describe("Offer editor", () => {
 
     // An invalid draft has nothing to preview.
     fireEvent.changeText(screen.getByTestId("offer-percent"), "");
-    expect(await screen.findByLabelText(/^Nothing to preview yet/)).toBeOnTheScreen();
+    expect(await screen.findByLabelText(/^Nothing to show yet/)).toBeOnTheScreen();
   });
 
   it("says when nothing is bookable or nothing matches", async () => {
     api({ preview: { ...offerPreview, totalSlots: 0, affectedSlots: 0, days: [] } });
     const first = render(offer.id);
-    expect(await screen.findByLabelText(/^Nothing bookable this week/)).toBeOnTheScreen();
+    expect(await screen.findByLabelText(/^No free times this week/)).toBeOnTheScreen();
     first.unmount();
 
     api({ preview: { ...offerPreview, affectedSlots: 0, days: [] } });
     render(offer.id);
-    expect(await screen.findByLabelText(/^No times match/)).toBeOnTheScreen();
+    expect(await screen.findByLabelText(/^No times get this offer/)).toBeOnTheScreen();
   });
 
   it("shows the preview loading, and failing with a retry", async () => {
@@ -239,7 +240,7 @@ describe("Offer editor", () => {
       },
     });
     const first = render(offer.id);
-    expect(await screen.findByLabelText("Loading affected times")).toBeOnTheScreen();
+    expect(await screen.findByLabelText(copy.preview.loading)).toBeOnTheScreen();
     first.unmount();
 
     mode = "fail";
@@ -255,7 +256,7 @@ describe("Offer editor", () => {
     const back = jest.spyOn(router, "back").mockImplementation(() => undefined);
     api();
     render("o_missing");
-    expect(await screen.findByText("This offer is gone")).toBeOnTheScreen();
+    expect(await screen.findByText("We couldn't find this offer")).toBeOnTheScreen();
     fireEvent.press(screen.getByRole("button", { name: "Back to offers" }));
     expect(back).toHaveBeenCalled();
   });

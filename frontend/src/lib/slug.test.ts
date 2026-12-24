@@ -1,3 +1,4 @@
+import { formErrors } from "@/lib/copy/shared";
 import { describe, expect, it } from "vitest";
 import { cleanSlugInput, slugify, slugProblem, SLUG_FORMAT } from "./slug";
 
@@ -16,9 +17,9 @@ describe("slug rules", () => {
     expect(slugProblem("ab")).toMatch(/3 to 50/);
     expect(slugProblem("-gleam")).toMatch(/3 to 50/);
     expect(slugProblem("Gleam")).toMatch(/3 to 50/);
-    expect(slugProblem("gleam--wash")).toMatch(/consecutive/);
-    expect(slugProblem("pricing")).toMatch(/reserved/);
-    expect(slugProblem("health")).toMatch(/reserved/);
+    expect(slugProblem("gleam--wash")).toBe(formErrors.webAddress.doubleHyphen);
+    expect(slugProblem("pricing")).toBe(formErrors.webAddress.reserved);
+    expect(slugProblem("health")).toBe(formErrors.webAddress.reserved);
     // Next.js metadata routes at the site root.
     for (const slug of [
       "opengraph-image",
@@ -29,13 +30,13 @@ describe("slug rules", () => {
       "robots",
       "sitemap",
     ]) {
-      expect(slugProblem(slug)).toMatch(/reserved/);
+      expect(slugProblem(slug)).toBe(formErrors.webAddress.reserved);
     }
   });
 
   it("never makes or accepts a UUID-shaped slug (the dashboard reads the business by id or slug)", () => {
     const id = "0b9f5c2e-6d1a-4c3b-9e8f-7a6b5c4d3e2f";
-    expect(slugProblem(id)).toMatch(/reserved/);
+    expect(slugProblem(id)).toBe(formErrors.webAddress.reserved);
     expect(slugify(id)).toBe(`${id}-booking`);
     expect(slugProblem(`${id}-booking`)).toBeNull();
   });

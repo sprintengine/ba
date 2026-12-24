@@ -11,6 +11,7 @@ import {
 import { ids } from "@shared/api/__tests__/fixtures/ids";
 import { configureApiClient } from "@shared/api/client";
 import type { AvailabilityOverride, Booking, Resource, ResourceAvailability } from "@shared/api/types";
+import * as dashboardCopy from "@shared/copy/dashboard";
 import { toPlainDate } from "@shared/format";
 import { apiError, calls, json, pending } from "~/test/api-mock";
 import { B, renderOpsScreen } from "~/test/render-ops-screen";
@@ -313,8 +314,8 @@ describe("CalendarScreen", () => {
       expect(screen.getByTestId(`column-${alex.id}`)).toBeOnTheScreen();
       expect(screen.getByTestId(`column-${jordan.id}`)).toBeOnTheScreen();
       // A deactivated therapist still shows while they have appointments that day.
-      expect(screen.getByLabelText("Sasha Former, inactive, 1 booked")).toBeOnTheScreen();
-      expect(screen.getByText("Inactive · 1 booked")).toBeOnTheScreen();
+      expect(screen.getByLabelText("Sasha Former, Not in use, 1 booked")).toBeOnTheScreen();
+      expect(screen.getByText("Not in use · 1 booked")).toBeOnTheScreen();
       expect(screen.getByText(/3 appointments/)).toBeOnTheScreen();
 
       fireEvent.press(screen.getByRole("button", { name: "Show: All therapists" }));
@@ -422,10 +423,12 @@ describe("CalendarScreen", () => {
       expect(screen.queryByTestId("event-BA-CANC01")).toBeNull();
       expect(bookingRequests(fetch).every((u) => !u.includes("cancelled"))).toBe(true);
 
-      fireEvent.press(screen.getByRole("checkbox", { name: "Cancelled" }));
+      fireEvent.press(screen.getByRole("checkbox", { name: dashboardCopy.calendar.toolbar.showCancelled }));
       const event = await screen.findByTestId("event-BA-CANC01");
       expect(event).toHaveAccessibleName(/Chris Cancel, .*Cancelled$/);
-      expect(screen.getByRole("checkbox", { name: "Cancelled" })).toBeChecked();
+      expect(
+        screen.getByRole("checkbox", { name: dashboardCopy.calendar.toolbar.showCancelled }),
+      ).toBeChecked();
       expect(bookingRequests(fetch).some((u) => u.includes("cancelled"))).toBe(true);
       expect(screen.getByLabelText("Alex Morgan, 1 booked")).toBeOnTheScreen();
       expect(screen.getByText(/1 appointment /)).toBeOnTheScreen();
@@ -474,7 +477,7 @@ describe("CalendarScreen", () => {
       fireEvent.press(within(screen.getByTestId("reschedule-sheet")).getByRole("button", { name: "Close" }));
       await waitFor(() => expect(screen.queryByTestId("reschedule-sheet")).toBeNull());
 
-      fireEvent.press(screen.getByRole("checkbox", { name: "Cancelled" }));
+      fireEvent.press(screen.getByRole("checkbox", { name: dashboardCopy.calendar.toolbar.showCancelled }));
       fireEvent(await screen.findByTestId("event-BA-CANC01"), "longPress");
       expect(await screen.findByTestId("booking-detail")).toBeOnTheScreen();
       expect(screen.queryByTestId("reschedule-sheet")).toBeNull();

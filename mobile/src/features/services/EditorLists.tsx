@@ -1,6 +1,7 @@
 /** The service editor's lists (the website's options, add-ons and requirements sections). */
 import { useFieldArray, useFormContext, useWatch } from "react-hook-form";
 import { Plus, Trash2 } from "lucide-react-native";
+import { serviceForm as copy } from "@shared/copy/services";
 import { useResources } from "@shared/api/hooks/use-resources";
 import { useBusinessContext } from "@shared/business/business-context";
 import type { ServiceFormValues as V } from "@shared/services/service-form";
@@ -18,15 +19,15 @@ export function OptionsSection() {
   const { fields, append, remove } = useFieldArray({ control, name: "options" });
   return (
     <Section
-      title="Options"
-      description={`Versions with their own length and price, such as car size or lesson length. The ${v("customer")} picks one.`}
+      title={copy.options.title}
+      description={copy.options.body(v("customer"))}
       testID="service-options"
       footer={
         <Button
           size="sm"
           variant="secondary"
           icon={Plus}
-          label="Add option"
+          label={copy.options.add}
           testID="service-add-option"
           disabled={fields.length >= SERVICE_LIMITS.options}
           onPress={() =>
@@ -42,18 +43,18 @@ export function OptionsSection() {
     >
       {fields.length === 0 ? (
         <Text variant="callout" tone="subtle">
-          No options: everyone books the same thing.
+          {copy.options.none}
         </Text>
       ) : (
         fields.map((f, i) => (
           <ItemCard key={f.id} testID={`service-option-${i}`}>
             <ItemHeader
-              title={`Option ${i + 1}`}
+              title={copy.preview.option(i + 1)}
               action={
                 <IconButton
                   icon={Trash2}
                   color="danger"
-                  accessibilityLabel={`Remove option ${i + 1}`}
+                  accessibilityLabel={copy.options.remove(i + 1)}
                   onPress={() => remove(i)}
                   testID={`service-option-${i}-remove`}
                 />
@@ -63,15 +64,15 @@ export function OptionsSection() {
               control={control}
               name={`options.${i}.name`}
               label="Name"
-              placeholder="Option name"
-              accessibilityLabel={`Option ${i + 1} name`}
+              placeholder={copy.options.name}
+              accessibilityLabel={copy.options.nameOf(i + 1)}
               testID={`service-option-${i}-name`}
             />
             <FieldRow>
               <FormNumberField
                 control={control}
                 name={`options.${i}.durationMinutes`}
-                label="Duration"
+                label={copy.timing.length}
                 unit="min"
                 unitLabel="minutes"
                 testID={`service-option-${i}-duration`}
@@ -79,7 +80,7 @@ export function OptionsSection() {
               <FormMoneyField
                 control={control}
                 name={`options.${i}.priceCents`}
-                label="Price"
+                label={copy.price.price}
                 currency={business.currency}
                 locale={business.locale}
                 testID={`service-option-${i}-price`}
@@ -98,15 +99,15 @@ export function AddonsSection() {
   const { fields, append, remove } = useFieldArray({ control, name: "addons" });
   return (
     <Section
-      title="Add-ons"
-      description="Optional extras that add time and cost."
+      title={copy.extras.title}
+      description={copy.extras.body}
       testID="service-addons"
       footer={
         <Button
           size="sm"
           variant="secondary"
           icon={Plus}
-          label="Add add-on"
+          label={copy.extras.add}
           testID="service-add-addon"
           disabled={fields.length >= SERVICE_LIMITS.addons}
           onPress={() => append({ name: "", description: "", extraMinutes: 0, priceCents: 0 })}
@@ -115,18 +116,18 @@ export function AddonsSection() {
     >
       {fields.length === 0 ? (
         <Text variant="callout" tone="subtle">
-          No add-ons.
+          {copy.extras.none}
         </Text>
       ) : (
         fields.map((f, i) => (
           <ItemCard key={f.id} testID={`service-addon-${i}`}>
             <ItemHeader
-              title={`Add-on ${i + 1}`}
+              title={copy.preview.extra(i + 1)}
               action={
                 <IconButton
                   icon={Trash2}
                   color="danger"
-                  accessibilityLabel={`Remove add-on ${i + 1}`}
+                  accessibilityLabel={copy.extras.remove(i + 1)}
                   onPress={() => remove(i)}
                   testID={`service-addon-${i}-remove`}
                 />
@@ -136,8 +137,8 @@ export function AddonsSection() {
               control={control}
               name={`addons.${i}.name`}
               label="Name"
-              placeholder="Add-on name"
-              accessibilityLabel={`Add-on ${i + 1} name`}
+              placeholder={copy.extras.name}
+              accessibilityLabel={copy.extras.nameOf(i + 1)}
               testID={`service-addon-${i}-name`}
             />
             <FieldRow>
@@ -145,14 +146,14 @@ export function AddonsSection() {
                 control={control}
                 name={`addons.${i}.extraMinutes`}
                 label="Extra time"
-                unit="+min"
+                unit={copy.extras.minutes}
                 unitLabel="extra minutes"
                 testID={`service-addon-${i}-minutes`}
               />
               <FormMoneyField
                 control={control}
                 name={`addons.${i}.priceCents`}
-                label="Price"
+                label={copy.price.price}
                 currency={business.currency}
                 locale={business.locale}
                 testID={`service-addon-${i}-price`}
@@ -174,15 +175,15 @@ export function RequirementsSection() {
   const values = useWatch({ control, name: "requirements" });
   return (
     <Section
-      title="Who and what it needs"
-      description={`Each requirement is filled by one (or more) of the ${v("resources")} you pick, e.g. 1 therapist and 1 room.`}
+      title={copy.needs.title}
+      description={copy.needs.body(v("resources"))}
       testID="service-requirements"
       footer={
         <Button
           size="sm"
           variant="secondary"
           icon={Plus}
-          label="Add requirement"
+          label={fields.length === 0 ? copy.needs.addFirst : copy.needs.add}
           testID="service-add-requirement"
           disabled={fields.length >= SERVICE_LIMITS.requirements}
           onPress={() => append({ label: "", quantity: 1, customerSelectable: false, resourceIds: [] })}
@@ -191,7 +192,7 @@ export function RequirementsSection() {
     >
       {fields.length === 0 ? (
         <Banner tone="warning" testID="service-no-requirements">
-          Without a requirement nobody can be booked for this service.
+          {copy.needs.none}
         </Banner>
       ) : null}
       {fields.map((f, i) => {
@@ -200,12 +201,12 @@ export function RequirementsSection() {
         return (
           <ItemCard key={f.id} testID={`service-requirement-${i}`}>
             <ItemHeader
-              title={`Requirement ${i + 1}`}
+              title={copy.needs.item(i + 1)}
               action={
                 <IconButton
                   icon={Trash2}
                   color="danger"
-                  accessibilityLabel={`Remove requirement ${i + 1}`}
+                  accessibilityLabel={copy.needs.remove(i + 1)}
                   onPress={() => remove(i)}
                   testID={`service-requirement-${i}-remove`}
                 />
@@ -215,14 +216,14 @@ export function RequirementsSection() {
               <FormTextField
                 control={control}
                 name={`requirements.${i}.label`}
-                label="Label"
-                placeholder={`e.g. ${v("resource", { title: true })}`}
+                label={copy.needs.label}
+                placeholder={copy.needs.labelPlaceholder(v("resource", { title: true }))}
                 testID={`service-requirement-${i}-label`}
               />
               <FormNumberField
                 control={control}
                 name={`requirements.${i}.quantity`}
-                label="How many"
+                label={copy.needs.count}
                 testID={`service-requirement-${i}-quantity`}
               />
             </FieldRow>
@@ -230,14 +231,14 @@ export function RequirementsSection() {
               <FormChipGroup
                 control={control}
                 name={`requirements.${i}.resourceIds`}
-                label="Can be done by"
+                label={copy.needs.choices}
                 chips={choices.map((res) => ({ value: res.id, label: resourceChipLabel(res) }))}
                 testID={`service-requirement-${i}-resources`}
               />
             ) : (
               <>
                 <Text variant="callout" tone="subtle">
-                  Add {v("resources")} first.
+                  {copy.needs.noChoices(v("resources"))}
                 </Text>
                 <FieldError control={control} name={`requirements.${i}.resourceIds`} />
               </>
@@ -245,7 +246,7 @@ export function RequirementsSection() {
             <FormSwitch
               control={control}
               name={`requirements.${i}.customerSelectable`}
-              label={`Let the ${v("customer")} choose`}
+              label={copy.needs.letChoose(v("customer"))}
               description={chooseHint(r?.label)}
               testID={`service-requirement-${i}-selectable`}
             />

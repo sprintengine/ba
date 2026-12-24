@@ -15,7 +15,7 @@ describe("booking status predicates", () => {
 });
 
 describe("payment status copy", () => {
-  it("says pay at venue is still to be paid (staff record it once taken)", () => {
-    expect(PAYMENT_STATUS.pay_at_venue.description).toBe("To be paid in person at the appointment.");
+  it("says pay in person is still to be paid (staff record it once taken)", () => {
+    expect(PAYMENT_STATUS.pay_at_venue.description).toMatch(/^Not paid yet\..*in person/);
   });
 });

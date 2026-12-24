@@ -5,6 +5,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import type { Offer, Service } from "@/lib/api/types";
 import { useCreateOffer, useUpdateOffer } from "@/lib/api/hooks";
 import { useCurrentBusiness } from "@/lib/business/business-context";
+import { offerForm as copy } from "@/lib/copy/services";
 import { useVocabulary } from "@/lib/vocabulary";
 import {
   defaultOfferForm,
@@ -62,10 +63,10 @@ export function OfferEditor({
     try {
       if (offer) {
         await update.mutateAsync({ id: offer.id, input });
-        toast.success(`${input.name} saved`);
+        toast.success(copy.saved(input.name));
       } else {
         await create.mutateAsync(input);
-        toast.success(`${input.name} created`);
+        toast.success(copy.created(input.name));
       }
       onOpenChange(false);
     } catch (err) {
@@ -82,9 +83,9 @@ export function OfferEditor({
       onSubmit={submit}
       size="xl"
       className="sm:max-w-5xl"
-      title={offer ? `Edit ${offer.name}` : "New offer"}
-      description={`Discount quiet times automatically. ${v("customers", { title: true })} see the deal when they pick a time.`}
-      submitLabel={offer ? "Save changes" : "Create offer"}
+      title={offer ? copy.editTitle(offer.name) : copy.newTitle}
+      description={copy.body(v("customers", { title: true }))}
+      submitLabel={offer ? copy.save : copy.create}
     >
       <div className="grid min-h-0 flex-1 overflow-y-auto lg:grid-cols-[minmax(0,1fr)_22rem] lg:overflow-hidden">
         <div className="flex flex-col gap-9 px-5 py-6 lg:overflow-y-auto">

@@ -7,6 +7,7 @@ import { usePublicBusiness, usePublicServices } from "@shared/api/hooks/use-publ
 import type { PublicBusiness, PublicService } from "@shared/api/types";
 import { formatAddress } from "@shared/booking/booking";
 import { groupByCategory } from "@shared/booking/services";
+import { bookingPage, businessSite, prices, serviceStep } from "@shared/copy/booking";
 import { formatDuration, formatMoney, formatPrice } from "@shared/format";
 import { callNumber, openMaps, sendEmail, websiteUrl } from "~/lib/links";
 import { logError } from "~/lib/logger";
@@ -79,7 +80,7 @@ export function BusinessScreen() {
           {services.isError && !services.data ? (
             <ErrorState
               error={services.error}
-              title="We couldn't load the services"
+              title={bookingPage.servicesFailed}
               onRetry={() => void services.refetch()}
             />
           ) : services.data ? (
@@ -146,13 +147,7 @@ function Header({ business: b }: { business: PublicBusiness }) {
 
 function Services({ business: b, services }: { business: PublicBusiness; services: PublicService[] }) {
   if (services.length === 0) {
-    return (
-      <EmptyState
-        icon={Info}
-        title="Nothing to book online just yet"
-        description="This business hasn't published any services for online booking. Please get in touch with them directly."
-      />
-    );
+    return <EmptyState icon={Info} title={serviceStep.empty.title} description={serviceStep.empty.body} />;
   }
   const book = (s: PublicService) =>
     router.push({ pathname: "/[slug]/book", params: { slug: b.slug, service: s.id } });
@@ -208,7 +203,7 @@ function Extras({ service: s, business: b }: { service: PublicService; business:
           <Text variant="callout" tone="muted" numeric>
             {a.priceCents > 0
               ? formatMoney(a.priceCents, b.currency, { locale: b.locale, signed: true })
-              : "Free"}
+              : prices.free}
           </Text>
         </View>
       ))}
@@ -240,7 +235,7 @@ function Contact({ business: b }: { business: PublicBusiness }) {
         key="address"
         icon={MapPin}
         title={address}
-        subtitle="Directions"
+        subtitle={businessSite.directions}
         accessibilityHint="Opens maps"
         onPress={() => void openMaps(`${b.name}, ${address}`)}
       />
@@ -314,7 +309,7 @@ function BookBar({ business: b }: { business: PublicBusiness }) {
           size="lg"
           fullWidth
           icon={CalendarPlus}
-          label={`Book with ${b.name}`}
+          label={bookingPage.pageTitle(b.name)}
           onPress={() => router.push({ pathname: "/[slug]/book", params: { slug: b.slug } })}
         />
       </View>

@@ -61,12 +61,12 @@ describe("Settings › Customer groups", () => {
       "Members, Club members get evening slots.",
     );
     expect(screen.getByTestId(`group-${medical.id}`)).toHaveAccessibleName(
-      "Medical card holders, restricted",
+      "Medical card holders, Own hours only",
     );
-    expect(screen.getByTestId(`group-${old.id}`)).toHaveAccessibleName("Old members, inactive, Before 2024");
-    expect(screen.getByText("INACTIVE")).toBeOnTheScreen();
+    expect(screen.getByTestId(`group-${old.id}`)).toHaveAccessibleName("Old members, Off, Before 2024");
+    expect(screen.getByText("TURNED OFF")).toBeOnTheScreen();
     // The website's explanation, in the business's words.
-    expect(screen.getByText(/Groups let some patients see different hours or services/)).toBeOnTheScreen();
+    expect(screen.getByText(/Give some patients their own hours or services/)).toBeOnTheScreen();
   });
 
   it("adds a group with the exact body, after checking it has a name", async () => {
@@ -76,7 +76,7 @@ describe("Settings › Customer groups", () => {
     expect(await screen.findByTestId("group-sheet")).toBeOnTheScreen();
     expect(screen.queryByTestId("group-active")).toBeNull();
     await act(async () => fireEvent.press(screen.getByTestId("group-save")));
-    expect(await screen.findByText("Name the group")).toBeOnTheScreen();
+    expect(await screen.findByText("Give the group a name")).toBeOnTheScreen();
     expect(writes).toEqual([]);
 
     fireEvent.changeText(screen.getByTestId("group-name"), " Students ");

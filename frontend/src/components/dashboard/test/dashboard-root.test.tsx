@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { qk } from "@/lib/api/query-keys";
 import type { Membership } from "@/lib/api/types";
 import { useCurrentBusiness } from "@/lib/business/business-context";
+import { noAccess } from "@/lib/copy/shared";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { DashboardRoot, type DashboardChrome } from "../dashboard-root";
 import { business, json, me, mockApi } from "./render";
@@ -149,7 +150,7 @@ describe("DashboardRoot", () => {
         : json({ error: { code: "FORBIDDEN", message: "No" } }, 403),
     );
     renderRoot();
-    expect(await screen.findByText("You don't have access to this")).toBeInTheDocument();
+    expect(await screen.findByText(noAccess.title)).toBeInTheDocument();
   });
 
   it("shows the error inside the chrome when the business fails to load", async () => {

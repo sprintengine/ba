@@ -22,7 +22,7 @@ object QuestionCommands {
 
     /** Applies [patch] (absent keys keep their value) to the question. */
     fun update(conn: Connection, access: BusinessAccess, id: UUID, patch: Patch, actor: Actor): FormQuestionDto {
-        val q = QuestionRepository.get(conn, access.businessId, id) ?: throw Errors.notFound("Question")
+        val q = QuestionRepository.get(conn, access.businessId, id) ?: throw Errors.notFound("question")
         val merged = FormQuestionInput(
             serviceId = patch.string("serviceId", q.serviceId), label = patch.requiredString("label", q.label),
             helpText = patch.string("helpText", q.helpText), kind = patch.requiredString("kind", q.kind),
@@ -38,14 +38,14 @@ object QuestionCommands {
     }
 
     fun remove(conn: Connection, access: BusinessAccess, id: UUID, actor: Actor) {
-        if (!QuestionRepository.delete(conn, access.businessId, id)) throw Errors.notFound("Question")
+        if (!QuestionRepository.delete(conn, access.businessId, id)) throw Errors.notFound("question")
         Audit.record(conn, access.businessId, actor, "question.deleted", "question", id)
     }
 
     /** A question may be scoped to one of the business's own services. */
     private fun requireService(conn: Connection, businessId: UUID, serviceId: String?) {
         if (serviceId != null && !ServiceRepository.exists(conn, businessId, UUID.fromString(serviceId))) {
-            throw Errors.field("serviceId", "Unknown service")
+            throw Errors.field("serviceId", "We couldn't find that service")
         }
     }
 }

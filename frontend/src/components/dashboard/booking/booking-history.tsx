@@ -1,6 +1,7 @@
 "use client";
 
 import type { BookingDetail } from "@/lib/api/types";
+import { bookingDetail } from "@/lib/copy/dashboard";
 import { cn } from "@/lib/utils";
 import { useVocabulary } from "@/lib/vocabulary";
 import { PanelSection, useFmt } from "../common";
@@ -13,7 +14,7 @@ export function BookingHistory({ booking }: { booking: BookingDetail }) {
   const events = [...booking.history].sort((a, b) => b.occurredAt.localeCompare(a.occurredAt));
   if (events.length === 0) return null;
   return (
-    <PanelSection title="History">
+    <PanelSection title={bookingDetail.history.title}>
       <ol className="relative flex flex-col gap-4 pl-5 before:absolute before:top-1.5 before:bottom-1.5 before:left-[5px] before:w-px before:bg-border">
         {events.map((e, i) => {
           const detail = auditDetail(e, booking.currency, fmt.dateTime);

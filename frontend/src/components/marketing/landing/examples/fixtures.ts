@@ -105,14 +105,14 @@ const HAIR: Example = {
   tour: {
     types: [
       { id: "colour", say: "Full colour takes two hours, and only Shauna and Ciara do it." },
-      { id: "mens", say: "Men's cuts go to Ciara and Mark. You choose who does what." },
+      { id: "mens", say: "Ciara and Mark do the men's cuts. You choose who does what." },
     ],
-    person: { id: "mark", say: "Mark's day, and the appointments he does." },
+    person: { id: "mark", say: "This is Mark's day, with the services he does." },
     booking: {
       entry: ["mark", "15:00", "Ruth Kenny", "cut", "Chair 3"],
       times: ["14:30", "15:00", "15:45"],
-      asks: "A client books a cut and blow-dry with Mark.",
-      says: "It's on the calendar, with Chair 3 held for it.",
+      asks: "A customer books a cut and blow-dry with Mark.",
+      says: "It's in the calendar, and Chair 3 is booked for it too.",
     },
   },
 };
@@ -165,14 +165,17 @@ const GP: Example = {
         id: "long",
         say: "Each kind of appointment has its own length and price. Long consultations are for the GPs.",
       },
-      { id: "bloods", say: "Blood tests go to Nurse Kelly or Dr Farrell, and the room comes with them." },
+      {
+        id: "bloods",
+        say: "Nurse Kelly or Dr Farrell does the blood tests. The room is booked at the same time.",
+      },
     ],
-    person: { id: "kelly", say: "Nurse Kelly's day, and the appointments she does." },
+    person: { id: "kelly", say: "This is Nurse Kelly's day, with the services she does." },
     booking: {
       entry: ["kelly", "11:45", "Ita Murray", "bloods", "Room 3"],
       times: ["11:00", "11:45", "12:30"],
       asks: "A patient books a blood test with Nurse Kelly.",
-      says: "It's on the calendar, with Room 3 held for it.",
+      says: "It's in the calendar, and Room 3 is booked for it too.",
     },
   },
 };
@@ -197,14 +200,14 @@ const CAR: Example = {
   ],
   tour: {
     types: [
-      { id: "valet", say: "A full valet takes two hours, so the calendar keeps two hours clear." },
-      { id: "wash", say: "A wash is thirty minutes. Each one has its own length and price." },
+      { id: "valet", say: "A full valet takes two hours, so the calendar blocks out two hours." },
+      { id: "wash", say: "A wash takes thirty minutes. Each service has its own length and price." },
     ],
     booking: {
       entry: ["danny", "13:00", "Fiona Madden", "polish", "Yard"],
       times: ["10:00", "13:00", "15:00"],
-      asks: "A client books a polish online while Danny is working.",
-      says: "It's on the calendar. On your own, you don't need to stop to answer the phone.",
+      asks: "A customer books a polish online while Danny is working.",
+      says: "It's in the calendar, and Danny didn't have to stop work to answer the phone.",
     },
   },
 };
@@ -239,15 +242,15 @@ const PHYSIO: Example = {
   ],
   tour: {
     types: [
-      { id: "massage", say: "Sports massage goes to Sam and Niamh." },
-      { id: "rehab", say: "Rehab sessions are Aoife's, and they hold the gym." },
+      { id: "massage", say: "Sam and Niamh do the sports massages." },
+      { id: "rehab", say: "Only Aoife does rehab sessions. The gym is booked at the same time." },
     ],
-    person: { id: "aoife", say: "Aoife's day, and the appointments she does." },
+    person: { id: "aoife", say: "This is Aoife's day, with the services she does." },
     booking: {
       entry: ["aoife", "16:30", "Rory Kane", "follow", "Room 2"],
       times: ["16:15", "16:30", "17:00"],
-      asks: "A client books a follow-up with Aoife.",
-      says: "It's on the calendar, with Room 2 held for it.",
+      asks: "A customer books a follow-up with Aoife.",
+      says: "It's in the calendar, and Room 2 is booked for it too.",
     },
   },
 };
@@ -277,15 +280,15 @@ const MUSIC: Example = {
   ],
   tour: {
     types: [
-      { id: "piano", say: "Piano lessons go to Clara only." },
+      { id: "piano", say: "Only Clara teaches piano." },
       { id: "trial", say: "Trial lessons are free, and either teacher can take one." },
     ],
-    person: { id: "tom", say: "Tom's week starts here, and he teaches guitar and trial lessons." },
+    person: { id: "tom", say: "This is Tom's day. He teaches guitar and gives trial lessons." },
     booking: {
       entry: ["tom", "18:30", "Mia Lawlor", "trial", "Room 2"],
       times: ["15:30", "18:30", "19:00"],
       asks: "A parent books a free trial with Tom.",
-      says: "It's on the calendar, with Room 2 held for it.",
+      says: "It's in the calendar, and Room 2 is booked for it too.",
     },
   },
 };

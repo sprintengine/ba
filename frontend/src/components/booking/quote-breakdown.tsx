@@ -1,6 +1,7 @@
 import type { Quote } from "@/lib/booking/quote";
 import { formatDuration, formatMoney, formatPrice } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { bookingSummary } from "@/lib/copy/booking";
 import { DealLine, DealPrice } from "@/components/offers/deal-price";
 
 /**
@@ -36,7 +37,7 @@ export function QuoteBreakdown({
       {quote.deal && <DealLine deal={quote.deal} currency={currency} locale={locale} />}
       <div className={cn(row, !summary && "mt-1 border-t border-border-subtle pt-2")}>
         <dt className="font-medium">
-          Total
+          {bookingSummary.total}
           {summary && (
             <>
               {" "}
@@ -62,7 +63,7 @@ export function QuoteBreakdown({
       {quote.mode === "deposit" &&
         (summary ? (
           <div className={cn(row, "text-muted-foreground")}>
-            <dt>Due now</dt>
+            <dt>{bookingSummary.dueNow}</dt>
             <dd className="tnum font-medium text-foreground">
               {formatMoney(quote.dueNowCents, currency, { locale })}
             </dd>
@@ -70,11 +71,11 @@ export function QuoteBreakdown({
         ) : (
           <>
             <div className={row}>
-              <dt className="text-muted-foreground">Deposit due now</dt>
+              <dt className="text-muted-foreground">{bookingSummary.depositNow}</dt>
               <dd className="tnum font-medium">{formatMoney(quote.dueNowCents, currency, { locale })}</dd>
             </div>
             <div className={row}>
-              <dt className="text-muted-foreground">At your appointment</dt>
+              <dt className="text-muted-foreground">{bookingSummary.later}</dt>
               <dd className="tnum">{formatMoney(quote.dueLaterCents, currency, { locale })}</dd>
             </div>
           </>

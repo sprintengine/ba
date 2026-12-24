@@ -3,6 +3,7 @@
 import { useFieldArray, useFormContext, useWatch } from "react-hook-form";
 import { Plus, Trash2 } from "lucide-react";
 import { useCurrentBusiness } from "@/lib/business/business-context";
+import { serviceForm } from "@/lib/copy/services";
 import { useVocabulary } from "@/lib/vocabulary";
 import type { ServiceFormValues as V } from "@/lib/services/service-form";
 import { SERVICE_LIMITS } from "@/lib/validation/limits";
@@ -14,6 +15,8 @@ import { MoneyInput } from "@/components/ui/money-input";
 import { NumberInput } from "@/components/ui/number-input";
 import { Section } from "./section";
 
+const copy = serviceForm.options;
+
 export function OptionsSection() {
   const business = useCurrentBusiness();
   const { v } = useVocabulary();
@@ -23,8 +26,8 @@ export function OptionsSection() {
   const price = useWatch({ control: form.control, name: "priceCents" });
   return (
     <Section
-      title="Options"
-      description={`Versions with their own length and price, such as car size or lesson length. The ${v("customer")} picks one.`}
+      title={copy.title}
+      description={copy.body(v("customer"))}
       action={
         <Button
           size="xs"
@@ -32,12 +35,12 @@ export function OptionsSection() {
           disabled={fields.length >= SERVICE_LIMITS.options}
           onClick={() => append({ name: "", description: "", durationMinutes: duration, priceCents: price })}
         >
-          <Plus /> Add option
+          <Plus /> {copy.add}
         </Button>
       }
     >
       {fields.length === 0 ? (
-        <p className="text-sm text-subtle-foreground">No options — everyone books the same thing.</p>
+        <p className="text-sm text-subtle-foreground">{copy.none}</p>
       ) : (
         <div className="flex flex-col gap-4 sm:gap-2">
           {fields.map((f, i) => (
@@ -50,9 +53,7 @@ export function OptionsSection() {
                 name={`options.${i}.name`}
                 className="max-sm:col-span-2"
               >
-                {(field) => (
-                  <Input {...field} placeholder="Option name" aria-label={`Option ${i + 1} name`} />
-                )}
+                {(field) => <Input {...field} placeholder={copy.name} aria-label={copy.nameOf(i + 1)} />}
               </FormField>
               <FormField<V, `options.${number}.durationMinutes`> name={`options.${i}.durationMinutes`}>
                 {(field) => (
@@ -60,8 +61,8 @@ export function OptionsSection() {
                     mode="decimal"
                     value={field.value}
                     onValueChange={(n) => field.onChange(n ?? 0)}
-                    unit="min"
-                    aria-label={`Option ${i + 1} duration`}
+                    unit={serviceForm.timing.minutes}
+                    aria-label={copy.lengthOf(i + 1)}
                   />
                 )}
               </FormField>
@@ -71,12 +72,12 @@ export function OptionsSection() {
                     value={field.value}
                     onValueChange={(c) => field.onChange(c ?? 0)}
                     currency={business.currency}
-                    aria-label={`Option ${i + 1} price`}
+                    aria-label={copy.priceOf(i + 1)}
                   />
                 )}
               </FormField>
               <IconButton
-                label={`Remove option ${i + 1}`}
+                label={copy.remove(i + 1)}
                 size="md"
                 className="max-sm:col-start-3 max-sm:row-start-1"
                 onClick={() => remove(i)}

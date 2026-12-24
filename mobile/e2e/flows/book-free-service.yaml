@@ -1,5 +1,5 @@
-# Explore → a business → book a service that's paid at the venue (nothing to pay now) → booked.
-# Seeded data: Meadowbrook Family Practice (customer groups, then "Smear test", free, paid at the venue).
+# Explore → a business → book a service that's paid in person (nothing to pay now) → booked.
+# Seeded data: Meadowbrook Family Practice (customer groups, then "Smear test", free, paid in person).
 appId: ${APP_ID || "ie.bookanything.app.dev"}
 name: Browse and book a free service
 tags: [booking]
@@ -74,5 +74,5 @@ tags: [booking]
     visible:
       id: "manage-hero-.*"
     timeout: 20000
-- assertVisible: "You're booked|Request received"
+- assertVisible: "You're booked|Request sent"
 - takeScreenshot: e2e/screenshots/booking-booked

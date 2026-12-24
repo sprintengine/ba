@@ -5,6 +5,7 @@ import { StyleSheet, View } from "react-native";
 import { Lock } from "lucide-react-native";
 import { useReportSummary } from "@shared/api/hooks/use-reports";
 import { useBusinessContext, usePermissions } from "@shared/business/business-context";
+import { reports as copy } from "@shared/copy/dashboard";
 import {
   REPORT_RANGE_LABEL,
   REPORT_RANGES,
@@ -45,7 +46,7 @@ export function ReportsScreen() {
   const header = (
     <Stack.Screen
       options={{
-        title: "Reports",
+        title: copy.title,
         headerLargeTitle: true,
         headerRight: () => <HeaderActions business={business.slug} />,
       }}
@@ -55,11 +56,7 @@ export function ReportsScreen() {
     return (
       <Screen testID="reports-no-access">
         {header}
-        <EmptyState
-          icon={Lock}
-          title="Reports are for admins"
-          description="Ask an owner or admin for the numbers."
-        />
+        <EmptyState icon={Lock} title={copy.noAccess.title} description={copy.noAccess.body} />
       </Screen>
     );
   }
@@ -98,11 +95,11 @@ function ReportsView() {
   return (
     <ScreenScroll refreshing={refreshing} onRefresh={() => void onRefresh()} testID="reports">
       <Text variant="callout" tone="muted" testID="reports-period">
-        {fmt.date(range.from, "medium")} – {fmt.date(range.to, "medium")} · {days} days
+        {copy.period(fmt.date(range.from, "medium"), fmt.date(range.to, "medium"), days)}
       </Text>
       <View style={styles.range}>
         <Select<ReportRange>
-          label="Date range"
+          label={copy.ranges.label}
           testID="reports-range"
           value={preset}
           options={REPORT_RANGES.map((p) => ({ value: p, label: REPORT_RANGE_LABEL[p] }))}
@@ -142,8 +139,8 @@ function ReportsView() {
           <View style={isWide ? styles.pair : styles.body}>
             <View style={isWide ? styles.half : null}>
               <Section
-                title="By service"
-                description={`${v("bookings", { title: true })} and revenue per service.`}
+                title={copy.byService.title}
+                description={copy.byService.body(v("bookings", { title: true }))}
                 testID="reports-by-service"
               >
                 {loading || !data ? <Skeleton height={160} /> : <ServiceBars data={data} />}
@@ -151,8 +148,8 @@ function ReportsView() {
             </View>
             <View style={isWide ? styles.half : null}>
               <Section
-                title="Utilisation"
-                description="Booked time as a share of open hours."
+                title={copy.howBusy.title(v("resource"))}
+                description={copy.howBusy.body}
                 testID="reports-utilisation"
               >
                 {loading || !data ? <Skeleton height={160} /> : <UtilisationBars data={data} />}

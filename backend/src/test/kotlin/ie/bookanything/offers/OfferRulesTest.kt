@@ -168,21 +168,21 @@ class OfferRulesTest {
     @Test
     fun `offer input validation reports every problem by field`() {
         assertNotNull(OfferValidation.validate(input()))
-        assertEquals("Must be between 1 and 100", errors(input(discount = DiscountDto.Percent(0)))["discount.percent"])
-        assertEquals("Must be more than 0", errors(input(discount = DiscountDto.Fixed(0)))["discount.amountCents"])
+        assertEquals("Enter a number from 1 to 100", errors(input(discount = DiscountDto.Percent(0)))["discount.percent"])
+        assertEquals("Enter an amount above 0", errors(input(discount = DiscountDto.Fixed(0)))["discount.amountCents"])
         assertEquals("Choose at least one service", errors(input(services = emptyList()))["serviceIds"])
-        assertEquals("Must be a valid id", errors(input(services = listOf("nope")))["serviceIds[0]"])
-        assertEquals("Required", errors(input(name = " "))["name"])
+        assertEquals("We don't recognise this id. Choose it again.", errors(input(services = listOf("nope")))["serviceIds[0]"])
+        assertEquals("Fill this in", errors(input(name = " "))["name"])
         val badDays = errors(input(schedule = OfferScheduleDto(daysOfWeek = listOf(0, 8))))
         assertTrue("schedule.daysOfWeek[0]" in badDays && "schedule.daysOfWeek[1]" in badDays)
         assertEquals(
-            "Must be after the start",
+            "The end must be later than the start",
             errors(
                 input(schedule = OfferScheduleDto(timeWindows = listOf(TimeWindowDto("17:00", "13:00")))),
             )["schedule.timeWindows[0].end"],
         )
         assertEquals(
-            "Time windows must not overlap",
+            "These times overlap. Change one of them.",
             errors(
                 input(
                     schedule = OfferScheduleDto(
@@ -195,7 +195,7 @@ class OfferRulesTest {
             )["schedule.timeWindows"],
         )
         assertEquals(
-            "Must be a time in HH:mm format",
+            "Enter a time, like 09:30",
             errors(
                 input(
                     schedule = OfferScheduleDto(
@@ -210,10 +210,10 @@ class OfferRulesTest {
             )["schedule.timeWindows[0].start"],
         )
         assertEquals(
-            "Must be between 1 and 168", errors(input(schedule = OfferScheduleDto(lastMinuteHours = 0)))["schedule.lastMinuteHours"],
+            "Enter a number from 1 to 168", errors(input(schedule = OfferScheduleDto(lastMinuteHours = 0)))["schedule.lastMinuteHours"],
         )
-        assertEquals("Must be on or after the start date", errors(input(from = "2026-10-10", until = "2026-10-01"))["validUntil"])
-        assertEquals("Must be between 1 and 100000", errors(input(max = 0))["maxRedemptions"])
+        assertEquals("The end date can't be before the start date", errors(input(from = "2026-10-10", until = "2026-10-01"))["validUntil"])
+        assertEquals("Enter a number from 1 to 100000", errors(input(max = 0))["maxRedemptions"])
         assertFailsWith<ApiException> { Validator().also { OfferValidation.validate(input(max = 0), it) }.throwIfInvalid() }
     }
 

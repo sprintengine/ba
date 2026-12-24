@@ -2,6 +2,7 @@ import { router, Stack, useLocalSearchParams } from "expo-router";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ActivityIndicator, StyleSheet, View } from "react-native";
 import { Check, CircleAlert } from "lucide-react-native";
+import { accountPageTitles, invitation as copy } from "@shared/copy/account";
 import { useAcceptInvitation } from "@shared/api/hooks/use-me";
 import { useAuth } from "@shared/auth/context";
 import { rememberVisit, useSignedInMe } from "~/shell/session";
@@ -27,20 +28,20 @@ export function InvitationScreen() {
   const state = useAcceptOnce(token);
   return (
     <ScreenScroll testID="invitation">
-      <Stack.Screen options={{ title: "Invitation" }} />
+      <Stack.Screen options={{ title: accountPageTitles.invitation }} />
       {state.kind === "accepting" ? (
-        <Panel busy title="Joining the team…" body="Setting up your access. This only takes a moment." />
+        <Panel busy title={copy.joining} body={copy.joiningBody} />
       ) : state.kind === "joined" ? (
         <Panel
           tone="success"
           icon={Check}
-          title={state.name ? `You've joined ${state.name}` : "Invitation accepted"}
-          body="Taking you to the dashboard…"
+          title={state.name ? copy.joined(state.name) : copy.joinedNoName}
+          body={copy.opening}
         >
           <Button
             testID="invitation-open"
             variant="primary"
-            label="Open dashboard"
+            label={copy.openDashboard}
             onPress={() => router.replace(joinedHref(state.slug))}
           />
         </Panel>
@@ -85,16 +86,12 @@ function AcceptError({ error }: { error: unknown }) {
   return (
     <Panel tone="warning" icon={CircleAlert} title={view.title} body={view.body}>
       {view.next === "dashboard" ? (
-        <Button variant="primary" label="Go to dashboard" onPress={() => router.replace("/dashboard")} />
+        <Button variant="primary" label={copy.dashboard} onPress={() => router.replace("/dashboard")} />
       ) : (
-        <Button
-          variant="secondary"
-          label="Go to my bookings"
-          onPress={() => router.replace("/my/bookings")}
-        />
+        <Button variant="secondary" label={copy.bookings} onPress={() => router.replace("/my/bookings")} />
       )}
       {user && view.offerOtherAccount ? (
-        <Button variant="ghost" label="Use a different account" onPress={() => void signOut()} />
+        <Button variant="ghost" label={copy.otherAccount} onPress={() => void signOut()} />
       ) : null}
     </Panel>
   );
@@ -126,7 +123,7 @@ function Panel({
     <View style={styles.panel} accessibilityLiveRegion="polite">
       <View style={[styles.icon, { backgroundColor: look.bg }]}>
         {busy ? (
-          <ActivityIndicator accessibilityLabel="Accepting" color={colors[look.fg]} />
+          <ActivityIndicator accessibilityLabel={copy.working} color={colors[look.fg]} />
         ) : icon ? (
           <Icon icon={icon} size={22} color={look.fg} />
         ) : null}

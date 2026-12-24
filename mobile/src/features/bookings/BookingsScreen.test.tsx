@@ -68,7 +68,9 @@ describe("BookingsScreen", () => {
     renderOpsScreen(<BookingsScreen />);
     fireEvent.press(await screen.findByTestId("filter-pending"));
     expect(await screen.findByText("No appointments match")).toBeOnTheScreen();
-    fireEvent.press(screen.getByRole("button", { name: "Clear filters" }));
+    fireEvent.press(
+      within(screen.getByTestId("bookings-empty")).getByRole("button", { name: "Clear filters" }),
+    );
     expect(await screen.findByText("No upcoming appointments")).toBeOnTheScreen();
   });
 
@@ -92,7 +94,7 @@ describe("BookingsScreen", () => {
     wide(true);
     api();
     renderOpsScreen(<BookingsScreen />);
-    expect(await screen.findByText("Choose a appointment")).toBeOnTheScreen();
+    expect(await screen.findByText("Choose one from the list")).toBeOnTheScreen();
     fireEvent.press(await screen.findByTestId("booking-row-BA-PEND01"));
     const detail = await screen.findByTestId("booking-detail");
     expect(within(detail).getAllByText("Sam Pending").length).toBeGreaterThan(0);

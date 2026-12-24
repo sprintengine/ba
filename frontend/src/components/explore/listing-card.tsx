@@ -4,6 +4,7 @@ import type { Listing, NextSlot } from "@/lib/api/types";
 import { formatDistance, formatPriceFrom, formatSlotLabel, sharedSlotDay } from "@/lib/explore";
 import { formatTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { exploreResults as copy } from "@/lib/copy/explore";
 import { BusinessTile } from "@/components/shells/business-tile";
 import { DealPrice } from "@/components/offers/deal-price";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -76,11 +77,7 @@ export function ListingCard({ listing, now }: { listing: Listing; now?: Date }) 
       {/* What someone came for, ahead of the blurb. */}
       <div className="flex flex-col gap-1.5">
         <p className="text-xs font-medium text-subtle-foreground">
-          {listing.nextSlots.length === 0
-            ? "No free times in the next few days"
-            : day
-              ? `Next free times · ${day}`
-              : "Next free times"}
+          {listing.nextSlots.length === 0 ? copy.noTimes : day ? copy.nextTimesOn(day) : copy.nextTimes}
         </p>
         {listing.nextSlots.length > 0 && (
           <ul className="flex flex-wrap gap-1.5">
@@ -100,7 +97,7 @@ export function ListingCard({ listing, now }: { listing: Listing; now?: Date }) 
       {hasDeals && (
         <div className="flex flex-wrap items-center gap-1.5">
           <Tag aria-hidden className="size-3.5 text-success-soft-foreground" />
-          <span className="sr-only">Deals</span>
+          <span className="sr-only">{copy.deals}</span>
           {listing.deals.slice(0, MAX_DEALS_SHOWN).map((deal) => (
             <span key={deal.id} className="text-xs text-muted-foreground">
               <span className="font-medium text-success-soft-foreground">{deal.label}</span>
@@ -109,7 +106,7 @@ export function ListingCard({ listing, now }: { listing: Listing; now?: Date }) 
           ))}
           {listing.deals.length > MAX_DEALS_SHOWN && (
             <span className="text-xs text-subtle-foreground">
-              +{listing.deals.length - MAX_DEALS_SHOWN} more
+              {copy.moreDeals(listing.deals.length - MAX_DEALS_SHOWN)}
             </span>
           )}
         </div>

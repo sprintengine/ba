@@ -1,9 +1,10 @@
 "use client";
 
-import Link from "next/link";
 import { errorMessage } from "@/lib/api/client";
 import { useMyAgentSettings, useUpdateMyAgentSettings } from "@/lib/api/hooks";
 import type { CustomerAutoApprove } from "@/lib/api/types";
+import { appChanges } from "@/lib/copy/account";
+import { RichText } from "@/components/common/rich-text";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { CheckboxItem } from "@/components/ui/checkbox";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -13,13 +14,13 @@ import { MY_APPROVALS_PATH } from "./customer-approvals";
 const KINDS: { value: CustomerAutoApprove; label: string; description: string }[] = [
   {
     value: "bookings",
-    label: "Booking and moving",
-    description: "New bookings, and moving one to another time.",
+    label: appChanges.bookings,
+    description: appChanges.bookingsHelp,
   },
   {
     value: "cancellations",
-    label: "Cancelling",
-    description: "Cancelling a booking, with the refund the business's policy gives.",
+    label: appChanges.cancellations,
+    description: appChanges.cancellationsHelp,
   },
 ];
 
@@ -35,7 +36,7 @@ export function AgentSettingsCard() {
   const toggle = (kind: CustomerAutoApprove, checked: boolean) => {
     const next = KINDS.map((k) => k.value).filter((k) => (k === kind ? checked : on.has(k)));
     update.mutate(next, {
-      onSuccess: () => toast.success("Saved"),
+      onSuccess: () => toast.success(appChanges.saved),
       onError: (err) => toast.error(errorMessage(err)),
     });
   };
@@ -43,14 +44,12 @@ export function AgentSettingsCard() {
   return (
     <Card variant="panel">
       <CardHeader>
-        <CardTitle>Approving what your AI apps do</CardTitle>
+        <CardTitle>{appChanges.title}</CardTitle>
         <CardDescription>
-          An AI app can only prepare a booking, a move or a cancellation. It goes ahead once you approve it on
-          bookanything: the app gives you a link, and it&rsquo;s under{" "}
-          <Link href={MY_APPROVALS_PATH} className="font-medium underline underline-offset-2">
-            Approvals
-          </Link>
-          . Tick what an app may do once you say yes in the app instead.
+          <RichText
+            text={appChanges.intro(MY_APPROVALS_PATH)}
+            linkClassName="font-medium underline underline-offset-2"
+          />
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -58,7 +57,7 @@ export function AgentSettingsCard() {
           <Skeleton className="h-16" />
         ) : (
           <fieldset className="flex flex-col gap-3" disabled={update.isPending}>
-            <legend className="sr-only">What doesn&rsquo;t need your approval here</legend>
+            <legend className="sr-only">{appChanges.label}</legend>
             {KINDS.map((k) => (
               <CheckboxItem
                 key={k.value}

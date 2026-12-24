@@ -24,7 +24,7 @@ class SiteValidator(private val refs: SiteRefs) {
     fun parse(element: JsonElement?): SitePlan {
         val v = Validator()
         val plan = read(element, v)
-        v.throwIfInvalid("The site plan is invalid.")
+        v.throwIfInvalid("Check the marked details and try again.")
         return plan!!
     }
 
@@ -74,7 +74,7 @@ class SiteValidator(private val refs: SiteRefs) {
                 !ids.add(id) -> s.error("id", "Another section already uses this id")
             }
             val type = s.choice("type", SectionType.entries)
-            if (type == SectionType.HERO && ++heroes > 1) s.error("type", "Only one hero section is allowed")
+            if (type == SectionType.HERO && ++heroes > 1) s.error("type", "You can only have one top section")
             val enabled = s.bool("enabled", true)
             val content = s.child("content", emptyWhenMissing = true)
             val parsed = if (type != null && content != null) SectionRegistry.spec(type).read(content) else null

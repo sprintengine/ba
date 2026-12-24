@@ -99,7 +99,7 @@ object MarketplaceTools {
     suspend fun business(ctx: AppContext, slug: String?): BusinessRow {
         val s = slug?.trim()?.lowercase()?.takeIf { it.length in 1..60 } ?: throw Errors.field("slug", "Required")
         val b = ctx.db.read { BusinessRepository.findBySlug(it, s) }
-        if (b == null || !b.isActive) throw Errors.notFound("Business")
+        if (b == null || !b.isActive) throw Errors.notFound("business")
         return b
     }
 

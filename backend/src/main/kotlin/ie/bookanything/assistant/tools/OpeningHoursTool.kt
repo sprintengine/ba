@@ -120,8 +120,8 @@ object UpdateOpeningHours : WriteTool<OpeningHoursInput> {
                 "${plans.joinToString(", ") { it.name }}",
             items = items,
             warnings = listOfNotNull(
-                "Existing bookings are not moved; bookings outside the new hours stay booked.",
-                "Customer-group windows and date ranges on these days are replaced by the new hours.".takeIf { dropped },
+                "Bookings you already have stay as they are, even outside the new hours.",
+                "The new hours replace any special hours for customer groups or dates on these days.".takeIf { dropped },
             ),
             confirmLabel = "Update hours",
         )

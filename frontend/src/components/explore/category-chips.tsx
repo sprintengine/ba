@@ -3,6 +3,7 @@
 import { LayoutGrid } from "lucide-react";
 import type { MarketplaceCategory } from "@/lib/api/types";
 import { cn } from "@/lib/utils";
+import { exploreSearch } from "@/lib/copy/explore";
 import { Skeleton } from "@/components/ui/skeleton";
 import { CategoryIcon } from "./category-icon";
 
@@ -31,12 +32,12 @@ export function CategoryChips({
   return (
     <div
       role="group"
-      aria-label="Categories"
+      aria-label={exploreSearch.categories}
       // One line at every size, so the results start high; the chosen one is scrolled into view.
       className="-mx-5 flex [scrollbar-width:none] gap-2 overflow-x-auto [mask-image:linear-gradient(to_right,black_calc(100%-2.5rem),transparent)] px-5 pr-10 pb-1 [&::-webkit-scrollbar]:hidden"
     >
       <Chip active={value === null} onClick={() => onValueChange(null)} icon={<LayoutGrid />}>
-        All
+        {exploreSearch.allCategories}
       </Chip>
       {categories.map((c) => (
         <Chip

@@ -3,30 +3,31 @@
  * they can be tested and reused by the drawer, lists and customer pages.
  */
 import type { AuditEvent, Booking, BookingSource } from "@/lib/api/types";
+import { bookingSources, history as historyCopy, refunds } from "@/lib/copy/dashboard";
 import { formatMoney } from "@/lib/format";
 import { isReleasedStatus } from "@/lib/status";
 
 type VFn = (key: "booking" | "customer" | "resource", options?: { title?: boolean }) => string;
 
 const ACTIONS: Record<string, (v: VFn) => string> = {
-  "booking.created": (v) => `${v("booking", { title: true })} created`,
-  "booking.seeded": (v) => `${v("booking", { title: true })} created`,
-  "booking.updated": () => "Details updated",
-  "booking.approved": () => "Approved",
-  "booking.declined": () => "Declined",
-  "booking.cancelled": () => "Cancelled",
-  "booking.rescheduled": () => "Rescheduled",
-  "booking.completed": () => "Marked completed",
-  "booking.no_show": () => "Marked no-show",
-  "booking.status_changed": () => "Status changed",
-  "booking.expired": () => "Hold expired",
-  "booking.confirmed": () => "Confirmed",
-  "booking.payment_link_sent": () => "Payment link sent",
-  "payment.succeeded": () => "Payment received",
-  "payment.received_in_person": () => "Paid in person",
-  "payment.failed": () => "Payment failed",
-  "payment.refunded": () => "Refund issued",
-  "payment.refunded_late": () => "Late payment refunded",
+  "booking.created": (v) => historyCopy.actions.created(v("booking", { title: true })),
+  "booking.seeded": (v) => historyCopy.actions.created(v("booking", { title: true })),
+  "booking.updated": () => historyCopy.actions.updated,
+  "booking.approved": () => historyCopy.actions.approved,
+  "booking.declined": () => historyCopy.actions.declined,
+  "booking.cancelled": () => historyCopy.actions.cancelled,
+  "booking.rescheduled": () => historyCopy.actions.moved,
+  "booking.completed": () => historyCopy.actions.completed,
+  "booking.no_show": () => historyCopy.actions.noShow,
+  "booking.status_changed": () => historyCopy.actions.statusChanged,
+  "booking.expired": () => historyCopy.actions.expired,
+  "booking.confirmed": () => historyCopy.actions.confirmed,
+  "booking.payment_link_sent": () => historyCopy.actions.paymentLinkSent,
+  "payment.succeeded": () => historyCopy.actions.paid,
+  "payment.received_in_person": () => historyCopy.actions.paidInPerson,
+  "payment.failed": () => historyCopy.actions.paymentFailed,
+  "payment.refunded": () => historyCopy.actions.refunded,
+  "payment.refunded_late": () => historyCopy.actions.refundedLate,
 };
 
 /** "booking.cancelled" → "Cancelled"; unknown actions are humanised ("x.some_thing" → "Some thing"). */
@@ -39,19 +40,17 @@ export function auditActionLabel(action: string, v: VFn): string {
 }
 
 const ACTOR: Record<string, string> = {
-  owner: "Owner",
-  member: "Team",
-  customer: "Customer",
-  guest: "Guest",
-  system: "Automatic",
-  ai: "AI assistant",
-  api: "API",
+  owner: historyCopy.people.owner,
+  member: historyCopy.people.member,
+  system: historyCopy.people.system,
+  ai: historyCopy.people.ai,
+  api: historyCopy.people.api,
 };
 
 export function auditActorLabel(event: Pick<AuditEvent, "actorType" | "actorName">, v: VFn): string {
   if (event.actorName) return event.actorName;
   if (event.actorType === "customer" || event.actorType === "guest") return v("customer", { title: true });
-  return ACTOR[event.actorType] ?? "Someone";
+  return ACTOR[event.actorType] ?? historyCopy.people.unknown;
 }
 
 /** Payments taken, whose `amountCents` is money in rather than a refund. */
@@ -68,24 +67,19 @@ export function auditDetail(
   const str = (k: string) => (typeof s[k] === "string" && s[k].trim() ? s[k] : null);
   const num = (k: string) => (typeof s[k] === "number" ? s[k] : null);
   const reason = str("reason");
-  if (reason) parts.push(`“${reason}”`);
+  if (reason) parts.push(historyCopy.reason(reason));
   const paidIn = event.action !== undefined && PAYMENTS_IN.has(event.action);
   const paid = paidIn ? num("amountCents") : null;
   if (paid !== null && paid > 0) parts.push(formatMoney(paid, currency));
   const refund = num("refundCents") ?? (paidIn ? null : num("amountCents"));
-  if (refund !== null && refund > 0) parts.push(`${formatMoney(refund, currency)} refunded`);
+  if (refund !== null && refund > 0) parts.push(historyCopy.refunded(formatMoney(refund, currency)));
   const to = str("start") ?? str("newStart") ?? str("to");
-  if (to && /^\d{4}-\d{2}-\d{2}T/.test(to)) parts.push(`to ${formatInstant(to)}`);
-  else if (to && to.includes("@")) parts.push(`to ${to}`);
+  if (to && /^\d{4}-\d{2}-\d{2}T/.test(to)) parts.push(historyCopy.to(formatInstant(to)));
+  else if (to && to.includes("@")) parts.push(historyCopy.to(to));
   return parts.length ? parts.join(" · ") : null;
 }
 
-export const SOURCE_LABEL: Record<BookingSource, string> = {
-  public: "Booking page",
-  dashboard: "Dashboard",
-  api: "API",
-  ai: "AI assistant",
-};
+export const SOURCE_LABEL: Record<BookingSource, string> = bookingSources;
 
 export type RefundChoice = "policy" | "full" | "none";
 
@@ -96,10 +90,10 @@ export function refundableOnline(b: RefundMoney): number {
   return Math.max(0, b.amountPaidCents - b.amountPaidInPersonCents - b.amountRefundedCents);
 }
 
-/** " €45 paid in person isn't refunded online — return it at the venue." when some was; "" otherwise. */
+/** What was paid in person and has to be given back in person, after a space; "" when nothing was. */
 export function paidInPersonNote(b: Pick<Booking, "amountPaidInPersonCents" | "currency">): string {
   if (b.amountPaidInPersonCents <= 0) return "";
-  return ` ${formatMoney(b.amountPaidInPersonCents, b.currency)} paid in person isn't refunded online — return it at the venue.`;
+  return ` ${refunds.paidInPerson(formatMoney(b.amountPaidInPersonCents, b.currency))}`;
 }
 
 /**
@@ -114,21 +108,20 @@ export function refundPreview(
   const refundable = refundableOnline(booking);
   const money = formatMoney(refundable, booking.currency);
   const inPerson = paidInPersonNote(booking);
-  if (refundable === 0)
-    return { amountCents: 0, text: `Nothing has been paid online, so there's nothing to refund.${inPerson}` };
+  if (refundable === 0) return { amountCents: 0, text: `${refunds.nothingPaid}${inPerson}` };
   switch (choice) {
     case "policy":
       return {
         amountCents: refundable,
-        text: `Your policy refunds cancellations made by the business in full: ${money} goes back to the original payment method.${inPerson}`,
+        text: `${refunds.policy(money)}${inPerson}`,
       };
     case "full":
       return {
         amountCents: refundable,
-        text: `${money} will be refunded in full to the original payment method.${inPerson}`,
+        text: `${refunds.full(money)}${inPerson}`,
       };
     case "none":
-      return { amountCents: 0, text: `No refund. The ${money} already paid online is kept.` };
+      return { amountCents: 0, text: refunds.none(money) };
   }
 }
 

@@ -2,20 +2,17 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowRight, Check } from "lucide-react";
+import { industryPage as words } from "@/lib/copy/industries";
 import { formatDuration, formatMoney } from "@/lib/format";
 import { priceLabel } from "@/lib/booking/quote";
 import { BusinessThemeProvider } from "@/lib/theme/business-theme";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { findIndustry, INDUSTRIES } from "@/components/shells/industries";
+import { INDUSTRIES } from "@/components/shells/industries";
 import { CtaBand } from "@/components/marketing/cta-band";
 import { IndustryPreview } from "@/components/marketing/industry/industry-preview";
 import { IndustryCards } from "@/components/marketing/industry-cards";
-import {
-  industryContent,
-  PAYMENT_MODE_LABEL,
-  templateSignUpHref,
-} from "@/components/marketing/industry-content";
+import { industryContent, previewContent, templateSignUpHref } from "@/components/marketing/industry-content";
 import type { ExampleService } from "@/components/marketing/industries/types";
 import { Container, Eyebrow, FeatureIcon, Section, SectionHeader } from "@/components/marketing/section";
 
@@ -29,7 +26,7 @@ export const dynamicParams = false;
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { industry } = await params;
   const content = industryContent(industry);
-  if (!content) return { title: "Industries" };
+  if (!content) return { title: words.notFoundTitle };
   return {
     title: content.meta.title,
     description: content.meta.description,
@@ -39,9 +36,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function IndustryPage({ params }: Props) {
   const { industry } = await params;
-  const meta = findIndustry(industry);
   const content = industryContent(industry);
-  if (!meta || !content) notFound();
+  if (!content) notFound();
 
   const signUp = templateSignUpHref(content.templateKey);
   const { vocabulary: v } = content;
@@ -68,11 +64,11 @@ export default async function IndustryPage({ params }: Props) {
             <div className="mt-9 flex flex-col gap-3 sm:flex-row">
               <Button asChild variant="brand" size="lg">
                 <Link href={signUp}>
-                  Start with the {content.templateLabel} template <ArrowRight />
+                  {words.hero.start(content.templateLabel)} <ArrowRight />
                 </Link>
               </Button>
               <Button asChild variant="secondary" size="lg">
-                <Link href="/pricing">See pricing</Link>
+                <Link href="/pricing">{words.hero.pricing}</Link>
               </Button>
             </div>
             <ul className="mt-9 flex flex-col gap-2.5 text-sm">
@@ -86,11 +82,7 @@ export default async function IndustryPage({ params }: Props) {
               ))}
             </ul>
             <dl className="mt-12 grid max-w-lg grid-cols-3 divide-x divide-border-subtle border-y border-border-subtle py-5 max-sm:hidden">
-              {[
-                { value: "0%", label: "platform fee, plus Stripe's card fees" },
-                { value: "€0", label: "to start, no card needed" },
-                { value: "Minutes", label: "from sign-up to your link" },
-              ].map((stat) => (
+              {words.hero.facts.map((stat) => (
                 <div key={stat.label} className="flex flex-col-reverse gap-1 px-4 first:pl-0">
                   <dt className="text-xs text-muted-foreground">{stat.label}</dt>
                   <dd className="tnum text-xl font-semibold tracking-tight">{stat.value}</dd>
@@ -100,9 +92,9 @@ export default async function IndustryPage({ params }: Props) {
           </div>
           <div id="try" className="relative animate-rise scroll-mt-24 [animation-delay:120ms]">
             <p className="mb-3 text-center text-xs text-subtle-foreground">
-              Have a go. This is the booking page your {v.customers.toLowerCase()} would see.
+              {words.hero.tryIt(v.customers.toLowerCase())}
             </p>
-            <IndustryPreview slug={content.slug} />
+            <IndustryPreview content={previewContent(content)} />
           </div>
         </Container>
       </section>
@@ -116,15 +108,15 @@ export default async function IndustryPage({ params }: Props) {
           <div>
             <SectionHeader
               id="template-title"
-              eyebrow="The template"
-              title={`Ready-made for ${meta.short.toLowerCase()}.`}
-              description="You start with typical services, prices, opening hours and booking questions, and change whatever doesn't suit."
+              eyebrow={words.template.eyebrow}
+              title={words.template.title(content.who)}
+              description={words.template.description}
             />
             <dl className="mt-10 flex flex-wrap gap-3">
               {[
-                { term: "Resources", value: v.resources },
-                { term: "Customers", value: v.customers },
-                { term: "Bookings", value: `${v.booking}s` },
+                { term: words.template.words.booked, value: v.resources },
+                { term: words.template.words.customers, value: v.customers },
+                { term: words.template.words.bookings, value: `${v.booking}s` },
               ].map((x) => (
                 <div key={x.term} className="rounded-xl border border-border bg-surface p-3.5 shadow-xs">
                   <dt className="text-2xs text-subtle-foreground">{x.term}</dt>
@@ -132,9 +124,7 @@ export default async function IndustryPage({ params }: Props) {
                 </div>
               ))}
             </dl>
-            <p className="mt-3 text-xs text-subtle-foreground">
-              Your words for our building blocks, used across your booking page and dashboard.
-            </p>
+            <p className="mt-3 text-xs text-subtle-foreground">{words.template.wordsNote}</p>
           </div>
           <ul className="flex flex-col gap-3">
             {content.services.map((s) => (
@@ -148,8 +138,8 @@ export default async function IndustryPage({ params }: Props) {
       <Section aria-labelledby="features-title">
         <SectionHeader
           id="features-title"
-          eyebrow="Features"
-          title={`What it does for ${meta.short.toLowerCase()}.`}
+          eyebrow={words.features.eyebrow}
+          title={words.features.title(content.who)}
         />
         <ul className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {content.features.map((f) => (
@@ -161,7 +151,7 @@ export default async function IndustryPage({ params }: Props) {
                 <FeatureIcon>
                   <f.icon />
                 </FeatureIcon>
-                {f.comingSoon && <Badge tone="outline">Coming soon</Badge>}
+                {f.comingSoon && <Badge tone="outline">{words.features.comingSoon}</Badge>}
               </div>
               <h3 className="mt-1 text-base font-semibold tracking-tight">{f.title}</h3>
               <p className="text-sm text-muted-foreground">{f.body}</p>
@@ -173,21 +163,15 @@ export default async function IndustryPage({ params }: Props) {
       {/* How it works */}
       <Section aria-labelledby="how-title" className="pt-0 sm:pt-0">
         <div className="rounded-3xl border border-border bg-surface p-7 shadow-xs sm:p-10">
-          <SectionHeader id="how-title" eyebrow="How it works" title="Three steps to your first booking." />
+          <SectionHeader id="how-title" eyebrow={words.steps.eyebrow} title={words.steps.title} />
           <ol className="mt-10 grid gap-8 md:grid-cols-3">
             {[
               {
-                title: "Sign up and pick the template",
-                body: `Your ${v.resources.toLowerCase()}, services, hours and questions arrive pre-filled for ${meta.short.toLowerCase()}.`,
+                title: words.steps.signUp.title,
+                body: words.steps.signUp.body(v.resources.toLowerCase(), content.who),
               },
-              {
-                title: "Make it yours",
-                body: "Add your team's names, adjust prices and hours, set your cancellation policy and connect your payment provider.",
-              },
-              {
-                title: "Share your link",
-                body: `Put bookanything.ie/your-name on your website and socials. ${v.customers} book in under a minute.`,
-              },
+              words.steps.change,
+              { title: words.steps.share.title, body: words.steps.share.body(v.customers) },
             ].map((step, i) => (
               <li key={step.title} className="flex flex-col gap-3">
                 <span className="tnum flex size-8 items-center justify-center rounded-full bg-brand text-sm font-semibold text-brand-foreground shadow-button">
@@ -203,20 +187,16 @@ export default async function IndustryPage({ params }: Props) {
 
       {/* Other industries (they keep their own colours) */}
       <Section aria-labelledby="others-title" className="border-t border-border-subtle">
-        <SectionHeader
-          id="others-title"
-          eyebrow="Other templates"
-          title="Templates for other kinds of business."
-        />
+        <SectionHeader id="others-title" eyebrow={words.others.eyebrow} title={words.others.title} />
         <div className="mt-10">
           <IndustryCards exclude={content.slug} />
         </div>
       </Section>
 
       <CtaBand
-        title={`Start with the ${content.templateLabel} template.`}
-        description="Free for 100 bookings a month, no card required. 0% platform fee on payments (Stripe's card fees apply)."
-        primary={{ href: signUp, label: "Start for free" }}
+        title={words.closing.title(content.templateLabel)}
+        description={words.closing.description}
+        primary={{ href: signUp, label: words.closing.action }}
       />
     </BusinessThemeProvider>
   );
@@ -241,8 +221,8 @@ function ServiceRow({ service: s }: { service: ExampleService }) {
       <div className="mt-3 flex flex-wrap items-center gap-1.5">
         <Badge tone="neutral">
           {s.paymentMode === "deposit" && s.depositCents
-            ? `${formatMoney(s.depositCents, "EUR")} deposit online`
-            : PAYMENT_MODE_LABEL[s.paymentMode]}
+            ? words.template.depositOnline(formatMoney(s.depositCents, "EUR"))
+            : words.template.payment[s.paymentMode]}
         </Badge>
         {s.options?.map((o) => (
           <Badge key={o.name} tone="outline" className="tnum font-normal">

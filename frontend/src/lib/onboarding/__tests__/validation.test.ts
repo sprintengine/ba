@@ -1,3 +1,5 @@
+import { formErrors } from "@/lib/copy/shared";
+import { businessPart, setupErrors } from "@/lib/copy/setup";
 import { describe, expect, it } from "vitest";
 import { must } from "@/test/must";
 import { createDraft } from "../draft";
@@ -18,8 +20,8 @@ describe("validateSetup", () => {
   it("checks slug format and reserved slugs", () => {
     const s = setup();
     expect(validateSetup({ ...s, slug: "ab" }).slug).toMatch(/3 to 50/);
-    expect(validateSetup({ ...s, slug: "dashboard" }).slug).toMatch(/reserved/);
-    expect(validateSetup({ ...s, slug: "" }).slug).toBe("Choose a web address");
+    expect(validateSetup({ ...s, slug: "dashboard" }).slug).toBe(formErrors.webAddress.reserved);
+    expect(validateSetup({ ...s, slug: "" }).slug).toBe(setupErrors.webAddress);
     expect(validateSetup({ ...s, slug: null }).slug).toBeUndefined();
   });
 
@@ -55,8 +57,8 @@ describe("validateSetup", () => {
     };
     const errors = validateSetup(bad);
     expect(errors["services[0].durationMinutes"]).toBeDefined();
-    expect(errors["services[1].depositCents"]).toMatch(/more than the price/);
-    expect(errors["services[2].name"]).toMatch(/Another service/);
+    expect(errors["services[1].depositCents"]).toBe(formErrors.deposit.tooHigh);
+    expect(errors["services[2].name"]).toBe(setupErrors.serviceNameUsed);
     expect(
       validateSetup({ ...s, services: [{ ...secondService(), depositCents: null }] })[
         "services[0].depositCents"
@@ -66,7 +68,7 @@ describe("validateSetup", () => {
       validateSetup({ ...s, services: [{ ...firstService(), depositCents: -1 }] })[
         "services[0].depositCents"
       ],
-    ).toBe("Must not be negative");
+    ).toBe(formErrors.deposit.negative);
   });
 
   it("checks select questions' choices like the dashboard and hours are ordered", () => {
@@ -87,11 +89,11 @@ describe("validateSetup", () => {
         ...s.resources.slice(1),
       ],
     });
-    expect(errors["questions[0].options"]).toBe("Add at least one choice");
-    expect(errors["questions[1].options"]).toMatch(/blank/);
+    expect(errors["questions[0].options"]).toBe(formErrors.choices.none);
+    expect(errors["questions[1].options"]).toBe(formErrors.choices.empty);
     // The dashboard's limits, so an onboarded question can be edited later.
-    expect(errors["questions[2].options"]).toBe("At most 50 choices");
-    expect(errors["questions[3].options"]).toMatch(/100 characters/);
+    expect(errors["questions[2].options"]).toBe(formErrors.choices.tooMany(50));
+    expect(errors["questions[3].options"]).toBe(formErrors.choices.tooLong(100));
     expect(errors["resources[0].weeklyHours[0].endTime"]).toMatch(/after/);
   });
 
@@ -117,25 +119,25 @@ describe("validateSetup", () => {
         ...s.resources.slice(1),
       ],
     });
-    expect(errors["services[0].requirements[0].resourceKeys"]).toMatch(/ghost/);
+    expect(errors["services[0].requirements[0].resourceKeys"]).toBe(setupErrors.resourceMissing);
     expect(errors["services[0].requirements[0].quantity"]).toBeDefined();
-    expect(errors["services[0].allowedGroupKeys"]).toMatch(/vip/);
+    expect(errors["services[0].allowedGroupKeys"]).toBe(setupErrors.groupMissing);
     expect(errors["questions[0].serviceName"]).toMatch(/Missing/);
-    expect(errors["resources[0].weeklyHours[0].startTime"]).toBe("Use a time like 09:00");
-    expect(errors["resources[0].weeklyHours[0].audienceGroupKeys"]).toMatch(/vip/);
+    expect(errors["resources[0].weeklyHours[0].startTime"]).toBe(setupErrors.time);
+    expect(errors["resources[0].weeklyHours[0].audienceGroupKeys"]).toBe(setupErrors.groupMissing);
   });
 
   it("checks timezone and currency", () => {
     const s = setup();
     const errors = validateSetup({ ...s, timezone: "Mars/Olympus", currency: "eur" });
-    expect(errors.timezone).toBe("Unknown timezone");
+    expect(errors.timezone).toBe(setupErrors.timezoneUnknown);
     expect(errors.currency).toBeDefined();
-    expect(validateSetup({ ...s, timezone: "" }).timezone).toBe("Choose a timezone");
+    expect(validateSetup({ ...s, timezone: "" }).timezone).toBe(businessPart.timezonePlaceholder);
   });
 
   it("refuses timezones the backend refuses (abbreviations and offsets)", () => {
     const s = setup();
-    expect(validateSetup({ ...s, timezone: "GMT" }).timezone).toBe("Unknown timezone");
+    expect(validateSetup({ ...s, timezone: "GMT" }).timezone).toBe(setupErrors.timezoneUnknown);
     expect(validateSetup({ ...s, timezone: "UTC" })).toEqual({});
   });
 
@@ -155,16 +157,16 @@ describe("validateSetup", () => {
       questions: [{ ...firstQuestion(), helpText: "x".repeat(501) }],
     });
     expect(errors).toEqual({
-      name: "Keep it under 100 characters",
-      description: "Keep it under 2000 characters",
-      "policies.cancellationNoticeHours": "Must be between 0 and 1440",
-      "policies.holdMinutes": "Must be between 5 and 1440",
-      "customerGroups[0].description": "Keep it under 500 characters",
-      "resources[0].capacity": "Capacity must be between 1 and 1000",
-      "services[0].bufferBeforeMinutes": "Must be between 0 and 480",
-      "services[0].capacity": "Capacity must be between 1 and 1000",
-      "services[0].priceCents": "Enter a price",
-      "questions[0].helpText": "Keep it under 500 characters",
+      name: formErrors.tooLong(100),
+      description: formErrors.tooLong(2000),
+      "policies.cancellationNoticeHours": setupErrors.between(0, 1440),
+      "policies.holdMinutes": setupErrors.between(5, 1440),
+      "customerGroups[0].description": formErrors.tooLong(500),
+      "resources[0].capacity": setupErrors.between(1, 1000),
+      "services[0].bufferBeforeMinutes": setupErrors.between(0, 480),
+      "services[0].capacity": setupErrors.between(1, 1000),
+      "services[0].priceCents": setupErrors.price,
+      "questions[0].helpText": formErrors.tooLong(500),
     });
     expect(
       validateSetup({
@@ -186,7 +188,7 @@ describe("validateSetup", () => {
         { key: "vip", name: " members", description: null, restricted: false },
       ],
     });
-    expect(errors.name).toBe("Contains invalid characters");
-    expect(errors["customerGroups[1].name"]).toBe("Another group has this name");
+    expect(errors.name).toBe(setupErrors.oddLetters);
+    expect(errors["customerGroups[1].name"]).toBe(setupErrors.groupNameUsed);
   });
 });

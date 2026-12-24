@@ -4,6 +4,7 @@ import Link from "next/link";
 import { ArrowRight, Check } from "lucide-react";
 import type { ChecklistKey } from "@/lib/api/types";
 import { useBusinessContext, usePermissions } from "@/lib/business/business-context";
+import { overview } from "@/lib/copy/dashboard";
 import { checklistProgress, checklistSteps, type ChecklistStep } from "@/lib/dashboard/overview";
 import { cn } from "@/lib/utils";
 import { useVocabulary } from "@/lib/vocabulary";
@@ -11,6 +12,8 @@ import { LogoMark } from "@/components/brand/logo";
 import { dashboardHref } from "@/components/shells/dashboard-nav";
 import { AppLink } from "@/components/ui/app-link";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+
+const words = overview.setup;
 
 /** "Get set up": progress and the remaining steps (links), until everything is done. */
 export function SetupChecklist({ items }: { items: { key: ChecklistKey; done: boolean }[] }) {
@@ -24,9 +27,9 @@ export function SetupChecklist({ items }: { items: { key: ChecklistKey; done: bo
   return (
     <Card>
       <CardHeader>
-        <CardTitle headingLevel={2}>Get set up</CardTitle>
+        <CardTitle headingLevel={2}>{words.title}</CardTitle>
         <CardDescription>
-          {left === 1 ? "One step left" : `${progress.done} of ${progress.total} done`}
+          {left === 1 ? words.oneLeft : words.progress(progress.done, progress.total)}
         </CardDescription>
       </CardHeader>
       <CardContent className="-mx-2 flex flex-col gap-3 pb-3">
@@ -37,7 +40,7 @@ export function SetupChecklist({ items }: { items: { key: ChecklistKey; done: bo
             aria-valuenow={progress.percent}
             aria-valuemin={0}
             aria-valuemax={100}
-            aria-label="Setup progress"
+            aria-label={words.progressLabel}
           >
             <div
               className="h-full rounded-full bg-brand transition-[width] duration-500"
@@ -73,8 +76,8 @@ function ConnectAssistant({ slug }: { slug: string }) {
           <LogoMark title="" className="w-5" />
         </span>
         <span className="flex min-w-0 flex-1 flex-col">
-          <span className="text-sm font-medium">Connect your assistant</span>
-          <span className="text-xs text-muted-foreground">Run the business by asking it.</span>
+          <span className="text-sm font-medium">{words.aiApp.label}</span>
+          <span className="text-xs text-muted-foreground">{words.aiApp.hint}</span>
         </span>
         <ArrowRight className="size-4 text-subtle-foreground transition-transform group-hover:translate-x-0.5" />
       </AppLink>
@@ -100,9 +103,7 @@ function ChecklistItem({ step, done }: { step: ChecklistStep; done: boolean }) {
       <span className="flex min-w-0 flex-1 flex-col">
         <span className={cn("text-sm font-medium", done && "text-muted-foreground")}>{step.label}</span>
         {!done && (
-          <span className="text-xs text-muted-foreground">
-            {locked ? "Ask the owner to do this." : step.hint}
-          </span>
+          <span className="text-xs text-muted-foreground">{locked ? words.askOwner : step.hint}</span>
         )}
       </span>
       {!done && !locked && (

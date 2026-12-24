@@ -7,6 +7,7 @@
  * The composer is a draft: nothing reaches Bo until the person presses Send, so the recogniser's revisions can land in
  * it safely, and the person always sees what was heard before it is sent.
  */
+import { dictation as speech } from "@shared/copy/account";
 
 /** The draft with what was just said added: a new sentence when the draft ended one, else more of the same. */
 export function joinDictation(draft: string, spoken: string): string {
@@ -114,24 +115,24 @@ export function dictationErrorMessage(code: string, platform: string): string | 
     case "no-speech":
     case "speech-timeout":
     case "nomatch":
-      return "Didn't catch that. Tap the microphone and speak.";
+      return "We didn't hear anything. Tap the microphone and speak.";
     case "not-allowed":
       return platform === "ios"
-        ? "To dictate, allow the microphone and speech recognition for bookanything in Settings."
-        : "To dictate, allow the microphone for bookanything in Settings.";
+        ? "To speak to Bo, allow the microphone and speech recognition for bookanything in Settings."
+        : "To speak to Bo, allow the microphone for bookanything in Settings.";
     case "service-not-allowed":
     case "language-not-supported":
       return platform === "ios"
-        ? "Dictation is off on this device. Turn it on in Settings › General › Keyboard."
-        : "This device has no speech recogniser. Install or update the Google app to dictate.";
+        ? "Speaking to type is turned off on this device. Turn on Dictation in Settings › General › Keyboard."
+        : "This device can't turn speech into text. Install or update the Google app, then try again.";
     case "network":
-      return "Dictation needs a connection on this device. Try again when it has one.";
+      return speech.errors.network;
     case "audio-capture":
-      return "The microphone is in use by something else.";
+      return "Another app is using the microphone. Close it and try again.";
     case "busy":
-      return "Dictation is still finishing. Try again in a moment.";
+      return "The microphone is still busy. Try again in a moment.";
     default:
-      return "Dictation stopped. Try again.";
+      return speech.errors.failed;
   }
 }
 

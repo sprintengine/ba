@@ -1,5 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { ai, howItWorks, money, safety } from "@/lib/copy/marketing";
 import { AiSection } from "../ai";
 import { AnythingStage } from "../anything-stage";
 import { CalendarPane, fitCalendar } from "../calendar-pane";
@@ -35,8 +36,8 @@ afterEach(() => vi.unstubAllGlobals());
 describe("the AI section", () => {
   it("offers the owner's own assistant, once, with the way to connect it, and no Bo", () => {
     const { container } = render(<AiSection />);
-    expect(screen.getAllByRole("heading", { name: "Connect your own assistant, included" })).toHaveLength(1);
-    expect(screen.getByRole("link", { name: "How to connect your assistant" })).toHaveAttribute(
+    expect(screen.getAllByRole("heading", { name: ai.owner[1]!.title })).toHaveLength(1);
+    expect(screen.getByRole("link", { name: ai.howToConnect })).toHaveAttribute(
       "href",
       "/help/ai-agents-for-business",
     );
@@ -47,9 +48,9 @@ describe("the AI section", () => {
 describe("the AI section's promise", () => {
   it("leads with the assistant you already have, and doesn't give ours away", () => {
     const { container } = render(<AiSection />);
-    expect(screen.getByRole("heading", { level: 2 })).toHaveTextContent(/Use the AI you already have/);
+    expect(screen.getByRole("heading", { level: 2 })).toHaveTextContent(ai.titleEnd);
     expect(container.textContent).toMatch(/included on every plan/);
-    expect(container.textContent).toMatch(/monthly credits/);
+    expect(container.textContent).toMatch(/costs extra, and you buy credits for it each month/);
     expect(container.textContent).not.toMatch(/or ours|unlimited/i);
   });
 });
@@ -78,9 +79,9 @@ describe("the calendar", () => {
 describe("the setup draft", () => {
   it("keeps what the owner wrote apart from what we suggest, and asks them to check it", () => {
     render(<SetupDraft />);
-    const draft = screen.getByRole("region", { name: "Your draft" });
-    expect(draft).toHaveTextContent(/Check your draft/);
-    expect(draft).toHaveTextContent(/Not live yet/);
+    const draft = screen.getByRole("region", { name: howItWorks.draft.label });
+    expect(draft).toHaveTextContent(howItWorks.draft.title);
+    expect(draft).toHaveTextContent(howItWorks.draft.status);
     expect(draft).toHaveTextContent(/From what you wrote.*Suggested for you/);
     // The sentence gives no names, so the draft doesn’t claim any.
     expect(draft).not.toHaveTextContent(/Aoife|Niamh/);
@@ -134,7 +135,7 @@ describe("the logo marquee", () => {
 describe("what the page may claim", () => {
   it("keeps the proof to what the owner gets, in plain words, with no invented figures", () => {
     const { container } = render(<ProofSection />);
-    expect(container.textContent).toMatch(/gone for everyone else/i);
+    expect(container.textContent).toContain(safety.taken("15:00"));
     expect(container.textContent).not.toMatch(/same moment|\d{2},\d{3}/i);
     expect(container.textContent).not.toMatch(/database|\brace\b|concurren/i);
     expect(container.textContent).not.toMatch(/trusted by|uptime|99\.\d/i);
@@ -142,7 +143,9 @@ describe("what the page may claim", () => {
 
   it("says the platform takes nothing", () => {
     const { container } = render(<MoneySection />);
-    expect(container.textContent).toMatch(/We take 0%/);
+    expect(container.textContent).toContain(money.titleEnd);
     expect(container.textContent).toMatch(/€0\.00/);
+    // Never without Stripe's card fee beside it (website.md W5).
+    expect(container.textContent).toMatch(/card fee, which is 1\.5% \+ €0\.25/);
   });
 });

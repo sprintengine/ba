@@ -2,6 +2,7 @@ import { FlashList } from "@shopify/flash-list";
 import { useCallback, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { Info, Plus, UsersRound } from "lucide-react-native";
+import { groupSettings as copy } from "@shared/copy/settings";
 import type { CustomerGroup } from "@shared/api/types";
 import { useCustomerGroups } from "@shared/api/hooks/use-business";
 import { useBusinessContext } from "@shared/business/business-context";
@@ -64,7 +65,7 @@ export function CustomerGroupsSettings() {
         <HeaderActions business={business.slug}>
           <IconButton
             icon={Plus}
-            accessibilityLabel="New group"
+            accessibilityLabel={copy.add}
             color="brand"
             onPress={() => open(null)}
             testID="group-new"
@@ -111,7 +112,7 @@ function Header() {
     <View style={[styles.width, styles.header]}>
       <SettingsPageHeader segment="customer-groups" />
       <Banner tone="info" icon={Info} title="How groups work">
-        {`Groups let some ${v("customers")} see different hours or services. A GP practice might have “Private patients” and “Medical card holders”: mark medical card holders as restricted, then list them on the weekly hours kept for them. Restricted groups only see hours that name them, and nobody can pick a restricted group for themselves — you assign it on the ${v("customer")}'s profile.`}
+        {`${copy.form.body(v("customers"))} ${copy.body} People can't choose a group like that themselves, so you add them.`}
       </Banner>
     </View>
   );
@@ -125,8 +126,8 @@ function Empty() {
         <EmptyState
           testID="groups-empty"
           icon={UsersRound}
-          title="No groups"
-          description={`Everyone books the same hours and services. Add a group when some ${v("customers")} need their own.`}
+          title={copy.empty.title}
+          description={copy.empty.body(v("customers"))}
         />
       </Card>
     </View>

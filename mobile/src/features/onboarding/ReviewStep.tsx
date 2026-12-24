@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { CircleAlert, CircleCheck, Plus, RotateCcw, Sparkles } from "lucide-react-native";
+import { businessPart, checkStep, resourcesPart, servicesPart, webAddress } from "@shared/copy/setup";
 import { errorMessage, isApiError } from "@shared/api/client";
 import { useMe } from "@shared/api/hooks/use-me";
 import { useCreateBusiness } from "@shared/api/hooks/use-onboarding";
@@ -103,7 +104,7 @@ export function ReviewStep({
       if (created) {
         onCreated({ id: created.businessId, slug: created.slug, name: created.name });
       } else if (isApiError(err) && err.code === "SLUG_TAKEN") {
-        setServerErrors({ slug: err.fields.slug ?? "That address was just taken. Try another." });
+        setServerErrors({ slug: err.fields.slug ?? webAddress.justTaken });
         void queryClient.invalidateQueries({ queryKey: qk.onboarding.slugAvailable(setup.slug ?? "") });
         setOpen({ sheet: "business" });
       } else if (isApiError(err) && Object.keys(err.fields).length > 0) {
@@ -117,9 +118,9 @@ export function ReviewStep({
 
   const startOver = async () => {
     const ok = await confirmAction({
-      title: "Start over?",
-      message: "This draft and your edits will be discarded.",
-      confirmLabel: "Discard draft",
+      title: checkStep.startOverTitle,
+      message: checkStep.startOverBody,
+      confirmLabel: checkStep.startOverConfirm,
       destructive: true,
     });
     if (ok) onStartOver();
@@ -144,11 +145,8 @@ export function ReviewStep({
       <FormScroll width="content" testID="onboarding-review">
         <View style={styles.header}>
           <SourceNote setup={setup} origin={origin} />
-          <Text variant="title1">Review your business</Text>
-          <Text tone="muted">
-            Check the essentials, then create it. You can fine-tune services, staff and hours any time from
-            Services and Resources in your dashboard.
-          </Text>
+          <Text variant="title1">{checkStep.title}</Text>
+          <Text tone="muted">{checkStep.intro}</Text>
         </View>
 
         {problems.length > 0 ? (
@@ -156,15 +154,15 @@ export function ReviewStep({
         ) : null}
 
         <Section
-          title="Your business"
-          description="The name and address customers see."
+          title={businessPart.title}
+          description="The name and web address that customers see."
           testID="onboarding-review-business"
         >
           <View style={styles.rows}>
             <ListRow
               testID="onboarding-review-name"
               title={setup.name.trim() || "Add a business name"}
-              subtitle={errors.name ?? "Business name"}
+              subtitle={errors.name ?? businessPart.name}
               trailing={errors.name ? <Icon icon={CircleAlert} color="danger" /> : undefined}
               onPress={() => setOpen({ sheet: "business" })}
             />
@@ -178,7 +176,7 @@ export function ReviewStep({
             <ListRow
               testID="onboarding-review-region"
               title={`${setup.timezone.replace(/_/g, " ")} · ${setup.currency}`}
-              subtitle={errors.timezone ?? errors.currency ?? "Timezone and currency"}
+              subtitle={errors.timezone ?? errors.currency ?? "Time zone and currency"}
               trailing={
                 errors.timezone || errors.currency ? <Icon icon={CircleAlert} color="danger" /> : undefined
               }
@@ -188,19 +186,15 @@ export function ReviewStep({
         </Section>
 
         <Section
-          title="Services"
-          description={
-            setup.services.length === 0
-              ? "Add at least one service so customers have something to book."
-              : "What customers can book."
-          }
+          title={servicesPart.title}
+          description={setup.services.length === 0 ? servicesPart.empty : servicesPart.summaryEmpty}
           action={
             <Button
               label="Add"
               size="sm"
               variant="secondary"
               icon={Plus}
-              accessibilityLabel="Add a service"
+              accessibilityLabel={servicesPart.add}
               testID="onboarding-add-service"
               onPress={addService}
             />
@@ -221,8 +215,8 @@ export function ReviewStep({
                     key={i}
                     testID={`onboarding-service-${i}`}
                     leading={<View style={[styles.dot, { backgroundColor: s.color }]} />}
-                    title={s.name.trim() || "Unnamed service"}
-                    subtitle={invalid ? `Needs attention · ${meta}` : meta}
+                    title={s.name.trim() || servicesPart.noName}
+                    subtitle={invalid ? `Needs fixing · ${meta}` : meta}
                     trailing={invalid ? <Icon icon={CircleAlert} color="danger" /> : undefined}
                     onPress={() => setOpen({ sheet: "service", index: i })}
                   />
@@ -234,14 +228,14 @@ export function ReviewStep({
 
         <Section
           title={v.resources}
-          description={`Who or what is booked, and when each is available.`}
+          description={resourcesPart.summaryEmpty}
           action={
             <Button
               label="Add"
               size="sm"
               variant="secondary"
               icon={Plus}
-              accessibilityLabel={`Add ${article(v.resource)} ${v.resource.toLowerCase()}`}
+              accessibilityLabel={resourcesPart.add(v.resource.toLowerCase())}
               testID="onboarding-add-resource"
               onPress={addResource}
             />
@@ -257,8 +251,8 @@ export function ReviewStep({
                   <ListRow
                     key={r.key}
                     testID={`onboarding-resource-${r.key}`}
-                    title={r.name.trim() || `Unnamed ${v.resource.toLowerCase()}`}
-                    subtitle={invalid ? `Needs attention · ${hours}` : hours}
+                    title={r.name.trim() || resourcesPart.noName(v.resource.toLowerCase())}
+                    subtitle={invalid ? `Needs fixing · ${hours}` : hours}
                     trailing={invalid ? <Icon icon={CircleAlert} color="danger" /> : undefined}
                     onPress={() => setOpen({ sheet: "resource", key: r.key })}
                   />
@@ -270,12 +264,12 @@ export function ReviewStep({
 
         {extras ? (
           <Text variant="footnote" tone="subtle" testID="onboarding-also-included">
-            Also included: {extras}. Change them in Settings after you create your business.
+            Your setup also has {extras}. You can change them in Settings after you create your business.
           </Text>
         ) : null}
 
         <Button
-          label="Start over"
+          label={checkStep.startOver}
           variant="ghost"
           icon={RotateCcw}
           testID="onboarding-start-over"
@@ -302,7 +296,7 @@ export function ReviewStep({
           {firstProblem ? (
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={`${problemCount(problems.length)}. Show the first`}
+              accessibilityLabel={`${problemCount(problems.length)}. Go to the first one`}
               testID="onboarding-problem-count"
               onPress={() => jumpTo(firstProblem)}
               style={styles.status}
@@ -316,12 +310,12 @@ export function ReviewStep({
             <View style={styles.status}>
               <Icon icon={CircleCheck} size={18} color="success" />
               <Text variant="callout" tone="muted" style={styles.statusText}>
-                Ready to create
+                {checkStep.ready}
               </Text>
             </View>
           )}
           <Button
-            label="Create business"
+            label={checkStep.create}
             variant="brand"
             testID="onboarding-create"
             loading={create.isPending}
@@ -357,18 +351,16 @@ export function ReviewStep({
   );
 }
 
-const article = (word: string) => (/^[aeiou]/i.test(word) ? "an" : "a");
-
 function slugSubtitle(check: SlugCheck): string {
   switch (check.status) {
     case "checking":
-      return "Booking page address · checking…";
+      return `${webAddress.label} · checking…`;
     case "available":
-      return "Booking page address · available";
+      return `${webAddress.label} · not taken`;
     case "unknown":
-      return "Booking page address · we'll confirm it when you create";
+      return `${webAddress.label} · we'll check it when you create your business`;
     default:
-      return "Booking page address";
+      return webAddress.label;
   }
 }
 
@@ -390,7 +382,7 @@ function Problems({
       <View style={styles.problemTitle}>
         <Icon icon={CircleAlert} size={18} color="dangerSoftForeground" />
         <Text variant="callout" weight="semibold" style={{ color: colors.dangerSoftForeground }}>
-          Before you create: {problemCount(problems.length)}
+          {checkStep.toFixFirst(problems.length)}
         </Text>
       </View>
       <View style={styles.problems} testID="onboarding-problems">
@@ -404,7 +396,7 @@ function Problems({
               </Text>
               {target.sheet ? (
                 <Button
-                  label="Fix"
+                  label={checkStep.fix}
                   size="sm"
                   variant="secondary"
                   accessibilityLabel={`Fix ${p.label}`}
@@ -445,9 +437,9 @@ function SourceNote({ setup, origin }: { setup: BusinessSetup; origin: DraftOrig
   if (origin.kind === "ai" && setup.source === "ai") {
     return (
       <View style={styles.source} testID="onboarding-source-ai">
-        <Badge tone="brand" label="Drafted by AI" />
+        <Badge tone="brand" label={checkStep.byAi} />
         <Text variant="callout" tone="muted">
-          Double-check prices and hours.
+          {checkStep.byAiCheck}
         </Text>
         <Icon icon={Sparkles} size={16} color="brand" />
       </View>
@@ -455,11 +447,11 @@ function SourceNote({ setup, origin }: { setup: BusinessSetup; origin: DraftOrig
   }
   return (
     <View style={styles.source} testID="onboarding-source-template">
-      <Badge label="Template" />
+      <Badge label={checkStep.template} />
       <Text variant="callout" tone="muted" style={styles.sourceText}>
         {origin.kind === "ai"
-          ? `Started from the ${name} template. AI isn't available right now, so we matched your description.`
-          : `Started from the ${name} template.`}
+          ? `AI isn't available right now, so we started you from the ${name} example.`
+          : `You started from the ${name} example.`}
       </Text>
     </View>
   );

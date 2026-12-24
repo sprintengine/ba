@@ -20,6 +20,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import type { SiteSectionOf, SiteSectionType } from "@/lib/api/types";
+import { sectionsTab } from "@/lib/copy/website";
 import { AboutForm } from "./forms/about-form";
 import { ContactForm } from "./forms/contact-form";
 import { CtaForm } from "./forms/cta-form";
@@ -38,30 +39,30 @@ type SectionEditor<T extends SiteSectionType> = {
   summary: (section: SiteSectionOf<T>) => string | null;
 };
 
-const count = (n: number, word: string) =>
-  n === 0 ? `No ${word}s yet` : `${n} ${word}${n === 1 ? "" : "s"}`;
-
 const SECTION_EDITORS: { [T in SiteSectionType]: SectionEditor<T> } = {
   hero: { icon: LayoutTemplate, Form: HeroForm, summary: (s) => s.content.headline },
   services: {
     icon: Sparkles,
     Form: ServicesForm,
     summary: (s) =>
-      s.content.serviceIds.length ? count(s.content.serviceIds.length, "service") : "All services",
+      s.content.serviceIds.length
+        ? sectionsTab.services(s.content.serviceIds.length)
+        : sectionsTab.allServices,
   },
   team: {
     icon: UserRound,
     Form: TeamForm,
-    summary: (s) => (s.content.members.length ? count(s.content.members.length, "person") : "Everyone"),
+    summary: (s) =>
+      s.content.members.length ? sectionsTab.people(s.content.members.length) : sectionsTab.everyone,
   },
   about: { icon: CalendarCheck2, Form: AboutForm, summary: (s) => s.content.heading },
-  gallery: { icon: Images, Form: GalleryForm, summary: (s) => count(s.content.images.length, "photo") },
+  gallery: { icon: Images, Form: GalleryForm, summary: (s) => sectionsTab.photos(s.content.images.length) },
   testimonials: {
     icon: MessageSquareQuote,
     Form: TestimonialsForm,
-    summary: (s) => count(s.content.items.length, "testimonial"),
+    summary: (s) => sectionsTab.reviews(s.content.items.length),
   },
-  faq: { icon: HelpCircle, Form: FaqForm, summary: (s) => count(s.content.items.length, "question") },
+  faq: { icon: HelpCircle, Form: FaqForm, summary: (s) => sectionsTab.questions(s.content.items.length) },
   hours: { icon: Clock3, Form: HoursForm, summary: (s) => s.content.heading },
   cta: { icon: Megaphone, Form: CtaForm, summary: (s) => s.content.headline },
   contact: { icon: Phone, Form: ContactForm, summary: (s) => s.content.heading },

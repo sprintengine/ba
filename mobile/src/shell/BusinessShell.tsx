@@ -7,6 +7,7 @@ import { router, Tabs, useLocalSearchParams } from "expo-router";
 import { useEffect } from "react";
 import { StyleSheet, View } from "react-native";
 import { Building2, UserRound } from "lucide-react-native";
+import { invitation } from "@shared/copy/account";
 import { useBusiness, useBusinessBySlug } from "@shared/api/hooks/use-business";
 import { BusinessContextProvider } from "@shared/business/business-context";
 import { VocabularyProvider } from "@shared/vocabulary";
@@ -36,9 +37,9 @@ export function BusinessShell() {
       <Screen testID="not-a-member">
         <EmptyState
           icon={Building2}
-          title="You're not a member of this business"
-          description="Ask its owner to invite you, or switch to one of your own."
-          action={{ label: "Go to My bookings", onPress: () => router.replace("/my/bookings") }}
+          title="You're not on this team"
+          description="Ask the owner to invite you, or open another business."
+          action={{ label: invitation.bookings, onPress: () => router.replace("/my/bookings") }}
         />
       </Screen>
     );
@@ -98,7 +99,7 @@ function Loading() {
       <View
         style={styles.loading}
         accessible
-        accessibilityLabel="Loading business"
+        accessibilityLabel="Loading the business"
         accessibilityRole="progressbar"
       >
         <Skeleton height={28} width="50%" />

@@ -1,4 +1,5 @@
 import type { MetadataRoute } from "next";
+import { siteInfo } from "@/lib/copy/shared";
 
 /**
  * Lets owners add bookanything to an iPhone or iPad home screen (or install it on Android and desktop) and run the
@@ -8,7 +9,7 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "bookanything",
     short_name: "bookanything",
-    description: "Bookings, calendar and payments for appointment businesses.",
+    description: siteInfo.appDescription,
     start_url: "/dashboard",
     display: "standalone",
     background_color: "#fafafa",

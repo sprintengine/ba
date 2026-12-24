@@ -10,6 +10,7 @@ import type {
   SiteSeo,
   SiteThemeKey,
 } from "@/lib/api/types";
+import { sectionsTab } from "@/lib/copy/website";
 import { newSectionId } from "./plan";
 import { LIMITS } from "./schema";
 import { sectionDef, type DefaultsInput } from "./sections";
@@ -72,9 +73,9 @@ export function moveSection(sections: SiteSection[], id: string, to: number): Si
 
 /** Why a section of this type can't be added right now, or null. */
 export function addBlocker(plan: SitePlan, type: SiteSectionType): string | null {
-  if (plan.sections.length >= LIMITS.sections) return `A site can have at most ${LIMITS.sections} sections.`;
+  if (plan.sections.length >= LIMITS.sections) return sectionsTab.tooMany(LIMITS.sections);
   if (sectionDef(type).single && plan.sections.some((s) => s.type === type)) {
-    return `There can only be one ${sectionDef(type).label.toLowerCase()} section.`;
+    return sectionsTab.onlyOne(sectionDef(type).label);
   }
   return null;
 }

@@ -3,37 +3,38 @@ import { Pressable, StyleSheet, View } from "react-native";
 import { ChevronRight, Clock } from "lucide-react-native";
 import type { PublicService } from "@shared/api/types";
 import { durationLabel, priceSummary } from "@shared/booking/quote";
+import { prices, serviceStep as copy } from "@shared/copy/booking";
 import { formatMoney } from "@shared/format";
 import { Badge, Icon, Text, useTheme } from "~/ui";
 import { borderWidth, radius, space } from "~/ui/tokens";
 
 /** What a service's card says about paying (the website's PaymentBadge); null when there's nothing to say. */
 export function paymentBadge(s: PublicService, currency: string, locale?: string): string | null {
-  if (s.requiresApproval) return "Request to book";
+  if (s.requiresApproval) return copy.requestToBook;
   if (priceSummary(s).kind === "free") return null;
-  if (s.paymentMode === "at_venue") return "Pay at venue";
+  if (s.paymentMode === "at_venue") return copy.payInPerson;
   if (s.paymentMode === "deposit" && s.depositCents) {
-    const deposit = `${formatMoney(s.depositCents, currency, { locale })} deposit`;
-    return s.allowPayAtVenue ? `${deposit} or pay at venue` : deposit;
+    const deposit = formatMoney(s.depositCents, currency, { locale });
+    return s.allowPayAtVenue ? copy.depositOrInPerson(deposit) : copy.deposit(deposit);
   }
-  if (s.allowPayAtVenue) return "Pay online or at venue";
+  if (s.allowPayAtVenue) return copy.onlineOrInPerson;
   return null;
 }
 
-/** "45 min · 3 options · Group · up to 8 · Online". */
+/** "45 min · 3 options · Up to 8 people · Online". */
 export function serviceMeta(s: PublicService): string[] {
   const meta = [durationLabel(s)];
-  if (s.options.length > 1) meta.push(`${s.options.length} options`);
-  if (s.capacity > 1) meta.push(`Group · up to ${s.capacity}`);
-  if (s.locationType === "online") meta.push("Online");
-  if (s.locationType === "customer") meta.push("At your address");
+  if (s.options.length > 1) meta.push(copy.options(s.options.length));
+  if (s.capacity > 1) meta.push(copy.groupSize(s.capacity));
+  if (s.locationType === "online") meta.push(copy.online);
+  if (s.locationType === "customer") meta.push(copy.atYourAddress);
   return meta;
 }
 
 /** "Free", "€45" or "from €45" in parts (the website's ServiceCard price). */
 function priceParts(s: PublicService, currency: string, locale?: string) {
   const price = priceSummary(s);
-  if (price.kind === "free") return { from: false, value: "Free" };
+  if (price.kind === "free") return { from: false, value: prices.free };
   return { from: price.kind === "from", value: formatMoney(price.cents, currency, { locale }) };
 }
 
@@ -55,7 +56,13 @@ export const ServiceCard = memo(function ServiceCard({
   const price = priceParts(s, currency, locale);
   const badge = paymentBadge(s, currency, locale);
   const meta = serviceMeta(s);
-  const label = [s.name, `${price.from ? "from " : ""}${price.value}`, ...meta, badge, s.description]
+  const label = [
+    s.name,
+    `${price.from ? `${prices.from} ` : ""}${price.value}`,
+    ...meta,
+    badge,
+    s.description,
+  ]
     .filter(Boolean)
     .join(", ");
   return (
@@ -83,7 +90,7 @@ export const ServiceCard = memo(function ServiceCard({
           <Text variant="headline" numeric>
             {price.from ? (
               <Text variant="footnote" tone="muted">
-                from{" "}
+                {prices.from}{" "}
               </Text>
             ) : null}
             {price.value}

@@ -3,6 +3,7 @@
 import { Mail, MapPin, Phone } from "lucide-react";
 import { mapLink } from "@/lib/site/plan";
 import { cn } from "@/lib/utils";
+import { businessSite, siteHints } from "@/lib/copy/booking";
 import { EmptyHint, SectionIntro, SectionShell, SiteContainer } from "../primitives";
 import { useSiteRender } from "../site-render-context";
 import { CARD, CARD_HOVER } from "../theme-classes";
@@ -23,21 +24,21 @@ export function ContactSection({ section, anchor }: SectionProps<"contact">) {
     c.showPhone &&
       business.contactPhone && {
         icon: Phone,
-        label: "Call",
+        label: businessSite.call,
         value: business.contactPhone,
         href: `tel:${business.contactPhone.replace(/\s+/g, "")}`,
       },
     c.showEmail &&
       business.contactEmail && {
         icon: Mail,
-        label: "Email",
+        label: businessSite.email,
         value: business.contactEmail,
         href: `mailto:${business.contactEmail}`,
       },
     c.showAddress &&
       address && {
         icon: MapPin,
-        label: "Visit",
+        label: businessSite.visit,
         value: address,
         href: mapLink([business.name, address]) ?? undefined,
       },
@@ -47,9 +48,7 @@ export function ContactSection({ section, anchor }: SectionProps<"contact">) {
       <SiteContainer className="flex flex-col gap-10">
         <SectionIntro heading={c.heading} intro={c.body} />
         {channels.length === 0 ? (
-          <EmptyHint title="No contact details">
-            Add a phone number, email or address in Settings → General.
-          </EmptyHint>
+          <EmptyHint title={siteHints.contact.title}>{siteHints.contact.body}</EmptyHint>
         ) : (
           <ul
             className={cn(
@@ -62,7 +61,7 @@ export function ContactSection({ section, anchor }: SectionProps<"contact">) {
               <li key={ch.label}>
                 <a
                   href={ch.href}
-                  {...(ch.label === "Visit" ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+                  {...(ch.icon === MapPin ? { target: "_blank", rel: "noopener noreferrer" } : {})}
                   className={cn(
                     "focus-ring flex h-full items-start gap-4 p-6",
                     CARD[theme.card],

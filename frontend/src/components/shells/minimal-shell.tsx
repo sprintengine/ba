@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { cn } from "@/lib/utils";
+import { siteMenu } from "@/lib/copy/shared";
 import { Logo } from "@/components/brand/logo";
 
 /**
@@ -23,7 +24,7 @@ export function MinimalShell({
         <div className="mx-auto flex h-16 max-w-6xl items-center gap-4 px-5 sm:px-8">
           <Link
             href="/"
-            aria-label="bookanything home"
+            aria-label={siteMenu.homeLink}
             className="flex min-h-11 items-center rounded-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
           >
             <Logo />

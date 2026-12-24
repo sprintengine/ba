@@ -31,10 +31,10 @@ data class BookingFacts(
     val locationText: String? = null,
     val reference: String,
     val priceText: String? = null,
-    /** e.g. "Paid online: €50.00" or "Pay at the venue: €30.00". */
+    /** e.g. "Paid online: €50.00" or "Pay in person: €30.00". */
     val paymentText: String? = null,
     val manageUrl: String? = null,
-    /** e.g. "You can cancel or reschedule online up to 24 hours before the start." */
+    /** e.g. "You can cancel or move it online up to 24 hours before the start." */
     val policyText: String? = null,
 )
 
@@ -95,7 +95,7 @@ object EmailTemplates {
         paragraphs = listOfNotNull(body, business?.let { "At $it." }),
         details = emptyList(),
         button = "Open in bookanything" to url,
-        footerNote = "You're receiving this because of your notification settings on bookanything. Change them at $settingsUrl",
+        footerNote = "You got this email because of your notification settings on bookanything. Change them at $settingsUrl",
     )
 
     /** One rendered email before addressing. */
@@ -126,7 +126,7 @@ object EmailTemplates {
     }
 
     private fun customerFooter(brand: EmailBrand, f: BookingFacts) =
-        "You're receiving this because you made a ${f.bookingNoun} with ${brand.businessName}."
+        "You got this email because you made ${withArticle(f.bookingNoun)} with ${brand.businessName}."
 
     private fun manageButton(f: BookingFacts) = f.manageUrl?.let { "Manage ${f.bookingNoun}" to it }
 
@@ -141,23 +141,23 @@ object EmailTemplates {
         details = details(f),
         callout = f.policyText,
         button = manageButton(f),
-        closing = listOf("Add it to your calendar and we'll send you a reminder the day before."),
+        closing = listOf("Add it to your calendar. If it's more than a day away, we'll remind you the day before."),
         footerNote = customerFooter(brand, f),
     )
 
     fun pendingApproval(brand: EmailBrand, f: BookingFacts, paid: Boolean) = Content(
         template = PENDING_APPROVAL,
         subject = "Request received: ${f.serviceLabel}, ${f.whenText}",
-        preheader = "${brand.businessName} will review your request and confirm by email.",
+        preheader = "${brand.businessName} will check your request and reply by email.",
         headline = "Request received",
         paragraphs = listOf(
-            "Hi ${firstName(f.customerName)}, thanks for your request. ${brand.businessName} reviews each ${f.bookingNoun} before " +
-                "confirming it, and we'll email you as soon as they do.",
-            "The time is held for you in the meantime.",
+            "Hi ${firstName(f.customerName)}, thanks for your request. ${brand.businessName} checks each ${f.bookingNoun} before " +
+                "confirming it. We'll email you when they reply.",
+            "We're keeping this time for you until then.",
         ),
         details = details(f),
-        callout = if (paid) "If ${brand.businessName} can't accept this request, your payment will be refunded in full." else null,
-        button = f.manageUrl?.let { "View request" to it },
+        callout = if (paid) "If ${brand.businessName} can't accept this request, you'll get a full refund." else null,
+        button = f.manageUrl?.let { "See request" to it },
         footerNote = customerFooter(brand, f),
     )
 
@@ -166,7 +166,7 @@ object EmailTemplates {
         subject = "Approved: ${f.serviceLabel}, ${f.whenText}",
         preheader = "Good news: ${brand.businessName} has confirmed your ${f.bookingNoun}.",
         headline = "Your ${f.bookingNoun} is confirmed",
-        paragraphs = listOf("Good news, ${firstName(f.customerName)}: ${brand.businessName} has approved your request."),
+        paragraphs = listOf("Hi ${firstName(f.customerName)}, good news. ${brand.businessName} has approved your request."),
         details = details(f),
         callout = f.policyText,
         button = manageButton(f),
@@ -175,12 +175,12 @@ object EmailTemplates {
 
     /** What a customer is told when the refund they are due could not be made automatically: the business arranges it. */
     private fun refundFailedText(brand: EmailBrand) =
-        "We couldn't return your payment to your original payment method automatically. ${brand.businessName} has been told " +
+        "We couldn't send your refund to the card or account you paid with. ${brand.businessName} has been told " +
             "and will arrange your refund with you."
 
     /** What a customer is told when we can't tell whether their refund was made: the business looks into it. */
     private fun refundCheckingText(brand: EmailBrand) =
-        "We're checking your refund with the payment provider. ${brand.businessName} has been told and will make sure you " +
+        "We're checking whether your refund went through. ${brand.businessName} has been told and will make sure you " +
             "get it."
 
     /**
@@ -194,7 +194,7 @@ object EmailTemplates {
         template = DECLINED,
         subject = "Update on your request with ${brand.businessName}",
         preheader = "${brand.businessName} couldn't accept your request for ${f.whenText}.",
-        headline = "Request not accepted",
+        headline = "Your request wasn't accepted",
         paragraphs = buildList {
             add(
                 "Hi ${firstName(f.customerName)}, sorry, ${brand.businessName} couldn't accept your request for ${f.serviceLabel} on " +
@@ -205,10 +205,10 @@ object EmailTemplates {
         details = details(f, includePayment = false),
         callout = when {
             refundText != null ->
-                "We've refunded $refundText to your original payment method. Refunds usually arrive within 5 to 10 business days."
+                "We've refunded $refundText to the card or account you paid with. It usually takes 5 to 10 working days to arrive."
             refundFailed -> refundFailedText(brand)
             refundChecking -> refundCheckingText(brand)
-            refundPending -> "Your refund is being processed. We'll email you as soon as it has been issued."
+            refundPending -> "We're working on your refund. We'll email you when we've sent it."
             else -> null
         },
         button = brand.bookingPageUrl?.let { "Choose another time" to it },
@@ -227,8 +227,8 @@ object EmailTemplates {
             add(
                 when (cancelledBy) {
                     CancelActor.CUSTOMER ->
-                        "Hi ${firstName(f.customerName)}, as requested, your ${f.bookingNoun} with ${brand.businessName} has been cancelled."
-                    else -> "Hi ${firstName(f.customerName)}, sorry, ${brand.businessName} has had to cancel your ${f.bookingNoun}."
+                        "Hi ${firstName(f.customerName)}, we've cancelled your ${f.bookingNoun} with ${brand.businessName}, as you asked."
+                    else -> "Hi ${firstName(f.customerName)}, sorry, ${brand.businessName} had to cancel your ${f.bookingNoun}."
                 },
             )
             reason?.let { add("Reason given: “$it”") }
@@ -236,12 +236,12 @@ object EmailTemplates {
         details = details(f, includePayment = false),
         callout = when {
             refundText != null ->
-                "A refund of $refundText is on its way to your original payment method. It usually arrives within 5 to " +
-                    "10 business days."
+                "We're refunding $refundText to the card or account you paid with. It usually takes 5 to " +
+                    "10 working days to arrive."
             refundFailed -> refundFailedText(brand)
             refundChecking -> refundCheckingText(brand)
-            refundPending -> "Your refund is being processed. We'll email you as soon as it has been issued."
-            paidOnline -> "Under ${brand.businessName}'s cancellation policy, no refund applies to this cancellation."
+            refundPending -> "We're working on your refund. We'll email you when we've sent it."
+            paidOnline -> "You won't get a refund for this cancellation."
             else -> null
         },
         button = brand.bookingPageUrl?.let { "Book again" to it },
@@ -254,8 +254,8 @@ object EmailTemplates {
         preheader = "Your ${f.bookingNoun} with ${brand.businessName} has moved to ${f.whenText}.",
         headline = "Your ${f.bookingNoun} has moved",
         paragraphs = listOf(
-            "Hi ${firstName(f.customerName)}, your ${f.bookingNoun} with ${brand.businessName} now takes place on ${f.whenText}" +
-                (previousWhen?.let { " (previously $it)." } ?: "."),
+            "Hi ${firstName(f.customerName)}, your ${f.bookingNoun} with ${brand.businessName} is now on ${f.whenText}." +
+                previousWhen?.let { " It was on $it." }.orEmpty(),
         ),
         details = details(f),
         callout = f.policyText,
@@ -269,12 +269,12 @@ object EmailTemplates {
         preheader = "See you soon at ${brand.businessName}.",
         headline = "See you soon",
         paragraphs = listOf(
-            "Hi ${firstName(f.customerName)}, this is a reminder of your upcoming ${f.bookingNoun} with ${brand.businessName}.",
+            "Hi ${firstName(f.customerName)}, this is a reminder about your ${f.bookingNoun} with ${brand.businessName}.",
         ),
         details = details(f),
         callout = f.policyText,
         button = manageButton(f),
-        closing = listOf("If you can no longer make it, please let ${brand.businessName} know so someone else can have the slot."),
+        closing = listOf("If you can't come, please tell ${brand.businessName} so that someone else can have the time."),
         footerNote = customerFooter(brand, f),
     )
 
@@ -286,16 +286,16 @@ object EmailTemplates {
         template = PAYMENT_REQUESTED,
         subject = "Payment needed to confirm: ${f.serviceLabel}, ${f.whenText}",
         preheader = "Pay $amountText by $holdUntilText to confirm your ${f.bookingNoun} with ${brand.businessName}.",
-        headline = "Complete your payment",
+        headline = "Pay to confirm your ${f.bookingNoun}",
         paragraphs = listOf(
-            "Hi ${firstName(f.customerName)}, ${brand.businessName} has reserved a ${f.bookingNoun} for you. Pay $amountText online to " +
-                "confirm it.",
+            "Hi ${firstName(f.customerName)}, ${brand.businessName} has made ${withArticle(f.bookingNoun)} for you. " +
+                "Pay $amountText online to confirm it.",
         ),
         details = details(f),
-        callout = "We're holding this time for you until $holdUntilText. If payment isn't completed by then, the time is released and " +
-            "nothing is charged.",
+        callout = "We're keeping this time for you until $holdUntilText. If you haven't paid by then, someone else can " +
+            "book it. You won't be charged.",
         button = "Pay $amountText" to checkoutUrl,
-        secondaryLink = f.manageUrl?.let { "View ${f.bookingNoun}" to it },
+        secondaryLink = f.manageUrl?.let { "See ${f.bookingNoun}" to it },
         footerNote = customerFooter(brand, f),
     )
 
@@ -303,28 +303,28 @@ object EmailTemplates {
         template = PAYMENT_REFUNDED,
         subject = "Refund of $refundText from ${brand.businessName}",
         preheader = "${brand.businessName} has refunded $refundText.",
-        headline = "Refund issued",
+        headline = "You've been refunded",
         paragraphs = listOf(
             "Hi ${firstName(f.customerName)}, ${brand.businessName} has refunded $refundText for your ${f.bookingNoun} (${f.reference}).",
         ),
         details = details(f, includePayment = false),
-        callout = "Refunds go back to your original payment method and usually arrive within 5 to 10 business days.",
-        button = f.manageUrl?.let { "View ${f.bookingNoun}" to it },
+        callout = "We've sent it to the card or account you paid with. It usually takes 5 to 10 working days to arrive.",
+        button = f.manageUrl?.let { "See ${f.bookingNoun}" to it },
         footerNote = customerFooter(brand, f),
     )
 
     fun refundApology(brand: EmailBrand, f: BookingFacts, refundText: String) = Content(
         template = REFUND_APOLOGY,
-        subject = "Sorry, that time was no longer available: full refund from ${brand.businessName}",
-        preheader = "Your payment arrived after the time was released, so we've refunded it in full.",
+        subject = "Sorry, that time isn't free any more: full refund from ${brand.businessName}",
+        preheader = "Your payment came too late to keep the time, so we've refunded it in full.",
         headline = "Sorry, we couldn't keep that time",
         paragraphs = listOf(
-            "Hi ${firstName(f.customerName)}, your payment for ${f.serviceLabel} on ${f.whenText} reached us after the time we were " +
-                "holding for you had been released, and it has since been booked by someone else.",
-            "We've refunded the full $refundText, so you haven't been charged. We're sorry for the inconvenience.",
+            "Hi ${firstName(f.customerName)}, your payment for ${f.serviceLabel} on ${f.whenText} came after we had stopped " +
+                "keeping the time for you. Someone else has booked it since.",
+            "We've refunded the full $refundText, so this hasn't cost you anything. We're sorry about that.",
         ),
         details = details(f, includePayment = false),
-        callout = "Refunds go back to your original payment method and usually arrive within 5 to 10 business days.",
+        callout = "We've sent it to the card or account you paid with. It usually takes 5 to 10 working days to arrive.",
         button = brand.bookingPageUrl?.let { "Choose another time" to it },
         footerNote = customerFooter(brand, f),
     )
@@ -340,38 +340,38 @@ object EmailTemplates {
     private fun refundChecking(brand: EmailBrand, f: BookingFacts, refundText: String) = Content(
         template = REFUND_FAILED,
         subject = "About your refund from ${brand.businessName}",
-        preheader = "Your refund of $refundText is being checked. ${brand.businessName} will make sure you get it.",
-        headline = "Your refund is being checked",
+        preheader = "We're checking your refund of $refundText. ${brand.businessName} will make sure you get it.",
+        headline = "We're checking your refund",
         paragraphs = listOf(
-            "Hi ${firstName(f.customerName)}, we couldn't confirm your refund of $refundText for your ${f.bookingNoun} " +
-                "(${f.reference}) with the payment provider.",
+            "Hi ${firstName(f.customerName)}, we don't know yet if your refund of $refundText for your ${f.bookingNoun} " +
+                "(${f.reference}) went through.",
             refundCheckingText(brand),
         ),
         details = details(f, includePayment = false),
-        callout = brand.contactLine?.let { "Questions? You can reach ${brand.businessName} at $it." },
-        button = f.manageUrl?.let { "View ${f.bookingNoun}" to it },
+        callout = brand.contactLine?.let { "Questions? Contact ${brand.businessName}: $it" },
+        button = f.manageUrl?.let { "See ${f.bookingNoun}" to it },
         footerNote = customerFooter(brand, f),
     )
 
     private fun refundFailedContent(brand: EmailBrand, f: BookingFacts, refundText: String, lateRelease: Boolean) = Content(
         template = REFUND_FAILED,
         subject = "About your refund from ${brand.businessName}",
-        preheader = "Your refund of $refundText couldn't be sent automatically. ${brand.businessName} will arrange it.",
-        headline = "Your refund needs a different route",
+        preheader = "We couldn't send your refund of $refundText. ${brand.businessName} will arrange it.",
+        headline = "We couldn't send your refund",
         paragraphs = listOf(
             if (lateRelease) {
-                "Hi ${firstName(f.customerName)}, your payment for ${f.serviceLabel} on ${f.whenText} reached us after the time " +
-                    "we were holding for you had been released, so we tried to refund the full $refundText. The payment " +
-                    "provider couldn't return it to your original payment method."
+                "Hi ${firstName(f.customerName)}, your payment for ${f.serviceLabel} on ${f.whenText} came after we had " +
+                    "stopped keeping the time for you. We tried to refund the full $refundText, but it couldn't go back to " +
+                    "the card or account you paid with."
             } else {
                 "Hi ${firstName(f.customerName)}, we tried to refund $refundText for your ${f.bookingNoun} (${f.reference}), " +
-                    "but the payment provider couldn't return it to your original payment method."
+                    "but it couldn't go back to the card or account you paid with."
             },
-            "${brand.businessName} has been told and will contact you to arrange your refund another way. Sorry for the trouble.",
+            "${brand.businessName} has been told and will contact you to refund you another way. We're sorry about that.",
         ),
         details = details(f, includePayment = false),
-        callout = brand.contactLine?.let { "Questions? You can reach ${brand.businessName} at $it." },
-        button = if (lateRelease) null else f.manageUrl?.let { "View ${f.bookingNoun}" to it },
+        callout = brand.contactLine?.let { "Questions? Contact ${brand.businessName}: $it" },
+        button = if (lateRelease) null else f.manageUrl?.let { "See ${f.bookingNoun}" to it },
         footerNote = customerFooter(brand, f),
     )
 
@@ -381,12 +381,13 @@ object EmailTemplates {
         preheader = "Join ${brand.businessName} on bookanything.",
         headline = "You're invited to ${brand.businessName}",
         paragraphs = listOf(
-            "$inviter has invited you to join ${brand.businessName} on bookanything" + (role?.let { " as ${articleFor(it)} $it." } ?: "."),
-            "Sign in or create an account with this email address to accept. The invitation link is personal, so please don't forward it.",
+            "$inviter has invited you to join ${brand.businessName} on bookanything" +
+                (role?.let { " as ${if (it == "staff") "a member of staff" else withArticle(it)}." } ?: "."),
+            "Sign in or create an account with this email address to accept. The link is only for you, so please don't forward it.",
         ),
         details = emptyList(),
         button = "Accept invitation" to acceptUrl,
-        footerNote = "If you weren't expecting this invitation, you can ignore this email.",
+        footerNote = "If you don't know what this is about, you can ignore this email.",
     )
 
     fun newBookingForBusiness(brand: EmailBrand, n: NewBookingFacts) = Content(
@@ -395,7 +396,7 @@ object EmailTemplates {
         (if (n.needsApproval) "Approval needed: " else "New ${n.booking.bookingNoun}: ") +
             "${n.booking.customerName}, ${n.booking.whenText}",
         preheader = "${n.booking.customerName} booked ${n.booking.serviceLabel} for ${n.booking.whenText}.",
-        headline = if (n.needsApproval) "New request to review" else "New ${n.booking.bookingNoun}",
+        headline = if (n.needsApproval) "New request to approve" else "New ${n.booking.bookingNoun}",
         paragraphs = listOf(
             "${n.booking.customerName} booked ${n.booking.serviceLabel}." +
                 if (n.needsApproval) " It's waiting for your approval." else "",
@@ -411,51 +412,51 @@ object EmailTemplates {
             add("Status" to n.statusText)
             add("Reference" to n.booking.reference)
         },
-        callout = "Answers to booking questions are only shown in your dashboard.",
-        button = (if (n.needsApproval) "Review request" else "Open dashboard") to n.dashboardUrl,
-        footerNote = "You're receiving this because you manage ${brand.businessName} on bookanything.",
+        callout = "If they answered your booking questions, you can read the answers in your dashboard.",
+        button = (if (n.needsApproval) "See request" else "Open dashboard") to n.dashboardUrl,
+        footerNote = "You got this email because you manage ${brand.businessName} on bookanything.",
     )
 
     /** 80% of this month's cap for texts is used (docs/specs/sms.md S11). */
     fun smsCapWarning(brand: EmailBrand, texts: Long, capText: String, settingsUrl: String) = Content(
         template = SMS_CAP_WARNING,
-        subject = "Text reminders: 80% of this month's cap is used",
-        preheader = "${brand.businessName} has sent $texts text reminders this month, close to your cap of $capText.",
-        headline = "Your text reminders are close to the cap",
+        subject = "Text reminders: you've used 80% of this month's limit",
+        preheader = "${brand.businessName} has sent $texts text reminders this month, close to your limit of $capText.",
+        headline = "You're close to your limit for text reminders",
         paragraphs = listOf(
-            "${brand.businessName} has sent $texts text reminders this month, which is 80% of your monthly cap of $capText.",
-            "When the cap is reached, no more texts go out until next month. Email reminders carry on as normal.",
+            "${brand.businessName} has sent $texts text reminders this month. That's 80% of your monthly limit of $capText.",
+            "When you reach the limit, we'll stop sending texts until next month. We'll still send email reminders.",
         ),
         details = emptyList(),
-        button = "Raise the cap" to settingsUrl,
+        button = "Raise the limit" to settingsUrl,
         footerNote = smsFooter(brand),
     )
 
     /** The cap for texts is reached: no more go out this month (S10, S11). */
     fun smsCapReached(brand: EmailBrand, texts: Long, capText: String, settingsUrl: String) = Content(
         template = SMS_CAP_REACHED,
-        subject = "Text reminders paused until next month",
-        preheader = "${brand.businessName} has reached its monthly cap of $capText for text reminders.",
-        headline = "Your text reminders are paused",
+        subject = "We've stopped your text reminders until next month",
+        preheader = "${brand.businessName} has reached its monthly limit of $capText for text reminders.",
+        headline = "You've reached your limit for text reminders",
         paragraphs = listOf(
-            "${brand.businessName} has sent $texts text reminders this month, which reaches your monthly cap of $capText.",
-            "No more texts go out until next month, unless you raise the cap. Email reminders carry on as normal.",
+            "${brand.businessName} has sent $texts text reminders this month. That's your full monthly limit of $capText.",
+            "We won't send more texts until next month, unless you raise the limit. We'll still send email reminders.",
         ),
         details = emptyList(),
-        button = "Raise the cap" to settingsUrl,
+        button = "Raise the limit" to settingsUrl,
         footerNote = smsFooter(brand),
     )
 
     /** A payment for texts failed: they stop until the card is fixed (S12). */
     fun smsPaymentFailed(brand: EmailBrand, settingsUrl: String) = Content(
         template = SMS_PAYMENT_FAILED,
-        subject = "Text reminders stopped: a payment failed",
+        subject = "Your text reminders have stopped: we couldn't take a payment",
         preheader = "We couldn't take the payment for ${brand.businessName}'s text reminders.",
         headline = "Your text reminders have stopped",
         paragraphs = listOf(
-            "We couldn't take the payment for ${brand.businessName}'s text reminders, so no more texts go out until the card " +
-                "is fixed. Email reminders carry on as normal.",
-            "Add a card that works, and texts start again straight away.",
+            "We couldn't take the payment for ${brand.businessName}'s text reminders, so we've stopped sending " +
+                "them. We'll still send email reminders.",
+            "Add a card that works and we'll start sending texts again straight away.",
         ),
         details = emptyList(),
         button = "Update your card" to settingsUrl,
@@ -463,9 +464,10 @@ object EmailTemplates {
     )
 
     private fun smsFooter(brand: EmailBrand) =
-        "You're receiving this because you own ${brand.businessName} on bookanything and switched on text reminders."
+        "You got this email because you own ${brand.businessName} on bookanything and turned on text reminders."
 
-    private fun articleFor(word: String) = if (word.firstOrNull()?.lowercaseChar() in setOf('a', 'e', 'i', 'o', 'u')) "an" else "a"
+    private fun withArticle(word: String) =
+        (if (word.firstOrNull()?.lowercaseChar() in setOf('a', 'e', 'i', 'o', 'u')) "an " else "a ") + word
 
     // ---- Rendering ----
 
@@ -494,7 +496,7 @@ object EmailTemplates {
         brand.address?.let { appendLine(it) }
         appendLine()
         append(c.footerNote)
-        if (brand != PLATFORM_BRAND) append(" Sent by bookanything on behalf of ").append(brand.businessName).append('.')
+        if (brand != PLATFORM_BRAND) append(" Sent by bookanything for ").append(brand.businessName).append('.')
     }
 
     fun html(brand: EmailBrand, c: Content): String = EmailHtml.render(brand, c)

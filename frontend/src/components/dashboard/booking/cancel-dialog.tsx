@@ -6,6 +6,7 @@ import type { Booking } from "@/lib/api/types";
 import { errorMessage } from "@/lib/api/client";
 import { useCancelBooking } from "@/lib/api/hooks";
 import { useCurrentBusiness } from "@/lib/business/business-context";
+import { cancelBooking as words } from "@/lib/copy/dashboard";
 import { useVocabulary } from "@/lib/vocabulary";
 import { Button } from "@/components/ui/button";
 import {
@@ -52,9 +53,9 @@ export function CancelBookingDialog({
         input: { reason: reason.trim() || null, refund: paid ? refund : "none", notifyCustomer: notify },
       });
       toast.success(
-        `${v("booking", { title: true })} cancelled`,
+        words.done(v("booking", { title: true })),
         preview.amountCents > 0 && paid
-          ? { description: `${fmt.money(preview.amountCents)} refund on its way.` }
+          ? { description: words.refundOnItsWay(fmt.money(preview.amountCents)) }
           : undefined,
       );
       onOpenChange(false);
@@ -67,34 +68,34 @@ export function CancelBookingDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent size="md">
         <DialogHeader>
-          <DialogTitle>Cancel this {v("booking")}?</DialogTitle>
+          <DialogTitle>{words.title(v("booking"))}</DialogTitle>
           <DialogDescription>
             {booking.customer.name} · {booking.service.name} · {fmt.date(booking.start, "dayMonth")},{" "}
-            {fmt.time(booking.start)}. The time becomes free for others straight away.
+            {fmt.time(booking.start)}. {words.body}
           </DialogDescription>
         </DialogHeader>
         <DialogBody className="flex flex-col gap-5">
           {paid && (
-            <Field label="Refund">
+            <Field label={words.refund}>
               <RadioCards value={refund} onValueChange={(val) => setRefund(val as RefundChoice)}>
                 <RadioCard
                   value="policy"
                   icon={<HandCoins />}
-                  title="Follow your policy"
-                  description="Business cancellations are refunded in full."
+                  title={words.policy.title}
+                  description={words.policy.body}
                   aside={fmt.money(refundPreview(booking, "policy").amountCents)}
                 />
                 <RadioCard
                   value="full"
                   icon={<Undo2 />}
-                  title="Full refund"
+                  title={words.full.title}
                   aside={fmt.money(refundPreview(booking, "full").amountCents)}
                 />
                 <RadioCard
                   value="none"
                   icon={<Ban />}
-                  title="No refund"
-                  description="Keep what was paid."
+                  title={words.none.title}
+                  description={words.none.body}
                   aside={fmt.money(0)}
                 />
               </RadioCards>
@@ -104,33 +105,31 @@ export function CancelBookingDialog({
             {preview.text}
           </p>
           <Field
-            label="Reason"
+            label={words.reason}
             optional
-            help={notify ? `Included in the email to the ${v("customer")}.` : "Kept in the history."}
+            help={notify ? words.reasonHelp(v("customer")) : words.reasonHelpNoEmail}
           >
             <Textarea
               value={reason}
               onChange={(e) => setReason(e.target.value)}
               rows={2}
-              placeholder="e.g. We have to close early today"
+              placeholder={words.reasonPlaceholder}
             />
           </Field>
           <Field
             orientation="horizontal"
-            label={`Email the ${v("customer")}`}
-            help={
-              paid ? "Sends a cancellation email with the refund details." : "Sends a cancellation email."
-            }
+            label={words.email(v("customer"))}
+            help={paid ? words.emailHelpRefund : words.emailHelp}
           >
             <Switch checked={notify} onCheckedChange={setNotify} />
           </Field>
         </DialogBody>
         <DialogFooter>
           <Button variant="secondary" onClick={() => onOpenChange(false)}>
-            Keep {v("booking")}
+            {words.keep(v("booking"))}
           </Button>
           <Button variant="danger" loading={cancel.isPending} onClick={submit}>
-            Cancel {v("booking")}
+            {words.confirm(v("booking"))}
           </Button>
         </DialogFooter>
       </DialogContent>

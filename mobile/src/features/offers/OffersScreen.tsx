@@ -3,6 +3,7 @@ import { router, Stack } from "expo-router";
 import { useCallback, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { BadgePercent, Clock3, Hourglass, Lock, Plus, Sparkles } from "lucide-react-native";
+import { offersPage as copy } from "@shared/copy/services";
 import type { Offer, Service } from "@shared/api/types";
 import { useOffers } from "@shared/api/hooks/use-offers";
 import { useServices } from "@shared/api/hooks/use-services";
@@ -34,9 +35,6 @@ import { editorServices, sortOffers } from "./offers";
 
 const NO_SERVICES: Service[] = [];
 
-const INTRO =
-  "Deals that fill quiet times. They're applied automatically when people book online, never more than one per booking.";
-
 /**
  * `/dashboard/[slug]/offers` (the website's OffersPage, admins): the business's deals with their status, schedule
  * and use; pause, resume and delete from the card. Phones open the editor on its own screen; iPad edits beside the
@@ -49,13 +47,9 @@ export function OffersScreen({ previewDelay }: { previewDelay?: number } = {}) {
     return (
       <Screen testID="offers-no-access">
         <Stack.Screen
-          options={{ title: "Offers", headerRight: () => <HeaderActions business={business.slug} /> }}
+          options={{ title: copy.title, headerRight: () => <HeaderActions business={business.slug} /> }}
         />
-        <EmptyState
-          icon={Lock}
-          title="Offers are for admins"
-          description="Ask an owner or admin of this business to set up deals."
-        />
+        <EmptyState icon={Lock} title={copy.noAccess.title} description={copy.noAccess.body} />
       </Screen>
     );
   }
@@ -132,14 +126,14 @@ function OffersView({ previewDelay }: { previewDelay?: number }) {
   const header = (
     <Stack.Screen
       options={{
-        title: "Offers",
+        title: copy.title,
         headerLargeTitle: !isWide,
         headerRight: () => (
           <HeaderActions business={business.slug}>
             {list.length > 0 ? (
               <IconButton
                 icon={Plus}
-                accessibilityLabel="New offer"
+                accessibilityLabel={copy.add}
                 color="brand"
                 disabled={services.isPending}
                 onPress={openNew}
@@ -166,7 +160,7 @@ function OffersView({ previewDelay }: { previewDelay?: number }) {
         extraData={selectedId}
         ListHeaderComponent={
           <Text variant="callout" tone="muted" style={[styles.width, styles.intro]}>
-            {INTRO}
+            {copy.body}
           </Text>
         }
         ListEmptyComponent={
@@ -201,9 +195,9 @@ function OffersView({ previewDelay }: { previewDelay?: number }) {
   ) : (
     <EmptyState
       icon={BadgePercent}
-      title="No offer open"
-      description="Create one to start filling quiet times."
-      action={{ label: "New offer", icon: Plus, onPress: openNew }}
+      title="Nothing to show yet"
+      description="Make an offer, and you can change it here."
+      action={{ label: copy.add, icon: Plus, onPress: openNew }}
     />
   );
   return (
@@ -221,16 +215,16 @@ function Empty({ onCreate, disabled }: { onCreate: () => void; disabled: boolean
     <View style={[styles.width, styles.empty]} testID="offers-empty">
       <EmptyState
         icon={BadgePercent}
-        title="No offers yet"
-        description={`Turn empty slots into ${v("bookings")}. The best deal for the ${v("customer")} is applied to the price automatically.`}
+        title={copy.empty.title}
+        description={`Get more ${v("bookings")} at quiet times. Here are some ideas.`}
       />
       <View style={styles.newButton}>
-        <Button label="New offer" icon={Plus} onPress={onCreate} disabled={disabled} testID="offers-create" />
+        <Button label={copy.add} icon={Plus} onPress={onCreate} disabled={disabled} testID="offers-create" />
       </View>
       <View style={styles.ideas}>
-        <Idea icon={Clock3} title="Off-peak" text="e.g. 20% off Tuesday and Wednesday afternoons." />
-        <Idea icon={Hourglass} title="Last-minute" text="e.g. €10 off times starting within 3 hours." />
-        <Idea icon={Sparkles} title="Launch" text="e.g. 15% off everything until the end of the month." />
+        <Idea icon={Clock3} title={copy.starters.quiet.title} text={copy.starters.quiet.text} />
+        <Idea icon={Hourglass} title={copy.starters.lastMinute.title} text={copy.starters.lastMinute.text} />
+        <Idea icon={Sparkles} title={copy.starters.opening.title} text={copy.starters.opening.text} />
       </View>
     </View>
   );
@@ -260,7 +254,7 @@ function Loading() {
     <View
       style={[styles.width, styles.loading]}
       accessible
-      accessibilityLabel="Loading offers"
+      accessibilityLabel={copy.loading}
       accessibilityRole="progressbar"
     >
       {[0, 1, 2].map((i) => (

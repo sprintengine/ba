@@ -1,3 +1,6 @@
+import { aiCredits } from "@/lib/copy/settings";
+import { assistant, assistantNotes, assistantQuestions, changeCard } from "@/lib/copy/account";
+import { containing } from "@/test/containing";
 import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -37,12 +40,12 @@ function renderBo(role: MemberRole = "owner") {
 
 async function openBo(user = userEvent.setup()) {
   renderBo();
-  await user.click(await screen.findByRole("button", { name: /^Open Bo/ }));
+  await user.click(await screen.findByRole("button", { name: new RegExp(`^${assistant.open("Bo")}`) }));
   return { user, dialog: await screen.findByRole("dialog") };
 }
 
 async function sendMessage(user: ReturnType<typeof userEvent.setup>, text: string) {
-  await user.type(screen.getByRole("textbox", { name: "Message Bo" }), text);
+  await user.type(screen.getByRole("textbox", { name: assistant.messageLabel("Bo") }), text);
   await user.keyboard("{Enter}");
 }
 
@@ -58,7 +61,9 @@ describe("Bo's character", () => {
       unmount();
     }
     renderDashboard(<BoCharacter mood="thinking" labelled />);
-    expect(screen.getByRole("img", { name: "Bo, thinking" }).querySelectorAll(".bo-dot")).toHaveLength(3);
+    expect(
+      screen.getByRole("img", { name: `Bo, ${assistant.moods.thinking}` }).querySelectorAll(".bo-dot"),
+    ).toHaveLength(3);
   });
 
   it("is decorative unless labelled, and still under reduced motion", () => {
@@ -91,11 +96,11 @@ describe("launcher", () => {
     };
     const user = userEvent.setup();
     renderBo();
-    const launcher = await screen.findByRole("button", { name: "Open Bo, 2 things need your attention" });
+    const launcher = await screen.findByRole("button", { name: assistant.openWithCount("Bo", 2) });
     expect(launcher).toHaveAttribute("data-mood", "attention");
     await user.keyboard("{Meta>}j{/Meta}");
     expect(await screen.findByRole("dialog")).toBeInTheDocument();
-    expect(screen.getByText("2 things need a look.")).toBeInTheDocument();
+    expect(screen.getByText(assistant.needYou(2))).toBeInTheDocument();
     await user.keyboard("{Control>}j{/Control}");
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
   });
@@ -111,7 +116,7 @@ describe("home", () => {
       "/dashboard/lumen-physio/bookings?status=pending_approval",
     );
     await user.click(
-      within(card).getByRole("button", { name: "Dismiss: 2 appointments waiting for approval" }),
+      within(card).getByRole("button", { name: assistant.dismiss("2 appointments waiting for approval") }),
     );
     await waitFor(() => expect(api.calls.some((c) => c.path.endsWith("/nudges/n1/dismiss"))).toBe(true));
     await waitFor(() =>
@@ -123,7 +128,7 @@ describe("home", () => {
     api.state = { ...api.state, nudges: [nudge()] };
     api.next = new Turn();
     const { user } = await openBo();
-    await user.click(screen.getByRole("button", { name: "Ask Bo" }));
+    await user.click(screen.getByRole("button", { name: assistant.ask("Bo") }));
     await waitFor(() => expect(api.sent).toEqual(["Show me the appointments waiting for my approval."]));
     expect(
       within(screen.getByRole("log")).getByText("Show me the appointments waiting for my approval."),
@@ -132,31 +137,32 @@ describe("home", () => {
 
   it("offers quick actions in the business's own words", async () => {
     await openBo();
-    const actions = screen.getByRole("list", { name: "Quick actions" });
-    expect(within(actions).getByRole("button", { name: "What's on today?" })).toBeEnabled();
-    expect(within(actions).getByRole("link", { name: /New appointment/ })).toHaveAttribute(
-      "href",
-      "/dashboard/lumen-physio/bookings?new=1",
-    );
+    const actions = screen.getByRole("list", { name: assistant.shortcuts });
+    expect(within(actions).getByRole("button", { name: assistantQuestions.today })).toBeEnabled();
+    expect(
+      within(actions).getByRole("link", { name: containing(assistantQuestions.newBooking("appointment")) }),
+    ).toHaveAttribute("href", "/dashboard/lumen-physio/bookings?new=1");
   });
 
   it("warns when credits are running low", async () => {
     api.state = { ...api.state, credits: credits({ used: 800, remaining: 200, runningLow: true }) };
     await openBo();
     expect(screen.getByRole("status")).toHaveTextContent(
-      "Running low on AI credits: 200 left until Sun, 1 Nov.",
+      `${aiCredits.low} ${aiCredits.lowNext("200", "Sun, 1 Nov")}`,
     );
   });
 
   it("without an AI model: an honest notice, no chatting, shortcuts still work", async () => {
     api.state = { ...api.state, configured: false, nudges: [nudge()] };
     await openBo();
-    expect(screen.getByText("AI isn't configured on this server")).toBeInTheDocument();
-    expect(screen.getByRole("textbox", { name: "Message Bo" })).toBeDisabled();
-    expect(screen.getByRole("button", { name: "What's on today?" })).toBeDisabled();
-    expect(screen.queryByRole("button", { name: "Ask Bo" })).not.toBeInTheDocument();
+    expect(screen.getByText(assistant.off.title)).toBeInTheDocument();
+    expect(screen.getByRole("textbox", { name: assistant.messageLabel("Bo") })).toBeDisabled();
+    expect(screen.getByRole("button", { name: assistantQuestions.today })).toBeDisabled();
+    expect(screen.queryByRole("button", { name: assistant.ask("Bo") })).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: /Review/ })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /New appointment/ })).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: containing(assistantQuestions.newBooking("appointment")) }),
+    ).toBeInTheDocument();
   });
 });
 
@@ -166,10 +172,10 @@ describe("chat", () => {
     api.next = turn;
     const { user } = await openBo();
     await sendMessage(user, "What's on today?");
-    const log = await screen.findByRole("log", { name: "Conversation with Bo" });
-    expect(within(log).getByText("What's on today?")).toBeInTheDocument();
+    const log = await screen.findByRole("log", { name: assistant.chatLabel("Bo") });
+    expect(within(log).getByText(assistantQuestions.today)).toBeInTheDocument();
     await waitFor(() => expect(face()).toHaveAttribute("data-mood", "thinking"));
-    expect(screen.getByText("Bo is thinking…")).toBeInTheDocument();
+    expect(screen.getByText(assistant.thinking("Bo"))).toBeInTheDocument();
     expect(log).toHaveAttribute("aria-busy", "true");
 
     act(() =>
@@ -218,8 +224,8 @@ describe("chat", () => {
       }),
     );
     await waitFor(() => expect(face()).toHaveAttribute("data-mood", "success"));
-    expect(screen.getByText("986 AI credits left")).toBeInTheDocument();
-    expect(screen.queryByText("Bo is thinking…")).not.toBeInTheDocument();
+    expect(screen.getByText(assistant.creditsLeft("986"))).toBeInTheDocument();
+    expect(screen.queryByText(assistant.thinking("Bo"))).not.toBeInTheDocument();
     expect(log).toHaveAttribute("aria-busy", "false");
   });
 
@@ -239,7 +245,7 @@ describe("chat", () => {
       ),
     );
     const card = await screen.findByRole("region", { name: "New booking" });
-    expect(within(card).getByText("Needs your OK")).toBeInTheDocument();
+    expect(within(card).getByText(changeCard.status.pending)).toBeInTheDocument();
     expect(within(card).getByText("Tue 6 Oct, 10:00–11:00")).toBeInTheDocument();
     expect(within(card).getByText("€40").tagName).toBe("DEL");
     expect(within(card).getByText("BA-7K3F9Q · Consult · Jordan Casey")).toBeInTheDocument();
@@ -250,7 +256,7 @@ describe("chat", () => {
     expect(
       await within(card).findByText("Booked Consult for Robin Example (BA-NEW001)."),
     ).toBeInTheDocument();
-    expect(within(card).getByText("Done")).toBeInTheDocument();
+    expect(within(card).getByText(changeCard.status.confirmed)).toBeInTheDocument();
     expect(within(card).getByRole("link", { name: "Open calendar" })).toHaveAttribute(
       "href",
       "/dashboard/lumen-physio/calendar?date=2026-10-06",
@@ -265,8 +271,8 @@ describe("chat", () => {
     await sendMessage(user, "Book Robin");
     act(() => turn.end({ type: "done", message: reply({ actions: [proposal()] }), credits: credits() }));
     const card = await screen.findByRole("region", { name: "New booking" });
-    await user.click(within(card).getByRole("button", { name: "Decline" }));
-    expect(await within(card).findByText("Declined. Nothing changed.")).toBeInTheDocument();
+    await user.click(within(card).getByRole("button", { name: changeCard.decline }));
+    expect(await within(card).findByText(changeCard.declined)).toBeInTheDocument();
     expect(api.calls.some((c) => c.path.endsWith("/actions/act1/reject"))).toBe(true);
   });
 
@@ -284,8 +290,8 @@ describe("chat", () => {
     const { user } = await openBo();
     await sendMessage(user, "Hello");
     const alert = await screen.findByRole("alert");
-    expect(alert).toHaveTextContent("Out of AI credits for this month");
-    expect(within(alert).getByRole("link", { name: "See usage and plans" })).toHaveAttribute(
+    expect(alert).toHaveTextContent(assistant.outOfCredits);
+    expect(within(alert).getByRole("link", { name: assistant.seePlans })).toHaveAttribute(
       "href",
       "/dashboard/lumen-physio/settings/billing",
     );
@@ -315,11 +321,11 @@ describe("chat", () => {
     await waitFor(() => expect(face()).toHaveAttribute("data-mood", "thinking"));
     act(() => turn.end({ type: "text", delta: "Let me look" }));
     const alert = await screen.findByRole("alert");
-    expect(alert).toHaveTextContent("Bo stopped before finishing that answer. Please try again.");
+    expect(alert).toHaveTextContent(assistant.unfinished);
     await waitFor(() => expect(face()).toHaveAttribute("data-mood", "error"));
-    expect(screen.queryByText("Bo is thinking…")).not.toBeInTheDocument();
-    const log = screen.getByRole("log", { name: "Conversation with Bo" });
-    expect(within(log).getByText("What's on today?")).toBeInTheDocument();
+    expect(screen.queryByText(assistant.thinking("Bo"))).not.toBeInTheDocument();
+    const log = screen.getByRole("log", { name: assistant.chatLabel("Bo") });
+    expect(within(log).getByText(assistantQuestions.today)).toBeInTheDocument();
     expect(within(log).getByText("Let me look")).toBeInTheDocument();
   });
 
@@ -331,7 +337,9 @@ describe("chat", () => {
     const { user } = await openBo();
     await sendMessage(user, "Move Robin to Friday");
     expect(await screen.findByRole("alert")).toHaveTextContent("Bo is still answering in this conversation.");
-    expect(screen.getByRole("textbox", { name: "Message Bo" })).toHaveValue("Move Robin to Friday");
+    expect(screen.getByRole("textbox", { name: assistant.messageLabel("Bo") })).toHaveValue(
+      "Move Robin to Friday",
+    );
   });
 
   it("leaving while a conversation is being created sends nothing", async () => {
@@ -339,23 +347,23 @@ describe("chat", () => {
     api.creating = new Promise((resolve) => (release = resolve));
     api.next = new Turn();
     const { user } = await openBo();
-    await user.click(screen.getByRole("button", { name: "What's on today?" }));
+    await user.click(screen.getByRole("button", { name: assistantQuestions.today }));
     await waitFor(() =>
       expect(api.fetch.mock.calls.some(([input]) => String(input).endsWith("/assistant/threads"))).toBe(true),
     );
-    await user.click(screen.getByRole("button", { name: "New chat" }));
+    await user.click(screen.getByRole("button", { name: assistant.newChat }));
     await act(async () => release());
-    expect(await screen.findByText("What can I help with?")).toBeInTheDocument();
+    expect(await screen.findByText(assistant.welcome)).toBeInTheDocument();
     expect(api.sent).toEqual([]);
   });
 
   it("is keyboard friendly: Enter sends, Shift+Enter adds a line", async () => {
     api.next = new Turn();
     const { user } = await openBo();
-    const box = screen.getByRole("textbox", { name: "Message Bo" });
+    const box = screen.getByRole("textbox", { name: assistant.messageLabel("Bo") });
     await user.type(box, "Line one{Shift>}{Enter}{/Shift}Line two");
     expect(box).toHaveValue("Line one\nLine two");
-    expect(screen.getByRole("button", { name: "Send" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: assistant.send })).toBeEnabled();
     await user.keyboard("{Enter}");
     await waitFor(() => expect(api.sent).toEqual(["Line one\nLine two"]));
     expect(box).toHaveValue("");
@@ -365,15 +373,12 @@ describe("chat", () => {
 describe("memory", () => {
   it("owners add facts; staff can only read them", async () => {
     const { user } = await openBo();
-    await user.click(screen.getByRole("button", { name: "Memory" }));
-    expect(await screen.findByText(/Nothing saved yet/)).toBeInTheDocument();
-    await user.type(
-      screen.getByRole("textbox", { name: "Add something to remember" }),
-      "We close early on Fridays",
-    );
-    await user.click(screen.getByRole("button", { name: "Add" }));
+    await user.click(screen.getByRole("button", { name: assistant.memory }));
+    expect(await screen.findByText(containing(assistantNotes.empty))).toBeInTheDocument();
+    await user.type(screen.getByRole("textbox", { name: assistantNotes.add }), "We close early on Fridays");
+    await user.click(screen.getByRole("button", { name: assistantNotes.addAction }));
     expect(
-      await within(await screen.findByRole("list", { name: "What Bo remembers" })).findByText(
+      await within(await screen.findByRole("list", { name: assistantNotes.list("Bo") })).findByText(
         "We close early on Fridays",
       ),
     ).toBeInTheDocument();
@@ -391,10 +396,10 @@ describe("memory", () => {
       400,
     );
     const { user } = await openBo();
-    await user.click(screen.getByRole("button", { name: "Memory" }));
-    const box = await screen.findByRole("textbox", { name: "Add something to remember" });
+    await user.click(screen.getByRole("button", { name: assistant.memory }));
+    const box = await screen.findByRole("textbox", { name: assistantNotes.add });
     await user.type(box, "Odd text");
-    await user.click(screen.getByRole("button", { name: "Add" }));
+    await user.click(screen.getByRole("button", { name: assistantNotes.addAction }));
     expect(await screen.findByText("Contains invalid characters")).toBeInTheDocument();
     expect(box).toHaveValue("Odd text");
     expect(api.memory).toEqual([]);
@@ -404,10 +409,10 @@ describe("memory", () => {
     api.memory = [{ id: "m1", text: "Parking at the back", createdBy: null, createdAt: "", updatedAt: "" }];
     const user = userEvent.setup();
     renderBo("staff");
-    await user.click(await screen.findByRole("button", { name: /^Open Bo/ }));
-    await user.click(await screen.findByRole("button", { name: "Memory" }));
+    await user.click(await screen.findByRole("button", { name: new RegExp(`^${assistant.open("Bo")}`) }));
+    await user.click(await screen.findByRole("button", { name: assistant.memory }));
     expect(await screen.findByText("Parking at the back")).toBeInTheDocument();
-    expect(screen.queryByRole("textbox", { name: "Add something to remember" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("textbox", { name: assistantNotes.add })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /^Edit:/ })).not.toBeInTheDocument();
   });
 });

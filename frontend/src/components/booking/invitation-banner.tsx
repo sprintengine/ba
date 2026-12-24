@@ -1,5 +1,8 @@
 import { MailOpen } from "lucide-react";
+import { myBookings } from "@/lib/copy/booking";
 import type { PendingInvitation } from "@/lib/api/types";
+
+const copy = myBookings.invitation;
 
 /**
  * A team invitation on My bookings. Invitations for the user's email are accepted when /v1/me loads, so one still
@@ -13,12 +16,9 @@ export function InvitationBanner({ invitation }: { invitation: PendingInvitation
         <MailOpen className="size-4" aria-hidden />
       </span>
       <div className="min-w-0 flex-1">
-        <p className="font-medium text-brand-soft-foreground">
-          You&apos;re invited to join {invitation.businessName}
-        </p>
+        <p className="font-medium text-brand-soft-foreground">{copy.title(invitation.businessName)}</p>
         <p className="text-sm text-brand-soft-foreground/80">
-          As {invitation.role === "admin" ? "an admin" : `a ${invitation.role}`}, but their team is full on
-          its current plan. You&apos;ll join automatically once they free up a seat or upgrade.
+          {copy.body(invitation.role === "admin" ? copy.admin : copy.staff)}
         </p>
       </div>
     </div>

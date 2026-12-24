@@ -2,6 +2,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Booking } from "@/lib/api/types";
+import * as copy from "@/lib/copy/dashboard";
 import { expectNoAxeViolations } from "@/test/axe";
 import { BookingActionsProvider } from "../booking/booking-actions-provider";
 import { BookingsList } from "../bookings/bookings-list";
@@ -217,7 +218,7 @@ describe("BookingsList", () => {
     await screen.findByText("No appointments match");
     await user.click(screen.getByRole("button", { name: /Filters/ }));
     expect(await screen.findByRole("button", { name: /1 Sept 2099|1 Sep 2099/ })).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: /^To\b(?!day)/ }));
+    await user.click(screen.getByRole("button", { name: /^To\b(?!day| approve)/ }));
     await user.click(await screen.findByRole("button", { name: /\b5 September 2099/ }));
     replacedWith("range=custom&from=2099-09-01&to=2099-09-05");
   });
@@ -241,7 +242,7 @@ describe("BookingsList", () => {
     await screen.findByRole("table");
 
     await user.click(screen.getByRole("button", { name: /Filters/ }));
-    await user.click(await screen.findByRole("combobox", { name: "Date range" }));
+    await user.click(await screen.findByRole("combobox", { name: copy.bookingsList.filters.datesLabel }));
     await user.click(await screen.findByRole("option", { name: "Past 30 days" }));
     replacedWith("range=past30");
 

@@ -1,10 +1,9 @@
 import type { SiteThemeDef } from "./types";
+import { websiteStyles } from "@/lib/copy/website";
 
 export const CLINICAL: SiteThemeDef = {
   key: "clinical",
-  name: "Clinical",
-  description: "Crisp, cool and trustworthy. Clear information first.",
-  bestFor: "GP practices, dental, clinics",
+  ...websiteStyles.clinical,
   fonts: {
     heading: "--font-plex",
     body: "--font-plex",

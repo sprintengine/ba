@@ -14,6 +14,7 @@ import {
   type NativeScrollEvent,
   type NativeSyntheticEvent,
 } from "react-native";
+import { assistant as copy } from "@shared/copy/account";
 import type { ChatMessage } from "@shared/api/types";
 import type { ChatError } from "@shared/assistant/chat-state";
 import { ASSISTANT_NAME } from "@shared/assistant/constants";
@@ -33,9 +34,9 @@ const STICK_TO_END = 80;
 
 /** Copy for a turn refused before it started (or stopped without a notice), with the way out. */
 export function turnErrorTitle(error: ChatError): string {
-  if (error.code === "AI_LIMIT_REACHED") return "Out of AI credits for this month";
-  if (error.code === "AI_NOT_CONFIGURED") return "AI isn't set up yet";
-  return "That didn't go through";
+  if (error.code === "AI_LIMIT_REACHED") return copy.outOfCredits;
+  if (error.code === "AI_NOT_CONFIGURED") return copy.off.title;
+  return copy.failed;
 }
 
 function TurnError({ error }: { error: ChatError }) {
@@ -59,7 +60,7 @@ function TurnError({ error }: { error: ChatError }) {
         <Button
           size="sm"
           variant="ghost"
-          label="See usage and plans"
+          label={copy.seePlans}
           onPress={() => navigate(dashboardHref(business.slug, "settings/billing"))}
         />
       ) : null}
@@ -100,14 +101,14 @@ export function ChatLog({ onTurnEnd }: { onTurnEnd?: (reply: string) => void }) 
         `${turnErrorTitle(chatState.error)}. ${chatState.error.message}`,
       );
     } else if (last?.role === "assistant" && last.text) {
-      AccessibilityInfo.announceForAccessibility(`${ASSISTANT_NAME} said: ${plainText(last.text)}`);
+      AccessibilityInfo.announceForAccessibility(`${copy.bo(ASSISTANT_NAME)}: ${plainText(last.text)}`);
       onTurnEnd?.(last.text);
     }
   }, [idle, liveMessages, chatState.error, onTurnEnd]);
 
   useEffect(() => {
     if (chatState.status === "sending")
-      AccessibilityInfo.announceForAccessibility(`${ASSISTANT_NAME} is thinking`);
+      AccessibilityInfo.announceForAccessibility(copy.thinking(ASSISTANT_NAME));
   }, [chatState.status]);
 
   const onScroll = useCallback((e: NativeSyntheticEvent<NativeScrollEvent>) => {
@@ -137,7 +138,7 @@ export function ChatLog({ onTurnEnd }: { onTurnEnd?: (reply: string) => void }) 
         style={styles.loading}
         accessible
         accessibilityRole="progressbar"
-        accessibilityLabel="Loading conversation"
+        accessibilityLabel="Loading your chat"
       >
         <View style={styles.end}>
           <Skeleton height={40} width="66%" radius="2xl" />
@@ -154,11 +155,10 @@ export function ChatLog({ onTurnEnd }: { onTurnEnd?: (reply: string) => void }) 
         {!configured ? <NotConfigured /> : null}
         <BoAvatar mood={mood} size={64} />
         <Text variant="headline" align="center">
-          What can I help with?
+          {copy.welcome}
         </Text>
         <Text variant="callout" tone="muted" align="center" style={styles.welcomeText}>
-          Ask about your schedule, find a free slot, or tell me what to change. I&apos;ll show you every
-          change before it happens.
+          {copy.welcomeBody}
         </Text>
         <QuickActions centred />
       </View>
@@ -186,7 +186,7 @@ export function ChatLog({ onTurnEnd }: { onTurnEnd?: (reply: string) => void }) 
       maintainVisibleContentPosition={{ startRenderingFromBottom: true, autoscrollToBottomThreshold: 0.2 }}
       keyboardDismissMode="interactive"
       keyboardShouldPersistTaps="handled"
-      accessibilityLabel={`Conversation with ${ASSISTANT_NAME}`}
+      accessibilityLabel={copy.chatLabel(ASSISTANT_NAME)}
       testID="chat-log"
       ListHeaderComponent={!configured ? <NotConfigured /> : null}
       ListFooterComponent={
@@ -195,7 +195,7 @@ export function ChatLog({ onTurnEnd }: { onTurnEnd?: (reply: string) => void }) 
             <View style={styles.thinking} accessibilityRole="progressbar" testID="assistant-thinking">
               <BoAvatar mood="thinking" size={28} />
               <Text variant="callout" tone="muted">
-                {ASSISTANT_NAME} is thinking…
+                {copy.thinking(ASSISTANT_NAME)}
               </Text>
             </View>
           ) : null}

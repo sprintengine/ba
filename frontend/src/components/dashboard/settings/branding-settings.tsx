@@ -5,6 +5,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { CalendarDays, ImageIcon } from "lucide-react";
 import { useUpdateBusiness } from "@/lib/api/hooks";
 import { useCurrentBusiness } from "@/lib/business/business-context";
+import { brandingSettings as copy } from "@/lib/copy/settings";
 import { flattenFieldErrors } from "@/lib/settings/api-fields";
 import {
   brandingSchema,
@@ -37,9 +38,9 @@ const toValues = businessToBrandingValues;
 
 /** The words a business can change: what a row asks about, with the one and the many side by side. */
 const WORDING = [
-  { label: "What's booked", one: "booking", many: "bookings" },
-  { label: "Who books", one: "customer", many: "customers" },
-  { label: "Who or what is booked", one: "resource", many: "resources" },
+  { label: copy.words.booking, one: "booking", many: "bookings" },
+  { label: copy.words.customer, one: "customer", many: "customers" },
+  { label: copy.words.resource, one: "resource", many: "resources" },
 ] as const;
 
 export function BrandingSettings() {
@@ -62,67 +63,56 @@ export function BrandingSettings() {
           }
         }}
       >
-        <SettingGroup title="Preview" description="Your booking page header, live as you edit.">
+        <SettingGroup title={copy.preview.title} description={copy.preview.body}>
           <Preview />
         </SettingGroup>
-        <SettingGroup
-          title="Colour and images"
-          description="We adjust your colour automatically so text stays readable in light and dark mode."
-        >
+        <SettingGroup title={copy.look.title} description={copy.look.body}>
           <SettingFormRow<V, "primaryColor">
             name="primaryColor"
             stacked
-            label="Brand colour"
-            help="Used for buttons, selected dates and links."
+            label={copy.look.colour}
+            help={copy.look.colourHelp}
           >
             {(field) => <ColorPicker value={field.value} onValueChange={field.onChange} />}
           </SettingFormRow>
-          <SettingFormRow<V, "logoUrl">
-            name="logoUrl"
-            label="Logo"
-            help="A square image works best. Upload one, or paste an image address."
-          >
+          <SettingFormRow<V, "logoUrl"> name="logoUrl" label={copy.look.logo} help={copy.look.logoHelp}>
             {(field) => (
               <div className="flex flex-col gap-2">
                 <ImageUploadDropzone
                   compact
-                  label="Upload a logo"
+                  label={copy.look.logoUpload}
                   businessId={business.id}
                   onUploaded={(u) => field.onChange(u.url)}
                 />
                 <Input
                   {...field}
                   type="url"
-                  placeholder="https://…/logo.png"
+                  placeholder={copy.look.logoPlaceholder}
                   leading={<ImageIcon />}
-                  aria-label="Logo image address"
+                  aria-label={copy.look.logoAddress}
                 />
               </div>
             )}
           </SettingFormRow>
           <SettingFormRow<V, "coverImageUrl">
             name="coverImageUrl"
-            label="Cover image"
-            help={
-              business.sitesEnabled
-                ? "Wide photo (3:1) used when your site has no hero image of its own."
-                : "Wide photo (3:1) shown at the top of your booking page."
-            }
+            label={copy.look.cover}
+            help={business.sitesEnabled ? copy.look.coverHelpWithSite : copy.look.coverHelp}
           >
             {(field) => (
               <div className="flex flex-col gap-2">
                 <ImageUploadDropzone
                   compact
-                  label="Upload a cover image"
+                  label={copy.look.coverUpload}
                   businessId={business.id}
                   onUploaded={(u) => field.onChange(u.url)}
                 />
                 <Input
                   {...field}
                   type="url"
-                  placeholder="https://…/cover.jpg"
+                  placeholder={copy.look.coverPlaceholder}
                   leading={<ImageIcon />}
-                  aria-label="Cover image address"
+                  aria-label={copy.look.coverAddress}
                 />
               </div>
             )}
@@ -130,25 +120,19 @@ export function BrandingSettings() {
         </SettingGroup>
         {/* With a site, the booking pages wear the site's theme (chosen in the site editor) instead. */}
         {!business.sitesEnabled && (
-          <SettingGroup
-            title="Booking page style"
-            description="Fonts, corners and surfaces. Your colour, logo and cover go on top."
-          >
+          <SettingGroup title={copy.style.title} description={copy.style.body}>
             <StyleField />
           </SettingGroup>
         )}
-        <SettingGroup
-          title="Wording"
-          description="Use the words your customers use: a physio has patients and appointments, a school has students and lessons. One on the left, many on the right."
-        >
+        <SettingGroup title={copy.words.title} description={copy.words.body}>
           {WORDING.map(({ label, one, many }) => (
             <SettingRow key={one} label={label}>
               <div className="grid grid-cols-2 gap-2">
                 <FormField<V, typeof one> name={one}>
-                  {(field) => <Input {...field} autoComplete="off" aria-label={`${label} (one)`} />}
+                  {(field) => <Input {...field} autoComplete="off" aria-label={copy.words.one(label)} />}
                 </FormField>
                 <FormField<V, typeof many> name={many}>
-                  {(field) => <Input {...field} autoComplete="off" aria-label={`${label} (many)`} />}
+                  {(field) => <Input {...field} autoComplete="off" aria-label={copy.words.many(label)} />}
                 </FormField>
               </div>
             </SettingRow>
@@ -213,12 +197,14 @@ function Preview() {
   const cover = isImageUrl(v.coverImageUrl) ? v.coverImageUrl : null;
   const logo = isImageUrl(v.logoUrl) ? v.logoUrl : null;
   return (
-    <div role="group" aria-label="Booking page preview">
+    <div role="group" aria-label={copy.preview.label}>
       <PreviewTheme style={business.sitesEnabled ? null : v.portalStyle} color={color}>
         <div className="flex h-14 items-center gap-3 border-b border-border/70 px-4">
           <BusinessTile name={business.name} logoUrl={logo} color={color} size="lg" className="size-8" />
           <span className="truncate text-sm font-semibold tracking-tight">{business.name}</span>
-          <span className="ml-auto text-xs text-muted-foreground">My {vocab(v, "bookings")}</span>
+          <span className="ml-auto text-xs text-muted-foreground">
+            {copy.preview.myBookings(vocab(v, "bookings"))}
+          </span>
         </div>
         {cover && (
           <div className="px-4 pt-4">
@@ -229,13 +215,13 @@ function Preview() {
         <div className="flex flex-col gap-3 p-4">
           <p className="site-heading text-base font-semibold tracking-tight">
             {/* The default wording has no noun to book: nobody says "Book a booking". */}
-            {noun === "booking" ? "Book online" : `Book ${/^[aeiou]/i.test(noun) ? "an" : "a"} ${noun}`}
+            {noun === "booking" ? copy.preview.bookOnline : copy.preview.bookOne(noun)}
           </p>
           <div className="flex items-center justify-between gap-3 rounded-lg border border-brand-border bg-brand-soft/60 px-3 py-2.5">
             <span className="flex items-center gap-2 text-sm font-medium">
-              <CalendarDays className="size-4 text-brand" /> Initial consultation
+              <CalendarDays className="size-4 text-brand" /> {copy.preview.service}
             </span>
-            <span className="text-xs text-muted-foreground">45 min</span>
+            <span className="text-xs text-muted-foreground">{copy.preview.length}</span>
           </div>
           <div className="flex flex-wrap gap-1.5">
             {["09:00", "09:45", "10:30", "11:15"].map((t, i) => (
@@ -252,7 +238,7 @@ function Preview() {
             ))}
           </div>
           <Button variant="primary" size="sm" tabIndex={-1} className="pointer-events-none self-start">
-            Continue
+            {copy.preview.next}
           </Button>
         </div>
       </PreviewTheme>

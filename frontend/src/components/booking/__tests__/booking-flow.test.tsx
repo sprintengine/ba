@@ -2,6 +2,14 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
+import {
+  bookingErrors,
+  bookingSummary,
+  detailsStep,
+  reviewStep,
+  serviceStep,
+  timeStep,
+} from "@/lib/copy/booking";
 import { addDaysToPlainDate, zonedToIso } from "@/lib/format";
 import { VocabularyProvider } from "@/lib/vocabulary";
 import { must } from "@/test/must";
@@ -120,7 +128,7 @@ function renderFlow(services = [consult]) {
 }
 
 async function pickFirstSlot(user: ReturnType<typeof userEvent.setup>) {
-  const times = await screen.findByRole("group", { name: "Available times" }, { timeout: 3000 });
+  const times = await screen.findByRole("group", { name: timeStep.times }, { timeout: 3000 });
   await user.click(must(within(times).getAllByRole("button")[0], "first time"));
 }
 
@@ -139,16 +147,16 @@ describe("BookingFlow", () => {
     renderFlow();
 
     // Focus stays where it is on arrival, and moves to each new step's heading.
-    expect(screen.getByRole("heading", { name: "Choose a service" })).not.toHaveFocus();
+    expect(screen.getByRole("heading", { name: serviceStep.title })).not.toHaveFocus();
     await user.click(screen.getByRole("button", { name: /Phone consult/ }));
-    const timeHeading = await screen.findByRole("heading", { name: "Pick a time" });
+    const timeHeading = await screen.findByRole("heading", { name: timeStep.title });
     await waitFor(() => expect(timeHeading).toHaveFocus());
     expect(screen.getByText(/^Step 2/)).toHaveTextContent(/^Step 2 of 4$/);
     expect(new URLSearchParams(window.location.search).get("service")).toBe("s3");
     expect(new URLSearchParams(window.location.search).get("step")).toBe("time");
 
     await pickFirstSlot(user);
-    expect(await screen.findByRole("heading", { name: "Your details" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: detailsStep.title })).toBeInTheDocument();
     const params = new URLSearchParams(window.location.search);
     expect(params.get("time")).toBe("10:00");
     expect(params.get("date")).toMatch(/^\d{4}-\d{2}-\d{2}$/);
@@ -160,17 +168,17 @@ describe("BookingFlow", () => {
 
     // Validation blocks an empty form.
     await user.click(must(screen.getAllByRole("button", { name: /^Review/ })[0], "Review button"));
-    expect(await screen.findByText("Enter your name")).toBeInTheDocument();
+    expect(await screen.findByText(detailsStep.errors.name)).toBeInTheDocument();
 
     await user.type(screen.getByLabelText(/Full name/), "Alex Morgan");
     await user.type(screen.getByLabelText(/^Email/), "alex.morgan@example.com");
     await user.click(must(screen.getAllByRole("button", { name: /^Review/ })[0], "Review button"));
-    expect(await screen.findByRole("heading", { name: "Review and confirm" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: reviewStep.title })).toBeInTheDocument();
     expect(screen.getByText("Alex Morgan")).toBeInTheDocument();
 
     // Back goes to the previous step.
     await user.click(screen.getByRole("button", { name: /Back/ }));
-    expect(await screen.findByRole("heading", { name: "Your details" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: detailsStep.title })).toBeInTheDocument();
   });
 
   it("returns to the time step with fresh slots when the slot was just taken, then books", async () => {
@@ -194,15 +202,15 @@ describe("BookingFlow", () => {
     await user.type(await screen.findByLabelText(/Full name/), "Alex Morgan");
     await user.type(screen.getByLabelText(/^Email/), "alex.morgan@example.com");
     await user.click(must(screen.getAllByRole("button", { name: /^Review/ })[0], "Review button"));
-    await screen.findByRole("heading", { name: "Review and confirm" });
+    await screen.findByRole("heading", { name: reviewStep.title });
 
     const availabilityCallsBefore = calls.filter((c) => c.url.includes("/availability")).length;
     await user.click(
       must(screen.getAllByRole("button", { name: /Confirm appointment/ })[0], "Confirm button"),
     );
 
-    expect(await screen.findByRole("heading", { name: "Pick a time" })).toBeInTheDocument();
-    expect(screen.getByRole("alert")).toHaveTextContent(/Someone just booked that time/);
+    expect(await screen.findByRole("heading", { name: timeStep.title })).toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent(timeStep.justTaken);
     expect(new URLSearchParams(window.location.search).get("time")).toBeNull();
     await waitFor(() =>
       expect(calls.filter((c) => c.url.includes("/availability")).length).toBeGreaterThan(
@@ -213,7 +221,7 @@ describe("BookingFlow", () => {
     // Details are kept; pick another time and confirm.
     await pickFirstSlot(user);
     await user.click(must(screen.getAllByRole("button", { name: /^Review/ })[0], "Review button"));
-    await screen.findByRole("heading", { name: "Review and confirm" });
+    await screen.findByRole("heading", { name: reviewStep.title });
     await act(async () => {
       await user.click(
         must(screen.getAllByRole("button", { name: /Confirm appointment/ })[0], "Confirm button"),
@@ -254,16 +262,16 @@ describe("BookingFlow", () => {
     await user.type(await screen.findByLabelText(/Full name/), "Alex Morgan");
     await user.type(screen.getByLabelText(/^Email/), "alex.morgan@example.com");
     await user.click(must(screen.getAllByRole("button", { name: /^Review/ })[0], "Review button"));
-    await screen.findByRole("heading", { name: "Review and confirm" });
+    await screen.findByRole("heading", { name: reviewStep.title });
 
-    const howToPay = screen.getByRole("radiogroup", { name: "How to pay" });
-    expect(within(howToPay).getByRole("radio", { name: /Pay online now/ })).toBeChecked();
+    const howToPay = screen.getByRole("radiogroup", { name: reviewStep.howToPay });
+    expect(within(howToPay).getByRole("radio", { name: new RegExp(reviewStep.payOnline) })).toBeChecked();
     // Online payment turns out not to be available: the alert points to paying at the venue.
     await user.click(must(screen.getAllByRole("button", { name: /Continue to payment · €50/ })[0], "Pay"));
-    expect(await screen.findByRole("alert")).toHaveTextContent(/Choose “Pay at the venue” under Payment/);
+    expect(await screen.findByRole("alert")).toHaveTextContent(bookingErrors.noPayments.payInPerson);
 
-    await user.click(within(howToPay).getByRole("radio", { name: /Pay at the venue/ }));
-    expect(screen.getAllByText("Nothing to pay now. Pay at your appointment.").length).toBeGreaterThan(0);
+    await user.click(within(howToPay).getByRole("radio", { name: new RegExp(reviewStep.payInPerson) }));
+    expect(screen.getAllByText(bookingSummary.inPerson).length).toBeGreaterThan(0);
     await act(async () => {
       await user.click(
         must(screen.getAllByRole("button", { name: /Confirm appointment/ })[0], "Confirm button"),
@@ -317,13 +325,13 @@ describe("BookingFlow", () => {
     await user.type(await screen.findByLabelText(/Full name/), "Alex Morgan");
     await user.type(screen.getByLabelText(/^Email/), "alex.morgan@example.com");
     await user.click(must(screen.getAllByRole("button", { name: /^Review/ })[0], "Review button"));
-    await screen.findByRole("heading", { name: "Review and confirm" });
+    await screen.findByRole("heading", { name: reviewStep.title });
 
     // The deal's last redemption goes to someone else before this customer confirms.
     deals.dealEveryDay = false;
     await user.click(must(screen.getAllByRole("button", { name: /Confirm appointment/ })[0], "Confirm"));
     const alert = await screen.findByRole("alert");
-    expect(alert).toHaveTextContent("The price has changed");
+    expect(alert).toHaveTextContent(bookingErrors.priceChanged.title);
     expect(alert).toHaveTextContent("€50");
     expect(replace).not.toHaveBeenCalled();
     const posts = () => calls.filter((c) => c.method === "POST");
@@ -357,12 +365,12 @@ describe("BookingFlow", () => {
     await user.type(await screen.findByLabelText(/Full name/), "Alex Morgan");
     await user.type(screen.getByLabelText(/^Email/), "alex.morgan@example.com");
     await user.click(must(screen.getAllByRole("button", { name: /^Review/ })[0], "Review button"));
-    await screen.findByRole("heading", { name: "Review and confirm" });
+    await screen.findByRole("heading", { name: reviewStep.title });
 
     await user.click(
       must(screen.getAllByRole("button", { name: /Confirm appointment/ })[0], "Confirm button"),
     );
-    expect(await screen.findByRole("alert")).toHaveTextContent(/We couldn't reach the booking system/);
+    expect(await screen.findByRole("alert")).toHaveTextContent(bookingErrors.offline.title);
     await act(async () => {
       await user.click(
         must(screen.getAllByRole("button", { name: /Confirm appointment/ })[0], "Confirm button"),
@@ -395,12 +403,12 @@ describe("BookingFlow", () => {
     await user.type(await screen.findByLabelText(/Full name/), "Alex Morgan");
     await user.type(screen.getByLabelText(/^Email/), "alex.morgan@example.com");
     await user.click(must(screen.getAllByRole("button", { name: /^Review/ })[0], "Review button"));
-    await screen.findByRole("heading", { name: "Review and confirm" });
+    await screen.findByRole("heading", { name: reviewStep.title });
 
     await user.click(
       must(screen.getAllByRole("button", { name: /Confirm appointment/ })[0], "Confirm button"),
     );
-    expect(await screen.findByRole("heading", { name: "Your details" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: detailsStep.title })).toBeInTheDocument();
     expect(await screen.findByText("This email address can't receive mail")).toBeInTheDocument();
   });
 });
@@ -430,11 +438,11 @@ describe("BookingFlow time step availability", () => {
     const calls = stubApi([], { dealOn: "2026-10-15" });
     openTimeStep("2026-10-15");
 
-    const times = await screen.findByRole("group", { name: "Available times" });
+    const times = await screen.findByRole("group", { name: timeStep.times });
     expect(within(times).getByRole("button", { name: /10:00/ })).toHaveTextContent("20% off");
     expect(screen.getByRole("heading", { name: /15 October/ })).toBeInTheDocument();
     // The week strip's days (12-18 October) have loaded and can be picked.
-    const week = screen.getByRole("group", { name: "Choose a date" });
+    const week = screen.getByRole("group", { name: timeStep.chooseDate });
     const days = within(week).getAllByRole("button");
     expect(days).toHaveLength(7);
     for (const day of days) expect(day).toBeEnabled();
@@ -449,7 +457,7 @@ describe("BookingFlow time step availability", () => {
     renderFlow();
 
     // Not the review step, and not times loading forever for 20 September: the first day with times.
-    expect(await screen.findByRole("heading", { name: "Pick a time" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: timeStep.title })).toBeInTheDocument();
     expect(await screen.findByRole("heading", { name: /1 October/ })).toBeInTheDocument();
     expect(availabilityWindows(calls)).toEqual(["2026-10-01..2026-10-31"]);
   });
@@ -460,7 +468,7 @@ describe("BookingFlow time step availability", () => {
     originalReplace(null, "", "/lumen-physio?service=s3&date=2026-10-01&time=08:00&step=details");
     renderFlow();
 
-    expect(await screen.findByRole("heading", { name: "Pick a time" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: timeStep.title })).toBeInTheDocument();
     expect(await screen.findByRole("heading", { name: /1 October/ })).toBeInTheDocument();
   });
 
@@ -469,7 +477,7 @@ describe("BookingFlow time step availability", () => {
     const user = userEvent.setup();
     openTimeStep("2026-10-06");
 
-    await screen.findByRole("group", { name: "Available times" });
+    await screen.findByRole("group", { name: timeStep.times });
     expect(availabilityWindows(calls)).toEqual(["2026-10-01..2026-10-31"]);
     // On to the week of 26 October - 1 November.
     for (let i = 0; i < 3; i++) await user.click(screen.getByRole("button", { name: "Next week" }));
@@ -483,9 +491,9 @@ describe("BookingFlow time step availability", () => {
     const user = userEvent.setup();
     openTimeStep("2026-10-30");
 
-    await screen.findByRole("group", { name: "Available times" });
+    await screen.findByRole("group", { name: timeStep.times });
     // Friday 30 October's week ends on Sunday 1 November.
-    const week = screen.getByRole("group", { name: "Choose a date" });
+    const week = screen.getByRole("group", { name: timeStep.chooseDate });
     await waitFor(() => expect(within(week).getByRole("button", { name: /1 November/ })).toBeEnabled());
     expect(availabilityWindows(calls).sort()).toEqual(["2026-10-01..2026-10-31", "2026-11-01..2026-11-30"]);
 

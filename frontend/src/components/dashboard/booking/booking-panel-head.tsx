@@ -2,6 +2,7 @@
 
 import { Copy } from "lucide-react";
 import type { Booking } from "@/lib/api/types";
+import { bookingDetail as words } from "@/lib/copy/dashboard";
 import { cn, copyText } from "@/lib/utils";
 import { Avatar } from "@/components/ui/avatar";
 import { BookingPaymentBadge, BookingStatusBadge } from "@/components/ui/status-badge";
@@ -46,13 +47,13 @@ export function BookingPanelBadges({ booking: b }: { booking: Booking }) {
 
 function ReferenceChip({ reference }: { reference: string }) {
   return (
-    <Tooltip content="Copy reference">
+    <Tooltip content={words.copyReference}>
       <button
         type="button"
-        aria-label={`Copy reference ${reference}`}
+        aria-label={words.copyReferenceLabel(reference)}
         onClick={() => {
           void copyText(reference);
-          toast.success("Reference copied");
+          toast.success(words.referenceCopied);
         }}
         className={cn(
           "inline-flex h-5.5 items-center gap-1 rounded-full border border-border px-2 font-mono text-2xs text-muted-foreground transition-colors hover:bg-accent hover:text-foreground pointer-coarse:h-8 pointer-coarse:px-3 pointer-coarse:text-xs",

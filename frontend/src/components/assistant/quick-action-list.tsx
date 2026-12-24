@@ -7,6 +7,7 @@ import { quickActions } from "@/lib/assistant/quick-actions";
 import { useBusinessContext } from "@/lib/business/business-context";
 import { cn } from "@/lib/utils";
 import { useVocabulary } from "@/lib/vocabulary";
+import { assistant } from "@/lib/copy/account";
 import { dashboardHref } from "@/components/shells/dashboard-nav";
 import { useAssistant } from "./assistant-context";
 
@@ -25,7 +26,7 @@ export function QuickActions({ className, onNavigate }: { className?: string; on
     customer: v("customer"),
   });
   return (
-    <ul className={cn("flex flex-wrap gap-2", className)} aria-label="Quick actions">
+    <ul className={cn("flex flex-wrap gap-2", className)} aria-label={assistant.shortcuts}>
       {actions.map((a) => (
         <li key={a.id}>
           {a.kind === "ask" ? (

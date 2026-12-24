@@ -2,6 +2,7 @@
  * Money is always integer minor units (`priceCents`) + ISO currency ("EUR").
  * Never format money by hand — use these.
  */
+import { timeWords } from "@/lib/copy/shared";
 import { DEFAULT_LOCALE } from "./locale";
 
 type MoneyOptions = {
@@ -54,7 +55,7 @@ export function formatMoney(cents: number, currency: string, options: MoneyOptio
 
 /** "Free" for zero, otherwise formatMoney. */
 export function formatPrice(cents: number, currency: string, options: MoneyOptions = {}): string {
-  return cents === 0 ? "Free" : formatMoney(cents, currency, options);
+  return cents === 0 ? timeWords.free : formatMoney(cents, currency, options);
 }
 
 const symbolCache = new Map<string, string>();

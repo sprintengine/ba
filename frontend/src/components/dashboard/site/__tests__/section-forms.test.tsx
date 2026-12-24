@@ -1,4 +1,13 @@
 /** The site editor's section forms (services, team, about, gallery, testimonials, hours, contact) and axe passes. */
+import {
+  designTab,
+  photoPicker,
+  sectionForms,
+  sectionKinds,
+  websiteEditor,
+  websiteErrors,
+} from "@/lib/copy/website";
+import { containing } from "@/test/containing";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -40,7 +49,7 @@ async function openSection(user: User, name: string) {
 
 /** Saves the draft and returns the content of section [id] as saved. */
 async function saveSection<T extends SiteSectionType>(user: User, id: string, _type: T) {
-  await user.click(screen.getByRole("button", { name: "Save draft" }));
+  await user.click(screen.getByRole("button", { name: websiteEditor.save }));
   await waitFor(() => expect(api.calls.some((c) => c.method === "PUT")).toBe(true));
   const plan = must(api.calls.filter((c) => c.method === "PUT").at(-1), "a save").body as { plan: SitePlan };
   return must(
@@ -65,29 +74,32 @@ describe("Site editor accessibility", () => {
   it("is axe-clean on the design tab", async () => {
     nav.params = new URLSearchParams();
     const { container } = renderEditor();
-    expect(await screen.findByRole("tab", { name: "Design" })).toHaveAttribute("aria-selected", "true");
+    expect(await screen.findByRole("tab", { name: websiteEditor.tabs.design })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
     await expectNoAxeViolations(container);
   });
 
   it("is axe-clean with a list form open", async () => {
     const user = userEvent.setup();
     const { container } = renderEditor();
-    await openSection(user, "Testimonials");
+    await openSection(user, sectionKinds.testimonials.name);
     await expectNoAxeViolations(container);
   });
 
   it("is axe-clean with the about form open", async () => {
     const user = userEvent.setup();
     const { container } = renderEditor();
-    await openSection(user, "About");
+    await openSection(user, sectionKinds.about.name);
     await expectNoAxeViolations(container);
   });
 
   it("is axe-clean with the team form listing people", async () => {
     const user = userEvent.setup();
     const { container } = renderEditor();
-    const team = await openSection(user, "Team");
-    await user.click(team.getByRole("switch", { name: /show everyone/i }));
+    const team = await openSection(user, sectionKinds.team.name);
+    await user.click(team.getByRole("switch", { name: containing(sectionForms.team.all) }));
     await expectNoAxeViolations(container);
   });
 });
@@ -97,26 +109,26 @@ describe("Design panel", () => {
     const user = userEvent.setup();
     nav.params = new URLSearchParams();
     renderEditor();
-    const second = await screen.findByRole("switch", { name: /second colour/i });
-    expect(screen.queryByText("Accent colour")).not.toBeInTheDocument();
+    const second = await screen.findByRole("switch", { name: containing(designTab.secondColour) });
+    expect(screen.queryByText(designTab.secondPicker)).not.toBeInTheDocument();
     await user.click(second);
     expect(second).toBeChecked();
-    expect(screen.getByText("Accent colour")).toBeInTheDocument();
+    expect(screen.getByText(designTab.secondPicker)).toBeInTheDocument();
 
-    const title = screen.getByRole("textbox", { name: /page title/i });
+    const title = screen.getByRole("textbox", { name: containing(designTab.pageTitle) });
     await fill(user, title, "x".repeat(71));
     await waitFor(() => expect(title).toHaveAttribute("aria-invalid", "true"));
-    expect(title).toHaveAccessibleDescription(/Title can be at most 70 characters/);
-    expect(screen.getByRole("button", { name: "Publish" })).toBeDisabled();
+    expect(title).toHaveAccessibleDescription(containing(websiteErrors.tooLong(70)));
+    expect(screen.getByRole("button", { name: websiteEditor.publish })).toBeDisabled();
 
-    const description = screen.getByRole("textbox", { name: /^Description/ });
+    const description = screen.getByRole("textbox", { name: containing(designTab.description) });
     await fill(user, description, "Physio in Dublin 2.");
     expect(description).toHaveAccessibleDescription("19/160");
     await fill(user, title, "Harbour Lane Physio");
     await waitFor(() => expect(title).not.toHaveAttribute("aria-invalid"));
 
     await user.click(second);
-    expect(screen.queryByText("Accent colour")).not.toBeInTheDocument();
+    expect(screen.queryByText(designTab.secondPicker)).not.toBeInTheDocument();
   });
 });
 
@@ -124,10 +136,10 @@ describe("Services form", () => {
   it("shows a chosen subset of services and hides prices", async () => {
     const user = userEvent.setup();
     renderEditor();
-    const form = await openSection(user, "Services");
-    expect(form.getByRole("textbox", { name: "Heading" })).toHaveAccessibleDescription("8/80");
+    const form = await openSection(user, sectionKinds.services.name);
+    expect(form.getByRole("textbox", { name: sectionForms.heading })).toHaveAccessibleDescription("8/80");
 
-    const all = form.getByRole("switch", { name: /show all public services/i });
+    const all = form.getByRole("switch", { name: containing(sectionForms.services.all) });
     expect(all).toBeChecked();
     await user.click(all);
     const boxes = await form.findAllByRole("checkbox");
@@ -135,7 +147,7 @@ describe("Services form", () => {
     boxes.forEach((b) => expect(b).toBeChecked());
     await user.click(must(boxes[0], "first service"));
     expect(boxes[0]).not.toBeChecked();
-    await user.click(form.getByRole("switch", { name: "Show prices" }));
+    await user.click(form.getByRole("switch", { name: sectionForms.services.showPrices }));
 
     const saved = await saveSection(user, "services", "services");
     expect(saved.serviceIds).toHaveLength(boxes.length - 1);
@@ -145,12 +157,12 @@ describe("Services form", () => {
   it("goes back to all services when every one is ticked again", async () => {
     const user = userEvent.setup();
     renderEditor();
-    const form = await openSection(user, "Services");
-    await user.click(form.getByRole("switch", { name: /show all public services/i }));
+    const form = await openSection(user, sectionKinds.services.name);
+    await user.click(form.getByRole("switch", { name: containing(sectionForms.services.all) }));
     const [first] = await form.findAllByRole("checkbox");
     await user.click(must(first, "first service"));
     await user.click(must(first, "first service"));
-    expect(form.getByRole("switch", { name: /show all public services/i })).toBeChecked();
+    expect(form.getByRole("switch", { name: containing(sectionForms.services.all) })).toBeChecked();
   });
 });
 
@@ -158,21 +170,24 @@ describe("Team form", () => {
   it("picks people with their own bio, flagging one that is too long", async () => {
     const user = userEvent.setup();
     renderEditor();
-    const form = await openSection(user, "Team");
-    const everyone = form.getByRole("switch", { name: /show everyone/i });
+    const form = await openSection(user, sectionKinds.team.name);
+    const everyone = form.getByRole("switch", { name: containing(sectionForms.team.all) });
     expect(everyone).toBeChecked();
     await user.click(everyone);
 
     expect(form.getByRole("checkbox", { name: "Robin Vale" })).toBeChecked();
     await user.click(form.getByRole("checkbox", { name: "Jules Moreno" }));
-    expect(form.getAllByRole("textbox", { name: /^Bio/ })).toHaveLength(2);
+    expect(form.getAllByRole("textbox", { name: containing(sectionForms.team.bio) })).toHaveLength(2);
 
-    const bio = must(form.getAllByRole("textbox", { name: /^Bio/ })[0], "Robin's bio");
+    const bio = must(
+      form.getAllByRole("textbox", { name: containing(sectionForms.team.bio) })[0],
+      "Robin's bio",
+    );
     await user.clear(bio);
     await fill(user, bio, "x".repeat(401));
     await waitFor(() => expect(bio).toHaveAttribute("aria-invalid", "true"));
-    expect(bio).toHaveAccessibleDescription(/at most 400 characters/);
-    expect(screen.getByRole("button", { name: "Save draft" })).toBeDisabled();
+    expect(bio).toHaveAccessibleDescription(containing(websiteErrors.tooLong(400)));
+    expect(screen.getByRole("button", { name: websiteEditor.save })).toBeDisabled();
     await user.clear(bio);
     await fill(user, bio, "Ten years of sports physio.");
 
@@ -182,7 +197,7 @@ describe("Team form", () => {
 
     await user.click(form.getByRole("checkbox", { name: "Robin Vale" }));
     await user.click(form.getByRole("checkbox", { name: "Robin Vale" }));
-    await user.click(form.getByRole("switch", { name: /show everyone/i }));
+    await user.click(form.getByRole("switch", { name: containing(sectionForms.team.all) }));
     expect(form.queryByRole("checkbox")).not.toBeInTheDocument();
   });
 
@@ -190,8 +205,8 @@ describe("Team form", () => {
     const user = userEvent.setup();
     api.state = siteState({ context: { ...api.state.context, team: [] } });
     renderEditor();
-    const form = await openSection(user, "Team");
-    expect(form.getByText(/Add people under Resources/)).toBeInTheDocument();
+    const form = await openSection(user, sectionKinds.team.name);
+    expect(form.getByText(/show here/)).toBeInTheDocument();
   });
 });
 
@@ -199,18 +214,18 @@ describe("About form", () => {
   it("edits the text and highlights, one per line", async () => {
     const user = userEvent.setup();
     renderEditor();
-    const form = await openSection(user, "About");
-    const highlights = form.getByRole("textbox", { name: /highlights/i });
+    const form = await openSection(user, sectionKinds.about.name);
+    const highlights = form.getByRole("textbox", { name: containing(sectionForms.about.highlights) });
     expect(highlights).toHaveValue(
       "Evening appointments\nOnline booking any time\nStep-free access\nCard payments",
     );
     await user.clear(highlights);
     await fill(user, highlights, "Free parking\n\n  Wheelchair access  ");
 
-    const text = form.getByRole("textbox", { name: /^Text/ });
+    const text = form.getByRole("textbox", { name: containing(sectionForms.text) });
     await user.clear(text);
     await waitFor(() => expect(text).toHaveAttribute("aria-invalid", "true"));
-    expect(text).toHaveAccessibleDescription(/Required/);
+    expect(text).toHaveAccessibleDescription(containing(websiteErrors.empty));
     await fill(user, text, "Small, friendly and on time.");
 
     const saved = await saveSection(user, "about", "about");
@@ -221,8 +236,8 @@ describe("About form", () => {
   it("adds an image through the picker dialog, which closes on Escape", async () => {
     const user = userEvent.setup();
     renderEditor();
-    const form = await openSection(user, "About");
-    await user.click(form.getByRole("button", { name: "Add image" }));
+    const form = await openSection(user, sectionKinds.about.name);
+    await user.click(form.getByRole("button", { name: photoPicker.add }));
     expect(await screen.findByRole("dialog")).toBeInTheDocument();
     await user.keyboard("{Escape}");
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
@@ -233,25 +248,41 @@ describe("Testimonials form (list field)", () => {
   it("adds, reorders and removes items with named buttons and validates them", async () => {
     const user = userEvent.setup();
     renderEditor();
-    const form = await openSection(user, "Testimonials");
-    const list = form.getByRole("group", { name: /Testimonials/ });
+    const form = await openSection(user, sectionKinds.testimonials.name);
+    const list = form.getByRole("group", { name: containing(sectionForms.reviews.title) });
     expect(list).toHaveTextContent("2/8");
-    expect(form.getByRole("button", { name: "Move testimonial 1 up" })).toBeDisabled();
-    expect(form.getByRole("button", { name: "Move testimonial 2 down" })).toBeDisabled();
+    expect(
+      form.getByRole("button", { name: sectionForms.list.moveUp(sectionForms.reviews.item, 1) }),
+    ).toBeDisabled();
+    expect(
+      form.getByRole("button", { name: sectionForms.list.moveDown(sectionForms.reviews.item, 2) }),
+    ).toBeDisabled();
 
-    await user.click(form.getByRole("button", { name: "Add testimonial" }));
+    await user.click(form.getByRole("button", { name: sectionForms.list.add(sectionForms.reviews.item) }));
     expect(list).toHaveTextContent("3/8");
-    const quote = must(form.getAllByRole("textbox", { name: /^Quote/ })[2], "third quote");
+    const quote = must(
+      form.getAllByRole("textbox", { name: containing(sectionForms.reviews.quote) })[2],
+      "third quote",
+    );
     await fill(user, quote, "Lovely people.");
-    const author = must(form.getAllByRole("textbox", { name: /^Name/ })[2], "third author");
+    const author = must(
+      form.getAllByRole("textbox", { name: containing(sectionForms.reviews.name) })[2],
+      "third author",
+    );
     await user.type(author, "x");
     await user.clear(author);
     await waitFor(() => expect(author).toHaveAttribute("aria-invalid", "true"));
     await fill(user, author, "Aoife");
 
-    await user.click(form.getByRole("button", { name: "Move testimonial 3 up" }));
-    expect(form.getAllByRole("textbox", { name: /^Quote/ })[1]).toHaveValue("Lovely people.");
-    await user.click(form.getByRole("button", { name: "Remove testimonial 1" }));
+    await user.click(
+      form.getByRole("button", { name: sectionForms.list.moveUp(sectionForms.reviews.item, 3) }),
+    );
+    expect(form.getAllByRole("textbox", { name: containing(sectionForms.reviews.quote) })[1]).toHaveValue(
+      "Lovely people.",
+    );
+    await user.click(
+      form.getByRole("button", { name: sectionForms.list.remove(sectionForms.reviews.item, 1) }),
+    );
 
     const saved = await saveSection(user, "testimonials", "testimonials");
     expect(saved.items.map((i) => i.quote)).toEqual([
@@ -264,10 +295,14 @@ describe("Testimonials form (list field)", () => {
   it("explains that the section stays hidden while empty", async () => {
     const user = userEvent.setup();
     renderEditor();
-    const form = await openSection(user, "Testimonials");
-    await user.click(form.getByRole("button", { name: "Remove testimonial 2" }));
-    await user.click(form.getByRole("button", { name: "Remove testimonial 1" }));
-    expect(form.getByText(/stays hidden on your site until you add one/)).toBeInTheDocument();
+    const form = await openSection(user, sectionKinds.testimonials.name);
+    await user.click(
+      form.getByRole("button", { name: sectionForms.list.remove(sectionForms.reviews.item, 2) }),
+    );
+    await user.click(
+      form.getByRole("button", { name: sectionForms.list.remove(sectionForms.reviews.item, 1) }),
+    );
+    expect(form.getByText(containing(sectionForms.reviews.empty))).toBeInTheDocument();
   });
 });
 
@@ -292,12 +327,16 @@ describe("Gallery form", () => {
     };
     api.state = siteState({ draft: withPhotos });
     renderEditor();
-    const form = await openSection(user, "Gallery");
-    expect(form.getByRole("group", { name: /Photos/ })).toHaveTextContent("2/12");
+    const form = await openSection(user, sectionKinds.gallery.name);
+    expect(form.getByRole("group", { name: containing(sectionForms.gallery.photos) })).toHaveTextContent(
+      "2/12",
+    );
 
-    await user.click(form.getByRole("button", { name: "Remove photo 2" }));
-    expect(form.getByRole("group", { name: /Photos/ })).toHaveTextContent("1/12");
-    await user.click(form.getByRole("button", { name: "Add photo" }));
+    await user.click(form.getByRole("button", { name: sectionForms.gallery.remove(2) }));
+    expect(form.getByRole("group", { name: containing(sectionForms.gallery.photos) })).toHaveTextContent(
+      "1/12",
+    );
+    await user.click(form.getByRole("button", { name: sectionForms.gallery.add }));
     expect(await screen.findByRole("dialog")).toBeInTheDocument();
     await user.keyboard("{Escape}");
 
@@ -310,13 +349,17 @@ describe("Hours and contact forms", () => {
   it("toggles what the hours section shows and links to where the data lives", async () => {
     const user = userEvent.setup();
     renderEditor();
-    const form = await openSection(user, "Hours & location");
-    expect(form.getByRole("link", { name: "weekly availability" })).toHaveAttribute(
+    const form = await openSection(user, sectionKinds.hours.name);
+    expect(form.getByRole("link", { name: "opening hours" })).toHaveAttribute(
       "href",
       "/dashboard/lumen-physio/resources",
     );
-    await fill(user, form.getByRole("textbox", { name: /^Note/ }), "Free parking behind the building");
-    await user.click(form.getByRole("switch", { name: "Show a directions link" }));
+    await fill(
+      user,
+      form.getByRole("textbox", { name: containing(sectionForms.hours.note) }),
+      "Free parking behind the building",
+    );
+    await user.click(form.getByRole("switch", { name: sectionForms.hours.showMap }));
 
     const saved = await saveSection(user, "hours", "hours");
     expect(saved).toMatchObject({
@@ -329,14 +372,18 @@ describe("Hours and contact forms", () => {
   it("toggles contact details", async () => {
     const user = userEvent.setup();
     renderEditor();
-    const form = await openSection(user, "Contact");
+    const form = await openSection(user, sectionKinds.contact.name);
     expect(form.getByRole("link", { name: "settings" })).toHaveAttribute(
       "href",
       "/dashboard/lumen-physio/settings/general",
     );
-    await user.click(form.getByRole("switch", { name: "Show phone" }));
-    await user.click(form.getByRole("switch", { name: "Show email" }));
-    await fill(user, form.getByRole("textbox", { name: /^Text/ }), "We reply within a day.");
+    await user.click(form.getByRole("switch", { name: sectionForms.contact.showPhone }));
+    await user.click(form.getByRole("switch", { name: sectionForms.contact.showEmail }));
+    await fill(
+      user,
+      form.getByRole("textbox", { name: containing(sectionForms.text) }),
+      "We reply within a day.",
+    );
 
     const saved = await saveSection(user, "contact", "contact");
     expect(saved).toMatchObject({

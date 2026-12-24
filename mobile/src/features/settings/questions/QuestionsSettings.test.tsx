@@ -1,5 +1,8 @@
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react-native";
 import { Alert } from "react-native";
+import { questionKinds } from "@shared/copy/services";
+import { questionSettings as copy } from "@shared/copy/settings";
+import { sensitive } from "@shared/copy/dashboard";
 import { business } from "@shared/api/__tests__/fixtures/business";
 import { formQuestion, service } from "@shared/api/__tests__/fixtures/catalog";
 import { ids } from "@shared/api/__tests__/fixtures/ids";
@@ -74,17 +77,17 @@ describe("Settings › Questions", () => {
     api();
     render();
     const first = await screen.findByTestId(`question-${reason.id}`);
-    expect(first).toHaveAccessibleName("Reason for your visit, sensitive, off. Long answer · All services");
+    expect(first).toHaveAccessibleName("Reason for your visit, Private, Off. Long answer · All services");
     expect(screen.getByTestId(`question-${knee.id}`)).toHaveAccessibleName(
-      "Which knee?, required. Choice: Left, Right, Both · Initial assessment",
+      "Which knee?, Must be answered. Pick from a list: Left, Right, Both · Initial assessment",
     );
-    expect(screen.getByText("Sensitive")).toBeOnTheScreen();
+    expect(screen.getByText(sensitive.label)).toBeOnTheScreen();
     expect(screen.getByText("Off")).toBeOnTheScreen();
-    expect(screen.getByText("Required")).toBeOnTheScreen();
+    expect(screen.getByText(copy.required)).toBeOnTheScreen();
     // The first can't move up, the last can't move down.
     expect(screen.getByTestId(`question-up-${reason.id}`)).toBeDisabled();
     expect(screen.getByTestId(`question-down-${knee.id}`)).toBeDisabled();
-    expect(screen.getByText(/Name, email and phone are always collected/)).toBeOnTheScreen();
+    expect(screen.getByText(copy.body)).toBeOnTheScreen();
   });
 
   it("filters by service, without the move buttons", async () => {
@@ -140,7 +143,7 @@ describe("Settings › Questions", () => {
     fireEvent.changeText(within(sheet).getByTestId("question-label"), "  Which instrument?  ");
     fireEvent.changeText(within(sheet).getByTestId("question-hint"), "So we bring the right teacher");
     fireEvent.press(within(sheet).getByTestId("question-kind"));
-    fireEvent.press(await screen.findByRole("button", { name: "Choice" }));
+    fireEvent.press(await screen.findByRole("button", { name: questionKinds.select }));
     await act(async () => fireEvent.press(screen.getByTestId("question-save")));
     expect(await screen.findByText("Add at least one choice")).toBeOnTheScreen();
     expect(writes).toEqual([]);

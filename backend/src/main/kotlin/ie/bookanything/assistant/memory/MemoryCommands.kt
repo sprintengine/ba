@@ -30,7 +30,7 @@ object MemoryCommands {
         access.requireRole(Role.ADMIN)
         val text = text(raw)
         if (MemoryRepository.count(conn, access.businessId) >= MAX_ENTRIES) {
-            throw Errors.conflict("Bo can remember up to $MAX_ENTRIES things. Remove one first.")
+            throw Errors.conflict("Bo can remember up to $MAX_ENTRIES things. Remove one, then add this.")
         }
         val id = MemoryRepository.insert(conn, access.businessId, text, access.user.id, now)
         Audit.record(conn, access.businessId, actor, "assistant.memory_added", "assistant_memory", id, mapOf("text" to text))
@@ -40,14 +40,14 @@ object MemoryCommands {
     fun update(conn: Connection, access: BusinessAccess, id: UUID, raw: String?, actor: Actor, now: Instant): MemoryRow {
         access.requireRole(Role.ADMIN)
         val text = text(raw)
-        if (!MemoryRepository.update(conn, access.businessId, id, text, now)) throw Errors.notFound("Memory")
+        if (!MemoryRepository.update(conn, access.businessId, id, text, now)) throw Errors.notFound("note")
         Audit.record(conn, access.businessId, actor, "assistant.memory_updated", "assistant_memory", id, mapOf("text" to text))
         return MemoryRepository.get(conn, access.businessId, id)!!
     }
 
     fun delete(conn: Connection, access: BusinessAccess, id: UUID, actor: Actor) {
         access.requireRole(Role.ADMIN)
-        if (!MemoryRepository.delete(conn, access.businessId, id)) throw Errors.notFound("Memory")
+        if (!MemoryRepository.delete(conn, access.businessId, id)) throw Errors.notFound("note")
         Audit.record(conn, access.businessId, actor, "assistant.memory_deleted", "assistant_memory", id)
     }
 }

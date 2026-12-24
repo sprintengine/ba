@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { Search, X } from "lucide-react";
 import { useDebouncedValue } from "@/lib/hooks/use-debounced-value";
+import { exploreSearch as copy } from "@/lib/copy/explore";
 import { touchHitArea } from "@/components/ui/touch";
 import { IconButton } from "@/components/ui/icon-button";
 import { Input } from "@/components/ui/input";
@@ -35,15 +36,15 @@ export function SearchBox({
     <div role="search" className={className}>
       <Input
         type="search"
-        aria-label="Search businesses and services"
-        placeholder="Search physio, haircut, car wash…"
+        aria-label={copy.label}
+        placeholder={copy.example}
         enterKeyHint="search"
         autoComplete="off"
         leading={<Search />}
         trailing={
           text ? (
             <IconButton
-              label="Clear search"
+              label={copy.clear}
               tooltip={false}
               size="xs"
               className={touchHitArea}

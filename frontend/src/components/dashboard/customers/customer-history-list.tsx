@@ -3,9 +3,12 @@
 import { useState } from "react";
 import { ChevronRight } from "lucide-react";
 import type { CustomerDetail } from "@/lib/api/types";
+import { customerDetail } from "@/lib/copy/dashboard";
 import { BookingExceptions } from "@/components/ui/status-badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ColorDot, useFmt } from "../common";
+
+const words = customerDetail.bookings;
 
 /** A customer's booking history; selecting one opens it. */
 type HistoryProps = { bookings: CustomerDetail["bookings"]; onOpen: (id: string) => void };
@@ -17,8 +20,8 @@ function historyGroups(bookings: readonly Booked[], now: number) {
   const past = bookings.filter((b) => new Date(b.end).getTime() < now);
   const titled = coming.length > 0 && past.length > 0;
   return [
-    { title: titled ? "Upcoming" : null, items: coming },
-    { title: titled ? "Past" : null, items: past },
+    { title: titled ? words.upcoming : null, items: coming },
+    { title: titled ? words.past : null, items: past },
   ].filter((g) => g.items.length > 0);
 }
 
@@ -31,9 +34,9 @@ export function HistoryTable({ bookings, onOpen }: HistoryProps) {
       <Table>
         <TableHeader>
           <TableRow>
-            <TableHead>When</TableHead>
-            <TableHead>Service</TableHead>
-            <TableHead align="right">Price</TableHead>
+            <TableHead>{words.when}</TableHead>
+            <TableHead>{words.service}</TableHead>
+            <TableHead align="right">{words.price}</TableHead>
           </TableRow>
         </TableHeader>
         {historyGroups(bookings, now).map((group) => (

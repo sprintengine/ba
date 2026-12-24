@@ -1,4 +1,5 @@
 /** Pure helpers for the Team screen (the website's team-view.tsx and member-row.tsx rules). */
+import { teamPage, teamRoles } from "@shared/copy/settings";
 import type { MemberRole, Resource, TeamMember } from "@shared/api/types";
 import { roleRank } from "@shared/business/permissions";
 
@@ -22,7 +23,7 @@ export function teamRows(members: readonly TeamMember[]): TeamRow[] {
   const invited = sorted.filter((m) => m.status === "invited");
   const rows: TeamRow[] = active.map((member) => ({ kind: "member", key: member.id, member }));
   if (invited.length > 0) {
-    rows.push({ kind: "header", key: "invited", title: "Pending invitations" });
+    rows.push({ kind: "header", key: "invited", title: teamPage.invited });
     rows.push(...invited.map((member): TeamRow => ({ kind: "member", key: member.id, member })));
   }
   return rows;
@@ -61,7 +62,11 @@ export function initials(name: string | null | undefined, fallback = "?"): strin
   return (first + last).toUpperCase() || fallback;
 }
 
-export const ROLE_LABEL: Record<MemberRole, string> = { owner: "Owner", admin: "Admin", staff: "Staff" };
+export const ROLE_LABEL: Record<MemberRole, string> = {
+  owner: teamRoles.owner.label,
+  admin: teamRoles.admin.label,
+  staff: teamRoles.staff.label,
+};
 
 /** Why a member's role can't be changed here, or null when it can. */
 export function roleLockReason(opts: {
@@ -69,8 +74,8 @@ export function roleLockReason(opts: {
   lastOwner: boolean;
   canManage: boolean;
 }): string | null {
-  if (opts.lastOwner) return "Every business needs at least one owner.";
-  if (opts.isMe) return "You can't change your own role.";
-  if (!opts.canManage) return "Only an owner can change an owner.";
+  if (opts.lastOwner) return teamPage.lastOwner;
+  if (opts.isMe) return teamPage.ownRole;
+  if (!opts.canManage) return "Only an owner can change another owner's role.";
   return null;
 }

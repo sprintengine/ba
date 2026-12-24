@@ -25,6 +25,6 @@ data class BusinessAccess(
     }
 
     fun requireResource(resourceId: UUID) {
-        if (!canManageResource(resourceId)) throw Errors.forbidden("You can only manage your own calendar.")
+        if (!canManageResource(resourceId)) throw Errors.forbidden("You can only change your own calendar.")
     }
 }

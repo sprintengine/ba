@@ -22,7 +22,7 @@ object ServiceCommands {
     fun update(conn: Connection, access: BusinessAccess, id: UUID, input: ServiceInput, actor: Actor): ServiceDto {
         access.requireRole(Role.ADMIN)
         validateService(input).throwIfInvalid()
-        ServiceRepository.get(conn, access.businessId, id) ?: throw Errors.notFound("Service")
+        ServiceRepository.get(conn, access.businessId, id) ?: throw Errors.notFound("service")
         ServiceRepository.checkReferences(conn, access.businessId, input)
         ServiceRepository.update(conn, access.businessId, id, input)
         Audit.record(conn, access.businessId, actor, "service.updated", "service", id, mapOf("name" to input.name))
@@ -31,7 +31,7 @@ object ServiceCommands {
 
     /** Deletes the service, or deactivates it while bookings refer to it. */
     fun remove(conn: Connection, access: BusinessAccess, id: UUID) {
-        ServiceRepository.get(conn, access.businessId, id) ?: throw Errors.notFound("Service")
+        ServiceRepository.get(conn, access.businessId, id) ?: throw Errors.notFound("service")
         Retirement.retire(
             conn, access, "service", id, ServiceRepository.hasBookings(conn, access.businessId, id),
             Retirement.Actions(

@@ -1,5 +1,6 @@
 import { fireEvent, screen, waitFor } from "@testing-library/react-native";
 import { Share, View } from "react-native";
+import { aiAppSettings as copy } from "@shared/copy/settings";
 import { business } from "@shared/api/__tests__/fixtures/business";
 import { apiError, mockApi } from "~/test/api-mock";
 import { renderBusinessScreen } from "~/test/render-business";
@@ -40,9 +41,9 @@ describe("Settings › AI agents", () => {
     expect(screen.getByTestId("ai-auto-time_off")).toBeChecked();
     expect(screen.getByTestId("ai-auto-cancellations")).not.toBeChecked();
     // In the business's words.
-    expect(screen.getByText("Notes on appointments, adding and editing patients.")).toBeOnTheScreen();
+    expect(screen.getByText(copy.approval.recordsHelp("appointments", "patients"))).toBeOnTheScreen();
     expect(screen.getByTestId("ai-server-url")).toHaveTextContent(/\/mcp\/business$/);
-    expect(screen.queryByText("Only an owner can change this.")).toBeNull();
+    expect(screen.queryByText(copy.ownerOnly)).toBeNull();
   });
 
   it("lets an owner change who can use agents", async () => {
@@ -50,7 +51,7 @@ describe("Settings › AI agents", () => {
     render();
     fireEvent.press(await screen.findByTestId("ai-access-off"));
     await waitFor(() => expect(patches).toEqual([{ aiAgentsAccess: "off" }]));
-    expect(await screen.findByText("Saved who can use AI agents")).toBeOnTheScreen();
+    expect(await screen.findByText(copy.access.saved)).toBeOnTheScreen();
   });
 
   it("adds and removes kinds of change, keeping the website's order", async () => {
@@ -59,14 +60,14 @@ describe("Settings › AI agents", () => {
     fireEvent.press(await screen.findByTestId("ai-auto-bookings"));
     await waitFor(() => expect(patches).toHaveLength(1));
     expect(patches[0]).toEqual({ aiAgentsAutoApprove: ["records", "bookings", "time_off"] });
-    expect(await screen.findByText("Agents can make these without approval")).toBeOnTheScreen();
+    expect(await screen.findByText(copy.approval.turnedOn)).toBeOnTheScreen();
 
     // Locked while saving.
     await waitFor(() => expect(screen.getByTestId("ai-auto-records")).toBeEnabled());
     fireEvent.press(screen.getByTestId("ai-auto-records"));
     await waitFor(() => expect(patches).toHaveLength(2));
     expect(patches[1]).toEqual({ aiAgentsAutoApprove: ["time_off"] });
-    expect(await screen.findByText("These need approval again")).toBeOnTheScreen();
+    expect(await screen.findByText(copy.approval.turnedOff)).toBeOnTheScreen();
   });
 
   it("says when saving fails", async () => {
@@ -79,7 +80,7 @@ describe("Settings › AI agents", () => {
   it("shows admins the rules without letting them change them", async () => {
     const { patches } = api();
     render({ role: "admin" });
-    expect(await screen.findAllByText("Only an owner can change this.")).toHaveLength(2);
+    expect(await screen.findAllByText(copy.ownerOnly)).toHaveLength(2);
     expect(screen.getByTestId("ai-access-off")).toBeDisabled();
     fireEvent.press(screen.getByTestId("ai-access-off"));
     expect(patches).toEqual([]);
@@ -113,12 +114,10 @@ describe("Settings › AI agents", () => {
   it("mentions the assistant in the dashboard only where the deployment offers Bo", async () => {
     api();
     const on = render({ business: { assistantAvailable: true } });
-    expect(
-      await screen.findByText("Every agent is stopped. The assistant in the dashboard isn't affected."),
-    ).toBeOnTheScreen();
+    expect(await screen.findByText(copy.access.offHelpWithAssistant)).toBeOnTheScreen();
     on.unmount();
     render({ business: { assistantAvailable: false } });
-    expect(await screen.findByText("Every agent is stopped.")).toBeOnTheScreen();
-    expect(screen.queryByText(/The assistant in the dashboard/)).toBeNull();
+    expect(await screen.findByText(copy.access.offHelp)).toBeOnTheScreen();
+    expect(screen.queryByText(/The assistant in your dashboard/)).toBeNull();
   });
 });

@@ -5,6 +5,7 @@ import {
   customerAgentRequestSparse,
 } from "@shared/api/__tests__/fixtures/notifications";
 import type { CustomerAgentRequest } from "@shared/api/types";
+import * as accountCopy from "@shared/copy/account";
 import { apiError, calls, mockApi } from "~/test/api-mock";
 import { renderScreen } from "~/test/render";
 import { ApprovalScreen } from "./ApprovalScreen";
@@ -116,7 +117,7 @@ describe("ApprovalsScreen", () => {
       return undefined;
     });
     renderScreen(<ApprovalsScreen />);
-    expect(await screen.findByText("Claude was disconnected, so this can't go ahead.")).toBeOnTheScreen();
+    expect(await screen.findByText(accountCopy.approvals.disconnected("Claude"))).toBeOnTheScreen();
     fireEvent.press(screen.getByTestId("request-decline"));
     await waitFor(() => expect(calls(api)).toContain("POST /v1/me/agent-requests/x2/decline"));
   });

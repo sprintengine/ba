@@ -49,12 +49,12 @@ describe("BookingFilterBar", () => {
 
   it("picks a date range from its sheet, which closes once chosen", async () => {
     const bar = renderBar();
-    fireEvent.press(await screen.findByLabelText("Date range: From today"));
+    fireEvent.press(await screen.findByLabelText("Dates: From today"));
     const sheet = await screen.findByTestId("range-sheet");
     expect(within(sheet).getByTestId("range-upcoming")).toBeChecked();
     fireEvent.press(within(sheet).getByTestId("range-next7"));
     await waitFor(() => expect(screen.queryByTestId("range-sheet")).toBeNull());
-    expect(screen.getByLabelText("Date range: Next 7 days")).toBeOnTheScreen();
+    expect(screen.getByLabelText("Dates: Next 7 days")).toBeOnTheScreen();
     expect(bar.changes).toEqual([{ range: "next7", customFrom: null, customTo: null }]);
     expect(screen.getByTestId("filter-reset")).toBeOnTheScreen();
   });
@@ -66,10 +66,10 @@ describe("BookingFilterBar", () => {
     fireEvent.press(within(sheet).getByTestId("range-custom"));
     // The sheet stays open with a "From" and a "To" month.
     expect(within(sheet).getByText("From")).toBeOnTheScreen();
-    expect(screen.getByLabelText("Date range: Custom range")).toBeOnTheScreen();
+    expect(screen.getByLabelText("Dates: Choose dates")).toBeOnTheScreen();
     const [from, to] = within(sheet).getAllByTestId("day-2026-10-05");
     fireEvent.press(from!);
-    expect(screen.getByLabelText(/^Date range: .*5 Oct.* – …$/)).toBeOnTheScreen();
+    expect(screen.getByLabelText(/^Dates: .*5 Oct.* – …$/)).toBeOnTheScreen();
     // Days before "From" can't end the range.
     expect(within(sheet).getAllByTestId("day-2026-10-04")[1]).toBeDisabled();
     fireEvent.press(within(sheet).getAllByTestId("day-2026-10-20")[1]!);
@@ -79,14 +79,14 @@ describe("BookingFilterBar", () => {
       customFrom: "2026-10-05",
       customTo: "2026-10-20",
     });
-    expect(screen.getByLabelText(/^Date range: .*5 Oct.* – .*20 Oct.*$/)).toBeOnTheScreen();
+    expect(screen.getByLabelText(/^Dates: .*5 Oct.* – .*20 Oct.*$/)).toBeOnTheScreen();
     fireEvent.press(within(sheet).getByRole("button", { name: "Done" }));
     await waitFor(() => expect(screen.queryByTestId("range-sheet")).toBeNull());
   });
 
   it("shows a custom range with only an end", async () => {
     renderBar({ range: "custom", customTo: "2026-10-20" });
-    expect(await screen.findByLabelText(/^Date range: … – .*20 Oct.*$/)).toBeOnTheScreen();
+    expect(await screen.findByLabelText(/^Dates: … – .*20 Oct.*$/)).toBeOnTheScreen();
   });
 
   it("toggles 'Needs approval' on and off", async () => {

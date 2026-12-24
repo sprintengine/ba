@@ -1,5 +1,6 @@
 import { StyleSheet, View } from "react-native";
 import type { ReportSummary } from "@shared/api/types";
+import { reports } from "@shared/copy/dashboard";
 import { rankResources, rankServices } from "@shared/dashboard/reports";
 import { useVocabulary } from "@shared/vocabulary";
 import { Text } from "~/ui";
@@ -16,7 +17,7 @@ export function ServiceBars({ data }: { data: ReportSummary }) {
   if (rows.length === 0) {
     return (
       <Text variant="callout" tone="subtle">
-        No {v("bookings")} in this period.
+        {reports.byService.empty(v("bookings"))}
       </Text>
     );
   }
@@ -50,7 +51,7 @@ export function UtilisationBars({ data }: { data: ReportSummary }) {
   if (rows.length === 0) {
     return (
       <Text variant="callout" tone="subtle">
-        Nothing to show yet.
+        {reports.howBusy.empty}
       </Text>
     );
   }
@@ -58,7 +59,10 @@ export function UtilisationBars({ data }: { data: ReportSummary }) {
     <View style={styles.list}>
       {rows.map((r) => {
         const pct = Math.round(r.utilisation * 100);
-        const detail = `${fmt.duration(Math.round(r.bookedMinutes))} of ${fmt.duration(Math.round(r.availableMinutes))}`;
+        const detail = reports.howBusy.share(
+          fmt.duration(Math.round(r.bookedMinutes)),
+          fmt.duration(Math.round(r.availableMinutes)),
+        );
         return (
           <View key={r.resourceId} style={styles.item}>
             <View
@@ -79,7 +83,7 @@ export function UtilisationBars({ data }: { data: ReportSummary }) {
             <Meter
               testID={`reports-utilisation-${r.resourceId}`}
               percent={pct}
-              accessibilityLabel={`${r.name} utilisation`}
+              accessibilityLabel={reports.howBusy.meterLabel(r.name)}
               value={{ min: 0, max: 100, now: pct, text: `${pct}%, ${detail}` }}
             />
           </View>

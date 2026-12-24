@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { CalendarDays, ChevronDown, Plus } from "lucide-react";
 import type { Booking } from "@/lib/api/types";
 import { useBookings } from "@/lib/api/hooks";
+import { overview } from "@/lib/copy/dashboard";
 import { groupSessions } from "@/lib/dashboard/calendar-layout";
 import { addDaysToPlainDate } from "@/lib/format";
 import { todayInTz, toPlainDate } from "@/lib/format/datetime";
@@ -25,6 +26,7 @@ import { serviceTint } from "../calendar/event-card";
  * The day's running order: today's bookings as the calendar's cards in small, what's ahead first, finished ones folded
  * into a line above, the now line between them. When the day is over it says so and shows the next day's first ones.
  */
+const words = overview.today;
 const NEXT_DAY_ROWS = 3;
 
 export function TodayCard({ bookings, loading, now }: { bookings: Booking[]; loading: boolean; now: Date }) {
@@ -44,10 +46,10 @@ export function TodayCard({ bookings, loading, now }: { bookings: Booking[]; loa
   return (
     <Card>
       <CardHeader>
-        <CardTitle headingLevel={2}>Today&apos;s {v("bookings")}</CardTitle>
+        <CardTitle headingLevel={2}>{words.title(v("bookings"))}</CardTitle>
         <CardAction>
           <Button asChild variant="link" size="xs" className="text-xs">
-            <AppLink href={`/dashboard/${business.slug}/bookings`}>All {v("bookings")}</AppLink>
+            <AppLink href={`/dashboard/${business.slug}/bookings`}>{words.all(v("bookings"))}</AppLink>
           </Button>
         </CardAction>
       </CardHeader>
@@ -69,11 +71,11 @@ export function TodayCard({ bookings, loading, now }: { bookings: Booking[]; loa
           <EmptyState
             size="sm"
             icon={<CalendarDays />}
-            title={`Nothing booked today`}
-            description={`New ${v("bookings")} show up here as they come in.`}
+            title={words.empty.title}
+            description={words.empty.body(v("bookings"))}
             action={
               <Button size="sm" variant="secondary" onClick={() => openNewBooking()}>
-                <Plus /> New {v("booking")}
+                <Plus /> {overview.newBooking(v("booking"))}
               </Button>
             }
           />
@@ -91,13 +93,13 @@ export function TodayCard({ bookings, loading, now }: { bookings: Booking[]; loa
                     aria-hidden
                     className={cn("size-4 transition-transform", showDone && "rotate-180")}
                   />
-                  {done.length} finished earlier today
+                  {words.finished(done.length)}
                 </button>
               </li>
             )}
             {shown.map((session, i) => (
               <li key={session.id}>
-                {i === nowIndex && i > 0 && <NowDivider label={`Now · ${fmt.time(now.toISOString())}`} />}
+                {i === nowIndex && i > 0 && <NowDivider label={words.now(fmt.time(now.toISOString()))} />}
                 <OrderRow session={session} now={now} onOpen={open} />
               </li>
             ))}
@@ -135,7 +137,7 @@ function DayAfter({
   if (!dayIsOver && !first && !later.isPending) return null;
   return (
     <div className="flex flex-col gap-1.5 px-2 pt-3">
-      {dayIsOver && <p className="text-sm font-medium">That&rsquo;s the day.</p>}
+      {dayIsOver && <p className="text-sm font-medium">{words.dayOver}</p>}
       {/* Holds the next day's room: arriving later, it would push everything under the card down. */}
       {later.isPending && (
         <div className="flex flex-col gap-1.5" aria-busy>
@@ -153,8 +155,12 @@ function DayAfter({
       {first && day && (
         <>
           <p className="tnum text-sm text-muted-foreground">
-            {day === tomorrow ? "Tomorrow" : fmt.date(day, "dayMonth")}: {onDay.length}{" "}
-            {v("booking", { count: onDay.length })}, first at {fmt.time(first.start)}
+            {words.nextDay(
+              day === tomorrow ? words.tomorrow : fmt.date(day, "dayMonth"),
+              onDay.length,
+              v("booking", { count: onDay.length }),
+              fmt.time(first.start),
+            )}
           </p>
           <ol className="mt-1 flex flex-col gap-1.5">
             {sessions.map((session) => (

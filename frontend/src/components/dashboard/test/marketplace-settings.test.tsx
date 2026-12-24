@@ -2,6 +2,7 @@ import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { MarketplaceSettings as Settings } from "@/lib/api/types";
+import { listingSettings } from "@/lib/copy/settings";
 import { expectNoAxeViolations } from "@/test/axe";
 import { MarketplaceSettings } from "../settings/marketplace-settings";
 import { mockApi, renderDashboard } from "./render";
@@ -44,10 +45,10 @@ describe("marketplace settings", () => {
   it("Free plan: shows the upgrade prompt and a disabled switch", async () => {
     api(settings({ eligible: false }));
     const { container } = renderDashboard(<MarketplaceSettings />);
-    const toggle = await screen.findByRole("switch", { name: /list on the bookanything marketplace/i });
+    const toggle = await screen.findByRole("switch", { name: listingSettings.listing.show });
     expect(toggle).toBeDisabled();
-    expect(screen.getByText("Included in the Growing and Busy plans")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /see plans/i })).toHaveAttribute(
+    expect(screen.getByText(listingSettings.upgrade.title)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: listingSettings.upgrade.action })).toHaveAttribute(
       "href",
       "/dashboard/lumen-physio/settings/billing",
     );
@@ -58,10 +59,10 @@ describe("marketplace settings", () => {
     const puts = api(settings());
     const user = userEvent.setup();
     const { container } = renderDashboard(<MarketplaceSettings />);
-    const toggle = await screen.findByRole("switch", { name: /list on the bookanything marketplace/i });
+    const toggle = await screen.findByRole("switch", { name: listingSettings.listing.show });
     expect(toggle).toBeEnabled();
-    expect(screen.queryByText("Included in the Growing and Busy plans")).not.toBeInTheDocument();
-    expect(screen.getByText(/commission-free/i)).toBeInTheDocument();
+    expect(screen.queryByText(listingSettings.upgrade.title)).not.toBeInTheDocument();
+    expect(screen.getByText(listingSettings.listing.showHelp)).toBeInTheDocument();
     await user.click(toggle);
     await waitFor(() => expect(puts).toEqual([{ listed: true, category: "physio" }]));
     await waitFor(() => expect(toggle).toBeChecked());
@@ -81,16 +82,16 @@ describe("marketplace settings", () => {
     );
     const user = userEvent.setup();
     renderDashboard(<MarketplaceSettings />);
-    await user.click(await screen.findByRole("switch", { name: /list on the bookanything marketplace/i }));
+    await user.click(await screen.findByRole("switch", { name: listingSettings.listing.show }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Listing is included in Pro.");
-    expect(screen.getByRole("switch", { name: /list on the bookanything marketplace/i })).toBeDisabled();
+    expect(screen.getByRole("switch", { name: listingSettings.listing.show })).toBeDisabled();
   });
 
   it("explains the location status", async () => {
     api(settings({ locationStatus: "not_found" }));
     renderDashboard(<MarketplaceSettings />);
-    expect(await screen.findByText("We couldn't find your address")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /general settings/i })).toHaveAttribute(
+    expect(await screen.findByText(listingSettings.place.notFound)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: listingSettings.place.action })).toHaveAttribute(
       "href",
       "/dashboard/lumen-physio/settings/general",
     );
@@ -111,9 +112,9 @@ describe("marketplace settings", () => {
       }),
     );
     renderDashboard(<MarketplaceSettings />);
-    expect(await screen.findByText("You're on the map")).toBeInTheDocument();
-    expect(screen.getByText(/Eircode \/ postcode area/)).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /find yourself on the marketplace/i })).toHaveAttribute(
+    expect(await screen.findByText(listingSettings.place.found)).toBeInTheDocument();
+    expect(screen.getByText(listingSettings.place.foundHelp("postcode"))).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: listingSettings.listing.findMine })).toHaveAttribute(
       "href",
       "/explore?q=Lumen%20Physiotherapy",
     );

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { Check } from "lucide-react-native";
+import { colourPicker } from "@shared/copy/shared";
 import { normalizeHex, readableForeground } from "@shared/theme/color";
 import { Text } from "./Text";
 import { TextField } from "./TextField";
@@ -74,7 +75,7 @@ export function ColorField({
       </View>
       {custom ? (
         <TextField
-          label="Custom colour"
+          label={colourPicker.custom}
           testID={testID ? `${testID}-hex` : undefined}
           autoCapitalize="none"
           autoCorrect={false}

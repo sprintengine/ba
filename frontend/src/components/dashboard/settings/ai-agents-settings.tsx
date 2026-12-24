@@ -5,6 +5,7 @@ import { errorMessage } from "@/lib/api/client";
 import { useUpdateBusiness } from "@/lib/api/hooks";
 import type { AgentChangeKind, AiAgentsAccess, UpdateBusiness } from "@/lib/api/types";
 import { useBusinessContext } from "@/lib/business/business-context";
+import { aiAppSettings as copy } from "@/lib/copy/settings";
 import { useVocabulary } from "@/lib/vocabulary";
 import { BUSINESS_AI_HELP_PATH, BUSINESS_MCP_PATH, CONNECTED_APPS_PATH } from "@/lib/oauth/app-url";
 import { dashboardHref } from "@/components/shells/dashboard-nav";
@@ -27,11 +28,7 @@ import {
 /** The symbol belongs on AI: it sits beside this page's title. */
 const AI_MARK = <LogoMark className="h-4.5" weight="small" aria-hidden title="" />;
 
-const ACCESS_CHIP: Record<AiAgentsAccess, string> = {
-  admins: "On for owners and admins",
-  team: "On for the team",
-  off: "Off",
-};
+const ACCESS_CHIP: Record<AiAgentsAccess, string> = copy.access.chip;
 
 /** Who may use agents; "Nobody" says Bo carries on where the deployment offers it. */
 function accessOptions(
@@ -40,20 +37,18 @@ function accessOptions(
   return [
     {
       value: "admins",
-      label: "Owners and admins",
-      description: "Whoever runs the business can use their agent here. Staff can't.",
+      label: copy.access.admins,
+      description: copy.access.adminsHelp,
     },
     {
       value: "team",
-      label: "Everyone on the team",
-      description: "Staff too, with the same access they have here: their own calendar and its customers.",
+      label: copy.access.team,
+      description: copy.access.teamHelp,
     },
     {
       value: "off",
-      label: "Nobody",
-      description: assistantAvailable
-        ? "Every agent is stopped. The assistant in the dashboard isn't affected."
-        : "Every agent is stopped.",
+      label: copy.access.off,
+      description: assistantAvailable ? copy.access.offHelpWithAssistant : copy.access.offHelp,
     },
   ];
 }
@@ -66,29 +61,28 @@ const KINDS: {
 }[] = [
   {
     value: "records",
-    label: "Notes and customer details",
-    description: (v) => `Notes on ${v("bookings")}, adding and editing ${v("customers")}.`,
+    label: copy.approval.records,
+    description: (v) => copy.approval.recordsHelp(v("bookings"), v("customers")),
   },
   {
     value: "bookings",
-    label: "New and moved bookings",
-    description: (v) =>
-      `New ${v("bookings")}, moves, approving requests, marking outcomes and payments, sending payment links.`,
+    label: copy.approval.bookings,
+    description: (v) => copy.approval.bookingsHelp(v("bookings")),
   },
   {
     value: "time_off",
-    label: "Time off and closures",
-    description: () => "Blocking time, closing dates, and taking them back.",
+    label: copy.approval.timeOff,
+    description: () => copy.approval.timeOffHelp,
   },
   {
     value: "cancellations",
-    label: "Cancellations",
-    description: (v) => `Cancelling ${v("bookings")} and declining requests. These can refund customers.`,
+    label: copy.approval.cancellations,
+    description: (v) => copy.approval.cancellationsHelp(v("bookings")),
   },
   {
     value: "settings",
-    label: "Opening hours, services and deals",
-    description: () => "Changing hours, service prices and durations, pausing deals.",
+    label: copy.approval.settings,
+    description: () => copy.approval.settingsHelp,
   },
 ];
 
@@ -109,15 +103,13 @@ export function AiAgentsSettings() {
     return (
       <>
         <SettingsHeader segment="ai-agents" lede mark={AI_MARK} />
-        <SettingGroup title="Your own AI agents">
+        <SettingGroup title={copy.unavailable.title}>
           <EmptyState
             headingLevel={4}
             icon={<Bot />}
-            title="Not available yet"
+            title={copy.unavailable.heading}
             description={
-              business.assistantAvailable
-                ? "Connecting your own AI agents isn't switched on for bookanything yet. The assistant in the dashboard works as usual."
-                : "Connecting your own AI agents isn't switched on for bookanything yet."
+              business.assistantAvailable ? copy.unavailable.bodyWithAssistant : copy.unavailable.body
             }
           />
         </SettingGroup>
@@ -136,21 +128,18 @@ export function AiAgentsSettings() {
 
   const setKind = (kind: AgentChangeKind, on: boolean) => {
     const next = KINDS.map((k) => k.value).filter((k) => (k === kind ? on : auto.has(k)));
-    void save(
-      { aiAgentsAutoApprove: next },
-      on ? "Agents can make these without approval" : "These need approval again",
-    );
+    void save({ aiAgentsAutoApprove: next }, on ? copy.approval.turnedOn : copy.approval.turnedOff);
   };
 
-  const ownerOnly = isOwner ? null : <p>Only an owner can change this.</p>;
+  const ownerOnly = isOwner ? null : <p>{copy.ownerOnly}</p>;
 
   return (
     <>
       <SettingsHeader segment="ai-agents" lede mark={AI_MARK} />
       <div className={settingsStack}>
         <SettingGroup
-          title="Who can use AI agents"
-          description="Agents act with the same role the person has here."
+          title={copy.access.title}
+          description={copy.access.body}
           action={
             <Badge tone={access === "off" ? "neutral" : "success"} dot>
               {ACCESS_CHIP[access]}
@@ -159,11 +148,11 @@ export function AiAgentsSettings() {
           note={ownerOnly}
         >
           <RadioGroup
-            aria-label="Who can use AI agents"
+            aria-label={copy.access.title}
             value={access}
             disabled={!isOwner || update.isPending}
             onValueChange={(value) =>
-              void save({ aiAgentsAccess: value as AiAgentsAccess }, "Saved who can use AI agents")
+              void save({ aiAgentsAccess: value as AiAgentsAccess }, copy.access.saved)
             }
             className="gap-0 divide-y divide-border-subtle"
           >
@@ -182,14 +171,11 @@ export function AiAgentsSettings() {
         </SettingGroup>
 
         <SettingGroup
-          title="Approving changes"
-          description="By default, an agent prepares a change and the person approves it here, through a link. Turn on what they can approve in their AI app instead."
+          title={copy.approval.title}
+          description={copy.approval.body}
           note={
             <>
-              <p>
-                A change to several {v("bookings")} at once always needs approval here. Everything an agent
-                changes is in the activity log, marked as done by AI with the app&rsquo;s name.
-              </p>
+              <p>{copy.approval.note(v("bookings"))}</p>
               {ownerOnly}
             </>
           }
@@ -205,20 +191,13 @@ export function AiAgentsSettings() {
           ))}
         </SettingGroup>
 
-        <SettingGroup title="Connect your agent">
-          <SettingRow
-            stacked
-            label="Business server URL"
-            help="Add this address to your AI app as a custom connector, then sign in and approve it. One connection covers every business you belong to."
-          >
-            <ServerUrlField path={BUSINESS_MCP_PATH} label="Business server URL" />
+        <SettingGroup title={copy.connect.title}>
+          <SettingRow stacked label={copy.connect.address} help={copy.connect.addressHelp}>
+            <ServerUrlField path={BUSINESS_MCP_PATH} label={copy.connect.address} />
           </SettingRow>
-          <SettingLink external href={BUSINESS_AI_HELP_PATH} label="Step-by-step for Claude and ChatGPT" />
-          <SettingLink
-            href={dashboardHref(business.slug, "approvals")}
-            label={<>Your agents&rsquo; requests</>}
-          />
-          <SettingLink href={CONNECTED_APPS_PATH} label="Your connected apps" />
+          <SettingLink external href={BUSINESS_AI_HELP_PATH} label={copy.connect.guide} />
+          <SettingLink href={dashboardHref(business.slug, "approvals")} label={copy.connect.requests} />
+          <SettingLink href={CONNECTED_APPS_PATH} label={copy.connect.apps} />
         </SettingGroup>
       </div>
     </>

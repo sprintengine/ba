@@ -30,12 +30,12 @@ private const val MAX_SESSION_ID = 255
 /** The booking a manage link points to (by the hash of its token), with its business. */
 private suspend fun loadManaged(ctx: AppContext, call: ApplicationCall): OwnBooking {
     val token = call.parameters["token"]
-    if (!TokenService.looksValid(token)) throw Errors.notFound("Booking")
+    if (!TokenService.looksValid(token)) throw Errors.notFound("booking")
     return ctx.db.read { conn ->
         val booking = BookingRepository.byManageTokenHash(conn, TokenService.hash(token!!)) ?: return@read null
         val business = BusinessRepository.findById(conn, booking.businessId) ?: return@read null
         OwnBooking(business, booking)
-    }?.also { call.attributes.put(BusinessIdAttribute, it.business.id.toString()) } ?: throw Errors.notFound("Booking")
+    }?.also { call.attributes.put(BusinessIdAttribute, it.business.id.toString()) } ?: throw Errors.notFound("booking")
 }
 
 /** The emailed manage link (`/manage/{token}`): the customer's view of one booking and the [CustomerBookingCommands] on it. */

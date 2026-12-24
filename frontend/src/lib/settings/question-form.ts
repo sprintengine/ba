@@ -4,22 +4,13 @@
  */
 import * as z from "zod";
 import type { FormQuestion, FormQuestionInput, FormQuestionKind } from "@/lib/api/types";
+import { QUESTION_KIND_LABEL } from "@/lib/catalog/questions";
+import { questionSettings } from "@/lib/copy/settings";
 import { QUESTION_LIMITS as L } from "@/lib/validation/limits";
 import { choicesProblem } from "@/lib/validation/questions";
 
-/**
- * The dashboard's answer-type wording. It differs from the onboarding labels (`QUESTION_KIND_LABEL` in
- * lib/catalog/questions.ts: "Dropdown", "Checkbox", "Phone number"): which to keep is a product decision.
- */
-export const KIND_LABEL: Record<FormQuestionKind, string> = {
-  text: "Short answer",
-  textarea: "Long answer",
-  select: "Choice",
-  checkbox: "Yes / no",
-  number: "Number",
-  phone: "Phone",
-  email: "Email",
-};
+/** What each kind of answer is called: the same words as in setup. */
+export const KIND_LABEL: Record<FormQuestionKind, string> = QUESTION_KIND_LABEL;
 
 /** The "Ask for" select's value for a question asked for every service. */
 export const ALL_SERVICES = "all";
@@ -33,7 +24,7 @@ export const parseChoices = (text: string): string[] =>
 
 export const questionSchema = z
   .object({
-    label: z.string().trim().min(1, "Write the question").max(L.label),
+    label: z.string().trim().min(1, questionSettings.form.questionMissing).max(L.label),
     helpText: z.string().max(L.helpText),
     kind: z.enum(["text", "textarea", "select", "checkbox", "number", "phone", "email"]),
     optionsText: z.string(),

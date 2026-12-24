@@ -2,6 +2,7 @@ import { router } from "expo-router";
 import type { ReactNode } from "react";
 import { Bell, Sparkles } from "lucide-react-native";
 import { StyleSheet, View } from "react-native";
+import { assistant, notifications as copy, signIn } from "@shared/copy/account";
 import { useNotifications } from "@shared/api/hooks/use-notifications";
 import { ASSISTANT_NAME } from "@shared/assistant/constants";
 import { useAuth } from "@shared/auth/context";
@@ -33,7 +34,7 @@ export function HeaderActions({ business, children }: { business?: string; child
         <Button
           variant="ghost"
           size="sm"
-          label="Sign in"
+          label={signIn.signInAction}
           onPress={() => router.push("/sign-in")}
           testID="header-sign-in"
         />
@@ -46,7 +47,7 @@ export function HeaderActions({ business, children }: { business?: string; child
       {bo ? (
         <IconButton
           icon={Sparkles}
-          accessibilityLabel={`Ask ${ASSISTANT_NAME}`}
+          accessibilityLabel={assistant.ask(ASSISTANT_NAME)}
           color="brand"
           // The side panel on large screens, the modal on phones.
           onPress={() => openAssistant(bo, isWide)}
@@ -55,7 +56,7 @@ export function HeaderActions({ business, children }: { business?: string; child
       ) : null}
       <IconButton
         icon={Bell}
-        accessibilityLabel="Notifications"
+        accessibilityLabel={copy.title}
         badge={unread}
         onPress={() => router.push("/notifications")}
         testID="header-notifications"

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { history, refunds } from "@/lib/copy/dashboard";
 import { vocab } from "@/lib/vocabulary";
 import {
   amountDue,
@@ -47,19 +48,19 @@ describe("booking copy", () => {
     );
     expect(labels).toEqual({
       "booking.seeded": "Appointment created",
-      "booking.updated": "Details updated",
-      "booking.approved": "Approved",
-      "booking.declined": "Declined",
-      "booking.rescheduled": "Rescheduled",
-      "booking.completed": "Marked completed",
-      "booking.no_show": "Marked no-show",
-      "booking.status_changed": "Status changed",
-      "booking.expired": "Hold expired",
-      "booking.confirmed": "Confirmed",
-      "payment.succeeded": "Payment received",
-      "payment.failed": "Payment failed",
-      "payment.refunded": "Refund issued",
-      "payment.refunded_late": "Late payment refunded",
+      "booking.updated": history.actions.updated,
+      "booking.approved": history.actions.approved,
+      "booking.declined": history.actions.declined,
+      "booking.rescheduled": history.actions.moved,
+      "booking.completed": history.actions.completed,
+      "booking.no_show": history.actions.noShow,
+      "booking.status_changed": history.actions.statusChanged,
+      "booking.expired": history.actions.expired,
+      "booking.confirmed": history.actions.confirmed,
+      "payment.succeeded": history.actions.paid,
+      "payment.failed": history.actions.paymentFailed,
+      "payment.refunded": history.actions.refunded,
+      "payment.refunded_late": history.actions.refundedLate,
     });
     expect(auditActionLabel("weird.", v)).toBe("weird.");
   });
@@ -115,14 +116,14 @@ describe("booking copy", () => {
     expect(refundPreview(b, "policy").text).toMatch(/€50/);
     expect(refundPreview(b, "full").amountCents).toBe(5000);
     expect(refundPreview(b, "none")).toMatchObject({ amountCents: 0 });
-    expect(refundPreview({ ...b, amountPaidCents: 0, amountRefundedCents: 0 }, "full").text).toMatch(
-      /Nothing has been paid/,
+    expect(refundPreview({ ...b, amountPaidCents: 0, amountRefundedCents: 0 }, "full").text).toBe(
+      refunds.nothingPaid,
     );
     expect(refundPreview(b, "policy").text).not.toMatch(/in person/);
   });
 
   it("refunds only what was paid online and says where in-person money goes", () => {
-    // A €15 deposit online, the €45 balance paid at the venue.
+    // A €15 deposit online, the €45 balance paid in person.
     const b = {
       amountPaidCents: 6000,
       amountPaidInPersonCents: 4500,
@@ -133,17 +134,17 @@ describe("booking copy", () => {
     expect(refundableOnline({ ...b, amountRefundedCents: 1500 })).toBe(0);
     expect(refundPreview(b, "policy")).toEqual({
       amountCents: 1500,
-      text: "Your policy refunds cancellations made by the business in full: €15 goes back to the original payment method. €45 paid in person isn't refunded online — return it at the venue.",
+      text: `${refunds.policy("€15")} ${refunds.paidInPerson("€45")}`,
     });
     expect(refundPreview(b, "full")).toMatchObject({ amountCents: 1500 });
-    expect(refundPreview(b, "none").text).toBe("No refund. The €15 already paid online is kept.");
+    expect(refundPreview(b, "none").text).toBe(refunds.none("€15"));
 
-    // Paid in full at the venue: nothing to refund online.
+    // Paid in full in person: nothing to refund online.
     const atVenue = { ...b, amountPaidCents: 4000, amountPaidInPersonCents: 4000 };
     expect(refundableOnline(atVenue)).toBe(0);
     expect(refundPreview(atVenue, "full")).toEqual({
       amountCents: 0,
-      text: "Nothing has been paid online, so there's nothing to refund. €40 paid in person isn't refunded online — return it at the venue.",
+      text: `${refunds.nothingPaid} ${refunds.paidInPerson("€40")}`,
     });
   });
 

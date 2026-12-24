@@ -1,3 +1,5 @@
+import { notifications } from "@/lib/copy/account";
+import { containing } from "@/test/containing";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -86,7 +88,7 @@ describe("NotificationBell", () => {
       note({ id: "n2", title: "New appointment: Jordan", read: true, kind: "new_booking" }),
     ]);
     const { container } = renderWithProviders(<NotificationBell />);
-    const bell = await screen.findByRole("button", { name: "Notifications, 1 unread" });
+    const bell = await screen.findByRole("button", { name: notifications.label("1") });
     await userEvent.click(bell);
     const link = await screen.findByRole("link", { name: /claude wants to: cancel 1 appointment/i });
     expect(link).toHaveAttribute("href", "/dashboard/lumen-physio/approvals/a1");
@@ -105,28 +107,28 @@ describe("NotificationBell", () => {
     renderWithProviders(<NotificationBell />);
     await userEvent.click(await screen.findByRole("button", { name: /^Notifications, 2 unread/ }));
     const waiting = await screen.findByRole("link", { name: /Request to approve: Jordan/ });
-    expect(within(waiting).getByText("Review")).toBeInTheDocument();
+    expect(within(waiting).getByText(notifications.review)).toBeInTheDocument();
     expect(
-      within(screen.getByRole("link", { name: /Request to approve: Sam/ })).queryByText("Review"),
+      within(screen.getByRole("link", { name: /Request to approve: Sam/ })).queryByText(notifications.review),
     ).toBeNull();
     expect(
-      within(screen.getByRole("link", { name: /New appointment: Alex/ })).queryByText("Review"),
+      within(screen.getByRole("link", { name: /New appointment: Alex/ })).queryByText(notifications.review),
     ).toBeNull();
   });
 
   it("marks everything read and says when there's nothing new", async () => {
     fakeApi([note()]);
     renderWithProviders(<NotificationBell />);
-    await userEvent.click(await screen.findByRole("button", { name: "Notifications, 1 unread" }));
-    await userEvent.click(screen.getByRole("button", { name: /mark all read/i }));
-    expect(await screen.findByRole("button", { name: "Notifications" })).toBeInTheDocument();
+    await userEvent.click(await screen.findByRole("button", { name: notifications.label("1") }));
+    await userEvent.click(screen.getByRole("button", { name: containing(notifications.markAllRead) }));
+    expect(await screen.findByRole("button", { name: notifications.title })).toBeInTheDocument();
   });
 
   it("counts in words past nine", () => {
     const now = Date.parse("2026-10-14T12:00:00Z");
-    expect(timeAgo("2026-10-14T11:59:40Z", now)).toBe("Just now");
-    expect(timeAgo("2026-10-14T09:00:00Z", now)).toBe("3 h ago");
-    expect(timeAgo("2026-10-13T10:00:00Z", now)).toBe("Yesterday");
+    expect(timeAgo("2026-10-14T11:59:40Z", now)).toBe(notifications.justNow);
+    expect(timeAgo("2026-10-14T09:00:00Z", now)).toBe(notifications.hoursAgo(3));
+    expect(timeAgo("2026-10-13T10:00:00Z", now)).toBe(notifications.yesterday);
   });
 });
 
@@ -138,18 +140,18 @@ describe("NotificationsPage", () => {
       "href",
       "/my/approvals/r1",
     );
-    const email = await screen.findByRole("group", { name: "Notifications to email" });
+    const email = await screen.findByRole("group", { name: notifications.email.label });
     expect(within(email).getByRole("switch", { name: /your ai agent's changes/i })).toBeChecked();
     expect(within(email).queryByRole("switch", { name: /new bookings/i })).not.toBeInTheDocument();
     await userEvent.click(within(email).getByRole("switch", { name: /your ai agent's changes/i }));
     await waitFor(() => expect(calls(fetchMock)).toContain("PATCH /v1/me/notification-settings"));
-    expect(toast.success).toHaveBeenCalledWith("No more emails for these");
+    expect(toast.success).toHaveBeenCalledWith(notifications.email.off);
   });
 
   it("offers the team's kinds to members of a business", async () => {
     fakeApi([], [{ businessId: "b1", slug: "lumen-physio", name: "Lumen", role: "owner", branding: {} }]);
     renderWithProviders(<NotificationsPage />);
-    expect(await screen.findByText("Nothing yet")).toBeInTheDocument();
+    expect(await screen.findByText(notifications.emptyTitle)).toBeInTheDocument();
     expect(await screen.findByRole("switch", { name: /new bookings/i })).not.toBeChecked();
   });
 });

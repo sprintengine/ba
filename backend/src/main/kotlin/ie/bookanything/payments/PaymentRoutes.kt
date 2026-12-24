@@ -111,9 +111,9 @@ fun Route.paymentSettingsRoutes(ctx: AppContext) {
 
     post("/payments/disconnect") {
         val access = call.businessAccess(ctx, Role.OWNER)
-        if (ctx.payments.name != "stripe") throw Errors.paymentsNotConfigured("There is no Stripe account to disconnect on this server.")
+        if (ctx.payments.name != "stripe") throw Errors.paymentsNotConfigured("You don't have a Stripe account to disconnect.")
         if (!withContext(Dispatchers.IO) { ctx.connectExisting.disconnect(access.business, access.actor) }) {
-            throw Errors.conflict("This business has no Stripe account connected.")
+            throw Errors.conflict("This business isn't connected to a Stripe account.")
         }
         access.business.stripeAccountId?.let { deleteSimulationAccount(ctx, it, access.businessId) }
         val b = access.business.copy(

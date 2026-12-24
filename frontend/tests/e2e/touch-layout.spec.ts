@@ -1,6 +1,14 @@
 import { expect, test, type Page } from "@playwright/test";
 import { CUSTOMER, OWNER, requireLiveBackend, signInAs } from "./dashboard-helpers";
 import { MAIN_PAGES, type MainPage } from "./main-pages";
+import { assistant, connectedApps } from "@/lib/copy/account";
+import { serviceStep } from "@/lib/copy/booking";
+import { bookingsList, calendar, reports, sections } from "@/lib/copy/dashboard";
+import { offersPage, servicesPage, staffPage } from "@/lib/copy/services";
+import { settingsFrame, teamPage } from "@/lib/copy/settings";
+import { startStep } from "@/lib/copy/setup";
+import { accountMenu, dashboardMenu } from "@/lib/copy/shared";
+import { exactly, starts } from "./words";
 
 /**
  * Touch layout guard: every dashboard page, every page in `main-pages.ts` and more public and customer pages, on a
@@ -51,10 +59,10 @@ const SHOTS = process.env.TOUCH_SHOTS_DIR;
 
 const SLUG = "lumen-physio";
 const DASH = `/dashboard/${SLUG}`;
-const h1 = (name: RegExp) => async (page: Page) => {
+const h1 = (name: string | RegExp) => async (page: Page) => {
   await expect(page.getByRole("heading", { name, level: 1 }).first()).toBeVisible({ timeout: 20_000 });
 };
-const dash = (name: string, sub: string, title: RegExp): MainPage => ({
+const dash = (name: string, sub: string, title: string | RegExp): MainPage => ({
   name: `dashboard ${name}`,
   path: `${DASH}${sub}`,
   as: OWNER,
@@ -64,21 +72,23 @@ const dash = (name: string, sub: string, title: RegExp): MainPage => ({
 /** Dashboard pages beyond the main pages (which already hold overview, bookings, calendar, customers, services…). */
 const MORE_DASHBOARD_PAGES: MainPage[] = [
   {
-    ...dash("calendar week", "/calendar?view=week", /Calendar/),
+    ...dash("calendar week", "/calendar?view=week", calendar.title),
     ready: async (page) => {
-      await expect(page.getByRole("radiogroup", { name: "Calendar view" })).toBeVisible({ timeout: 20_000 });
+      await expect(page.getByRole("radiogroup", { name: calendar.toolbar.view })).toBeVisible({
+        timeout: 20_000,
+      });
     },
   },
-  dash("offers", "/offers", /Offers|Deals/),
+  dash("offers", "/offers", offersPage.title),
   dash("resources", "/resources", /./),
-  dash("reports", "/reports", /Reports/),
-  dash("settings branding", "/settings/branding", /Settings|Branding/),
-  dash("settings policies", "/settings/policies", /Settings|policies/i),
-  dash("settings groups", "/settings/customer-groups", /Settings|groups/i),
-  dash("settings questions", "/settings/questions", /Settings|Questions/),
-  dash("settings marketplace", "/settings/marketplace", /Settings|Marketplace/),
-  dash("settings payments", "/settings/payments", /Settings|Payments/),
-  dash("settings billing", "/settings/billing", /Settings|Billing/),
+  dash("reports", "/reports", reports.title),
+  dash("settings branding", "/settings/branding", settingsFrame.title),
+  dash("settings policies", "/settings/policies", settingsFrame.title),
+  dash("settings groups", "/settings/customer-groups", settingsFrame.title),
+  dash("settings questions", "/settings/questions", settingsFrame.title),
+  dash("settings marketplace", "/settings/marketplace", settingsFrame.title),
+  dash("settings payments", "/settings/payments", settingsFrame.title),
+  dash("settings billing", "/settings/billing", settingsFrame.title),
 ];
 
 /** Public and customer pages beyond the main pages: the other portal styles, a second booking flow, onboarding. */
@@ -90,16 +100,16 @@ const MORE_PUBLIC_PAGES: MainPage[] = [
     name: "booking flow car wash",
     path: "/gleam-car-wash/book",
     ready: async (page) => {
-      await expect(page.getByRole("heading", { name: "Choose a service" })).toBeVisible({ timeout: 20_000 });
+      await expect(page.getByRole("heading", { name: serviceStep.title })).toBeVisible({ timeout: 20_000 });
     },
   },
-  { name: "connected apps", path: "/my/connected-apps", as: CUSTOMER, ready: h1(/Connected apps/) },
+  { name: "connected apps", path: "/my/connected-apps", as: CUSTOMER, ready: h1(connectedApps.title) },
   {
     name: "onboarding",
     path: "/onboarding",
     // Someone without a business (onboarding changes nothing until they create one).
     as: { sub: "dev_e2e_touch_onboarding", email: "touch-onboarding@example.test", name: "Touch Tester" },
-    ready: h1(/set up your/i),
+    ready: h1(startStep.title),
   },
 ];
 
@@ -117,19 +127,21 @@ const OVERLAYS: Overlay[] = [
     open: async (page) => {
       // Phones: the tab bar's "More". The rail shows from iPad portrait up and has no overlay.
       await expect(
-        page.getByRole("navigation", { name: /Dashboard|Quick navigation/ }).first(),
+        page
+          .getByRole("navigation", { name: exactly(dashboardMenu.label, dashboardMenu.phoneLabel) })
+          .first(),
       ).toBeVisible();
-      const more = page.getByRole("button", { name: "More" });
+      const more = page.getByRole("button", { name: dashboardMenu.more });
       test.skip(!(await more.isVisible()), "rail");
       await more.click();
-      await expect(page.getByRole("dialog").getByRole("link", { name: "Settings" })).toBeVisible();
+      await expect(page.getByRole("dialog").getByRole("link", { name: sections.settings })).toBeVisible();
     },
   },
   {
     name: "command menu",
     path: DASH,
     open: async (page) => {
-      await page.getByRole("button", { name: "Search" }).first().click();
+      await page.getByRole("button", { name: dashboardMenu.search }).first().click();
       await expect(page.getByRole("dialog").getByRole("combobox")).toBeVisible();
     },
   },
@@ -161,7 +173,7 @@ const OVERLAYS: Overlay[] = [
     name: "assistant",
     path: DASH,
     open: async (page) => {
-      await page.getByRole("button", { name: /^Open Bo/ }).click();
+      await page.getByRole("button", { name: starts(assistant.open("Bo")) }).click();
       await expect(page.getByRole("dialog")).toBeVisible({ timeout: 20_000 });
     },
   },
@@ -171,7 +183,7 @@ const OVERLAYS: Overlay[] = [
     root: "[role=menu]",
     open: async (page) => {
       await page
-        .getByRole("button", { name: /Account menu|Avery Morgan/ })
+        .getByRole("button", { name: new RegExp(`${accountMenu.label}|${OWNER.name}`) })
         .first()
         .click();
       await expect(page.getByRole("menu")).toBeVisible();
@@ -194,8 +206,8 @@ const OVERLAYS: Overlay[] = [
     path: `${DASH}/bookings?range=custom`,
     open: async (page) => {
       // The custom range lives in Filters now.
-      await page.getByRole("button", { name: /^Filters/ }).click();
-      await page.getByRole("button", { name: "From" }).click();
+      await page.getByRole("button", { name: starts(bookingsList.filters.button) }).click();
+      await page.getByRole("button", { name: bookingsList.filters.from }).click();
       await expect(page.getByRole("grid")).toBeVisible();
     },
   },
@@ -204,7 +216,7 @@ const OVERLAYS: Overlay[] = [
     path: `${DASH}/services`,
     open: async (page) => {
       await page
-        .getByRole("button", { name: /^Edit / })
+        .getByRole("button", { name: starts(`${servicesPage.row.edit} `) })
         .first()
         .click();
       await expect(page.getByRole("dialog")).toBeVisible({ timeout: 20_000 });
@@ -214,7 +226,10 @@ const OVERLAYS: Overlay[] = [
     name: "resource editor",
     path: `${DASH}/resources`,
     open: async (page) => {
-      await page.getByRole("button", { name: /^Add / }).first().click();
+      await page
+        .getByRole("button", { name: starts(staffPage.add("")) })
+        .first()
+        .click();
       await expect(page.getByRole("dialog")).toBeVisible({ timeout: 20_000 });
     },
   },
@@ -222,7 +237,7 @@ const OVERLAYS: Overlay[] = [
     name: "team invite",
     path: `${DASH}/team`,
     open: async (page) => {
-      await page.getByRole("button", { name: "Invite" }).click();
+      await page.getByRole("button", { name: teamPage.invite }).click();
       await expect(page.getByRole("dialog")).toBeVisible({ timeout: 20_000 });
     },
   },

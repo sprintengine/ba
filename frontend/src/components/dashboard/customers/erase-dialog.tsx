@@ -4,6 +4,7 @@ import { useState } from "react";
 import type { CustomerDetail } from "@/lib/api/types";
 import { useEraseCustomer } from "@/lib/api/hooks";
 import { useBusinessContext } from "@/lib/business/business-context";
+import { eraseCustomer as words } from "@/lib/copy/dashboard";
 import { useVocabulary } from "@/lib/vocabulary";
 import { Button } from "@/components/ui/button";
 import {
@@ -56,39 +57,29 @@ export function EraseDialog({
         }}
       >
         <DialogHeader>
-          <DialogTitle>Erase {customer.name}?</DialogTitle>
-          <DialogDescription>
-            Their name, email, phone, notes and answers are anonymised on every {v("booking")}.{" "}
-            {v("bookings", { title: true })} stay in your reports without personal data. This can&apos;t be
-            undone.
-          </DialogDescription>
+          <DialogTitle>{words.title(customer.name)}</DialogTitle>
+          <DialogDescription>{words.body(v("booking"), v("bookings"))}</DialogDescription>
         </DialogHeader>
         <DialogBody>
-          <Field
-            label={
-              <>
-                Type <span className="font-semibold">{customer.name}</span> to confirm
-              </>
-            }
-          >
+          <Field label={words.typeName(customer.name)}>
             <Input value={typed} onChange={(e) => setTyped(e.target.value)} autoComplete="off" />
           </Field>
         </DialogBody>
         <DialogFooter>
           <Button variant="secondary" onClick={() => onOpenChange(false)}>
-            Keep
+            {words.keep(v("customer"))}
           </Button>
           <Button
             variant="danger"
             disabled={!match}
             loading={erase.isPending}
             onClick={async () => {
-              if (!(await withToast(() => erase.mutateAsync(customer.id), "Personal data erased"))) return;
+              if (!(await withToast(() => erase.mutateAsync(customer.id), words.done))) return;
               onOpenChange(false);
               onErased();
             }}
           >
-            Erase permanently
+            {words.confirm}
           </Button>
         </DialogFooter>
       </DialogContent>

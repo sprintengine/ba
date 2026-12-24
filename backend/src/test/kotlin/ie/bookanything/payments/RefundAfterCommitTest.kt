@@ -90,7 +90,7 @@ class RefundAfterCommitTest {
             s.worker.drain()
             val mails = s.env.email.sent.filter { it.to == email && it.template in setOf("booking_cancelled", "payment_refunded") }
             assertEquals(listOf("booking_cancelled"), mails.map { it.template }, "one email, sent with Stripe's answer")
-            assertTrue(mails.single().text.contains("A refund of €50.00"), mails.single().text)
+            assertTrue(mails.single().text.contains("We're refunding €50.00"), mails.single().text)
             assertEquals(
                 5000,
                 Fixtures.sqlOne(
@@ -129,7 +129,7 @@ class RefundAfterCommitTest {
             assertEquals(1, s.gateway.refunds.size)
             val mails = s.env.email.sent.filter { it.to == email && it.template in setOf("booking_cancelled", "payment_refunded") }
             assertEquals(listOf("booking_cancelled"), mails.map { it.template })
-            assertTrue(mails.single().text.contains("A refund of €50.00"), mails.single().text)
+            assertTrue(mails.single().text.contains("We're refunding €50.00"), mails.single().text)
         }
     }
 
@@ -157,7 +157,7 @@ class RefundAfterCommitTest {
             assertEquals(1, s.gateway.refunds.size)
             val mails = s.env.email.sent.filter { it.to == email && it.template in setOf("booking_cancelled", "payment_refunded") }
             assertEquals(listOf("booking_cancelled", "payment_refunded"), mails.map { it.template })
-            assertTrue(mails.first().text.contains("being processed"), mails.first().text)
+            assertTrue(mails.first().text.contains("working on your refund"), mails.first().text)
             assertEquals(1.0, registry.count("payments.refunds.failed"))
             assertEquals(1.0, registry.count("jobs.runs", "kind", "payment_refund_retry", "result", "retry"))
         }

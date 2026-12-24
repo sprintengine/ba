@@ -2,6 +2,7 @@
 
 import { BetaPill } from "@/components/brand/beta-pill";
 import { usePublicBeta } from "@/lib/api/public-beta";
+import { betaOffer } from "@/lib/copy/marketing";
 import { cn } from "@/lib/utils";
 
 /**
@@ -13,7 +14,7 @@ export function BetaOffer({ className }: { className?: string }) {
   return (
     <p className={cn("flex items-center justify-center gap-2 text-center text-sm font-medium", className)}>
       <BetaPill />
-      Start a paid plan during the beta and get 50% off for your first 12 months.
+      {betaOffer}
     </p>
   );
 }

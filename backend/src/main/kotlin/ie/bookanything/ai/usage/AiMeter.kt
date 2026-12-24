@@ -57,7 +57,7 @@ class AiMeter(
             ?: return db.txBlocking { Reservation(AiUsageRepository.reserve(it, caller, model, version, estimate, now), caller, model) }
         return db.txBlocking(businessId) { conn ->
             AiUsageRepository.lock(conn, businessId)
-            val business = BusinessRepository.findById(conn, businessId) ?: throw Errors.notFound("Business")
+            val business = BusinessRepository.findById(conn, businessId) ?: throw Errors.notFound("business")
             requireAllowed(conn, business)
             Reservation(AiUsageRepository.reserve(conn, caller, model, version, estimate, now), caller, model)
         }
@@ -132,7 +132,7 @@ object AiLimitMessages {
     fun limitReached(plan: Plan, allowances: AiAllowances, period: AiPeriod): String {
         val used = "You've used all ${"%,d".format(Locale.ROOT, allowances.creditsFor(plan))} AI credits on the ${plan.displayName} plan " +
             "this month."
-        val resets = "They reset on ${period.resetsOn.format(DateTimeFormatter.ofPattern("d MMMM", Locale.ENGLISH))}."
+        val resets = "You get new ones on ${period.resetsOn.format(DateTimeFormatter.ofPattern("d MMMM", Locale.ENGLISH))}."
         val next = plan.next
         return if (next == null) {
             "$used $resets"

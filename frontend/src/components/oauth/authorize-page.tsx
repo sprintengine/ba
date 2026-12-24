@@ -7,6 +7,7 @@ import { useAuthorizeCheck } from "@/lib/api/hooks";
 import type { AuthorizeRequest } from "@/lib/api/types";
 import { RequireAuth } from "@/lib/auth/components";
 import { authorizeReturnPath, parseAuthorizeQuery } from "@/lib/oauth/authorize-query";
+import { consent } from "@/lib/copy/account";
 import { ErrorState } from "@/components/common/feedback";
 import { Card } from "@/components/ui/card";
 import { ConsentSkeleton, InvalidAuthorizeRequest, ReturningToApp } from "./authorize-states";
@@ -31,7 +32,7 @@ function AuthorizeFromQuery() {
   const request = useMemo(() => parseAuthorizeQuery(search), [search]);
   const returnPath = authorizeReturnPath(search);
   if (!request.clientId) {
-    return <InvalidAuthorizeRequest message="Part of the link is missing." />;
+    return <InvalidAuthorizeRequest message={consent.badLinkMissing} />;
   }
   return <AuthorizeCheck request={request} returnPath={returnPath} />;
 }
@@ -51,11 +52,7 @@ function AuthorizeCheck({ request, returnPath }: { request: AuthorizeRequest; re
     }
     return (
       <Card variant="panel" className="rounded-2xl">
-        <ErrorState
-          error={check.error}
-          title="We couldn't load this request"
-          onRetry={() => check.refetch()}
-        />
+        <ErrorState error={check.error} title={consent.loadFailed} onRetry={() => check.refetch()} />
       </Card>
     );
   }

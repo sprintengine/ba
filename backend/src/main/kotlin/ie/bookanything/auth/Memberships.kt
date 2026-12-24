@@ -25,7 +25,7 @@ object Memberships {
      * role is insufficient.
      */
     suspend fun require(db: Db, user: CurrentUser, businessId: UUID, min: Role): BusinessAccess {
-        val access = db.read(businessId) { conn -> access(conn, user, businessId) } ?: throw Errors.notFound("Business")
+        val access = db.read(businessId) { conn -> access(conn, user, businessId) } ?: throw Errors.notFound("business")
         access.requireRole(min)
         return access
     }

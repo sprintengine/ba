@@ -102,7 +102,7 @@ describe("account deletion", () => {
     expect(
       deletionError(new MockClerkApiError([{ code: "x", message: "Short", longMessage: "The long one." }])),
     ).toEqual(new AccountDeletionError("failed", "The long one."));
-    expect(deletionError(new TypeError("Network request failed")).message).toMatch(/Check your connection/);
+    expect(deletionError(new TypeError("Network request failed")).message).toMatch(/Check your internet/);
   });
 
   it("with dev auth: unavailable, saying why", () => {
@@ -110,7 +110,7 @@ describe("account deletion", () => {
     expect(mode).toBe("dev");
     expect(deletion).toEqual({
       available: false,
-      reason: expect.stringMatching(/^Development sign-in has no account to delete/),
+      reason: expect.stringMatching(/^You're using a test sign-in/),
     });
   });
 });

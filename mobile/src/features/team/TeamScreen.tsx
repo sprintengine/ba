@@ -3,6 +3,8 @@ import { Stack } from "expo-router";
 import { useCallback, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { Check, ShieldCheck, UserPlus } from "lucide-react-native";
+import { teamPage as copy } from "@shared/copy/settings";
+import { sections } from "@shared/copy/dashboard";
 import type { TeamMember } from "@shared/api/types";
 import { useResources } from "@shared/api/hooks/use-resources";
 import { useTeam } from "@shared/api/hooks/use-team";
@@ -73,7 +75,7 @@ export function TeamScreen() {
     <>
       <Stack.Screen
         options={{
-          title: "Team",
+          title: sections.team,
           headerLargeTitle: true,
           headerRight: () => (
             <HeaderActions business={business.slug}>
@@ -103,7 +105,7 @@ export function TeamScreen() {
           renderItem={renderItem}
           ListHeaderComponent={
             <Text variant="callout" tone="muted" style={[styles.width, styles.intro]}>
-              Invite people and choose what they can do.
+              {copy.body}
             </Text>
           }
           ListEmptyComponent={team.data ? null : <Loading />}
@@ -137,9 +139,9 @@ function Roles() {
   return (
     <View style={[styles.width, styles.roles]}>
       <View style={styles.rolesHeader}>
-        <Text variant="title3">Roles</Text>
+        <Text variant="title3">{copy.rolesTitle}</Text>
         <Text variant="callout" tone="muted">
-          What each role can do. Everyone can see the whole team.
+          Everyone can see who is on the team.
         </Text>
       </View>
       <View style={[styles.roleCards, isWide ? styles.roleCardsWide : null]}>

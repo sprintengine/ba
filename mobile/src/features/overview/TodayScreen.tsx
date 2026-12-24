@@ -4,6 +4,7 @@ import { StyleSheet, View } from "react-native";
 import { CalendarDays, CalendarOff, CalendarPlus } from "lucide-react-native";
 import { useOverview } from "@shared/api/hooks/use-business";
 import { useBusinessContext, usePermissions } from "@shared/business/business-context";
+import { overview as copy } from "@shared/copy/dashboard";
 import { firstName, todaysBookings } from "@shared/dashboard/overview";
 import { greetingAt, todayInTz } from "@shared/format";
 import { useNow } from "@shared/hooks/use-now";
@@ -43,8 +44,8 @@ export function TodayScreen() {
       : `${todays.length} ${v("booking", { count: todays.length })} today`;
   const newBooking = useCallback(() => openNewBooking(), [openNewBooking]);
   useKeyCommands({
-    n: { title: `New ${v("booking")}`, run: newBooking },
-    b: { title: "Block time", run: () => setBlocking(true) },
+    n: { title: copy.newBooking(v("booking")), run: newBooking },
+    b: { title: "Add time off", run: () => setBlocking(true) },
   });
 
   const schedule = <TodaySchedule bookings={todays} loading={overview.isPending} now={now} />;
@@ -66,10 +67,10 @@ export function TodayScreen() {
     >
       <Stack.Screen
         options={{
-          title: "Today",
+          title: copy.stats.today,
           headerLargeTitle: !isWide,
           headerRight: () => (
-            <HeaderNew label={`New ${v("booking")}`} onPress={newBooking} testID="new-booking" />
+            <HeaderNew label={copy.newBooking(v("booking"))} onPress={newBooking} testID="new-booking" />
           ),
         }}
       />
@@ -82,19 +83,19 @@ export function TodayScreen() {
       <View style={styles.actions}>
         <Button
           testID="today-new-booking"
-          label={`New ${v("booking")}`}
+          label={copy.newBooking(v("booking"))}
           icon={CalendarPlus}
           onPress={newBooking}
         />
         <Button
           testID="today-block-time"
-          label="Block time"
+          label="Add time off"
           icon={CalendarOff}
           variant="secondary"
           onPress={() => setBlocking(true)}
         />
         <Button
-          label="Calendar"
+          label={copy.calendar}
           icon={CalendarDays}
           variant="secondary"
           onPress={() => router.navigate(`/dashboard/${business.slug}/calendar` as Href)}

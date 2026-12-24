@@ -6,6 +6,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import type { SmsSettings } from "@/lib/api/types";
 import { errorMessage } from "@/lib/api/client";
 import { useConfirmSmsCard, useSms, useSmsCard, useUpdateSms } from "@/lib/api/hooks";
+import { textReminders as copy } from "@/lib/copy/settings";
 import { formatMoney } from "@/lib/format";
 import { Button } from "@/components/ui/button";
 import { MoneyInput } from "@/components/ui/money-input";
@@ -72,7 +73,7 @@ function TextReminders({
       currency="EUR"
       value={cap}
       onValueChange={setCap}
-      aria-label="Monthly cap for texts"
+      aria-label={copy.limit}
       aria-invalid={!capOk}
       className="w-28"
     />
@@ -85,26 +86,24 @@ function TextReminders({
 
   if (!s.card) {
     return (
-      <SettingGroup title="Text reminders">
-        <SettingRow
-          action
-          label="Send a text with each reminder"
-          help={`${price} a text, on any plan, charged to your card once a month. Texts stop at the monthly cap that you set here.`}
-        >
+      <SettingGroup title={copy.title}>
+        <SettingRow action label={copy.send} help={copy.newHelp(price)}>
           <div className="flex items-center gap-2">
             {capInput}
-            {cardButton(confirming ? "Saving card" : "Add a card", "primary")}
+            {cardButton(confirming ? copy.savingCard : copy.addCard, "primary")}
           </div>
         </SettingRow>
       </SettingGroup>
     );
   }
 
-  const cardName = `${capitalise(s.card.brand ?? "Card")} ending ${s.card.last4 ?? "····"}`;
+  const cardName = s.card.brand
+    ? copy.card(capitalise(s.card.brand), s.card.last4 ?? "····")
+    : copy.plainCard(s.card.last4 ?? "····");
   const capChanged = capOk && cap !== s.capCents;
   return (
     <SettingGroup
-      title="Text reminders"
+      title={copy.title}
       action={
         <Button
           variant="ghost"
@@ -113,7 +112,7 @@ function TextReminders({
           disabled={!capOk}
           onClick={() => void addCard()}
         >
-          Change card
+          {copy.changeCard}
         </Button>
       }
     >
@@ -123,36 +122,36 @@ function TextReminders({
           label={
             <span className="flex items-center gap-2 text-warning-soft-foreground">
               <CircleAlert className="size-4 shrink-0" />
-              Texts are stopped because a payment failed
+              {copy.failed.title}
             </span>
           }
-          help="Add a card that works and texts start again straight away. Email reminders carry on."
+          help={copy.failed.help}
         >
-          {cardButton("Add a new card", "primary")}
+          {cardButton(copy.failed.action, "primary")}
         </SettingRow>
       )}
-      <SettingRow
-        action
-        label="Send a text with each reminder"
-        help={`${price} a text, charged to ${cardName} once a month.`}
-      >
+      <SettingRow action label={copy.send} help={copy.help(price, cardName)}>
         <Switch
           checked={s.enabled}
           disabled={update.isPending}
-          aria-label="Send a text with each reminder"
+          aria-label={copy.send}
           onCheckedChange={(enabled) => save({ enabled })}
         />
       </SettingRow>
       <SettingRow
         action
-        label={`${s.textsThisMonth.toLocaleString("en-IE")} ${s.textsThisMonth === 1 ? "text" : "texts"} this month, ${formatMoney(s.centsThisMonth, "EUR")}`}
-        help="Texts stop for the rest of the month when they reach the cap."
+        label={copy.thisMonth(
+          s.textsThisMonth.toLocaleString("en-IE"),
+          s.textsThisMonth === 1,
+          formatMoney(s.centsThisMonth, "EUR"),
+        )}
+        help={copy.limitHelp}
       >
         <div className="flex items-center gap-2">
           {capInput}
           {capChanged && (
             <Button loading={update.isPending} onClick={() => save({ capCents: cap })}>
-              Save
+              {copy.save}
             </Button>
           )}
         </div>

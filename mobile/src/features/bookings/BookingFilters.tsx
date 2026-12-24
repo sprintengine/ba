@@ -2,6 +2,7 @@ import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { CalendarRange, Filter, RotateCcw } from "lucide-react-native";
 import type { BookingStatus, Resource, Service } from "@shared/api/types";
+import { bookingsList } from "@shared/copy/dashboard";
 import type { BookingFilters } from "@shared/dashboard/booking-filters";
 import { BOOKING_RANGE_LABEL, BOOKING_RANGES, type BookingRange } from "@shared/dashboard/date-ranges";
 import { BOOKING_STATUS_OPTIONS } from "@shared/status";
@@ -27,6 +28,8 @@ type Open = "range" | "status" | "resource" | "service" | null;
  * The bookings list's filters as a row of chips (the website's toolbar): date range, status (with a one-tap "Needs
  * approval"), resource and service; each chip opens a sheet. "Reset" when anything narrows the default view.
  */
+const copy = bookingsList.filters;
+
 export function BookingFilterBar({
   filters,
   onChange,
@@ -58,26 +61,26 @@ export function BookingFilterBar({
 
   return (
     <>
-      <ChipRow accessibilityLabel="Filters">
+      <ChipRow accessibilityLabel={copy.button}>
         <Chip
           testID="filter-range"
           icon={CalendarRange}
           label={rangeLabel}
           selected={filters.range !== "upcoming"}
-          accessibilityLabel={`Date range: ${rangeLabel}`}
+          accessibilityLabel={`${copy.dates}: ${rangeLabel}`}
           onPress={() => setOpen("range")}
         />
         <Chip
           testID="filter-pending"
           role="checkbox"
-          label="Needs approval"
+          label={bookingsList.tabs.toApprove}
           selected={pendingOnly}
           onPress={() => onChange({ statuses: pendingOnly ? [] : ["pending_approval"] })}
         />
         <Chip
           testID="filter-status"
           icon={Filter}
-          label="Status"
+          label={copy.status}
           count={filters.statuses.length || undefined}
           selected={filters.statuses.length > 0 && !pendingOnly}
           onPress={() => setOpen("status")}
@@ -85,7 +88,7 @@ export function BookingFilterBar({
         {resources.length > 1 ? (
           <Chip
             testID="filter-resource"
-            label={resource?.name ?? `All ${v("resources")}`}
+            label={resource?.name ?? copy.allResources(v("resources"))}
             selected={!!resource}
             onPress={() => setOpen("resource")}
           />
@@ -93,15 +96,17 @@ export function BookingFilterBar({
         {services.length > 1 ? (
           <Chip
             testID="filter-service"
-            label={service?.name ?? "All services"}
+            label={service?.name ?? copy.allServices}
             selected={!!service}
             onPress={() => setOpen("service")}
           />
         ) : null}
-        {filtered ? <Chip testID="filter-reset" icon={RotateCcw} label="Reset" onPress={onReset} /> : null}
+        {filtered ? (
+          <Chip testID="filter-reset" icon={RotateCcw} label={copy.clear} onPress={onReset} />
+        ) : null}
       </ChipRow>
 
-      <Sheet visible={open === "range"} onClose={close} title="Date range" testID="range-sheet">
+      <Sheet visible={open === "range"} onClose={close} title={copy.dates} testID="range-sheet">
         <View style={styles.list} accessibilityRole="radiogroup">
           {BOOKING_RANGES.map((r: BookingRange) => (
             <ChoiceRow
@@ -118,7 +123,7 @@ export function BookingFilterBar({
         </View>
         {filters.range === "custom" ? (
           <View style={styles.list}>
-            <Text weight="semibold">From</Text>
+            <Text weight="semibold">{copy.from}</Text>
             <MonthGrid
               value={filters.customFrom}
               today={today}
@@ -126,7 +131,7 @@ export function BookingFilterBar({
               locale={fmt.locale}
               onChange={(d) => onChange({ customFrom: d })}
             />
-            <Text weight="semibold">To</Text>
+            <Text weight="semibold">{copy.to}</Text>
             <MonthGrid
               value={filters.customTo}
               today={today}
@@ -142,7 +147,7 @@ export function BookingFilterBar({
       <Sheet
         visible={open === "status"}
         onClose={close}
-        title="Status"
+        title={copy.status}
         testID="status-sheet"
         footer={<Button label="Done" fullWidth onPress={close} />}
       >
@@ -172,7 +177,7 @@ export function BookingFilterBar({
       <Sheet visible={open === "resource"} onClose={close} title={v("resource", { title: true })}>
         <View style={styles.list} accessibilityRole="radiogroup">
           <ChoiceRow
-            title={`All ${v("resources")}`}
+            title={copy.allResources(v("resources"))}
             selected={filters.resourceId === "all"}
             onPress={() => {
               onChange({ resourceId: "all" });
@@ -193,10 +198,10 @@ export function BookingFilterBar({
         </View>
       </Sheet>
 
-      <Sheet visible={open === "service"} onClose={close} title="Service">
+      <Sheet visible={open === "service"} onClose={close} title={copy.service}>
         <View style={styles.list} accessibilityRole="radiogroup">
           <ChoiceRow
-            title="All services"
+            title={copy.allServices}
             selected={filters.serviceId === "all"}
             onPress={() => {
               onChange({ serviceId: "all" });

@@ -4,6 +4,7 @@
  * `normalizePlan` turns it into the API shape before saving.
  */
 import type { SitePlan, SiteSection } from "@/lib/api/types";
+import { sectionsTab } from "@/lib/copy/website";
 import { LIMITS, paletteSchema, seoSchema } from "./schema";
 import { sectionIssues, withDef } from "./sections";
 
@@ -23,7 +24,7 @@ export function planIssues(plan: SitePlan): PlanIssues {
     if (Object.keys(issues).length) sections[section.id] = issues;
   }
   if (plan.sections.length > LIMITS.sections) {
-    sections._plan = { sections: `A site can have at most ${LIMITS.sections} sections.` };
+    sections._plan = { sections: sectionsTab.tooMany(LIMITS.sections) };
   }
   const palette = zodIssues(paletteSchema.safeParse(plan.palette));
   const seo = zodIssues(seoSchema.safeParse(plan.seo));

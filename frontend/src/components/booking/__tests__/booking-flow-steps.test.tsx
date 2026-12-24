@@ -6,6 +6,18 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  bookingErrors,
+  bookingSteps,
+  bookingSummary,
+  detailsStep,
+  extrasStep,
+  groupStep,
+  resourceStep,
+  reviewStep,
+  serviceStep,
+  timeStep,
+} from "@/lib/copy/booking";
 import type { PublicBusiness, PublicService } from "@/lib/api/types";
 import { assessment, business, consult, massage } from "@/lib/booking/__tests__/fixtures";
 import { formatDate } from "@/lib/format";
@@ -83,14 +95,14 @@ const whatSection = () => must(screen.getByRole("heading", { name: "What" }).clo
 
 /** Picks `date` on the month calendar (it auto-selects the first day with times), then `time`. */
 async function pickTime(u: ReturnType<typeof userEvent.setup>, date: string, time = "10:00") {
-  const calendar = must((await screen.findAllByRole("grid", { name: "Choose a date" }))[0], "calendar");
+  const calendar = must((await screen.findAllByRole("grid", { name: timeStep.chooseDate }))[0], "calendar");
   const day = within(calendar).getByRole("button", { name: formatDate(date, "UTC", "full") });
   await waitFor(() => expect(day).toBeEnabled());
   if (day.getAttribute("aria-pressed") !== "true") await u.click(day);
-  const times = await screen.findByRole("group", { name: "Available times" });
+  const times = await screen.findByRole("group", { name: timeStep.times });
   // A discounted time's name starts with its deal label ("20% off10:00…").
   await u.click(within(times).getByRole("button", { name: new RegExp(time) }));
-  await screen.findByRole("heading", { name: "Your details" });
+  await screen.findByRole("heading", { name: detailsStep.title });
 }
 
 async function fillDetails(u: ReturnType<typeof userEvent.setup>) {
@@ -124,26 +136,26 @@ describe("choosing what to book", () => {
     const membersOnly = { ...consult, allowedGroupIds: ["g2"] };
     const { container } = renderFlow([assessment, membersOnly], withGroups);
 
-    expect(screen.getByRole("heading", { name: "Which best describes you?" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: groupStep.title })).toBeInTheDocument();
     // How many steps this takes depends on the answer, so no bar promises a length yet.
     expect(screen.queryByRole("progressbar")).not.toBeInTheDocument();
     await expectNoAxeViolations(container);
 
-    const groups = screen.getByRole("radiogroup", { name: "Who is booking" });
+    const groups = screen.getByRole("radiogroup", { name: groupStep.label });
     await u.click(within(groups).getByRole("radio", { name: /New clients/ }));
-    expect(await screen.findByRole("heading", { name: "Choose a service" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: serviceStep.title })).toBeInTheDocument();
     expect(urlParams().get("group")).toBe("g1");
     // Members-only services are hidden from new clients.
     expect(screen.queryByRole("button", { name: /Phone consult/ })).not.toBeInTheDocument();
 
     await u.click(screen.getByRole("button", { name: /Back/ }));
-    const radios = within(await screen.findByRole("radiogroup", { name: "Who is booking" }));
+    const radios = within(await screen.findByRole("radiogroup", { name: groupStep.label }));
     radios.getByRole("radio", { name: /New clients/ }).focus();
     // Arrows move between the choices; Space picks one.
     await u.keyboard("{ArrowDown}");
     await waitFor(() => expect(radios.getByRole("radio", { name: /Members/ })).toHaveFocus());
     await u.keyboard(" ");
-    expect(await screen.findByRole("heading", { name: "Choose a service" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: serviceStep.title })).toBeInTheDocument();
     expect(urlParams().get("group")).toBe("g2");
     expect(screen.getByRole("button", { name: /Phone consult/ })).toBeInTheDocument();
   });
@@ -166,27 +178,29 @@ describe("choosing what to book", () => {
     expect(screen.getByRole("heading", { name: "Physiotherapy" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Massage" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Other" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Initial assessment/ })).toHaveTextContent(/€70.*Pay at venue/);
+    expect(screen.getByRole("button", { name: /Initial assessment/ })).toHaveTextContent(
+      new RegExp(`€70.*${serviceStep.payInPerson}`),
+    );
     expect(screen.getByRole("button", { name: /Sports massage/ })).toHaveTextContent(
       /from€40.*2 options.*€15 deposit/,
     );
     // A deposit, or nothing online: both are said.
     expect(screen.getByRole("button", { name: /Deep tissue massage/ })).toHaveTextContent(
-      /€15 deposit or pay at venue/,
+      serviceStep.depositOrInPerson("€15"),
     );
     expect(screen.getByRole("button", { name: /Phone consult/ })).toHaveTextContent("Free");
     expect(screen.getByRole("button", { name: /Home visit/ })).toHaveTextContent(
       /At your address.*Request to book/,
     );
     // Before anything is chosen, the summary sells the basics.
-    expect(screen.getByText(/Secure payments/)).toBeInTheDocument();
+    expect(screen.getByText(new RegExp(serviceStep.payOnline))).toBeInTheDocument();
     await expectNoAxeViolations(container);
   });
 
   it("says when there is nothing to book online", () => {
     api();
     renderFlow([]);
-    expect(screen.getByText("Nothing to book online just yet")).toBeInTheDocument();
+    expect(screen.getByText(serviceStep.empty.title)).toBeInTheDocument();
   });
 
   it("prices an option and extras in the summary, with the deposit due now", async () => {
@@ -195,11 +209,11 @@ describe("choosing what to book", () => {
     const { container } = renderFlow();
     await u.click(screen.getByRole("button", { name: /Sports massage/ }));
     expect(await screen.findByRole("heading", { name: "Sports massage" })).toBeInTheDocument();
-    expect(screen.getByText("Choose an option and any extras.")).toBeInTheDocument();
+    expect(screen.getByText(extrasStep.optionAndExtras)).toBeInTheDocument();
     expect(action(/^Continue/)).toBeDisabled();
 
     // Options are a radio group: arrow keys choose.
-    const options = screen.getByRole("radiogroup", { name: "Option" });
+    const options = screen.getByRole("radiogroup", { name: extrasStep.optionLabel });
     within(options)
       .getByRole("radio", { name: /30 minutes/ })
       .focus();
@@ -211,9 +225,12 @@ describe("choosing what to book", () => {
     expect(urlParams().get("option")).toBe("o2");
 
     // Extras are checkboxes: Space toggles.
-    const cupping = within(screen.getByRole("group", { name: "Extras" })).getByRole("checkbox", {
-      name: /Cupping/,
-    });
+    const cupping = within(screen.getByRole("group", { name: extrasStep.extrasLabel })).getByRole(
+      "checkbox",
+      {
+        name: /Cupping/,
+      },
+    );
     expect(cupping).toHaveTextContent("+€10");
     cupping.focus();
     await u.keyboard(" ");
@@ -224,17 +241,17 @@ describe("choosing what to book", () => {
     expect(card.getByText("Sports massage · 60 minutes")).toBeInTheDocument();
     expect(card.getByText("+ Cupping")).toBeInTheDocument();
     expect(card.getByText("Total").closest("div")).toHaveTextContent("Total · 1 h 10 min€80");
-    expect(card.getByText("Due now").closest("div")).toHaveTextContent("€15");
-    expect(card.getByText("€15 deposit online now, €65 at your appointment.")).toBeInTheDocument();
+    expect(card.getByText(bookingSummary.dueNow).closest("div")).toHaveTextContent("€15");
+    expect(card.getByText(bookingSummary.deposit("€15", "€65"))).toBeInTheDocument();
     await expectNoAxeViolations(container);
 
     await u.keyboard(" ");
     expect(cupping).toHaveAttribute("aria-checked", "false");
     expect(card.getByText("Total").closest("div")).toHaveTextContent("€70");
     await u.click(action(/^Continue/));
-    expect(await screen.findByRole("heading", { name: "Pick a time" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: timeStep.title })).toBeInTheDocument();
     expect(screen.getByText("Sports massage · 1 h")).toBeInTheDocument();
-    await screen.findByRole("group", { name: "Available times" });
+    await screen.findByRole("group", { name: timeStep.times });
     await expectNoAxeViolations(container);
   });
 
@@ -243,13 +260,13 @@ describe("choosing what to book", () => {
     const requests = api();
     const { container } = renderFlow();
     await u.click(screen.getByRole("button", { name: /Initial assessment/ }));
-    expect(await screen.findByRole("heading", { name: "Choose your therapist" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: resourceStep.title("therapist") })).toBeInTheDocument();
     const people = screen.getByRole("radiogroup", { name: "Therapist" });
     expect(within(people).getByRole("radio", { name: /Any therapist/ })).toBeInTheDocument();
     await expectNoAxeViolations(container);
 
     await u.click(within(people).getByRole("radio", { name: /Alex Morgan/ }));
-    expect(await screen.findByRole("heading", { name: "Pick a time" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: timeStep.title })).toBeInTheDocument();
     expect(urlParams().get("with")).toBe("r1");
     await waitFor(() => expect(requests.some((r) => r.path.endsWith("/availability"))).toBe(true));
     const query = must(
@@ -266,9 +283,9 @@ describe("choosing what to book", () => {
     api();
     renderFlow();
     await u.click(screen.getByRole("button", { name: /Initial assessment/ }));
-    await screen.findByRole("heading", { name: "Choose your therapist" });
+    await screen.findByRole("heading", { name: resourceStep.title("therapist") });
     await u.click(within(summary()).getByRole("button", { name: /Initial assessment/ }));
-    expect(await screen.findByRole("heading", { name: "Choose a service" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: serviceStep.title })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Initial assessment/, pressed: true })).toBeInTheDocument();
   });
 });
@@ -288,20 +305,20 @@ describe("paying and confirming", () => {
     await u.click(await screen.findByRole("radio", { name: /60 minutes/ }));
     await u.click(screen.getByRole("checkbox", { name: /Cupping/ }));
     await u.click(action(/^Continue/));
-    await screen.findByRole("heading", { name: "Pick a time" });
+    await screen.findByRole("heading", { name: timeStep.title });
     await pickTime(u, DEAL_DAY);
     await fillDetails(u);
     await u.click(action(/^Review/));
     const { container } = { container: document.body };
-    expect(await screen.findByRole("heading", { name: "Review and confirm" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: reviewStep.title })).toBeInTheDocument();
 
     const payment = within(
       must(screen.getByRole("heading", { name: "Payment" }).closest("section"), "payment"),
     );
     expect(payment.getByText("was €80, now €64")).toBeInTheDocument();
     expect(payment.getByText("Quiet mornings")).toBeInTheDocument();
-    expect(payment.getByText("Deposit due now").nextElementSibling).toHaveTextContent("€15");
-    expect(payment.getByText("At your appointment").nextElementSibling).toHaveTextContent("€49");
+    expect(payment.getByText(bookingSummary.depositNow).nextElementSibling).toHaveTextContent("€15");
+    expect(payment.getByText(bookingSummary.later).nextElementSibling).toHaveTextContent("€49");
     expect(payment.getByText(/Cancel up to 24 hours before for a full refund/)).toBeInTheDocument();
     await expectNoAxeViolations(container);
 
@@ -309,8 +326,8 @@ describe("paying and confirming", () => {
     const replaceState = vi.spyOn(window.history, "replaceState");
     await u.click(action("Continue to payment · €15"));
     await waitFor(() => expect(assign).toHaveBeenCalledWith("https://pay.example/cs_1"));
-    expect(screen.getByText("Taking you to secure payment…").closest("[role=status]")).toHaveTextContent(
-      "Your time is held while you pay.",
+    expect(screen.getByText(bookingSteps.goingToPay.title).closest("[role=status]")).toHaveTextContent(
+      bookingSteps.goingToPay.body,
     );
     const post = must(
       requests.find((r) => r.method === "POST"),
@@ -326,7 +343,7 @@ describe("paying and confirming", () => {
     );
     // A page restored as it was left (the back/forward cache) drops the overlay and shows that page.
     window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true }));
-    await waitFor(() => expect(screen.queryByText("Taking you to secure payment…")).not.toBeInTheDocument());
+    await waitFor(() => expect(screen.queryByText(bookingSteps.goingToPay.title)).not.toBeInTheDocument());
     expect(router.replace).toHaveBeenCalledWith("/manage/tok123?payment=cancelled");
   });
 
@@ -336,29 +353,31 @@ describe("paying and confirming", () => {
     renderFlow();
     await u.click(screen.getByRole("button", { name: /Initial assessment/ }));
     await u.click(await screen.findByRole("radio", { name: /Any therapist/ }));
-    await screen.findByRole("heading", { name: "Pick a time" });
+    await screen.findByRole("heading", { name: timeStep.title });
     await pickTime(u, "2026-10-01", "14:00");
     await expectNoAxeViolations(document.body);
     await fillDetails(u);
     await u.type(screen.getByRole("textbox", { name: /What would you like help with/ }), "Sore knee");
     await u.click(action(/^Review/));
-    await screen.findByRole("heading", { name: "Review and confirm" });
+    await screen.findByRole("heading", { name: reviewStep.title });
 
     const payment = within(
       must(screen.getByRole("heading", { name: "Payment" }).closest("section"), "payment"),
     );
-    expect(payment.getByText("Nothing to pay now. Pay at your appointment.")).toBeInTheDocument();
+    expect(payment.getByText(bookingSummary.inPerson)).toBeInTheDocument();
     expect(payment.getByText("Free cancellation up to 24 hours before.")).toBeInTheDocument();
     // No preference reads as it is ("Any therapist"), not "With Any therapist".
     expect(within(whatSection()).getByText("Any therapist")).toBeInTheDocument();
     const answer = screen.getByText("Sore knee");
     expect(answer.previousElementSibling).toHaveTextContent(/^What would you like help with\? Private$/);
     // Each section's "Change" says what it changes.
-    expect(screen.getByRole("button", { name: "Change when" })).toHaveTextContent(/^Change$/);
-    await u.click(screen.getByRole("button", { name: "Change your details" }));
-    expect(await screen.findByRole("heading", { name: "Your details" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: reviewStep.changeLabel("when") })).toHaveTextContent(
+      /^Change$/,
+    );
+    await u.click(screen.getByRole("button", { name: reviewStep.changeLabel("your details") }));
+    expect(await screen.findByRole("heading", { name: detailsStep.title })).toBeInTheDocument();
     await u.click(action(/^Review/));
-    await screen.findByRole("heading", { name: "Review and confirm" });
+    await screen.findByRole("heading", { name: reviewStep.title });
 
     await u.click(action(/^Confirm appointment/));
     await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/manage/tok123?booked=1"));
@@ -383,8 +402,8 @@ describe("paying and confirming", () => {
     await pickTime(u, "2026-10-01");
     await fillDetails(u);
     await u.click(action(/^Review/));
-    expect(await screen.findByRole("heading", { name: "Review your request" })).toBeInTheDocument();
-    expect(screen.getByText(/Lumen Physiotherapy reviews each request/)).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: reviewStep.titleRequest })).toBeInTheDocument();
+    expect(screen.getByText(reviewStep.request("Lumen Physiotherapy"))).toBeInTheDocument();
     await u.click(action("Send request"));
     await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/manage/tok123?booked=1"));
   });
@@ -407,12 +426,12 @@ describe("when booking fails", () => {
     renderFlow([assessment]);
     await u.click(screen.getByRole("button", { name: /Initial assessment/ }));
     await u.click(await screen.findByRole("radio", { name: /Alex Morgan/ }));
-    await screen.findByRole("heading", { name: "Pick a time" });
+    await screen.findByRole("heading", { name: timeStep.title });
     await pickTime(u, "2026-10-01");
     await fillDetails(u);
     await u.type(screen.getByRole("textbox", { name: /What would you like help with/ }), "Sore knee");
     await u.click(action(/^Review/));
-    await screen.findByRole("heading", { name: "Review and confirm" });
+    await screen.findByRole("heading", { name: reviewStep.title });
     expect(within(whatSection()).getByText("With Alex Morgan")).toBeInTheDocument();
   }
 
@@ -428,7 +447,7 @@ describe("when booking fails", () => {
     await reachReview(u);
     await u.click(action(/^Confirm appointment/));
 
-    expect(await screen.findByRole("heading", { name: "Your details" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: detailsStep.title })).toBeInTheDocument();
     const email = screen.getByRole("textbox", { name: /^Email/ });
     await waitFor(() => expect(email).toHaveAttribute("aria-invalid", "true"));
     const errorId = must(email.getAttribute("aria-describedby"), "describedby")
@@ -457,7 +476,7 @@ describe("when booking fails", () => {
     await reachReview(u);
     await u.click(action(/^Confirm appointment/));
     const alert = await screen.findByRole("alert");
-    expect(alert).toHaveTextContent("Something in your selection needs another look");
+    expect(alert).toHaveTextContent(bookingErrors.checkChoices);
     expect(alert).toHaveTextContent("Alex isn't available for this service");
   });
 
@@ -467,9 +486,9 @@ describe("when booking fails", () => {
     await reachReview(u);
     await u.click(action(/^Confirm appointment/));
     const alert = await screen.findByRole("alert");
-    expect(alert).toHaveTextContent("Lumen Physiotherapy can't take more online appointments right now");
+    expect(alert).toHaveTextContent(bookingErrors.full.title("Lumen Physiotherapy", "appointments"));
     expect(alert).toHaveTextContent(
-      "Please get in touch directly: +353 1 555 0101 or hello@lumen-physio.test.",
+      bookingErrors.full.bodyContact("+353 1 555 0101 or hello@lumen-physio.test"),
     );
     await expectNoAxeViolations(document.body);
   });
@@ -482,7 +501,7 @@ describe("details kept for this session", () => {
     renderFlow();
     await u.click(screen.getByRole("button", { name: /Initial assessment/ }));
     await u.click(await screen.findByRole("radio", { name: /Alex Morgan/ }));
-    await screen.findByRole("heading", { name: "Pick a time" });
+    await screen.findByRole("heading", { name: timeStep.title });
     await pickTime(u, "2026-10-01");
     await fillDetails(u);
     await u.type(screen.getByRole("textbox", { name: /What would you like help with/ }), "Sore knee");
@@ -507,7 +526,7 @@ describe("mobile summary", () => {
     renderFlow();
     await u.click(screen.getByRole("button", { name: /Sports massage/ }));
     await u.click(await screen.findByRole("radio", { name: /30 minutes/ }));
-    const bar = screen.getByRole("button", { name: "Show appointment summary" });
+    const bar = screen.getByRole("button", { name: bookingSummary.show("appointment") });
     expect(bar).toHaveTextContent("Sports massage€40");
     await u.click(bar);
     const drawer = await screen.findByRole("dialog", { name: "Your appointment" });

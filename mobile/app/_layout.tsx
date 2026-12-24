@@ -9,6 +9,7 @@ import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useMemo, type ReactNode } from "react";
 import { SafeAreaProvider } from "react-native-safe-area-context";
+import { accountPageTitles, notifications } from "@shared/copy/account";
 import { useAuth } from "@shared/auth/context";
 import { configureApi } from "~/api/setup";
 import { QueryProvider } from "~/api/QueryProvider";
@@ -93,16 +94,19 @@ function RootStack() {
       <Stack.Screen name="index" />
       <Stack.Screen name="(customer)" />
       <Stack.Screen name="dashboard" />
-      <Stack.Screen name="invitations/[token]" options={{ headerShown: true, title: "Invitation" }} />
+      <Stack.Screen
+        name="invitations/[token]"
+        options={{ headerShown: true, title: accountPageTitles.invitation }}
+      />
       <Stack.Protected guard={isSignedIn}>
         <Stack.Screen name="assistant" options={{ presentation: "modal", headerShown: true, title: "Bo" }} />
         <Stack.Screen
           name="notifications"
-          options={{ presentation: "modal", headerShown: true, title: "Notifications" }}
+          options={{ presentation: "modal", headerShown: true, title: notifications.title }}
         />
         <Stack.Screen
           name="connect-ai"
-          options={{ presentation: "modal", headerShown: true, title: "Connect an AI app" }}
+          options={{ presentation: "modal", headerShown: true, title: "Connect your AI app" }}
         />
         <Stack.Screen name="onboarding" options={{ presentation: "fullScreenModal" }} />
       </Stack.Protected>
@@ -120,7 +124,7 @@ function ConfigError({ problem }: { problem: string }) {
   }, []);
   return (
     <Screen>
-      <EmptyState title="This build isn't set up" description={problem} />
+      <EmptyState title="This app isn't set up yet" description={problem} />
     </Screen>
   );
 }

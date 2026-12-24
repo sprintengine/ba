@@ -4,6 +4,7 @@ import { bookingDetail, bookingDetailSparse } from "@shared/api/__tests__/fixtur
 import { customerGroup } from "@shared/api/__tests__/fixtures/catalog";
 import { ids } from "@shared/api/__tests__/fixtures/ids";
 import type { BookingDetail } from "@shared/api/types";
+import * as dashboardCopy from "@shared/copy/dashboard";
 import { apiError, calls, mockApi } from "~/test/api-mock";
 import { B, renderOpsScreen } from "~/test/render-ops-screen";
 import * as layout from "~/ui/layout";
@@ -66,8 +67,8 @@ describe("BookingDetail", () => {
     expect(screen.getByText("+ Taping (10 min)")).toBeOnTheScreen();
     expect(screen.getByText("+€10")).toBeOnTheScreen();
     expect(screen.getByText("Alex Morgan")).toBeOnTheScreen();
-    expect(screen.getByText("Blocks 5 min before and 10 min after for preparation.")).toBeOnTheScreen();
-    expect(screen.getByText(/^Booked via booking page on /)).toBeOnTheScreen();
+    expect(screen.getByText(dashboardCopy.bookingDetail.summary.gap.both(5, 10))).toBeOnTheScreen();
+    expect(screen.getByText(/^Booked on your booking page, /)).toBeOnTheScreen();
     // Answers, the customer's note and the team's notes.
     expect(screen.getByText("Which knee?")).toBeOnTheScreen();
     expect(screen.getByText("Left")).toBeOnTheScreen();
@@ -99,7 +100,7 @@ describe("BookingDetail", () => {
     });
     renderOpsScreen(panel());
     expect(await screen.findByText("Cancelled.")).toBeOnTheScreen();
-    expect(screen.getByText("Blocks 15 min after for preparation.")).toBeOnTheScreen();
+    expect(screen.getByText(dashboardCopy.bookingDetail.summary.gap.after(15))).toBeOnTheScreen();
     expect(screen.getByText("+ Taping")).toBeOnTheScreen();
     expect(screen.queryByText("ANSWERS")).toBeNull();
     expect(screen.queryByText("NOTE FROM THE PATIENT")).toBeNull();
@@ -148,7 +149,7 @@ describe("BookingDetail", () => {
     });
     renderOpsScreen(panel());
     expect(await screen.findByLabelText("Hidden")).toBeOnTheScreen();
-    expect(screen.getByText("Never emailed or shared with AI.")).toBeOnTheScreen();
+    expect(screen.getByText(dashboardCopy.sensitive.help)).toBeOnTheScreen();
     expect(screen.queryByText("—")).toBeNull();
     fireEvent.press(screen.getByLabelText("Show answer: Medical history"));
     expect(screen.getByText("—")).toBeOnTheScreen();
@@ -192,7 +193,7 @@ describe("BookingDetail", () => {
       api(confirmed);
       renderOpsScreen(panel());
       fireEvent.changeText(await screen.findByTestId("internal-notes"), "Something else");
-      fireEvent.press(screen.getByRole("button", { name: "Discard" }));
+      fireEvent.press(screen.getByRole("button", { name: dashboardCopy.bookingDetail.notes.discard }));
       expect(screen.getByTestId("internal-notes")).toHaveDisplayValue("Prefers mornings.");
       expect(screen.queryByTestId("save-notes")).toBeNull();
     });
@@ -223,15 +224,15 @@ describe("BookingDetail", () => {
       });
       renderOpsScreen(panel());
       const section = await screen.findByTestId("payment-section");
-      expect(within(section).getByLabelText("Deal: 20% off: was €70")).toBeOnTheScreen();
+      expect(within(section).getByLabelText("Offer: 20% off: was €70")).toBeOnTheScreen();
       expect(within(section).getByLabelText("Price: €56")).toBeOnTheScreen();
       expect(within(section).getByLabelText("Deposit: €20")).toBeOnTheScreen();
       expect(within(section).getByLabelText("Paid: €20")).toBeOnTheScreen();
       expect(within(section).getByLabelText("Refunded: −€5")).toBeOnTheScreen();
-      expect(within(section).getByLabelText("Outstanding: €36")).toBeOnTheScreen();
-      expect(within(section).getByText("Charge · stripe · succeeded")).toBeOnTheScreen();
-      expect(within(section).getByText("Refund · test payment · succeeded")).toBeOnTheScreen();
-      expect(within(section).getByText("Charge · in person · succeeded")).toBeOnTheScreen();
+      expect(within(section).getByLabelText("Still to pay: €36")).toBeOnTheScreen();
+      expect(within(section).getByText("Payment · Stripe · done")).toBeOnTheScreen();
+      expect(within(section).getByText("Refund · test payment · done")).toBeOnTheScreen();
+      expect(within(section).getByText("Payment · in person · done")).toBeOnTheScreen();
       // Partially refunded: nothing to mark as paid in person.
       expect(screen.queryByTestId("mark-paid")).toBeNull();
     });
@@ -248,10 +249,10 @@ describe("BookingDetail", () => {
       const section = await screen.findByTestId("payment-section");
       expect(within(section).getByLabelText("Price: Free")).toBeOnTheScreen();
       expect(within(section).queryByLabelText(/^Paid:/)).toBeNull();
-      expect(within(section).queryByLabelText(/^Outstanding:/)).toBeNull();
+      expect(within(section).queryByLabelText(/^Still to pay:/)).toBeNull();
     });
 
-    it("marks what's due at the venue as paid in person, once confirmed", async () => {
+    it("marks what's due in person as paid in person, once confirmed", async () => {
       const alert = jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
       const atVenue: BookingDetail = {
         ...confirmed,
@@ -265,11 +266,11 @@ describe("BookingDetail", () => {
           : undefined,
       );
       renderOpsScreen(panel());
-      expect(await screen.findByLabelText("Due at venue: €56")).toBeOnTheScreen();
+      expect(await screen.findByLabelText("To pay in person: €56")).toBeOnTheScreen();
       fireEvent.press(screen.getByTestId("mark-paid"));
       expect(alert).toHaveBeenCalledWith(
         "Mark €56 as paid in person?",
-        expect.stringContaining("paid at the venue"),
+        dashboardCopy.bookingDetail.payment.markPaidBody,
         expect.any(Array),
       );
       const buttons = alert.mock.calls[0]![2]!;
@@ -305,7 +306,7 @@ describe("BookingDetail", () => {
       const share = jest.spyOn(Share, "share").mockResolvedValue({ action: "sharedAction" });
       api(held);
       renderOpsScreen(panel());
-      expect(await screen.findByText(/^Waiting for payment\. The slot is held until /)).toBeOnTheScreen();
+      expect(await screen.findByText(/^We're keeping this time until /)).toBeOnTheScreen();
       const card = screen.getByTestId("payment-link");
       expect(
         within(card).getByText("The patient pays online with this link to confirm the appointment."),
@@ -338,7 +339,7 @@ describe("BookingDetail", () => {
       api({ ...held, customer: { ...held.customer, email: null } });
       renderOpsScreen(panel());
       expect(
-        await screen.findByText("No email address on file, so share the link directly."),
+        await screen.findByText("We don't have an email address. Share the link yourself."),
       ).toBeOnTheScreen();
       expect(screen.queryByTestId("resend-payment-link")).toBeNull();
     });
@@ -348,6 +349,6 @@ describe("BookingDetail", () => {
     mockApi((_m, p) => (p === path ? apiError(404, "NOT_FOUND", "Not found") : undefined));
     renderOpsScreen(panel());
     expect(await screen.findByTestId("booking-unavailable")).toBeOnTheScreen();
-    expect(screen.getByText("This appointment isn't available")).toBeOnTheScreen();
+    expect(screen.getByText(dashboardCopy.bookingDetail.noAccess.title("appointment"))).toBeOnTheScreen();
   });
 });

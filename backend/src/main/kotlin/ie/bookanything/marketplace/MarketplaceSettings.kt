@@ -44,12 +44,13 @@ object MarketplaceSettings {
         conn: Connection, business: BusinessRow, input: MarketplaceSettingsInput, actor: Actor, now: Instant,
     ): MarketplaceSettingsDto {
         val current = MarketplaceRepository.listing(conn, business.id)
-        val category = input.category?.let { MarketplaceCategories.byKey(it) ?: throw Errors.field("category", "Unknown category") }
-            ?: MarketplaceCategories.byKey(current?.category) ?: MarketplaceCategories.forIndustry(business.industry)
+        val category =
+            input.category?.let { MarketplaceCategories.byKey(it) ?: throw Errors.field("category", "Choose a category from the list") }
+                ?: MarketplaceCategories.byKey(current?.category) ?: MarketplaceCategories.forIndustry(business.industry)
         if (input.listed) {
             if (!eligible(business)) {
                 throw Errors.planLimit(
-                    "Listing on the bookanything marketplace is included in the Growing and Busy plans. Upgrade to list ${business.name}.",
+                    "You need the Growing or Busy plan to list ${business.name} on Explore.",
                 )
             }
             MarketplaceRepository.upsert(conn, business.id, category.key, now)

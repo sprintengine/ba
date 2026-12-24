@@ -1,6 +1,7 @@
 import { router, Stack } from "expo-router";
 import { StyleSheet, View } from "react-native";
 import { BadgePercent } from "lucide-react-native";
+import { offerForm } from "@shared/copy/services";
 import { useOffers } from "@shared/api/hooks/use-offers";
 import { useServices } from "@shared/api/hooks/use-services";
 import { useBusinessContext } from "@shared/business/business-context";
@@ -38,7 +39,7 @@ export function OfferEditorScreen({ id, previewDelay }: { id: string; previewDel
   if (!services.data || (!isNew && !offers.data)) {
     return (
       <Screen testID="offer-editor-screen">
-        <Stack.Screen options={{ title: isNew ? "New offer" : "Offer" }} />
+        <Stack.Screen options={{ title: isNew ? offerForm.newTitle : "Offer" }} />
         <View
           style={styles.loading}
           accessible
@@ -58,8 +59,8 @@ export function OfferEditorScreen({ id, previewDelay }: { id: string; previewDel
         <Stack.Screen options={{ title: "Offer" }} />
         <EmptyState
           icon={BadgePercent}
-          title="This offer is gone"
-          description="It may have been deleted by someone else on your team."
+          title="We couldn't find this offer"
+          description="Someone else on your team may have deleted it."
           action={{ label: "Back to offers", onPress: () => router.back() }}
         />
       </Screen>

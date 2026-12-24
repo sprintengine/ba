@@ -3,6 +3,7 @@
  * throws: a refusal or a failure becomes a message, and the city picker still works.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
+import { exploreLocation } from "@shared/copy/explore";
 import { logError } from "~/lib/logger";
 
 export type NearMeState =
@@ -13,8 +14,8 @@ export type NearMeState =
 export type Coordinates = { latitude: number; longitude: number };
 
 export const NEAR_ME_MESSAGES = {
-  denied: "Location access is off for bookanything. Allow it in Settings, or pick a city instead.",
-  unavailable: "We couldn't work out where you are. Pick a city instead.",
+  denied: "Your phone isn't sharing your location with bookanything. Turn it on in Settings, or pick a city.",
+  unavailable: exploreLocation.errors.unavailable,
 } as const;
 
 export function useNearMe(onLocated: (coords: Coordinates) => void) {

@@ -1,15 +1,13 @@
 import { INDUSTRIES, type IndustrySlug } from "@/components/shells/industries";
-import type { PaymentMode } from "@/lib/api/types";
-import { quoteFor } from "@/lib/booking/quote";
 import { CAR_WASH } from "./industries/car-wash";
 import { GP_PRACTICE } from "./industries/gp-practice";
 import { MUSIC_LESSONS } from "./industries/music-lessons";
 import { PHYSIO } from "./industries/physio";
-import type { ExampleService, IndustryContent } from "./industries/types";
+import type { IndustryContent, PreviewContent } from "./industries/types";
 
 /**
- * Marketing copy and example setups for `/for/[industry]` and the landing page, one file per industry in
- * `industries/` (types in `industries/types.ts`).
+ * Example setups for `/for/[industry]` and the landing page, one file per industry in `industries/` (types in
+ * `industries/types.ts`). The words around them are in `lib/copy/industries.ts`.
  * Service names, durations and prices mirror the backend templates
  * (`backend/…/templates/*Template.kt`) so what we show is what the template creates.
  * Business and people names are fictional.
@@ -34,27 +32,8 @@ export function templateSignUpHref(templateKey: string): string {
   return `/sign-up?redirect_url=${encodeURIComponent(`/onboarding?template=${templateKey}`)}`;
 }
 
-/**
- * The quote for a marketing example, with the option and add-ons chosen by position. The rules are the booking flow's
- * (`lib/booking/quote`), so the demos show what the real flow would charge.
- */
-export function quoteService(
-  service: ExampleService,
-  optionIndex: number | null = null,
-  addonIndexes: number[] = [],
-): { durationMinutes: number; priceCents: number; dueNowCents: number } {
-  const option = optionIndex === null ? null : (service.options?.[optionIndex] ?? null);
-  const addons = addonIndexes.flatMap((i) => {
-    const addon = service.addons?.[i];
-    return addon ? [addon] : [];
-  });
-  const q = quoteFor(service, option, addons);
-  return { durationMinutes: q.durationMinutes, priceCents: q.totalCents, dueNowCents: q.dueNowCents };
+/** The part of an industry's content that the booking preview (a client component) takes. */
+export function previewContent(c: IndustryContent): PreviewContent {
+  const { slug, color, business, vocabulary, services, preview } = c;
+  return { slug, color, business, vocabulary, services, preview };
 }
-
-export const PAYMENT_MODE_LABEL: Record<PaymentMode, string> = {
-  full: "Paid online",
-  deposit: "Deposit online",
-  at_venue: "Pay at venue",
-  free: "No payment needed",
-};

@@ -8,6 +8,7 @@ import { Check, CircleAlert, Globe } from "lucide-react";
 import { errorMessage } from "@/lib/api/client";
 import { useDeleteBusiness, useSlugAvailability, useUpdateBusiness } from "@/lib/api/hooks";
 import { useBusinessContext, usePermissions } from "@/lib/business/business-context";
+import { generalSettings as copy } from "@/lib/copy/settings";
 import { supportedTimeZones, timeZoneOptions } from "@/lib/format";
 import {
   businessToGeneralValues,
@@ -50,11 +51,11 @@ function SlugStatus({ checking, available }: { checking: boolean; available: boo
   return (
     <span role="status" className="flex items-center">
       {checking ? (
-        <Spinner role="img" label="Checking the address" />
+        <Spinner role="img" label={copy.details.checking} />
       ) : available === true ? (
-        <Check role="img" className="text-success" aria-label="Available" />
+        <Check role="img" className="text-success" aria-label={copy.details.free} />
       ) : available === false ? (
-        <CircleAlert role="img" className="text-danger" aria-label="Taken" />
+        <CircleAlert role="img" className="text-danger" aria-label={copy.details.taken} />
       ) : null}
     </span>
   );
@@ -83,7 +84,7 @@ export function GeneralSettings() {
 
   const submit = async (v: V) => {
     if (checkSlug && availability.data && !availability.data.available) {
-      form.setError("slug", { message: "That address is taken" });
+      form.setError("slug", { message: copy.errors.addressTaken });
       return;
     }
     const input = generalValuesToUpdate(v);
@@ -92,7 +93,7 @@ export function GeneralSettings() {
       form.reset(businessToGeneralValues(saved));
       // The save bar says it's saved, unless the page is about to move to the new address.
       if (saved.slug !== business.slug) {
-        toast.success("Settings saved");
+        toast.success(copy.saved);
         router.replace(`/dashboard/${saved.slug}/settings/general`);
       }
     } catch (err) {
@@ -104,18 +105,14 @@ export function GeneralSettings() {
     <>
       <SettingsHeader segment="general" />
       <Form form={form} onSubmit={submit} className={settingsStack}>
-        <SettingGroup title="Business details">
-          <SettingFormRow<V, "name"> name="name" label="Business name" required>
+        <SettingGroup title={copy.details.title}>
+          <SettingFormRow<V, "name"> name="name" label={copy.details.name} required>
             {(field) => <Input {...field} />}
           </SettingFormRow>
           <SettingFormRow<V, "slug">
             name="slug"
-            label="Booking page address"
-            help={
-              slug !== business.slug
-                ? "Changing it breaks links you've already shared."
-                : "Lowercase letters, numbers and hyphens."
-            }
+            label={copy.details.address}
+            help={slug !== business.slug ? copy.details.addressChanged : copy.details.addressHelp}
           >
             {(field) => (
               <>
@@ -143,7 +140,7 @@ export function GeneralSettings() {
                 </div>
                 {checkSlug && availability.data && !availability.data.available && (
                   <p className="text-xs text-danger-soft-foreground">
-                    Taken.{" "}
+                    {copy.details.takenShort}{" "}
                     {availability.data.suggestion && (
                       <button
                         type="button"
@@ -155,7 +152,7 @@ export function GeneralSettings() {
                           })
                         }
                       >
-                        Use {availability.data.suggestion}
+                        {copy.details.useInstead(availability.data.suggestion)}
                       </button>
                     )}
                   </p>
@@ -166,15 +163,13 @@ export function GeneralSettings() {
           <SettingFormRow<V, "published">
             name="published"
             fit
-            label="Booking page"
-            help={
-              published ? "Anyone with the link can book." : "Only your team can see it until you turn it on."
-            }
+            label={copy.details.page}
+            help={published ? copy.details.pageOnHelp : copy.details.pageOffHelp}
           >
             {(field) => (
               <div className="flex items-center gap-2.5">
                 <Badge tone={published ? "success" : "neutral"} dot>
-                  {published ? "Live" : "Draft"}
+                  {published ? copy.details.pageOn : copy.details.pageOff}
                 </Badge>
                 <Switch checked={field.value} onCheckedChange={field.onChange} />
               </div>
@@ -183,32 +178,32 @@ export function GeneralSettings() {
           <SettingFormRow<V, "description">
             name="description"
             stacked
-            label="About"
-            help="A sentence or two at the top of your booking page."
+            label={copy.details.about}
+            help={copy.details.aboutHelp}
           >
             {(field) => <Textarea {...field} rows={3} />}
           </SettingFormRow>
         </SettingGroup>
 
-        <SettingGroup title="Region">
+        <SettingGroup title={copy.region.title}>
           <SettingFormRow<V, "timezone">
             name="timezone"
-            label="Timezone"
-            help="Used on your calendar and in emails."
+            label={copy.region.timezone}
+            help={copy.region.timezoneHelp}
           >
             {(field) => (
               <Combobox
                 options={zones}
                 value={field.value}
                 onValueChange={(v) => v && field.onChange(v)}
-                searchPlaceholder="Search cities…"
+                searchPlaceholder={copy.region.timezoneSearch}
               />
             )}
           </SettingFormRow>
           <SettingFormRow<V, "currency">
             name="currency"
-            label="Currency"
-            help="Changing it doesn't convert existing prices."
+            label={copy.region.currency}
+            help={copy.region.currencyHelp}
           >
             {(field) => (
               <Select value={field.value} onValueChange={field.onChange}>
@@ -225,7 +220,7 @@ export function GeneralSettings() {
               </Select>
             )}
           </SettingFormRow>
-          <SettingFormRow<V, "locale"> name="locale" label="Date and number format">
+          <SettingFormRow<V, "locale"> name="locale" label={copy.region.format}>
             {(field) => (
               <Select value={field.value} onValueChange={field.onChange}>
                 <SelectTrigger ref={field.ref}>
@@ -243,32 +238,48 @@ export function GeneralSettings() {
           </SettingFormRow>
         </SettingGroup>
 
-        <SettingGroup
-          title="Contact and address"
-          description="Shown on your booking page and in confirmation emails. All optional."
-        >
-          <SettingFormRow<V, "contactEmail"> name="contactEmail" label="Email">
+        <SettingGroup title={copy.contact.title} description={copy.contact.body}>
+          <SettingFormRow<V, "contactEmail"> name="contactEmail" label={copy.contact.email}>
             {(field) => <Input {...field} type="email" />}
           </SettingFormRow>
-          <SettingFormRow<V, "contactPhone"> name="contactPhone" label="Phone">
+          <SettingFormRow<V, "contactPhone"> name="contactPhone" label={copy.contact.phone}>
             {(field) => <Input {...field} type="tel" />}
           </SettingFormRow>
-          <SettingFormRow<V, "websiteUrl"> name="websiteUrl" label="Website">
-            {(field) => <Input {...field} type="url" leading={<Globe />} placeholder="https://" />}
+          <SettingFormRow<V, "websiteUrl"> name="websiteUrl" label={copy.contact.website}>
+            {(field) => (
+              <Input
+                {...field}
+                type="url"
+                leading={<Globe />}
+                placeholder={copy.contact.websitePlaceholder}
+              />
+            )}
           </SettingFormRow>
-          <SettingRow label="Address" labelId="settings-address">
+          <SettingRow label={copy.contact.address} labelId="settings-address">
             <div role="group" aria-labelledby="settings-address" className="grid grid-cols-2 gap-2">
               <FormField<V, "line1"> name="line1" className="col-span-2">
-                {(field) => <Input {...field} aria-label="Address line 1" placeholder="Address line 1" />}
+                {(field) => (
+                  <Input {...field} aria-label={copy.contact.line1} placeholder={copy.contact.line1} />
+                )}
               </FormField>
               <FormField<V, "line2"> name="line2" className="col-span-2">
-                {(field) => <Input {...field} aria-label="Address line 2" placeholder="Address line 2" />}
+                {(field) => (
+                  <Input {...field} aria-label={copy.contact.line2} placeholder={copy.contact.line2} />
+                )}
               </FormField>
               <FormField<V, "city"> name="city">
-                {(field) => <Input {...field} aria-label="Town or city" placeholder="Town or city" />}
+                {(field) => (
+                  <Input {...field} aria-label={copy.contact.city} placeholder={copy.contact.city} />
+                )}
               </FormField>
               <FormField<V, "postcode"> name="postcode">
-                {(field) => <Input {...field} aria-label="Postcode / Eircode" placeholder="Postcode" />}
+                {(field) => (
+                  <Input
+                    {...field}
+                    aria-label={copy.contact.postcode}
+                    placeholder={copy.contact.postcodePlaceholder}
+                  />
+                )}
               </FormField>
             </div>
           </SettingRow>
@@ -282,27 +293,27 @@ export function GeneralSettings() {
       </Form>
 
       {perms.deleteBusiness && (
-        <SettingGroup title="Danger zone" className="mt-8">
+        <SettingGroup title={copy.remove.title} className="mt-8">
           <SettingRow
             danger
             action
-            label="Delete business"
+            label={copy.remove.label}
             help={deleteBusinessDescription({ customers: v("customers"), bookings: v("bookings") })}
           >
             <ConfirmDialog
               trigger={
-                <Button variant="danger-soft" aria-label={`Delete ${business.name}`}>
-                  Delete
+                <Button variant="danger-soft" aria-label={copy.remove.buttonAloud(business.name)}>
+                  {copy.remove.button}
                 </Button>
               }
-              title={`Delete ${business.name}?`}
-              description={`The booking page goes offline immediately, and you can't undo this from your dashboard. Your ${v("customers")} can only see and cancel their ${v("bookings")}.`}
-              confirmLabel="Delete business"
+              title={copy.remove.confirmTitle(business.name)}
+              description={copy.remove.confirmBody(v("customers"), v("bookings"))}
+              confirmLabel={copy.remove.confirm}
               destructive
               onConfirm={async () => {
                 try {
                   await remove.mutateAsync();
-                  toast.success("Business deleted");
+                  toast.success(copy.remove.done);
                   router.replace("/dashboard");
                 } catch (err) {
                   toast.error(errorMessage(err));

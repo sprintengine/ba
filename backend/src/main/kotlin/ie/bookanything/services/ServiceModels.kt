@@ -213,14 +213,14 @@ private fun validateBasics(s: ServiceInput, v: Validator) {
 private fun validateDeposit(s: ServiceInput, v: Validator) {
     val deposit = s.depositCents
     when {
-        s.paymentMode != "deposit" -> if (deposit != null && deposit < 0) v.error("depositCents", "Must not be negative")
-        deposit == null || deposit <= 0 -> v.error("depositCents", "Required for deposit payment mode")
-        deposit > s.priceCents -> v.error("depositCents", "Cannot exceed the price")
+        s.paymentMode != "deposit" -> if (deposit != null && deposit < 0) v.error("depositCents", "Enter 0 or more")
+        deposit == null || deposit <= 0 -> v.error("depositCents", "Enter how much the deposit is")
+        deposit > s.priceCents -> v.error("depositCents", "The deposit can't be more than the price")
     }
 }
 
 private fun validateOptions(options: List<ServiceOptionInput>, v: Validator) {
-    if (options.size > 30) v.error("options", "At most 30 options")
+    if (options.size > 30) v.error("options", "Add 30 options or fewer")
     options.forEachIndexed { i, o ->
         o.id?.let { v.uuid(it, "options[$i].id") }
         v.requireText(o.name, "options[$i].name", 120)
@@ -231,7 +231,7 @@ private fun validateOptions(options: List<ServiceOptionInput>, v: Validator) {
 }
 
 private fun validateAddons(addons: List<ServiceAddonInput>, v: Validator) {
-    if (addons.size > 30) v.error("addons", "At most 30 add-ons")
+    if (addons.size > 30) v.error("addons", "Add 30 extras or fewer")
     addons.forEachIndexed { i, a ->
         a.id?.let { v.uuid(it, "addons[$i].id") }
         v.requireText(a.name, "addons[$i].name", 120)
@@ -243,17 +243,21 @@ private fun validateAddons(addons: List<ServiceAddonInput>, v: Validator) {
 
 /** Each requirement draws [quantity] resources from a pool at least that large; one at most is customer-selectable. */
 private fun validateRequirements(requirements: List<ServiceRequirementInput>, v: Validator) {
-    if (requirements.size > 10) v.error("requirements", "At most 10 requirements")
-    if (requirements.count { it.customerSelectable } > 1) v.error("requirements", "Only one requirement can be customer-selectable")
+    if (requirements.size > 10) v.error("requirements", "Add 10 or fewer")
+    if (requirements.count { it.customerSelectable } >
+        1
+    ) {
+        v.error("requirements", "Customers can choose from only one list of staff or rooms")
+    }
     requirements.forEachIndexed { i, r ->
         r.id?.let { v.uuid(it, "requirements[$i].id") }
         v.requireText(r.label, "requirements[$i].label", 100)
         v.range(r.quantity, "requirements[$i].quantity", 1, 20)
         val ids = v.uuids(r.resourceIds, "requirements[$i].resourceIds")
         if (ids.isEmpty()) {
-            v.error("requirements[$i].resourceIds", "Choose at least one resource")
+            v.error("requirements[$i].resourceIds", "Choose at least one member of staff or room")
         } else if (ids.size < r.quantity) {
-            v.error("requirements[$i].quantity", "Needs at least ${r.quantity} resources in the pool")
+            v.error("requirements[$i].quantity", "Choose at least ${r.quantity} staff or rooms")
         }
     }
 }

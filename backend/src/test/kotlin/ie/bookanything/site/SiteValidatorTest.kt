@@ -97,26 +97,28 @@ class SiteValidatorTest {
     @Test
     fun `required fields must be present and non-empty`() {
         val p = PlanJson.valid()
-        rejected(p.without("theme"), "theme", "Required")
-        rejected(p.without("palette"), "palette", "Required")
-        rejected(p.without("palette.primaryColor"), "palette.primaryColor", "Required")
-        rejected(p.without("${s("hero")}.id"), "${s("hero")}.id", "Required")
-        rejected(p.without("${s("hero")}.type"), "${s("hero")}.type", "Required")
-        rejected(p.without("${s("hero")}.content.headline"), "${s("hero")}.content.headline", "Required")
-        rejected(p.with("${s("hero")}.content.headline", "   "), "${s("hero")}.content.headline", "Required")
-        rejected(p.with("${s("hero")}.content.headline", JsonNull), "${s("hero")}.content.headline", "Required")
-        rejected(p.without("${s("about")}.content.body"), "${s("about")}.content.body", "Required")
-        rejected(p.with("${s("about")}.content.highlights[0]", ""), "${s("about")}.content.highlights[0]", "Required")
-        rejected(p.with("${s("services")}.content.heading", ""), "${s("services")}.content.heading", "Required")
-        rejected(p.with("${s("team")}.content.members[0].resourceId", ""), "${s("team")}.content.members[0].resourceId", "Required")
-        rejected(p.with("${s("testimonials")}.content.items[0].author", ""), "${s("testimonials")}.content.items[0].author", "Required")
-        rejected(p.with("${s("testimonials")}.content.items[0].quote", JsonNull), "${s("testimonials")}.content.items[0].quote", "Required")
-        rejected(p.with("${s("faq")}.content.items[0].question", ""), "${s("faq")}.content.items[0].question", "Required")
-        rejected(p.with("${s("faq")}.content.items[0].answer", " "), "${s("faq")}.content.items[0].answer", "Required")
-        rejected(p.without("${s("cta")}.content.headline"), "${s("cta")}.content.headline", "Required")
-        rejected(p.with("${s("cta")}.content.buttonLabel", JsonNull), "${s("cta")}.content.buttonLabel", "Required")
-        rejected(p.with("${s("hours")}.content.heading", JsonNull), "${s("hours")}.content.heading", "Required")
-        rejected(p.with("${s("contact")}.content.heading", ""), "${s("contact")}.content.heading", "Required")
+        rejected(p.without("theme"), "theme", "Fill this in")
+        rejected(p.without("palette"), "palette", "Fill this in")
+        rejected(p.without("palette.primaryColor"), "palette.primaryColor", "Fill this in")
+        rejected(p.without("${s("hero")}.id"), "${s("hero")}.id", "Fill this in")
+        rejected(p.without("${s("hero")}.type"), "${s("hero")}.type", "Fill this in")
+        rejected(p.without("${s("hero")}.content.headline"), "${s("hero")}.content.headline", "Fill this in")
+        rejected(p.with("${s("hero")}.content.headline", "   "), "${s("hero")}.content.headline", "Fill this in")
+        rejected(p.with("${s("hero")}.content.headline", JsonNull), "${s("hero")}.content.headline", "Fill this in")
+        rejected(p.without("${s("about")}.content.body"), "${s("about")}.content.body", "Fill this in")
+        rejected(p.with("${s("about")}.content.highlights[0]", ""), "${s("about")}.content.highlights[0]", "Fill this in")
+        rejected(p.with("${s("services")}.content.heading", ""), "${s("services")}.content.heading", "Fill this in")
+        rejected(p.with("${s("team")}.content.members[0].resourceId", ""), "${s("team")}.content.members[0].resourceId", "Fill this in")
+        rejected(p.with("${s("testimonials")}.content.items[0].author", ""), "${s("testimonials")}.content.items[0].author", "Fill this in")
+        rejected(
+            p.with("${s("testimonials")}.content.items[0].quote", JsonNull), "${s("testimonials")}.content.items[0].quote", "Fill this in",
+        )
+        rejected(p.with("${s("faq")}.content.items[0].question", ""), "${s("faq")}.content.items[0].question", "Fill this in")
+        rejected(p.with("${s("faq")}.content.items[0].answer", " "), "${s("faq")}.content.items[0].answer", "Fill this in")
+        rejected(p.without("${s("cta")}.content.headline"), "${s("cta")}.content.headline", "Fill this in")
+        rejected(p.with("${s("cta")}.content.buttonLabel", JsonNull), "${s("cta")}.content.buttonLabel", "Fill this in")
+        rejected(p.with("${s("hours")}.content.heading", JsonNull), "${s("hours")}.content.heading", "Fill this in")
+        rejected(p.with("${s("contact")}.content.heading", ""), "${s("contact")}.content.heading", "Fill this in")
         // Optional text: blank becomes null.
         assertNull((ok(p.with("${s("hero")}.content.eyebrow", "   ")).sections[0].content as HeroContent).eyebrow)
     }
@@ -163,7 +165,7 @@ class SiteValidatorTest {
             "Must be a string",
         )
         rejected(p.with("${s("hero")}.content.image", "waves.png"), "${s("hero")}.content.image")
-        rejected(p.with("${s("gallery")}.content.images[0]", JsonNull), "${s("gallery")}.content.images[0]", "Required")
+        rejected(p.with("${s("gallery")}.content.images[0]", JsonNull), "${s("gallery")}.content.images[0]", "Fill this in")
         rejected(JsonPrimitive("plan"), "plan")
         rejected(JsonArray(emptyList()), "plan")
     }
@@ -190,7 +192,7 @@ class SiteValidatorTest {
         )
         for ((path, max) in limits) {
             ok(PlanJson.valid().with(path, str(max)))
-            rejected(PlanJson.valid().with(path, str(max + 1)), path, "at most $max")
+            rejected(PlanJson.valid().with(path, str(max + 1)), path, "Use $max letters or fewer")
         }
     }
 
@@ -213,7 +215,7 @@ class SiteValidatorTest {
         )
         for ((path, max, item) in cases) {
             ok(PlanJson.valid().with(path, list(max, item)))
-            rejected(PlanJson.valid().with(path, list(max + 1, item)), path, "At most $max")
+            rejected(PlanJson.valid().with(path, list(max + 1, item)), path, "Add $max or fewer")
         }
         rejected(
             PlanJson.valid().with(
@@ -221,7 +223,7 @@ class SiteValidatorTest {
                 list(25) { JsonObject(mapOf("resourceId" to JsonPrimitive(SiteFixtures.PERSON_A))) },
             ),
             "${s("team")}.content.members",
-            "At most 24",
+            "Add 24 or fewer",
         )
     }
 
@@ -236,14 +238,14 @@ class SiteValidatorTest {
             ),
         )
         assertEquals(16, ok(plan(16)).sections.size)
-        rejected(plan(17), "sections", "At most 16")
+        rejected(plan(17), "sections", "Add 16 or fewer")
     }
 
     @Test
     fun `at most one hero and unique, well-formed section ids`() {
         val p = PlanJson.valid()
         val hero = (p.jsonObject["sections"] as JsonArray)[0]
-        rejected(p.with("sections[10]", hero.with("id", "hero-2")), "sections[10].type", "Only one hero")
+        rejected(p.with("sections[10]", hero.with("id", "hero-2")), "sections[10].type", "only have one top section")
         rejected(p.with("${s("faq")}.id", "hero"), "${s("faq")}.id", "already uses")
         for (bad in listOf("Hero", "a b", "x".repeat(41), "faq_1", "ü")) rejected(p.with("${s("faq")}.id", bad), "${s("faq")}.id")
         ok(p.with("${s("faq")}.id", "x".repeat(40)))
@@ -253,9 +255,9 @@ class SiteValidatorTest {
     @Test
     fun `control characters are rejected and whitespace is normalized`() {
         val p = PlanJson.valid()
-        rejected(p.with("${s("hero")}.content.headline", "Hello\u0007"), "${s("hero")}.content.headline", "invalid characters")
-        rejected(p.with("${s("about")}.content.body", "Hi\u0000there"), "${s("about")}.content.body", "invalid characters")
-        rejected(p.with("${s("cta")}.content.headline", "Book ‮now"), "${s("cta")}.content.headline", "invalid characters")
+        rejected(p.with("${s("hero")}.content.headline", "Hello\u0007"), "${s("hero")}.content.headline", "characters don't work")
+        rejected(p.with("${s("about")}.content.body", "Hi\u0000there"), "${s("about")}.content.body", "characters don't work")
+        rejected(p.with("${s("cta")}.content.headline", "Book ‮now"), "${s("cta")}.content.headline", "characters don't work")
         val plan = ok(
             p.with("${s("hero")}.content.headline", "  Move\n\tbetter  ").with("${s("about")}.content.body", " One.\r\n\r\n\r\n\r\nTwo.  "),
         )
@@ -281,11 +283,11 @@ class SiteValidatorTest {
             "data:image/png;base64,iVBORw0KGgo=",
             "https://images.unsplash.com/photo-1",
         )) {
-            rejected(p.with(photo, bad), photo, "uploaded to this business")
+            rejected(p.with(photo, bad), photo, "that you uploaded here")
         }
-        rejected(p.without(photo), photo, "Required")
+        rejected(p.without(photo), photo, "Fill this in")
         val noUploads = SiteValidator(SiteFixtures.refs.copy(uploadPrefix = null))
-        assertEquals("Image uploads are not available", assertFailsWith<ApiException> { noUploads.parse(p) }.fields[photo])
+        assertEquals("You can't upload images yet", assertFailsWith<ApiException> { noUploads.parse(p) }.fields[photo])
         // Stock: images.unsplash.com over https with an unsplash.com attribution.
         for (bad in listOf(
             "https://example.com/photo.jpg", "http://images.unsplash.com/photo-1",
@@ -294,13 +296,13 @@ class SiteValidatorTest {
         )) {
             rejected(p.with("$stock.url", bad), "$stock.url", "images.unsplash.com")
         }
-        rejected(p.without("$stock.attribution"), "$stock.attribution", "Required")
+        rejected(p.without("$stock.attribution"), "$stock.attribution", "Fill this in")
         rejected(p.with("$stock.attribution", JsonNull), "$stock.attribution")
         rejected(p.with("$stock.attribution.url", "https://example.com/@someone"), "$stock.attribution.url", "unsplash.com")
         rejected(p.with("$stock.attribution.url", "javascript:alert(1)"), "$stock.attribution.url")
         // Generated: a pattern and no URL.
         rejected(p.with("$hero.url", "https://example.com/x.png"), "$hero.url", "no URL")
-        rejected(p.without("$hero.pattern"), "$hero.pattern", "Required")
+        rejected(p.without("$hero.pattern"), "$hero.pattern", "Fill this in")
         // Fields that don't apply to a kind are dropped when normalizing.
         val plan = ok(p.with("${s("team")}.content.members[0].photo.pattern", "dots"))
         assertNull((plan.sections[2].content as TeamContent).members[0].photo!!.pattern)
@@ -310,18 +312,20 @@ class SiteValidatorTest {
     fun `services and team members must belong to the business`() {
         val p = PlanJson.valid()
         val ids = "${s("services")}.content.serviceIds"
-        rejected(p.with("$ids[0]", "00000000-0000-0000-0000-00000000dead"), "$ids[0]", "Unknown service")
-        rejected(p.with("$ids[0]", "not-a-uuid"), "$ids[0]", "Unknown service")
+        rejected(p.with("$ids[0]", "00000000-0000-0000-0000-00000000dead"), "$ids[0]", "We couldn't find that service")
+        rejected(p.with("$ids[0]", "not-a-uuid"), "$ids[0]", "We couldn't find that service")
         val deduped = ok(
             p.with(ids, JsonArray(listOf(SiteFixtures.SERVICE_B, SiteFixtures.SERVICE_A, SiteFixtures.SERVICE_B).map(::JsonPrimitive))),
         )
         assertEquals(listOf(SiteFixtures.SERVICE_B, SiteFixtures.SERVICE_A), (deduped.sections[1].content as ServicesContent).serviceIds)
         val member = "${s("team")}.content.members"
-        rejected(p.with("$member[0].resourceId", "00000000-0000-0000-0000-00000000dead"), "$member[0].resourceId", "active team member")
-        rejected(p.with("$member[0].resourceId", SiteFixtures.SERVICE_A), "$member[0].resourceId", "active team member")
+        rejected(
+            p.with("$member[0].resourceId", "00000000-0000-0000-0000-00000000dead"), "$member[0].resourceId", "someone who works here now",
+        )
+        rejected(p.with("$member[0].resourceId", SiteFixtures.SERVICE_A), "$member[0].resourceId", "someone who works here now")
         rejected(
             p.with("$member[1]", JsonObject(mapOf("resourceId" to JsonPrimitive(SiteFixtures.PERSON_A)))), "$member[1].resourceId",
-            "Already listed",
+            "You've already added this person",
         )
         ok(p.with("$member[1]", JsonObject(mapOf("resourceId" to JsonPrimitive(SiteFixtures.PERSON_B)))))
     }
@@ -329,25 +333,25 @@ class SiteValidatorTest {
     @Test
     fun `palette colours must be readable`() {
         val p = PlanJson.valid()
-        rejected(p.with("palette.primaryColor", "teal"), "palette.primaryColor", "hex colour")
-        rejected(p.with("palette.primaryColor", "#0f766"), "palette.primaryColor", "hex colour")
+        rejected(p.with("palette.primaryColor", "teal"), "palette.primaryColor", "colour code")
+        rejected(p.with("palette.primaryColor", "#0f766"), "palette.primaryColor", "colour code")
         rejected(
-            p.with("palette.primaryColor", "#ffffff"), "palette.primaryColor", "Too light for buttons on a white page (1.0:1, needs 3:1)",
+            p.with("palette.primaryColor", "#ffffff"), "palette.primaryColor", "too light for buttons on a white page",
         )
-        rejected(p.with("palette.primaryColor", "#fde047"), "palette.primaryColor", "Choose a darker shade")
+        rejected(p.with("palette.primaryColor", "#fde047"), "palette.primaryColor", "Choose a darker one")
         // Just below / above 3:1 against white.
-        rejected(p.with("palette.primaryColor", "#959595"), "palette.primaryColor", "(2.9:1, needs 3:1)")
+        rejected(p.with("palette.primaryColor", "#959595"), "palette.primaryColor", "too light for buttons")
         ok(p.with("palette.primaryColor", "#949494"))
         // Passes 3:1, but neither white nor ink text reaches 4.5:1 on it; just above that line is fine.
-        rejected(p.with("palette.primaryColor", "#777777"), "palette.primaryColor", "needs 4.5:1")
+        rejected(p.with("palette.primaryColor", "#777777"), "palette.primaryColor", "hard to read")
         ok(p.with("palette.primaryColor", "#767676"))
         ok(p.with("palette.primaryColor", "#1c1917"))
         // Accent: 3:1 against white, or none.
-        rejected(p.with("palette.accent", "#959595"), "palette.accent", "needs 3:1")
+        rejected(p.with("palette.accent", "#959595"), "palette.accent", "too light to see")
         ok(p.with("palette.accent", "#949494"))
         ok(p.with("palette.accent", JsonNull))
         ok(p.without("palette.accent"))
-        rejected(p.with("palette.accent", "red"), "palette.accent", "hex colour")
+        rejected(p.with("palette.accent", "red"), "palette.accent", "colour code")
     }
 
     @Test

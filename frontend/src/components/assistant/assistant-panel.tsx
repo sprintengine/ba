@@ -7,6 +7,7 @@ import { formatCredits } from "@/lib/ai/credits";
 import { ASSISTANT_NAME, ASSISTANT_SHORTCUT } from "@/lib/assistant/constants";
 import { useCurrentBusiness } from "@/lib/business/business-context";
 import { cn } from "@/lib/utils";
+import { assistant } from "@/lib/copy/account";
 import { CreditsNotice } from "@/components/ai/credits";
 import { ResponsivePanel } from "@/components/ui/responsive-panel";
 import { Button } from "@/components/ui/button";
@@ -19,8 +20,8 @@ import { Composer } from "./composer";
 import { MemoryView } from "./memory-view";
 
 const VIEWS: { view: AssistantView; label: string; icon: typeof House }[] = [
-  { view: "home", label: "Home", icon: House },
-  { view: "memory", label: "Memory", icon: Brain },
+  { view: "home", label: assistant.home, icon: House },
+  { view: "memory", label: assistant.memory, icon: Brain },
 ];
 
 /** Bo's panel: a side sheet on desktop, a drawer on mobile. Home, a conversation, or the business memory. */
@@ -48,17 +49,17 @@ export function AssistantPanel() {
         <span className="leading-5">{ASSISTANT_NAME}</span>
         <span className="text-xs font-normal text-muted-foreground">
           {!configured
-            ? "AI not connected"
+            ? assistant.notConnected
             : credits
-              ? `${formatCredits(credits.remaining, business.locale)} AI credits left`
-              : "Your assistant"}
+              ? assistant.creditsLeft(formatCredits(credits.remaining, business.locale))
+              : assistant.yourAssistant}
         </span>
       </span>
     </span>
   );
 
   const toolbar = (
-    <div className="mt-1 flex items-center gap-1" role="toolbar" aria-label={`${ASSISTANT_NAME} views`}>
+    <div className="mt-1 flex items-center gap-1" role="toolbar" aria-label={assistant.views(ASSISTANT_NAME)}>
       {VIEWS.map(({ view: v, label, icon: Icon }) => (
         <Button
           key={v}
@@ -80,7 +81,7 @@ export function AssistantPanel() {
           setView("chat");
         }}
       >
-        <SquarePen aria-hidden /> New chat
+        <SquarePen aria-hidden /> {assistant.newChat}
       </Button>
       <span className="ml-auto hidden items-center gap-0.5 text-xs text-subtle-foreground sm:flex">
         <Kbd>⌘</Kbd>
@@ -95,11 +96,7 @@ export function AssistantPanel() {
         disabled={!canSend}
         busy={chat.busy}
         placeholder={
-          !configured
-            ? "AI isn't configured"
-            : credits?.limitReached
-              ? "Out of AI credits this month"
-              : undefined
+          !configured ? assistant.notConnected : credits?.limitReached ? assistant.outOfCredits : undefined
         }
         onTyping={setTyping}
         unsent={chat.state.unsent}

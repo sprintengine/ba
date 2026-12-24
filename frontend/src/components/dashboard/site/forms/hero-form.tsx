@@ -2,6 +2,7 @@
 
 import type { HeroContent, HeroVariant, SiteSectionOf } from "@/lib/api/types";
 import { LIMITS } from "@/lib/site/schema";
+import { sectionForms } from "@/lib/copy/website";
 import { FormField } from "@/components/ui/form";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { ImageField } from "../images/image-field";
@@ -9,9 +10,9 @@ import { TextField, useContentForm } from "./fields";
 import { SectionForm } from "./section-form";
 
 const VARIANTS: { value: HeroVariant; label: string }[] = [
-  { value: "split", label: "Split" },
-  { value: "cover", label: "Cover" },
-  { value: "minimal", label: "Minimal" },
+  { value: "split", label: sectionForms.hero.layouts.split },
+  { value: "cover", label: sectionForms.hero.layouts.cover },
+  { value: "minimal", label: sectionForms.hero.layouts.minimal },
 ];
 
 export function HeroForm({ section }: { section: SiteSectionOf<"hero"> }) {
@@ -20,12 +21,12 @@ export function HeroForm({ section }: { section: SiteSectionOf<"hero"> }) {
     <SectionForm form={form}>
       <FormField<HeroContent, "variant">
         name="variant"
-        label="Layout"
-        help="Split puts the image beside the text, Cover behind it, Minimal is type only."
+        label={sectionForms.hero.layout}
+        help={sectionForms.hero.layoutHelp}
       >
         {(field) => (
           <SegmentedControl
-            aria-label="Hero layout"
+            aria-label={sectionForms.hero.layoutLabel}
             value={field.value}
             onValueChange={field.onChange}
             options={VARIANTS}
@@ -34,21 +35,27 @@ export function HeroForm({ section }: { section: SiteSectionOf<"hero"> }) {
       </FormField>
       <TextField<HeroContent>
         name="eyebrow"
-        label="Eyebrow"
+        label={sectionForms.hero.above}
         max={LIMITS.eyebrow}
         optional
-        placeholder="e.g. Dublin 2 · Book online"
+        placeholder={sectionForms.hero.abovePlaceholder}
       />
-      <TextField<HeroContent> name="headline" label="Headline" max={LIMITS.headline} />
-      <TextField<HeroContent> name="subheadline" label="Intro" max={LIMITS.subheadline} optional multiline />
+      <TextField<HeroContent> name="headline" label={sectionForms.heading} max={LIMITS.headline} />
+      <TextField<HeroContent>
+        name="subheadline"
+        label={sectionForms.intro}
+        max={LIMITS.subheadline}
+        optional
+        multiline
+      />
       <TextField<HeroContent>
         name="ctaLabel"
-        label="Book button"
+        label={sectionForms.hero.button}
         max={LIMITS.ctaLabel}
         optional
-        placeholder="Book now"
+        placeholder={sectionForms.hero.buttonPlaceholder}
       />
-      <ImageField<HeroContent> name="image" label="Image" help="Used beside or behind the headline." />
+      <ImageField<HeroContent> name="image" label={sectionForms.image} help={sectionForms.hero.imageHelp} />
     </SectionForm>
   );
 }

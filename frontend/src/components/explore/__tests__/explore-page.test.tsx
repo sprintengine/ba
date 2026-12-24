@@ -3,6 +3,7 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { usePathname } from "next/navigation";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { exploreFilters, exploreLocation, exploreResults } from "@/lib/copy/explore";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { ExplorePage } from "../explore-page";
 import { apiError, listing, mockMarketplace, page, searchCalls } from "./fixtures";
@@ -45,8 +46,8 @@ describe("ExplorePage", () => {
     renderExplore();
     const link = await screen.findByRole("link", { name: "Lumen Physiotherapy" });
     expect(link).toHaveAttribute("href", "/lumen-physio");
-    expect(screen.getByText("Deals")).toBeInTheDocument();
-    expect(screen.getByText("Businesses across Ireland")).toBeInTheDocument();
+    expect(screen.getByText(exploreResults.deals)).toBeInTheDocument();
+    expect(screen.getByText(exploreResults.acrossIreland("Businesses"))).toBeInTheDocument();
     expect(Object.fromEntries(lastSearch(api))).toEqual({ limit: "12" });
   });
 
@@ -78,7 +79,7 @@ describe("ExplorePage", () => {
     await screen.findByRole("link", { name: "Lumen Physiotherapy" });
     await userEvent.click(screen.getByRole("radio", { name: "Today" }));
     await waitFor(() => expect(lastSearch(api).get("available")).toBe("today"));
-    await userEvent.click(screen.getByRole("switch", { name: "Has deals" }));
+    await userEvent.click(screen.getByRole("switch", { name: exploreFilters.deals }));
     await waitFor(() => expect(lastSearch(api).get("deals")).toBe("true"));
     expect(navigation.url.search).toBe("?available=today&deals=true");
   });
@@ -105,17 +106,17 @@ describe("ExplorePage", () => {
   it("suggests clearing filters and widening the radius when nothing matches", async () => {
     const api = mockMarketplace({ search: () => page([]) });
     renderExplore("/explore/galway/physio?deals=true");
-    expect(await screen.findByText("Nothing matches yet")).toBeInTheDocument();
+    expect(await screen.findByText(exploreResults.empty)).toBeInTheDocument();
     expect(screen.getByText("Nothing within 20 km of Galway matches your search.")).toBeInTheDocument();
     expect(lastSearch(api).get("city")).toBe("galway");
 
-    await userEvent.click(screen.getByRole("button", { name: "Widen to 50 km" }));
+    await userEvent.click(screen.getByRole("button", { name: exploreResults.widen(50) }));
     expect(navigation.url.pathname + navigation.url.search).toBe(
       "/explore/galway/physio?radiusKm=50&deals=true",
     );
     await waitFor(() => expect(lastSearch(api).get("radiusKm")).toBe("50"));
 
-    await userEvent.click(screen.getByRole("button", { name: "Clear filters" }));
+    await userEvent.click(screen.getByRole("button", { name: exploreFilters.clearAll }));
     expect(navigation.url.pathname + navigation.url.search).toBe("/explore/galway?radiusKm=50");
     expect(screen.getByRole("button", { name: "Search all of Ireland" })).toBeInTheDocument();
   });
@@ -127,7 +128,7 @@ describe("ExplorePage", () => {
         fail ? apiError(500, "INTERNAL_SERVER_ERROR", "Search is having a moment.") : page([listing()]),
     });
     renderExplore();
-    expect(await screen.findByText("We couldn't load results")).toBeInTheDocument();
+    expect(await screen.findByText(exploreResults.failed)).toBeInTheDocument();
     expect(screen.getByText("Search is having a moment.")).toBeInTheDocument();
     fail = false;
     await userEvent.click(screen.getByRole("button", { name: /try again/i }));
@@ -137,7 +138,7 @@ describe("ExplorePage", () => {
   it("explains rate limiting", async () => {
     mockMarketplace({ search: () => apiError(429, "RATE_LIMITED", "Too many requests.") });
     renderExplore();
-    expect(await screen.findByText("Lots of searches in a short time")).toBeInTheDocument();
+    expect(await screen.findByText(exploreResults.tooMany)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /try again/i })).toBeInTheDocument();
   });
 
@@ -187,7 +188,7 @@ describe("ExplorePage", () => {
     renderExplore();
     await screen.findByRole("link", { name: "Lumen Physiotherapy" });
     await userEvent.click(screen.getByRole("button", { name: "Near me" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent(/location access is turned off/i);
+    expect(await screen.findByRole("alert")).toHaveTextContent(exploreLocation.errors.denied);
     expect(navigation.replace).not.toHaveBeenCalled();
 
     await userEvent.click(screen.getByRole("combobox", { name: "City" }));

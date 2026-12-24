@@ -3,13 +3,8 @@ import { join } from "node:path";
 import { INDUSTRIES } from "@/components/shells/industries";
 import { priceLabel } from "@/lib/booking/quote";
 import { must } from "@/test/must";
-import {
-  INDUSTRY_CONTENT,
-  INDUSTRY_LIST,
-  industryContent,
-  quoteService,
-  templateSignUpHref,
-} from "./industry-content";
+import { INDUSTRY_CONTENT, INDUSTRY_LIST, industryContent, templateSignUpHref } from "./industry-content";
+import { quoteService } from "./industry/quote-service";
 
 describe("industry content", () => {
   it("has content for every launch industry, keyed and ordered like INDUSTRIES", () => {

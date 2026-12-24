@@ -7,6 +7,8 @@ import type { Slot } from "@/lib/api/types";
 import { useStaffAvailability } from "@/lib/api/hooks";
 import { useCurrentBusiness } from "@/lib/business/business-context";
 import { groupByDayPeriod } from "@/lib/booking/periods";
+import { timePicker as words } from "@/lib/copy/dashboard";
+import { errorState } from "@/lib/copy/shared";
 import { addDaysToPlainDate, toTimeOfDay, type PlainDate } from "@/lib/format/datetime";
 import { cn } from "@/lib/utils";
 import { errorMessage } from "@/lib/api/client";
@@ -87,7 +89,7 @@ export function SlotPicker({
       >
         <span>{errorMessage(availability.error)}</span>
         <Button size="xs" variant="secondary" onClick={() => availability.refetch()}>
-          <RotateCw /> Retry
+          <RotateCw /> {errorState.tryAgain}
         </Button>
       </div>
     );
@@ -96,17 +98,15 @@ export function SlotPicker({
     return (
       <div className="flex flex-col items-start gap-2 rounded-lg border border-dashed border-border-strong px-4 py-4 text-sm">
         <span className="flex items-center gap-2 font-medium">
-          <CalendarSearch className="size-4 text-subtle-foreground" /> No free times on{" "}
-          {fmt.date(date, "dayMonth")}
+          <CalendarSearch className="size-4 text-subtle-foreground" />{" "}
+          {words.none(fmt.date(date, "dayMonth"))}
         </span>
         {nextDay ? (
           <Button size="xs" variant="secondary" onClick={() => onDateChange(nextDay)}>
-            Next available: {fmt.date(nextDay, "dayMonth")}
+            {words.nextFree(fmt.date(nextDay, "dayMonth"))}
           </Button>
         ) : (
-          <span className="text-muted-foreground">
-            Nothing in the following week either. Try another date or set an exact time.
-          </span>
+          <span className="text-muted-foreground">{words.noneThisWeek}</span>
         )}
       </div>
     );
@@ -127,7 +127,7 @@ export function SlotPicker({
       aria-busy={stale || undefined}
     >
       {groups.length > 1 && (
-        <div role="group" aria-label="Part of the day" className="flex flex-wrap gap-1">
+        <div role="group" aria-label={words.partOfDay} className="flex flex-wrap gap-1">
           {groups.map((g) => (
             <button
               key={g.key}
@@ -204,7 +204,7 @@ function SlotGroup({
     <div className="flex flex-col gap-1.5">
       <div
         role="radiogroup"
-        aria-label={`${label} times`}
+        aria-label={words.groupLabel(label)}
         className="grid grid-cols-4 gap-1.5 sm:grid-cols-5"
       >
         {slots.map((slot, i) => {
@@ -240,7 +240,7 @@ function SlotGroup({
                     selected ? "opacity-80" : "text-muted-foreground",
                   )}
                 >
-                  {slot.seatsLeft} left
+                  {words.left(slot.seatsLeft)}
                 </span>
               )}
             </button>

@@ -17,7 +17,7 @@ import java.util.UUID
 object AvailabilityCommands {
     fun requireResource(conn: Connection, access: BusinessAccess, resourceId: UUID) {
         access.requireResource(resourceId)
-        ResourceRepository.get(conn, access.businessId, resourceId) ?: throw Errors.notFound("Resource")
+        ResourceRepository.get(conn, access.businessId, resourceId) ?: throw Errors.notFound("staff member or room")
     }
 
     fun replaceRules(
@@ -26,7 +26,7 @@ object AvailabilityCommands {
         requireResource(conn, access, resourceId)
         val groups = rules.flatMap { it.audience }.toSet()
         val valid = AvailabilityRepository.validGroupIds(conn, access.businessId, groups)
-        if (valid.size != groups.size) throw Errors.field("rules", "Unknown customer group in audienceGroupIds")
+        if (valid.size != groups.size) throw Errors.field("rules", "We couldn't find one of the customer groups")
         AvailabilityRepository.replaceRules(conn, access.businessId, resourceId, rules)
         Audit.record(conn, access.businessId, actor, "availability.rules_replaced", "resource", resourceId, mapOf("count" to rules.size))
         return AvailabilityRepository.rules(conn, access.businessId, resourceId)
@@ -54,7 +54,7 @@ object AvailabilityCommands {
 
     /** Deletes a resource override (staff: their own resources) or a business closure (admins). */
     fun deleteOverride(conn: Connection, access: BusinessAccess, id: UUID, actor: Actor) {
-        val ref = AvailabilityRepository.overrideRef(conn, access.businessId, id) ?: throw Errors.notFound("Override")
+        val ref = AvailabilityRepository.overrideRef(conn, access.businessId, id) ?: throw Errors.notFound("time off")
         if (ref.resourceId == null) access.requireRole(Role.ADMIN) else access.requireResource(ref.resourceId)
         AvailabilityRepository.deleteOverride(conn, access.businessId, id)
         Audit.record(conn, access.businessId, actor, "availability.override_deleted", "override", id)

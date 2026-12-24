@@ -10,6 +10,7 @@ import {
   useUpdateNotificationSettings,
 } from "@/lib/api/hooks";
 import { cn } from "@/lib/utils";
+import { notifications } from "@/lib/copy/account";
 import { ErrorState } from "@/components/common/feedback";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -32,24 +33,24 @@ export function NotificationsPage({ inDashboard = false }: { inDashboard?: boole
   return (
     <>
       <PageHeader
-        title="Notifications"
+        title={notifications.title}
         back={
           inDashboard
             ? undefined
             : member
-              ? { href: "/dashboard", label: "Today" }
-              : { href: "/my/bookings", label: "My bookings" }
+              ? { href: "/dashboard", label: notifications.backToday }
+              : { href: "/my/bookings", label: notifications.backBookings }
         }
         actions={
           <>
             {(list.data?.items.length ?? 0) > 0 && (
               <Button asChild variant="ghost">
-                <a href="#email">Email settings</a>
+                <a href="#email">{notifications.emailSettings}</a>
               </Button>
             )}
             {unread > 0 && (
               <Button variant="secondary" loading={readAll.isPending} onClick={() => readAll.mutate()}>
-                <CheckCheck /> Mark all read
+                <CheckCheck /> {notifications.markAllRead}
               </Button>
             )}
           </>
@@ -60,7 +61,7 @@ export function NotificationsPage({ inDashboard = false }: { inDashboard?: boole
           {list.isError ? (
             <ErrorState headingLevel={2} error={list.error} onRetry={() => list.refetch()} />
           ) : list.isPending ? (
-            <div className="flex flex-col gap-2 p-4" role="status" aria-label="Loading notifications">
+            <div className="flex flex-col gap-2 p-4" role="status" aria-label={notifications.loading}>
               <Skeleton className="h-12" />
               <Skeleton className="h-12" />
             </div>
@@ -69,8 +70,8 @@ export function NotificationsPage({ inDashboard = false }: { inDashboard?: boole
               headingLevel={2}
               size="sm"
               icon={<Bell />}
-              title="Nothing yet"
-              description="Anything that needs your attention shows up here."
+              title={notifications.emptyTitle}
+              description={notifications.emptyBody}
             />
           ) : (
             <NotificationList items={list.data.items} />
@@ -94,7 +95,7 @@ function EmailSettings() {
     update.mutate(
       { [kind]: on },
       {
-        onSuccess: () => toast.success(on ? "You'll get these by email" : "No more emails for these"),
+        onSuccess: () => toast.success(on ? notifications.email.on : notifications.email.off),
         onError: (err) => toast.error(errorMessage(err)),
       },
     );
@@ -103,11 +104,10 @@ function EmailSettings() {
     <section id="email" aria-labelledby="email-title" className="flex scroll-mt-20 flex-col gap-2.5">
       <div className="flex flex-col gap-0.5">
         <h2 id="email-title" className="text-sm font-semibold tracking-tight">
-          Email me about
+          {notifications.email.title}
         </h2>
         <p className="text-[0.8125rem] leading-5 text-muted-foreground">
-          Sent to {me.data?.user.email ?? "your account email"} a minute later, unless you&rsquo;ve opened it
-          here.
+          {notifications.email.help(me.data?.user.email ?? notifications.email.yourEmail)}
         </p>
       </div>
       <Card variant="panel" className="rounded-2xl p-4.5">
@@ -117,7 +117,7 @@ function EmailSettings() {
           <Skeleton className="h-24" />
         ) : (
           <fieldset className="flex flex-col gap-3" disabled={update.isPending}>
-            <legend className="sr-only">Notifications to email</legend>
+            <legend className="sr-only">{notifications.email.label}</legend>
             {kinds.map((k) => (
               <label key={k.kind} className="flex items-start justify-between gap-4 text-sm">
                 <span className="flex flex-col gap-0.5">

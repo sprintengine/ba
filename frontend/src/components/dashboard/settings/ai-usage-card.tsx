@@ -6,6 +6,7 @@ import { useAiUsage } from "@/lib/api/hooks";
 import type { AiUsage } from "@/lib/api/types";
 import { aiCreditUses, formatCredits } from "@/lib/ai/credits";
 import { useCurrentBusiness } from "@/lib/business/business-context";
+import { aiCredits as copy } from "@/lib/copy/settings";
 import { CreditsMeter, CreditsNotice } from "@/components/ai/credits";
 import { ErrorState } from "@/components/common/feedback";
 import { SegmentedControl } from "@/components/ui/segmented-control";
@@ -36,10 +37,7 @@ function AiUsageDetails({ uses }: { uses: string }) {
   const [asTable, setAsTable] = useState(false);
   const u = usage.data;
   return (
-    <SettingGroup
-      title="AI credits"
-      description={`One monthly allowance for ${uses}. Each AI request uses credits in line with the model work it takes; unused credits don't roll over.`}
-    >
+    <SettingGroup title={copy.title} description={copy.body(uses)}>
       {usage.isError ? (
         <SettingRow stacked>
           <ErrorState error={usage.error} onRetry={() => usage.refetch()} />
@@ -53,26 +51,22 @@ function AiUsageDetails({ uses }: { uses: string }) {
           <SettingRow stacked>
             <CreditsMeter credits={u.credits} />
             <CreditsNotice credits={u.credits} />
-            {!u.model.configured && (
-              <p className="text-sm text-muted-foreground">
-                No AI model is connected on this server, so AI features use the free built-in helpers.
-              </p>
-            )}
+            {!u.model.configured && <p className="text-sm text-muted-foreground">{copy.noModel}</p>}
           </SettingRow>
           <SettingRow stacked>
             <FeatureBreakdown usage={u} />
           </SettingRow>
           <SettingRow stacked>
             <div className="flex items-center justify-between gap-3">
-              <h4 className="text-sm font-medium">Credits per day</h4>
+              <h4 className="text-sm font-medium">{copy.daily.title}</h4>
               <SegmentedControl
                 size="sm"
-                aria-label="Display"
+                aria-label={copy.daily.view}
                 value={asTable ? "table" : "chart"}
                 onValueChange={(x) => setAsTable(x === "table")}
                 options={[
-                  { value: "chart", label: "Chart" },
-                  { value: "table", label: "Table" },
+                  { value: "chart", label: copy.daily.chart },
+                  { value: "table", label: copy.daily.table },
                 ]}
               />
             </div>
@@ -88,16 +82,16 @@ function FeatureBreakdown({ usage }: { usage: AiUsage }) {
   const business = useCurrentBusiness();
   const rows = usage.byFeature.filter((f) => f.requests > 0).sort((a, b) => b.credits - a.credits);
   const max = Math.max(0.01, ...rows.map((r) => r.credits));
-  if (rows.length === 0) return <p className="text-sm text-subtle-foreground">No AI used yet this month.</p>;
+  if (rows.length === 0) return <p className="text-sm text-subtle-foreground">{copy.uses.none}</p>;
   return (
-    <ul className="flex flex-col gap-3.5" aria-label="Credits by feature">
+    <ul className="flex flex-col gap-3.5" aria-label={copy.uses.label}>
       {rows.map((r) => (
         <li key={r.feature} className="flex flex-col gap-1.5">
           <div className="flex items-baseline justify-between gap-3 text-sm">
             <span className="truncate font-medium">{r.label}</span>
             <span className="tnum shrink-0 text-muted-foreground">
               <span className="font-medium text-foreground">{formatCredits(r.credits, business.locale)}</span>{" "}
-              credits · {r.requests} {r.requests === 1 ? "request" : "requests"}
+              {copy.uses.credits} · {copy.uses.requests(r.requests)}
             </span>
           </div>
           <div className="h-2 overflow-hidden rounded-full bg-muted" aria-hidden>
@@ -120,8 +114,8 @@ function DailyTable({ usage }: { usage: AiUsage }) {
       <Table>
         <TableHeader className="sticky top-0 bg-surface-sunken">
           <TableRow>
-            <TableHead>Date</TableHead>
-            <TableHead align="right">Credits</TableHead>
+            <TableHead>{copy.daily.date}</TableHead>
+            <TableHead align="right">{copy.daily.credits}</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>

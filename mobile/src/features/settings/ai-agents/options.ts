@@ -1,6 +1,9 @@
 /** The website's AI agents choices (components/dashboard/settings/ai-agents-settings.tsx), in its order and words. */
+import { aiAppSettings } from "@shared/copy/settings";
 import type { AgentChangeKind, AiAgentsAccess } from "@shared/api/types";
 import type { VocabularyKey } from "@shared/vocabulary";
+
+const { access, approval } = aiAppSettings;
 
 type Words = (key: VocabularyKey) => string;
 
@@ -11,27 +14,25 @@ type Words = (key: VocabularyKey) => string;
 export const BUSINESS_MCP_PATH = "/mcp/business";
 export const CONNECTED_APPS_PATH = "/my/connected-apps";
 
-/** Who may use agents; "Nobody" says Bo carries on where the deployment offers it (`assistantAvailable`). */
+/** Who may use agents; the "off" text says that Bo carries on where the deployment offers it (`assistantAvailable`). */
 export function accessOptions(
   assistantAvailable: boolean,
 ): { value: AiAgentsAccess; label: string; description: string }[] {
   return [
     {
       value: "admins",
-      label: "Owners and admins",
-      description: "Whoever runs the business can use their agent here. Staff can't.",
+      label: access.admins,
+      description: access.adminsHelp,
     },
     {
       value: "team",
-      label: "Everyone on the team",
-      description: "Staff too, with the same access they have here: their own calendar and its customers.",
+      label: access.team,
+      description: access.teamHelp,
     },
     {
       value: "off",
-      label: "Nobody",
-      description: assistantAvailable
-        ? "Every agent is stopped. The assistant in the dashboard isn't affected."
-        : "Every agent is stopped.",
+      label: access.off,
+      description: assistantAvailable ? access.offHelpWithAssistant : access.offHelp,
     },
   ];
 }
@@ -40,28 +41,27 @@ export function accessOptions(
 export const KINDS: { value: AgentChangeKind; label: string; description: (v: Words) => string }[] = [
   {
     value: "records",
-    label: "Notes and customer details",
-    description: (v) => `Notes on ${v("bookings")}, adding and editing ${v("customers")}.`,
+    label: approval.records,
+    description: (v) => approval.recordsHelp(v("bookings"), v("customers")),
   },
   {
     value: "bookings",
-    label: "New and moved bookings",
-    description: (v) =>
-      `New ${v("bookings")}, moves, approving requests, marking outcomes and payments, sending payment links.`,
+    label: approval.bookings,
+    description: (v) => approval.bookingsHelp(v("bookings")),
   },
   {
     value: "time_off",
-    label: "Time off and closures",
-    description: () => "Blocking time, closing dates, and taking them back.",
+    label: approval.timeOff,
+    description: () => approval.timeOffHelp,
   },
   {
     value: "cancellations",
-    label: "Cancellations",
-    description: (v) => `Cancelling ${v("bookings")} and declining requests. These can refund customers.`,
+    label: approval.cancellations,
+    description: (v) => approval.cancellationsHelp(v("bookings")),
   },
   {
     value: "settings",
-    label: "Opening hours, services and deals",
-    description: () => "Changing hours, service prices and durations, pausing deals.",
+    label: approval.settings,
+    description: () => approval.settingsHelp,
   },
 ];

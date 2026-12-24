@@ -6,6 +6,7 @@ import { useStaffAvailability } from "@shared/api/hooks/use-bookings";
 import type { Slot } from "@shared/api/types";
 import { groupByDayPeriod } from "@shared/booking/periods";
 import { useCurrentBusiness } from "@shared/business/business-context";
+import { timePicker } from "@shared/copy/dashboard";
 import { addDaysToPlainDate, toTimeOfDay, type PlainDate } from "@shared/format";
 import { Button, Icon, Skeleton, Text, useTheme } from "~/ui";
 import { borderWidth, radius, space } from "~/ui/tokens";
@@ -88,7 +89,7 @@ export function SlotPicker({
         <Text variant="callout" tone="danger">
           {errorMessage(availability.error)}
         </Text>
-        <Button label="Retry" variant="secondary" size="sm" onPress={() => void availability.refetch()} />
+        <Button label="Try again" variant="secondary" size="sm" onPress={() => void availability.refetch()} />
       </View>
     );
   }
@@ -103,18 +104,18 @@ export function SlotPicker({
       <View testID="no-free-times" style={[styles.box, { borderColor: colors.borderStrong }]}>
         <View style={styles.row}>
           <Icon icon={CalendarSearch} size={18} color="subtleForeground" />
-          <Text weight="medium">No free times on {fmt.date(date, "dayMonth")}</Text>
+          <Text weight="medium">{timePicker.none(fmt.date(date, "dayMonth"))}</Text>
         </View>
         {nextDay ? (
           <Button
-            label={`Next available: ${fmt.date(nextDay, "dayMonth")}`}
+            label={timePicker.nextFree(fmt.date(nextDay, "dayMonth"))}
             variant="secondary"
             size="sm"
             onPress={() => onDateChange(nextDay)}
           />
         ) : (
           <Text variant="callout" tone="muted">
-            Nothing in the following week either. Try another date or set an exact time.
+            {timePicker.noneThisWeek}
           </Text>
         )}
       </View>
@@ -134,7 +135,10 @@ export function SlotPicker({
             style={styles.grid}
           >
             {group.items.map((slot) => {
-              const extra = [slot.offer?.label, slot.seatsLeft !== null ? `${slot.seatsLeft} left` : null]
+              const extra = [
+                slot.offer?.label,
+                slot.seatsLeft !== null ? timePicker.left(slot.seatsLeft) : null,
+              ]
                 .filter(Boolean)
                 .join(" · ");
               const time = fmt.time(slot.start);

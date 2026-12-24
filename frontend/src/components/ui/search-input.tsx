@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Search, X } from "lucide-react";
 import { useDebouncedValue } from "@/lib/hooks/use-debounced-value";
 import { cn } from "@/lib/utils";
+import { controls } from "@/lib/copy/shared";
 import { Input, type InputProps } from "./input";
 
 /**
@@ -33,7 +34,7 @@ export function SearchInput({
           value ? (
             <button
               type="button"
-              aria-label="Clear search"
+              aria-label={controls.clearSearch}
               onClick={() => onValueChange("")}
               className="rounded p-0.5 hover:text-foreground"
             >

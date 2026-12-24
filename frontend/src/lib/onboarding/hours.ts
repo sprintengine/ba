@@ -4,30 +4,15 @@
  */
 import type { DayOfWeek } from "@/lib/api/types";
 import { minutesToTime, timeToMinutes } from "@/lib/format/datetime";
+import { hoursPart } from "@/lib/copy/setup";
 import type { SetupWeeklyHours } from "./types";
 
 export const WEEKDAYS: readonly DayOfWeek[] = [1, 2, 3, 4, 5, 6, 7];
 /** Monday to Friday: the days "copy to weekdays" fills. */
 const WORKING_DAYS: readonly DayOfWeek[] = [1, 2, 3, 4, 5];
 
-export const DAY_SHORT: Record<DayOfWeek, string> = {
-  1: "Mon",
-  2: "Tue",
-  3: "Wed",
-  4: "Thu",
-  5: "Fri",
-  6: "Sat",
-  7: "Sun",
-};
-export const DAY_LONG: Record<DayOfWeek, string> = {
-  1: "Monday",
-  2: "Tuesday",
-  3: "Wednesday",
-  4: "Thursday",
-  5: "Friday",
-  6: "Saturday",
-  7: "Sunday",
-};
+export const DAY_SHORT: Record<DayOfWeek, string> = hoursPart.shortDays;
+export const DAY_LONG: Record<DayOfWeek, string> = hoursPart.days;
 
 /** The window a newly opened day gets when the resource has no hours to copy. */
 const DEFAULT_WINDOW = { startTime: "09:00", endTime: "17:00" };
@@ -52,7 +37,7 @@ export function windowsForDay(hours: SetupWeeklyHours[], day: number): SetupWeek
 
 /** "Mon–Sat 08:00–18:00 · Sun 10:00–16:00" (days with identical windows are grouped). */
 export function summarizeHours(hours: SetupWeeklyHours[]): string {
-  if (hours.length === 0) return "No opening hours";
+  if (hours.length === 0) return hoursPart.none;
   const signature = (day: number) =>
     windowsForDay(hours, day)
       .map((h) => `${h.startTime}–${h.endTime}`)

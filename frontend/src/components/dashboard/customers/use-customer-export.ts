@@ -3,6 +3,7 @@
 import type { CustomerDetail } from "@/lib/api/types";
 import { useExportCustomer } from "@/lib/api/hooks";
 import { useBusinessContext } from "@/lib/business/business-context";
+import { customerDetail } from "@/lib/copy/dashboard";
 import { downloadBlob } from "@/lib/download";
 import { withToast } from "@/components/common/with-toast";
 
@@ -18,7 +19,7 @@ export function useCustomerExport(customer: Pick<CustomerDetail, "id" | "name"> 
         new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }),
         `${customer.name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-data-export.json`,
       );
-    }, "Export downloaded");
+    }, customerDetail.downloaded);
   };
   return { download, isPending: exportData.isPending };
 }

@@ -127,7 +127,7 @@ class UploadRoutesTest {
             assertTrue(
                 parse(stolen.bodyAsText()).o["error"]!!.o["fields"]!!.o.s(
                     "sections[$h].content.image.url",
-                ).contains("uploaded to this business"),
+                ).contains("that you uploaded here"),
             )
         }
     }
@@ -170,7 +170,7 @@ class UploadRoutesTest {
             )
             refused(api.upload(clinic, Images.png().copyOfRange(0, 30), fileName = "cut.png"), "damaged")
             refused(api.upload(clinic, ByteArray(ImageSanitizer.MAX_BYTES + 1) { 1 }), "5 MB")
-            refused(api.upload(clinic, Images.png(), field = "image"), "Required")
+            refused(api.upload(clinic, Images.png(), field = "image"), "Choose an image")
             val notMultipart = api.post("${clinic.base}/uploads", jsonOf("file" to "iVBORw0KGgo="), clinic.owner.token)
             assertError(HttpStatusCode.BadRequest, "INVALID_REQUEST", notMultipart)
             // Exactly 5 MB is fine.

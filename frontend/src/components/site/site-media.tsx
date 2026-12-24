@@ -3,6 +3,7 @@
 import type { GeneratedPattern, SiteImage } from "@/lib/api/types";
 import type { ImageStyle } from "@/lib/site/themes";
 import { cn } from "@/lib/utils";
+import { businessSite } from "@/lib/copy/booking";
 import { GeneratedArt } from "./generated-art";
 
 /**
@@ -96,7 +97,7 @@ export function SiteImageFill({
 export function StockCredit({ attribution }: { attribution: { name: string; url: string } }) {
   return (
     <p className="absolute right-2 bottom-2 z-10 max-w-[80%] truncate rounded-full bg-black/55 px-2.5 py-1 text-2xs text-white/90 backdrop-blur-sm">
-      Photo by{" "}
+      {businessSite.photoBy}{" "}
       <a
         href={attribution.url}
         target="_blank"
@@ -105,7 +106,7 @@ export function StockCredit({ attribution }: { attribution: { name: string; url:
       >
         {attribution.name}
       </a>{" "}
-      on{" "}
+      {businessSite.photoOn}{" "}
       <a
         href="https://unsplash.com/?utm_source=bookanything&utm_medium=referral"
         target="_blank"

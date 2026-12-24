@@ -1,6 +1,7 @@
 import { act, renderHook } from "@testing-library/react-native";
 import { useForm } from "react-hook-form";
 import { ApiError } from "@shared/api/client";
+import * as sharedCopy from "@shared/copy/shared";
 import { applyApiErrors } from "./form";
 
 type Values = { customer: { name: string; email: string }; addonIds: string[]; notes: string };
@@ -50,6 +51,6 @@ describe("applyApiErrors", () => {
   it("says something went wrong for anything that isn't an API error", () => {
     const { apply, errors } = setup();
     apply(new Error("socket hang up"));
-    expect(errors().root?.message).toBe("Something went wrong. Please try again.");
+    expect(errors().root?.message).toBe(sharedCopy.requestErrors.unknown);
   });
 });

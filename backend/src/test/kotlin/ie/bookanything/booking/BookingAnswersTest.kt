@@ -18,18 +18,18 @@ class BookingAnswersTest {
         assertNull(BookingAnswers.problem(q("a", "select", options = listOf("Yes", "No")), "Yes", true))
         assertEquals("Choose one of the options", BookingAnswers.problem(q("a", "select", options = listOf("Yes")), "Maybe", true))
         assertNull(BookingAnswers.problem(q("a", "checkbox"), "false", true))
-        assertEquals("Must be true or false", BookingAnswers.problem(q("a", "checkbox"), "yes", true))
-        assertEquals("Required", BookingAnswers.problem(q("a", "checkbox", required = true), "false", true))
+        assertEquals("Choose true or false", BookingAnswers.problem(q("a", "checkbox"), "yes", true))
+        assertEquals("Fill this in", BookingAnswers.problem(q("a", "checkbox", required = true), "false", true))
         assertNull(BookingAnswers.problem(q("a", "checkbox", required = true), "false", false))
         assertNull(BookingAnswers.problem(q("a", "number"), "-1.5", true))
-        assertEquals("Must be a number", BookingAnswers.problem(q("a", "number"), "ten", true))
+        assertEquals("Enter a number", BookingAnswers.problem(q("a", "number"), "ten", true))
         assertNull(BookingAnswers.problem(q("a", "email"), "jo@example.test", true))
-        assertEquals("Must be a valid email address", BookingAnswers.problem(q("a", "email"), "jo@", true))
-        assertEquals("Must be a valid phone number", BookingAnswers.problem(q("a", "phone"), "call me", true))
+        assertEquals("Enter an email address, like name@example.com", BookingAnswers.problem(q("a", "email"), "jo@", true))
+        assertEquals("Enter a phone number, like +353 87 123 4567", BookingAnswers.problem(q("a", "phone"), "call me", true))
         assertNull(BookingAnswers.problem(q("a", "text"), "x".repeat(500), true))
-        assertEquals("Must be at most 500 characters", BookingAnswers.problem(q("a", "text"), "x".repeat(501), true))
+        assertEquals("Use 500 letters or fewer", BookingAnswers.problem(q("a", "text"), "x".repeat(501), true))
         assertNull(BookingAnswers.problem(q("a", "textarea"), "x".repeat(2000), true))
-        assertEquals("Must be at most 2000 characters", BookingAnswers.problem(q("a", "textarea"), "x".repeat(2001), true))
+        assertEquals("Use 2000 letters or fewer", BookingAnswers.problem(q("a", "textarea"), "x".repeat(2001), true))
     }
 
     @Test
@@ -43,7 +43,10 @@ class BookingAnswersTest {
     fun `unknown questions, missing required answers and bad values are field errors under answers`() {
         val questions = listOf(q("name", "text", required = true), q("age", "number"))
         assertEquals(
-            mapOf("answers.extra" to "Unknown question", "answers.name" to "Required", "answers.age" to "Must be a number"),
+            mapOf(
+                "answers.extra" to "We don't ask this question any more. Reload the page.", "answers.name" to "Fill this in",
+                "answers.age" to "Enter a number",
+            ),
             fields { BookingAnswers.validate(questions, mapOf("extra" to "x", "age" to "old"), enforceRequired = true) },
         )
         // Staff bookings don't enforce required questions.
@@ -62,7 +65,12 @@ class BookingAnswersTest {
         )
         // An empty value clears an answer; a changed answer is still checked, and unknown or retired ids are refused.
         assertEquals(listOf(retired, stale), BookingAnswers.merge(stored, questions, mapOf("a" to "")))
-        assertEquals(mapOf("answers.b" to "Must be a number"), fields { BookingAnswers.merge(stored, questions, mapOf("b" to "two")) })
-        assertEquals(mapOf("answers.old" to "Unknown question"), fields { BookingAnswers.merge(stored, questions, mapOf("old" to "x")) })
+        assertEquals(mapOf("answers.b" to "Enter a number"), fields { BookingAnswers.merge(stored, questions, mapOf("b" to "two")) })
+        assertEquals(
+            mapOf("answers.old" to "We don't ask this question any more. Reload the page."),
+            fields {
+                BookingAnswers.merge(stored, questions, mapOf("old" to "x"))
+            },
+        )
     }
 }

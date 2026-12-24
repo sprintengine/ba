@@ -3,6 +3,7 @@ import { render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { must } from "@/test/must";
 import type { PublicBusiness, PublicOffer } from "@/lib/api/types";
+import { publicOffers } from "@/lib/copy/services";
 import { SAMPLE_BUSINESS, SAMPLE_CONTEXT, SAMPLE_SERVICES, samplePlan } from "@/components/site/sample-site";
 import { mockApi } from "@/components/dashboard/test/render";
 import { PublicSitePage } from "@/components/public/public-site-page";
@@ -92,7 +93,7 @@ describe("deals on the public site", () => {
         validUntil: "2099-12-31",
       }),
     ]);
-    const section = await screen.findByRole("region", { name: "Current deals" });
+    const section = await screen.findByRole("region", { name: publicOffers.title(2) });
     const items = within(section).getAllByRole("listitem");
     const [all, single] = [must(items[0], "the all-services deal"), must(items[1], "the one-service deal")];
     expect(all).toHaveTextContent("Quiet afternoons");
@@ -111,7 +112,7 @@ describe("deals on the public site", () => {
 
   it("shows the server-rendered deals with the page, without fetching them again", () => {
     const fetchMock = renderSite([], [deal()]);
-    expect(screen.getByRole("region", { name: "Current deal" })).toHaveTextContent("Quiet afternoons");
+    expect(screen.getByRole("region", { name: publicOffers.title(1) })).toHaveTextContent("Quiet afternoons");
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
@@ -119,6 +120,6 @@ describe("deals on the public site", () => {
     renderSite([]);
     expect(await screen.findByRole("heading", { level: 1 })).toBeInTheDocument();
     await new Promise((r) => setTimeout(r, 10));
-    expect(screen.queryByRole("region", { name: /current deal/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: new RegExp(publicOffers.title(1)) })).not.toBeInTheDocument();
   });
 });

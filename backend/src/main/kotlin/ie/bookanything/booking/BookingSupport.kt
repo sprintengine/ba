@@ -90,7 +90,7 @@ object BookingSupport {
             count < limit - 1 -> LimitOutcome.WITHIN
             count == limit - 1 -> LimitOutcome.REACHES
             plan.refusesPastLimit ->
-                throw Errors.planLimit("${business.name} can't take more online bookings this month. Please contact them directly.")
+                throw Errors.planLimit("${business.name} can't take more online bookings this month. Please contact them to book.")
             else -> LimitOutcome.EXTRA
         }
         return LimitCheck(plan, outcome)

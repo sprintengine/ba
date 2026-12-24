@@ -15,6 +15,7 @@ import { errorMessage } from "@shared/api/client";
 import { useApproveMyAgentRequest, useDeclineMyAgentRequest } from "@shared/api/hooks/use-notifications";
 import { qk } from "@shared/api/query-keys";
 import type { AssistantActionStatus, CustomerAgentRequest } from "@shared/api/types";
+import { approvals, changeCard as copy } from "@shared/copy/account";
 import { formatDateTime, formatTime } from "@shared/format";
 import type { Tone } from "@shared/status";
 import { Badge, Button, Card, Icon, Text, useTheme, useToast } from "~/ui";
@@ -22,11 +23,11 @@ import { borderWidth, radius, space } from "~/ui/tokens";
 import { followLink } from "./links";
 
 export const REQUEST_STATUS: Record<AssistantActionStatus, { label: string; tone: Tone }> = {
-  pending: { label: "Needs your OK", tone: "info" },
-  confirmed: { label: "Done", tone: "success" },
-  rejected: { label: "Declined", tone: "neutral" },
-  expired: { label: "Expired", tone: "neutral" },
-  failed: { label: "Didn't work", tone: "danger" },
+  pending: { label: copy.status.pending, tone: "info" },
+  confirmed: { label: copy.status.confirmed, tone: "success" },
+  rejected: { label: copy.status.rejected, tone: "neutral" },
+  expired: { label: copy.status.expired, tone: "neutral" },
+  failed: { label: copy.status.failed, tone: "danger" },
 };
 
 /**
@@ -66,7 +67,7 @@ export function RequestCard({ request }: { request: CustomerAgentRequest }) {
       <View style={styles.from}>
         <Icon icon={Bot} size={14} color="mutedForeground" />
         <Text variant="footnote" tone="muted">
-          From {app} · {formatDateTime(action.createdAt, request.timezone)}
+          {approvals.from(app, formatDateTime(action.createdAt, request.timezone))}
         </Text>
       </View>
       <Card
@@ -125,7 +126,10 @@ export function RequestCard({ request }: { request: CustomerAgentRequest }) {
         ) : null}
 
         {p.items.length > 0 ? (
-          <View style={[styles.items, { borderColor: colors.borderSubtle }]} accessibilityLabel="Affected">
+          <View
+            style={[styles.items, { borderColor: colors.borderSubtle }]}
+            accessibilityLabel={copy.affected}
+          >
             {p.items.map((item, i) => (
               <View
                 key={i}
@@ -175,7 +179,7 @@ export function RequestCard({ request }: { request: CustomerAgentRequest }) {
             <Button
               testID="request-decline"
               variant="ghost"
-              label="Decline"
+              label={copy.decline}
               loading={decline.isPending}
               disabled={approve.isPending}
               onPress={() => run(decline)}
@@ -183,7 +187,7 @@ export function RequestCard({ request }: { request: CustomerAgentRequest }) {
             <View style={styles.until}>
               <Icon icon={Clock} size={12} color="subtleForeground" />
               <Text variant="footnote" tone="subtle" numeric>
-                until {formatTime(action.expiresAt, request.timezone)}
+                {copy.until(formatTime(action.expiresAt, request.timezone))}
               </Text>
             </View>
           </View>
@@ -219,30 +223,24 @@ export function RequestCard({ request }: { request: CustomerAgentRequest }) {
 
         {action.status === "failed" ? (
           <Note icon={CircleAlert} tone="danger">
-            {`${action.error ?? "This couldn't be completed."} Ask ${app} to try again.`}
+            {`${action.error ?? copy.failed} ${copy.askAppAgain(app)}`}
           </Note>
         ) : null}
-        {action.status === "expired" ? (
-          <Note icon={Clock}>This proposal expired before it was confirmed, so nothing changed.</Note>
-        ) : null}
-        {action.status === "rejected" ? <Note icon={CircleSlash}>Declined. Nothing changed.</Note> : null}
+        {action.status === "expired" ? <Note icon={Clock}>{copy.expired}</Note> : null}
+        {action.status === "rejected" ? <Note icon={CircleSlash}>{copy.declined}</Note> : null}
         {error ? (
           <Text variant="callout" tone="danger" accessibilityRole="alert" style={styles.gap}>
             {error}
           </Text>
         ) : null}
       </Card>
-      {pending && request.appDisconnected ? (
-        <Note icon={Unplug}>{`${app} was disconnected, so this can't go ahead.`}</Note>
-      ) : null}
+      {pending && request.appDisconnected ? <Note icon={Unplug}>{approvals.disconnected(app)}</Note> : null}
       {pending && !request.needsApproval && !request.appDisconnected ? (
         <Text variant="footnote" tone="muted">
-          You let your AI apps make this kind of change, so {app} can also go ahead once you say yes there.
+          {approvals.customer.alsoInApp(app)}
         </Text>
       ) : null}
-      {action.status === "confirmed" ? (
-        <Note icon={CircleCheck}>{`You can go back to ${app}: it can see that this went ahead.`}</Note>
-      ) : null}
+      {action.status === "confirmed" ? <Note icon={CircleCheck}>{approvals.goBack(app)}</Note> : null}
     </View>
   );
 }

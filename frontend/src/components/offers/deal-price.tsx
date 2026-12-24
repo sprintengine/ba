@@ -1,4 +1,5 @@
 import { Tag } from "lucide-react";
+import { publicOffers } from "@/lib/copy/services";
 import { formatMoney, formatPrice } from "@/lib/format";
 import { wasNowText } from "@/lib/offers/display";
 import { cn } from "@/lib/utils";
@@ -64,7 +65,7 @@ export function DealLine({
         <span className="truncate text-muted-foreground">{deal.name}</span>
       </dt>
       <dd className="tnum shrink-0 font-medium text-brand">
-        <span className="sr-only">Saving </span>
+        <span className="sr-only">{publicOffers.saving}</span>
         {formatMoney(-deal.discountCents, currency, { locale, signed: true })}
       </dd>
     </div>

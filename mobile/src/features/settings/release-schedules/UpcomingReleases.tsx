@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { Check, Clock, Pause, Undo2, Zap } from "lucide-react-native";
+import { openingControls as controlWords, openingRules } from "@shared/copy/settings";
 import type { ReleaseChangeInput, ReleaseDay, ReleaseSchedule, ReleaseScope } from "@shared/api/types";
 import { useChangeRelease, useReleases, useResetRelease } from "@shared/api/hooks/use-releases";
 import { useBusinessContext } from "@shared/business/business-context";
@@ -47,12 +48,13 @@ export function useReleaseControls(target: ReleaseTarget) {
     feedback.run(() => change.mutateAsync({ scheduleId, date: day.date, input }), done);
   return {
     pending: change.isPending || reset.isPending,
-    openNow: (scope: ReleaseScope = "release") => run({ action: "open_now", scope }, "Opened for booking"),
-    hold: (scope: ReleaseScope = "release") => run({ action: "hold", scope }, "On hold until you open it"),
+    openNow: (scope: ReleaseScope = "release") =>
+      run({ action: "open_now", scope }, controlWords.done.opened),
+    hold: (scope: ReleaseScope = "release") => run({ action: "hold", scope }, controlWords.done.closed),
     move: (opensAt: string, scope: ReleaseScope = "release") =>
-      run({ action: "move", opensAt, scope }, "Release time changed"),
+      run({ action: "move", opensAt, scope }, controlWords.done.moved),
     reset: (scope: ReleaseScope = "release") =>
-      feedback.run(() => reset.mutateAsync({ scheduleId, date: day.date, scope }), "Back on schedule"),
+      feedback.run(() => reset.mutateAsync({ scheduleId, date: day.date, scope }), controlWords.done.reset),
   };
 }
 
@@ -82,13 +84,13 @@ export function UpcomingReleases({ schedules }: { schedules: ReleaseSchedule[] }
 
   return (
     <Section
-      title="Upcoming releases"
-      description="Change one release without changing its schedule, like one meeting in a recurring series."
+      title={openingRules.upcoming.title}
+      description={openingRules.upcoming.body}
       testID="release-upcoming"
     >
       {schedules.length > 1 ? (
         <SegmentedControl
-          accessibilityLabel="Schedule"
+          accessibilityLabel={openingRules.upcoming.pickRule}
           value={scheduleId}
           onChange={setChosen}
           segments={schedules.map((s) => ({ value: s.id, label: s.name }))}
@@ -97,12 +99,12 @@ export function UpcomingReleases({ schedules }: { schedules: ReleaseSchedule[] }
       {releases.isError && !releases.data ? (
         <ErrorState error={releases.error} onRetry={() => void releases.refetch()} />
       ) : !releases.data ? (
-        <View accessible accessibilityRole="progressbar" accessibilityLabel="Loading the releases">
+        <View accessible accessibilityRole="progressbar" accessibilityLabel="Loading the days that open next">
           <Skeleton height={96} radius="lg" />
         </View>
       ) : rows.length === 0 ? (
         <Text variant="callout" tone="muted">
-          Nothing to release in the next {UPCOMING_DAYS} days: every day with free times is already open.
+          {openingRules.upcoming.none(UPCOMING_DAYS)}
         </Text>
       ) : (
         <View>
@@ -138,8 +140,10 @@ function UpcomingRow({
   const date = formatDate(day.date, business.timezone, "dayMonth", locale);
   const opens =
     day.opensAt === null
-      ? "Opens when you open it"
-      : `${day.state === "open" ? "Opened" : "Opens"} ${opensLabel(day.opensAt, business.timezone, locale, now)}`;
+      ? openingRules.upcoming.byHand
+      : openingRules.upcoming[day.state === "open" ? "opened" : "opens"](
+          opensLabel(day.opensAt, business.timezone, locale, now),
+        );
   const label = [`${date}, ${timesLabel(day.times)}`, opens, note, state.label].filter(Boolean).join(". ");
   return (
     <View style={styles.row} testID={`release-row-${day.date}`}>
@@ -175,7 +179,7 @@ function UpcomingRow({
             size="sm"
             variant="secondary"
             icon={Zap}
-            label="Open now"
+            label={controlWords.openNow}
             testID={`release-open-${day.date}`}
             disabled={controls.pending}
             onPress={() => void controls.openNow()}
@@ -186,7 +190,7 @@ function UpcomingRow({
             size="sm"
             variant="ghost"
             icon={Clock}
-            label="Change"
+            label={controlWords.change}
             testID={`release-change-${day.date}`}
             onPress={() => onChange(target)}
           />
@@ -196,7 +200,7 @@ function UpcomingRow({
             size="sm"
             variant="ghost"
             icon={Undo2}
-            label="Reset"
+            label={controlWords.backToRule}
             testID={`release-reset-${day.date}`}
             disabled={controls.pending}
             onPress={() => void controls.reset()}
@@ -206,7 +210,7 @@ function UpcomingRow({
             size="sm"
             variant="ghost"
             icon={Pause}
-            label="Hold"
+            label={controlWords.keepClosed}
             testID={`release-hold-${day.date}`}
             disabled={controls.pending}
             onPress={() => void controls.hold()}
@@ -237,11 +241,11 @@ function ChangeTimeSheet({ target, onClose }: { target: ReleaseTarget; onClose: 
     <Sheet
       visible
       onClose={onClose}
-      title="When should it open?"
+      title={controlWords.fields.question}
       testID="release-change-sheet"
       footer={
         <Button
-          label="Save time"
+          label={controlWords.fields.save}
           icon={Check}
           fullWidth
           testID="release-change-save"
@@ -256,15 +260,15 @@ function ChangeTimeSheet({ target, onClose }: { target: ReleaseTarget; onClose: 
       </Text>
       {target.multiDay ? (
         <Checkbox
-          label="Just this day"
-          description="Otherwise the change covers every day this release opens."
+          label={controlWords.fields.onlyThisDay}
+          description={controlWords.fields.onlyThisDayHelp}
           checked={scope === "day"}
           onChange={(on) => setScope(on ? "day" : "release")}
           testID="release-change-day-only"
         />
       ) : null}
       <DateField
-        label="Day"
+        label={controlWords.fields.day}
         value={date}
         onChange={(d) => d && setDate(d)}
         min={todayInTz(tz)}
@@ -272,7 +276,13 @@ function ChangeTimeSheet({ target, onClose }: { target: ReleaseTarget; onClose: 
         locale={business.locale || DEFAULT_LOCALE}
         testID="release-change-date"
       />
-      <TimeField label="Time" value={time} onChange={setTime} error={error} testID="release-change-time" />
+      <TimeField
+        label={controlWords.fields.time}
+        value={time}
+        onChange={setTime}
+        error={error}
+        testID="release-change-time"
+      />
     </Sheet>
   );
 }

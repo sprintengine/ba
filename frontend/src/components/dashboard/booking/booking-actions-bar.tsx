@@ -5,6 +5,7 @@ import { CalendarClock, Check, MoreHorizontal, UserX, X } from "lucide-react";
 import type { Booking, TerminalBookingStatus } from "@/lib/api/types";
 import { useSetBookingStatus } from "@/lib/api/hooks";
 import { useCurrentBusiness } from "@/lib/business/business-context";
+import { bookingActions as words } from "@/lib/copy/dashboard";
 import { bookingActionLayout, bookingCapabilities } from "@/lib/dashboard/booking-capabilities";
 import { useNow } from "@/lib/hooks/use-now";
 import { useVocabulary } from "@/lib/vocabulary";
@@ -24,8 +25,8 @@ import { RescheduleDialog } from "./reschedule-dialog";
 import { useApproveAction } from "./use-approve-action";
 
 const MARKED: Record<TerminalBookingStatus, string> = {
-  completed: "Marked as completed",
-  no_show: "Marked as no-show",
+  completed: words.markedCompleted,
+  no_show: words.markedNoShow,
 };
 
 /**
@@ -57,16 +58,16 @@ export function BookingActionsBar({ booking: b, onDone }: { booking: Booking; on
     <>
       {show.idle && (
         <p className="mr-auto self-center text-sm text-muted-foreground">
-          {show.idle.closed ? `This ${v("booking")} is closed.` : `No actions available yet.`}
+          {show.idle.closed ? words.closed(v("booking")) : words.nothingYet}
         </p>
       )}
       {show.approveDecline && (
         <>
           <Button variant="primary" loading={approval.isApproving()} onClick={() => approval.approve(b.id)}>
-            <Check /> Approve
+            <Check /> {words.approve}
           </Button>
           <Button variant="secondary" onClick={() => setDeclineOpen(true)}>
-            Decline
+            {words.decline}
           </Button>
         </>
       )}
@@ -78,7 +79,7 @@ export function BookingActionsBar({ booking: b, onDone }: { booking: Booking; on
             disabled={outcomeBusy}
             onClick={() => mark("completed")}
           >
-            <Check /> Mark as completed
+            <Check /> {words.markCompleted}
           </Button>
           <Button
             variant="secondary"
@@ -86,7 +87,7 @@ export function BookingActionsBar({ booking: b, onDone }: { booking: Booking; on
             disabled={outcomeBusy}
             onClick={() => mark("no_show")}
           >
-            <UserX /> Mark as no-show
+            <UserX /> {words.markNoShow}
           </Button>
         </>
       )}
@@ -100,12 +101,12 @@ export function BookingActionsBar({ booking: b, onDone }: { booking: Booking; on
       )}
       {show.rescheduleButton && (
         <Button variant="secondary" onClick={() => setRescheduleOpen(true)}>
-          <CalendarClock /> Reschedule
+          <CalendarClock /> {words.move}
         </Button>
       )}
       {show.cancelButton && (
         <Button variant="danger-soft" onClick={() => setCancelOpen(true)}>
-          Cancel {v("booking")}
+          {words.cancel(v("booking"))}
         </Button>
       )}
       {show.overflowMenu && (
@@ -144,11 +145,11 @@ function CorrectOutcomeButton({
     <Button variant="secondary" loading={loading} disabled={disabled} onClick={() => onClick(to)}>
       {to === "no_show" ? (
         <>
-          <UserX /> Change to no-show
+          <UserX /> {words.changeToNoShow}
         </>
       ) : (
         <>
-          <Check /> Change to completed
+          <Check /> {words.changeToCompleted}
         </>
       )}
     </Button>
@@ -171,20 +172,20 @@ function MoreActions({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <IconButton variant="secondary" size="md" label="More actions">
+        <IconButton variant="secondary" size="md" label={words.more}>
           <MoreHorizontal />
         </IconButton>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
         {reschedule && (
           <DropdownMenuItem onSelect={onReschedule}>
-            <CalendarClock /> Reschedule
+            <CalendarClock /> {words.move}
           </DropdownMenuItem>
         )}
         {reschedule && cancel && <DropdownMenuSeparator />}
         {cancel && (
           <DropdownMenuItem destructive onSelect={onCancel}>
-            <X /> Cancel {v("booking")}
+            <X /> {words.cancel(v("booking"))}
           </DropdownMenuItem>
         )}
       </DropdownMenuContent>

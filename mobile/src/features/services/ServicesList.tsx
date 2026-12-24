@@ -3,6 +3,7 @@ import { Stack } from "expo-router";
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { ArrowUpDown, Plus, Sparkles } from "lucide-react-native";
+import { servicesPage as copy } from "@shared/copy/services";
 import type { Service } from "@shared/api/types";
 import { useReplaceService, useServices } from "@shared/api/hooks/use-services";
 import { useBusinessContext, usePermissions } from "@shared/business/business-context";
@@ -117,7 +118,7 @@ export function ServicesList({ onOpen, onNew, selectedId = null, wide }: Service
         {canEdit ? (
           <IconButton
             icon={Plus}
-            accessibilityLabel="New service"
+            accessibilityLabel={copy.add}
             color="brand"
             onPress={onNew}
             testID="services-new"
@@ -128,7 +129,7 @@ export function ServicesList({ onOpen, onNew, selectedId = null, wide }: Service
 
   return (
     <>
-      <Stack.Screen options={{ title: "Services", headerLargeTitle: !wide, headerRight }} />
+      <Stack.Screen options={{ title: copy.title, headerLargeTitle: !wide, headerRight }} />
       {services.isError && !services.data ? (
         <View style={styles.fill}>
           <ErrorState error={services.error} onRetry={() => void refetch()} />
@@ -145,7 +146,7 @@ export function ServicesList({ onOpen, onNew, selectedId = null, wide }: Service
             reordering ? (
               <View style={[styles.width, styles.intro, styles.reorderBar]}>
                 <Text variant="callout" tone="muted" style={styles.fill}>
-                  Move services up or down. Your booking page lists them in this order.
+                  Move services up or down. Your booking page shows them in this order.
                 </Text>
                 <Button
                   size="sm"
@@ -158,7 +159,7 @@ export function ServicesList({ onOpen, onNew, selectedId = null, wide }: Service
               </View>
             ) : (
               <Text variant="callout" tone="muted" style={[styles.width, styles.intro]}>
-                What people can book, how long it takes and what it costs.
+                {copy.body}
               </Text>
             )
           }
@@ -167,9 +168,9 @@ export function ServicesList({ onOpen, onNew, selectedId = null, wide }: Service
               <EmptyState
                 testID="services-empty"
                 icon={Sparkles}
-                title="No services yet"
-                description="Services you add show on your booking page. Add your first one with its length and price."
-                action={canEdit ? { label: "New service", icon: Plus, onPress: onNew } : undefined}
+                title={copy.empty.title}
+                description={copy.empty.body}
+                action={canEdit ? { label: copy.add, icon: Plus, onPress: onNew } : undefined}
               />
             ) : (
               <Loading />
@@ -190,7 +191,7 @@ function Loading() {
     <View
       style={[styles.width, styles.loading]}
       accessible
-      accessibilityLabel="Loading services"
+      accessibilityLabel={copy.loading}
       accessibilityRole="progressbar"
       testID="services-loading"
     >

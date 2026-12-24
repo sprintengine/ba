@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ChevronsUpDown } from "lucide-react";
 import { useBusinessContext, usePermissions } from "@/lib/business/business-context";
+import { settingsFrame as copy } from "@/lib/copy/settings";
 import { cn } from "@/lib/utils";
 import { useVocabulary } from "@/lib/vocabulary";
 import { NoAccess } from "@/components/common/feedback";
@@ -16,10 +17,13 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 
 /** The rail's sections, each under a small heading. A segment not listed here sits after them. */
 const NAV_SECTIONS: { title: string; segments: string[] }[] = [
-  { title: "Your business", segments: ["general", "branding"] },
-  { title: "Booking rules", segments: ["policies", "release-schedules", "customer-groups", "questions"] },
-  { title: "Reach", segments: ["marketplace", "ai-agents"] },
-  { title: "Money", segments: ["payments", "billing"] },
+  { title: copy.sections.business, segments: ["general", "branding"] },
+  {
+    title: copy.sections.booking,
+    segments: ["policies", "release-schedules", "customer-groups", "questions"],
+  },
+  { title: copy.sections.reach, segments: ["marketplace", "ai-agents"] },
+  { title: copy.sections.money, segments: ["payments", "billing"] },
 ];
 
 type Section = {
@@ -37,7 +41,7 @@ function SectionPicker({ sections, pathname }: { sections: Section[]; pathname: 
         <PopoverTrigger asChild>
           <Button variant="secondary" block className="justify-between">
             <span>
-              <span className="sr-only">Settings section:</span> {current?.label ?? "Settings"}
+              <span className="sr-only">{copy.picker}</span> {current?.label ?? copy.title}
             </span>
             <ChevronsUpDown aria-hidden className="text-subtle-foreground" />
           </Button>
@@ -85,10 +89,10 @@ export default function SettingsLayout({ children }: { children: React.ReactNode
   if (!perms.manageSettings) {
     return (
       <NoAccess
-        title="Settings are for admins"
-        description="Ask an owner or admin of this business to change settings."
+        title={copy.noAccess.title}
+        description={copy.noAccess.body}
         backHref={dashboardHref(business.slug)}
-        backLabel="Back to Today"
+        backLabel={copy.noAccess.back}
         inShell
       />
     );
@@ -109,11 +113,11 @@ export default function SettingsLayout({ children }: { children: React.ReactNode
   ].filter((section) => section.items.length > 0);
   return (
     <PageContainer size="wide">
-      <PageHeader title="Settings" className="pb-0" />
+      <PageHeader title={copy.title} className="pb-0" />
       <div className="flex flex-col gap-5 lg:grid lg:grid-cols-[11rem_minmax(0,45rem)] lg:gap-x-9">
         <SectionPicker sections={sections} pathname={pathname} />
         <nav
-          aria-label="Settings"
+          aria-label={copy.title}
           className="hidden lg:sticky lg:top-8 lg:flex lg:flex-col lg:gap-5 lg:self-start"
         >
           {sections.map((section) => (

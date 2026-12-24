@@ -4,39 +4,32 @@
  */
 import * as z from "zod";
 import type { Resource, ResourceInput, ResourceKind } from "@/lib/api/types";
+import { RESOURCE_KIND_LABEL } from "@/lib/catalog/resources";
+import { staffForm } from "@/lib/copy/services";
 import { SERVICE_COLORS } from "@/lib/services/service-form";
 import { HEX_COLOR } from "@/lib/theme/color";
 import { RESOURCE_LIMITS as L } from "@/lib/validation/limits";
 
-/**
- * The type choice in the dialog. "Room / space" differs from the shared `RESOURCE_KIND_LABEL` ("Space",
- * lib/catalog/resources.ts): which wording to keep is a product decision.
- */
-export const RESOURCE_KIND_TITLE: Record<ResourceKind, string> = {
-  person: "Person",
-  space: "Room / space",
-  equipment: "Equipment",
-};
+/** The type choice in the dialog, in the same words as everywhere else. */
+export const RESOURCE_KIND_TITLE: Record<ResourceKind, string> = RESOURCE_KIND_LABEL;
 
-export const RESOURCE_NAME_PLACEHOLDER: Record<ResourceKind, string> = {
-  person: "e.g. Alex Morgan",
-  space: "e.g. Room 1",
-  equipment: "e.g. Ultrasound unit",
-};
+export const RESOURCE_NAME_PLACEHOLDER: Record<ResourceKind, string> = staffForm.namePlaceholder;
 
 /** The "Team member" select's value for an unlinked resource. */
 export const NO_MEMBER = "none";
 
+const { errors } = staffForm;
+
 export const resourceFormSchema = z.object({
-  name: z.string().trim().min(1, "Enter a name").max(L.name, `Keep it under ${L.name} characters`),
+  name: z.string().trim().min(1, errors.name).max(L.name, errors.lettersMax(L.name)),
   kind: z.enum(["person", "space", "equipment"]),
-  description: z.string().max(L.description, `Keep it under ${L.description} characters`),
+  description: z.string().max(L.description, errors.lettersMax(L.description)),
   color: z.string().regex(HEX_COLOR),
   capacity: z
-    .number({ error: "Enter a capacity" })
-    .int("Whole numbers only")
-    .min(L.capacity.min, `At least ${L.capacity.min}`)
-    .max(L.capacity.max, `At most ${L.capacity.max}`),
+    .number({ error: errors.places })
+    .int(errors.whole)
+    .min(L.capacity.min, errors.atLeast(L.capacity.min))
+    .max(L.capacity.max, errors.atMost(L.capacity.max)),
   memberId: z.string(),
   isActive: z.boolean(),
 });

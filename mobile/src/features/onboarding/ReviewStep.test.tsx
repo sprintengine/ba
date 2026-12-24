@@ -1,6 +1,8 @@
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react-native";
 import { useEffect, useState } from "react";
 import { Alert, type AlertButton } from "react-native";
+import { paymentChoices } from "@shared/copy/services";
+import { checkStep, hoursPart, servicesPart, setupErrors, webAddress } from "@shared/copy/setup";
 import { business as businessFixture, me } from "@shared/api/__tests__/fixtures/business";
 import type { BusinessSetup } from "@shared/api/types";
 import type { SetupAction } from "@shared/onboarding/actions";
@@ -83,7 +85,7 @@ function renderWithProviders(ui: Parameters<typeof render>[0]) {
 }
 
 async function ready() {
-  await waitFor(() => expect(screen.getByText("Ready to create")).toBeOnTheScreen());
+  await waitFor(() => expect(screen.getByText(checkStep.ready)).toBeOnTheScreen());
 }
 
 describe("ReviewStep", () => {
@@ -100,16 +102,16 @@ describe("ReviewStep", () => {
         }))}
       />,
     );
-    expect(screen.getByText("1 thing to fix")).toBeOnTheScreen();
+    expect(screen.getByText(checkStep.thingsToFix(1))).toBeOnTheScreen();
     expect(screen.getByTestId("onboarding-problems")).toHaveTextContent(
-      /Service 1 · Name: Give this service a name/,
+      /Service 1 · Name: Enter a name for this service/,
     );
-    expect(screen.getByText("Unnamed service")).toBeOnTheScreen();
+    expect(screen.getByText(servicesPart.noName)).toBeOnTheScreen();
 
     fireEvent.press(screen.getByTestId("onboarding-create"));
     const sheet = await screen.findByTestId("onboarding-service-sheet");
     expect(calls(mock)).not.toContain("POST /v1/businesses");
-    expect(within(sheet).getByText("Give this service a name")).toBeOnTheScreen();
+    expect(within(sheet).getByText(setupErrors.serviceName)).toBeOnTheScreen();
 
     fireEvent.changeText(within(sheet).getByTestId("onboarding-service-name"), "Exterior wash");
     fireEvent.press(within(sheet).getByTestId("onboarding-service-done"));
@@ -133,8 +135,8 @@ describe("ReviewStep", () => {
     let taken = true;
     api({ taken: () => taken });
     renderWithProviders(<Harness initial={setupWith()} />);
-    expect(await screen.findByText("That address is already taken")).toBeOnTheScreen();
-    expect(screen.getByText("1 thing to fix")).toBeOnTheScreen();
+    expect(await screen.findByText(webAddress.taken)).toBeOnTheScreen();
+    expect(screen.getByText(checkStep.thingsToFix(1))).toBeOnTheScreen();
 
     fireEvent.press(screen.getByTestId("onboarding-problem-count"));
     const sheet = await screen.findByTestId("onboarding-business-sheet");
@@ -143,7 +145,7 @@ describe("ReviewStep", () => {
     fireEvent.press(within(sheet).getByTestId("onboarding-slug-suggestion"));
     expect(latest().setup.slug).toBe("gleam-car-wash-2");
     expect(await within(sheet).findByTestId("onboarding-slug-available")).toBeOnTheScreen();
-    // The owner chose an address: "Match business name" puts the derived one back.
+    // The owner chose an address: "Use my business name" puts the derived one back.
     fireEvent.press(within(sheet).getByTestId("onboarding-slug-reset"));
     expect(latest().setup.slug).toBe("gleam-car-wash");
   });
@@ -219,7 +221,7 @@ describe("ReviewStep", () => {
     const sheet = await screen.findByTestId("onboarding-business-sheet");
     expect(within(sheet).getByRole("button", { name: "Currency: JPY · JPY" })).toBeOnTheScreen();
     fireEvent.changeText(within(sheet).getByTestId("onboarding-business-slug"), "");
-    expect(within(sheet).getByText("Choose a web address")).toBeOnTheScreen();
+    expect(within(sheet).getByText(setupErrors.webAddress)).toBeOnTheScreen();
   });
 
   it("edits a service: length, payment and deposit", async () => {
@@ -232,7 +234,7 @@ describe("ReviewStep", () => {
     expect(latest().setup.services[0]?.durationMinutes).toBe(45);
 
     fireEvent.press(within(sheet).getByTestId("onboarding-service-payment"));
-    fireEvent.press(screen.getByRole("button", { name: /^Deposit online/ }));
+    fireEvent.press(screen.getByRole("button", { name: new RegExp(`^${paymentChoices.deposit.label}`) }));
     expect(latest().setup.services[0]).toMatchObject({ paymentMode: "deposit", depositCents: 400 });
     fireEvent.changeText(within(sheet).getByTestId("onboarding-service-deposit"), "20");
     expect(within(sheet).getByText("The deposit can't be more than the price")).toBeOnTheScreen();
@@ -263,9 +265,9 @@ describe("ReviewStep", () => {
     );
     fireEvent.press(screen.getByTestId("onboarding-service-1"));
     const sheet = await screen.findByTestId("onboarding-service-sheet");
-    expect(within(sheet).getByText(/Includes 2 options, 1 add-on/)).toBeOnTheScreen();
+    expect(within(sheet).getByText(/This service has 2 options, 1 extra/)).toBeOnTheScreen();
     expect(within(sheet).getByTestId("onboarding-service-other-problems")).toHaveTextContent(
-      /Full valet · Option 1 · Name: Name this option/,
+      /Full valet · Option 1 · Name: Enter a name for this option/,
     );
   });
 
@@ -290,9 +292,7 @@ describe("ReviewStep", () => {
   it("asks for a service when there are none", () => {
     api();
     renderWithProviders(<Harness initial={setupWith((s) => ({ ...s, services: [], questions: [] }))} />);
-    expect(
-      screen.getByText("Add at least one service so customers have something to book."),
-    ).toBeOnTheScreen();
+    expect(screen.getByText(servicesPart.empty)).toBeOnTheScreen();
   });
 
   it("edits a resource's name and weekly hours", async () => {
@@ -309,7 +309,7 @@ describe("ReviewStep", () => {
     fireEvent(within(sheet).getByTestId("onboarding-hours-1-0-start-picker"), "change", at(10));
     expect(hours()[0]).toMatchObject({ dayOfWeek: 1, startTime: "10:00" });
     fireEvent(within(sheet).getByTestId("onboarding-hours-1-0-end-picker"), "change", at(8));
-    expect(within(sheet).getByText("Closing time must be after opening time")).toBeOnTheScreen();
+    expect(within(sheet).getByText(setupErrors.closeAfterOpen)).toBeOnTheScreen();
     fireEvent(within(sheet).getByTestId("onboarding-hours-1-0-end-picker"), "change", at(13));
 
     fireEvent.press(within(sheet).getByTestId("onboarding-hours-add-1"));
@@ -338,7 +338,7 @@ describe("ReviewStep", () => {
     renderWithProviders(<Harness initial={setupWith()} />);
     fireEvent.press(screen.getByTestId("onboarding-resource-bay-1"));
     const sheet = await screen.findByTestId("onboarding-resource-sheet");
-    expect(within(sheet).getByText("Only for Members")).toBeOnTheScreen();
+    expect(within(sheet).getByText(hoursPart.groupsOnly("Members"))).toBeOnTheScreen();
   });
 
   it("adds and removes resources", async () => {
@@ -367,10 +367,10 @@ describe("ReviewStep", () => {
         }))}
       />,
     );
-    expect(screen.getByTestId("onboarding-resource-alex")).toHaveTextContent(/Needs attention/);
+    expect(screen.getByTestId("onboarding-resource-alex")).toHaveTextContent(/Needs fixing/);
     fireEvent.press(screen.getByTestId("onboarding-create"));
     const sheet = await screen.findByTestId("onboarding-resource-sheet");
-    expect(within(sheet).getByText("Closing time must be after opening time")).toBeOnTheScreen();
+    expect(within(sheet).getByText(setupErrors.closeAfterOpen)).toBeOnTheScreen();
   });
 
   it("drops a broken question or group the app can't edit", async () => {
@@ -387,7 +387,7 @@ describe("ReviewStep", () => {
         }))}
       />,
     );
-    expect(screen.getByText("2 things to fix")).toBeOnTheScreen();
+    expect(screen.getByText(checkStep.thingsToFix(2))).toBeOnTheScreen();
     fireEvent.press(screen.getByTestId("onboarding-remove-questions[0].label"));
     expect(latest().setup.questions).toHaveLength(1);
     fireEvent.press(screen.getByTestId("onboarding-remove-customerGroups[1].name"));
@@ -405,7 +405,7 @@ describe("ReviewStep", () => {
     await act(async () => undefined);
     expect(onStartOver).not.toHaveBeenCalled();
     jest.restoreAllMocks();
-    answerAlert("Discard draft");
+    answerAlert(checkStep.startOverConfirm);
     fireEvent.press(screen.getByTestId("onboarding-start-over"));
     await waitFor(() => expect(onStartOver).toHaveBeenCalled());
   });
@@ -414,7 +414,7 @@ describe("ReviewStep", () => {
     api();
     renderWithProviders(<Harness initial={setupWith()} origin={{ kind: "template", key: "car_wash" }} />);
     expect(screen.getByTestId("onboarding-source-template")).toHaveTextContent(
-      /Started from the car wash template\.$/,
+      /You started from the car wash example\.$/,
     );
   });
 });

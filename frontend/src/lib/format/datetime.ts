@@ -8,6 +8,7 @@
  * en-US locale it brings) is deliberately not used: the fixed "yyyy-MM-dd"/"HH:mm" shapes below are read off
  * the instant shifted by the zone's UTC offset.
  */
+import { timeWords } from "@/lib/copy/shared";
 import { tzOffset } from "@date-fns/tz";
 import { addDays, differenceInCalendarDays, parseISO } from "date-fns";
 import { DEFAULT_LOCALE } from "./locale";
@@ -230,21 +231,26 @@ export function formatRelativeDay(
 ): string {
   const date = isPlainDate(value) ? value : toPlainDate(value, timeZone);
   const diff = diffPlainDates(date, todayInTz(timeZone, now));
-  if (diff === 0) return "Today";
-  if (diff === 1) return "Tomorrow";
-  if (diff === -1) return "Yesterday";
+  if (diff === 0) return timeWords.today;
+  if (diff === 1) return timeWords.tomorrow;
+  if (diff === -1) return timeWords.yesterday;
   return formatDate(date, timeZone, "dayMonth", locale);
 }
 
 /** 45 → "45 min"; 90 → "1 h 30 min"; 120 → "2 h". */
 export function formatDuration(minutes: number): string {
-  if (minutes < 60) return `${minutes} min`;
+  if (minutes < 60) return timeWords.minutes(minutes);
   const h = Math.floor(minutes / 60);
   const m = minutes % 60;
-  return m === 0 ? `${h} h` : `${h} h ${m} min`;
+  return m === 0 ? timeWords.hours(h) : timeWords.hoursAndMinutes(h, m);
 }
 
-/** Short zone label for the UI, e.g. "Europe/Dublin" → "IST" / "GMT+1". */
+/** The clock that a time is on, in words: "Europe/Dublin" → "Dublin time". */
+export function cityTime(timeZone: string): string {
+  return timeWords.inCity(timeZone.split("/").pop()?.replace(/_/g, " ") ?? timeZone);
+}
+
+/** Short zone label for a list of zones, e.g. "Europe/Dublin" → "IST" / "GMT+1". */
 export function timeZoneLabel(timeZone: string, at: Date = new Date(), locale = DEFAULT_LOCALE): string {
   const part = dtf(locale, timeZone, { timeZoneName: "short" })
     .formatToParts(at)
@@ -304,6 +310,6 @@ export function parseTimeInput(raw: string): TimeOfDay | null {
 /** "Good morning" / "Good afternoon" / "Good evening" for the time of day in [timeZone] (the small hours are evening). */
 export function greetingAt(now: Date, timeZone: string): string {
   const hour = Math.floor(timeToMinutes(toTimeOfDay(now, timeZone)) / 60);
-  if (hour < 5 || hour >= 18) return "Good evening";
-  return hour < 12 ? "Good morning" : "Good afternoon";
+  if (hour < 5 || hour >= 18) return timeWords.evening;
+  return hour < 12 ? timeWords.morning : timeWords.afternoon;
 }

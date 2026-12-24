@@ -2,9 +2,10 @@
 
 import { useState } from "react";
 import { ConfirmDialog } from "./confirm-dialog";
+import { discardChanges } from "@/lib/copy/shared";
 
 /**
- * Asks "Discard changes?" before a dialog or sheet with unsaved edits closes (Escape, the overlay, the close button
+ * Asks "Leave without saving?" before a dialog or sheet with unsaved edits closes (Escape, the overlay, the close button
  * or Cancel). Pass the dialog the returned `onOpenChange` and render `confirm` inside it; close it with the original
  * `onOpenChange` once its changes are saved.
  *
@@ -21,10 +22,10 @@ export function useDiscardChanges(dirty: boolean, onOpenChange: (open: boolean) 
     <ConfirmDialog
       open={asking}
       onOpenChange={setAsking}
-      title="Discard changes?"
-      description="What you changed here hasn't been saved."
-      cancelLabel="Keep editing"
-      confirmLabel="Discard"
+      title={discardChanges.title}
+      description={discardChanges.body}
+      cancelLabel={discardChanges.stay}
+      confirmLabel={discardChanges.leave}
       destructive
       onConfirm={() => {
         setAsking(false);

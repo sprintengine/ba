@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Pipette } from "lucide-react";
 import { BRAND_SWATCHES, contrastRatio, normalizeHex, readableForeground } from "@/lib/theme/color";
 import { cn } from "@/lib/utils";
+import { colourPicker } from "@/lib/copy/shared";
 import { Input } from "./input";
 import { SwatchGroup } from "./swatch-group";
 
@@ -35,7 +36,7 @@ export function ColorPicker({
   return (
     <div className={cn("flex flex-col gap-3", className)}>
       <SwatchGroup
-        aria-label="Brand colour"
+        aria-label={colourPicker.label}
         size="lg"
         value={normalized}
         onValueChange={onValueChange}
@@ -47,7 +48,7 @@ export function ColorPicker({
             isCustom && "border-solid ring-2 ring-foreground ring-offset-2 ring-offset-background",
           )}
           style={isCustom ? { backgroundColor: normalized, color: fg } : undefined}
-          title="Custom colour"
+          title={colourPicker.custom}
         >
           <Pipette className="size-3.5" />
           <input
@@ -55,7 +56,7 @@ export function ColorPicker({
             className="absolute inset-0 cursor-pointer opacity-0"
             value={normalized}
             onChange={(e) => onValueChange(e.target.value)}
-            aria-label="Custom colour"
+            aria-label={colourPicker.custom}
           />
         </label>
       </SwatchGroup>
@@ -72,7 +73,7 @@ export function ColorPicker({
           wrapperClassName="w-32"
           className="tnum font-mono text-sm uppercase"
           maxLength={7}
-          aria-label="Hex colour"
+          aria-label={colourPicker.code}
           leading={
             <span
               className="size-3.5 rounded-full ring-1 ring-input"
@@ -84,7 +85,7 @@ export function ColorPicker({
           className="inline-flex h-9 items-center gap-2 rounded-lg px-3.5 text-sm font-medium whitespace-nowrap shadow-button"
           style={{ backgroundColor: normalized, color: fg }}
         >
-          Book now
+          {colourPicker.sample}
         </div>
         <span
           className={cn(
@@ -92,9 +93,7 @@ export function ColorPicker({
             ratio >= 4.5 ? "text-muted-foreground" : "text-warning-soft-foreground",
           )}
         >
-          {ratio >= 4.5
-            ? `Contrast ${ratio.toFixed(1)}:1 · AA`
-            : `Low contrast (${ratio.toFixed(1)}:1) — we'll adjust it`}
+          {ratio >= 4.5 ? colourPicker.easyToRead : colourPicker.hardToRead}
         </span>
       </div>
     </div>

@@ -1,6 +1,7 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { cancelBooking, changeTime, manageBooking, myBookings, timeStep } from "@/lib/copy/booking";
 import type { CustomerBooking, Me } from "@/lib/api/types";
 import { expectNoAxeViolations } from "@/test/axe";
 import { must } from "@/test/must";
@@ -82,10 +83,10 @@ const card = (service: string) =>
 describe("My bookings states", () => {
   it("shows a loading state, then the bookings", async () => {
     const { container } = renderPage({ upcoming: [customerBooking()] });
-    expect(screen.getByRole("status", { name: "Loading bookings" })).toBeInTheDocument();
+    expect(screen.getByRole("status", { name: myBookings.loading })).toBeInTheDocument();
     await expectNoAxeViolations(container);
     expect(await screen.findByRole("heading", { name: "Initial assessment" })).toBeInTheDocument();
-    expect(screen.queryByRole("status", { name: "Loading bookings" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("status", { name: myBookings.loading })).not.toBeInTheDocument();
   });
 
   it("shows the API's error with a retry", async () => {
@@ -109,8 +110,8 @@ describe("My bookings states", () => {
   it("offers to book again with businesses from past bookings when nothing is coming up", async () => {
     const lumen = customerBooking({ id: "p1", start: "2026-09-01T09:00:00Z", end: "2026-09-01T10:00:00Z" });
     renderPage({ past: [lumen, { ...lumen, id: "p2" }] });
-    expect(await screen.findByText("Nothing coming up")).toBeInTheDocument();
-    expect(screen.getByText("Book again with")).toBeInTheDocument();
+    expect(await screen.findByText(myBookings.noneUpcoming.title)).toBeInTheDocument();
+    expect(screen.getByText(myBookings.noneUpcoming.bookAgain)).toBeInTheDocument();
     const links = screen.getAllByRole("link", { name: /Lumen Physiotherapy/ });
     expect(links).toHaveLength(1);
     expect(links[0]).toHaveAttribute("href", "/lumen-physio");
@@ -118,8 +119,11 @@ describe("My bookings states", () => {
 
   it("points newcomers to discover businesses", async () => {
     const { container } = renderPage();
-    expect(await screen.findByText("Nothing coming up")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Find somewhere to book" })).toHaveAttribute("href", "/explore");
+    expect(await screen.findByText(myBookings.noneUpcoming.title)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: myBookings.noneUpcoming.explore })).toHaveAttribute(
+      "href",
+      "/explore",
+    );
     await expectNoAxeViolations(container);
   });
 
@@ -147,7 +151,9 @@ describe("My bookings states", () => {
       "/lumen-physio",
     );
     expect(
-      within(card("Sports massage")).queryByRole("button", { name: /Cancel|Reschedule/ }),
+      within(card("Sports massage")).queryByRole("button", {
+        name: new RegExp(`${myBookings.cancel}|${myBookings.changeTime}`),
+      }),
     ).not.toBeInTheDocument();
     await expectNoAxeViolations(container);
   });
@@ -155,7 +161,7 @@ describe("My bookings states", () => {
   it("says when there are no past bookings", async () => {
     nav.search = "tab=past";
     renderPage({ upcoming: [customerBooking()] });
-    expect(await screen.findByText("No past bookings yet")).toBeInTheDocument();
+    expect(await screen.findByText(myBookings.nonePast)).toBeInTheDocument();
   });
 
   it("switches tabs with the keyboard, keeping the choice in the URL", async () => {
@@ -194,7 +200,7 @@ describe("a booking card", () => {
     });
     const u = userEvent.setup();
     renderPage({ upcoming: [customerBooking(), later] });
-    const next = within(await screen.findByRole("region", { name: "Your next booking" }));
+    const next = within(await screen.findByRole("region", { name: myBookings.nextLabel }));
     expect(next.getByRole("button", { name: "Cancel" })).toBeInTheDocument();
     expect(screen.getAllByRole("button", { name: "Cancel" })).toHaveLength(1);
     await u.click(screen.getByRole("button", { name: "Manage" }));
@@ -229,7 +235,7 @@ describe("a booking card", () => {
     const c = within(await screen.findByRole("article"));
     expect(c.getByText("Deposit paid")).toBeInTheDocument();
     expect(c.queryByText("Paid")).not.toBeInTheDocument();
-    expect(c.getByText(/€50 due at your appointment/)).toBeInTheDocument();
+    expect(c.getByText(myBookings.leftToPay("€50"))).toBeInTheDocument();
   });
 
   it("doesn't ask for the rest of a deposit once the booking is in the past", async () => {
@@ -239,7 +245,7 @@ describe("a booking card", () => {
     });
     const c = within(await screen.findByRole("article"));
     expect(c.getByText("Deposit paid")).toBeInTheDocument();
-    expect(c.queryByText(/due at your appointment/)).not.toBeInTheDocument();
+    expect(c.queryByText(/to pay at your appointment/)).not.toBeInTheDocument();
   });
 
   it("offers only what the business allows", async () => {
@@ -249,7 +255,9 @@ describe("a booking card", () => {
     await screen.findByRole("article");
     expect(screen.getByText("Needs approval")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Add to calendar/ })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /Cancel|Reschedule/ })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: new RegExp(`${myBookings.cancel}|${myBookings.changeTime}`) }),
+    ).not.toBeInTheDocument();
   });
 });
 
@@ -275,7 +283,9 @@ describe("paying for a held booking", () => {
           ? { checkoutUrl: "https://pay.example/cs_1" }
           : undefined,
     });
-    expect(await screen.findByText(/^Held for/)).toHaveTextContent("Held for 10:00. Pay now to confirm it.");
+    expect(await screen.findByText(new RegExp(`^${myBookings.timeToPay}`))).toHaveTextContent(
+      `${myBookings.timeToPay} 10:00`,
+    );
     // A held booking isn't in calendars yet.
     expect(screen.queryByRole("button", { name: /Add to calendar/ })).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Pay now · €15" }));
@@ -302,7 +312,7 @@ describe("paying for a held booking", () => {
     });
     await screen.findByRole("article");
     expect(screen.queryByRole("button", { name: /Pay now/ })).not.toBeInTheDocument();
-    expect(screen.queryByText(/held for/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(new RegExp(myBookings.timeToPay))).not.toBeInTheDocument();
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
   });
 });
@@ -317,7 +327,7 @@ describe("cancelling", () => {
         req.method === "POST" && req.path.endsWith("/cancel") ? { ...b, status: "cancelled" } : undefined,
     });
     await user.click(await screen.findByRole("button", { name: /^cancel$/i }));
-    const dialog = await screen.findByRole("alertdialog", { name: "Cancel your booking?" });
+    const dialog = await screen.findByRole("alertdialog", { name: cancelBooking.title("booking") });
     expect(dialog).toHaveTextContent("You'll get a full refund of €70.");
     await expectNoAxeViolations(document.body);
     await user.type(within(dialog).getByRole("textbox", { name: /Reason/ }), "Away that week");
@@ -375,12 +385,12 @@ describe("rescheduling", () => {
           ? { ...b, start: (req.body as { start: string }).start }
           : availability(req),
     });
-    await user.click(await screen.findByRole("button", { name: /Reschedule/ }));
-    const dialog = await screen.findByRole("dialog", { name: "Reschedule Initial assessment" });
-    expect(dialog).toHaveTextContent(/With Lumen Physiotherapy · currently Thu,? 8 Oct at 10:00/);
-    expect(within(dialog).getByRole("button", { name: "Choose a new time" })).toBeDisabled();
+    await user.click(await screen.findByRole("button", { name: manageBooking.changeTime }));
+    const dialog = await screen.findByRole("dialog", { name: changeTime.dialogTitle("Initial assessment") });
+    expect(dialog).toHaveTextContent(/current time with Lumen Physiotherapy is Thu,? 8 Oct at 10:00/);
+    expect(within(dialog).getByRole("button", { name: changeTime.chooseNew })).toBeDisabled();
 
-    const times = await within(dialog).findByRole("group", { name: "Available times" });
+    const times = await within(dialog).findByRole("group", { name: timeStep.times });
     await user.click(within(times).getByRole("button", { name: "15:00" }));
     await expectNoAxeViolations(document.body);
     await user.click(within(dialog).getByRole("button", { name: /^Move to .*, 15:00$/ }));
@@ -402,19 +412,17 @@ describe("rescheduling", () => {
       route: (req) =>
         req.path.endsWith("/reschedule") ? apiError(409, "SLOT_UNAVAILABLE", "Taken.") : availability(req),
     });
-    await user.click(await screen.findByRole("button", { name: /Reschedule/ }));
+    await user.click(await screen.findByRole("button", { name: manageBooking.changeTime }));
     const dialog = await screen.findByRole("dialog");
-    const times = await within(dialog).findByRole("group", { name: "Available times" });
+    const times = await within(dialog).findByRole("group", { name: timeStep.times });
     await user.click(within(times).getByRole("button", { name: "15:00" }));
     const before = requests.filter((r) => r.path.endsWith("/availability")).length;
     await user.click(within(dialog).getByRole("button", { name: /^Move to/ }));
-    expect(await within(dialog).findByRole("alert")).toHaveTextContent(
-      "That time was just taken. We've refreshed the available times.",
-    );
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent(changeTime.justTaken);
     await waitFor(() =>
       expect(requests.filter((r) => r.path.endsWith("/availability")).length).toBeGreaterThan(before),
     );
-    expect(within(dialog).getByRole("button", { name: "Choose a new time" })).toBeDisabled();
+    expect(within(dialog).getByRole("button", { name: changeTime.chooseNew })).toBeDisabled();
   });
 
   it("shows other failures and closes with 'Keep current time' or Escape", async () => {
@@ -426,20 +434,19 @@ describe("rescheduling", () => {
           ? apiError(422, "POLICY_VIOLATION", "Too close to the appointment.")
           : availability(req),
     });
-    await user.click(await screen.findByRole("button", { name: /Reschedule/ }));
+    await user.click(await screen.findByRole("button", { name: manageBooking.changeTime }));
     let dialog = await screen.findByRole("dialog");
     await user.click(
-      within(must(await within(dialog).findByRole("group", { name: "Available times" }))).getByRole(
-        "button",
-        { name: "15:00" },
-      ),
+      within(must(await within(dialog).findByRole("group", { name: timeStep.times }))).getByRole("button", {
+        name: "15:00",
+      }),
     );
     await user.click(within(dialog).getByRole("button", { name: /^Move to/ }));
     expect(await within(dialog).findByRole("alert")).toHaveTextContent("Too close to the appointment.");
-    await user.click(within(dialog).getByRole("button", { name: "Keep current time" }));
+    await user.click(within(dialog).getByRole("button", { name: changeTime.keep }));
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
 
-    await user.click(screen.getByRole("button", { name: /Reschedule/ }));
+    await user.click(screen.getByRole("button", { name: manageBooking.changeTime }));
     dialog = await screen.findByRole("dialog");
     await user.keyboard("{Escape}");
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
@@ -484,8 +491,8 @@ describe("team invitations", () => {
   // Invitations for the user's email are accepted when /v1/me loads; one still pending is waiting for a seat.
   it("explains that the team is full instead of offering an accept that can only fail", async () => {
     renderPage({ profile: invited });
-    expect(await screen.findByText("You're invited to join Harbour Lane Studio")).toBeInTheDocument();
-    expect(screen.getByText(/As an admin, but their team is full/)).toBeInTheDocument();
+    expect(await screen.findByText(myBookings.invitation.title("Harbour Lane Studio"))).toBeInTheDocument();
+    expect(screen.getByText(myBookings.invitation.body(myBookings.invitation.admin))).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /accept/i })).not.toBeInTheDocument();
   });
 
@@ -496,6 +503,8 @@ describe("team invitations", () => {
         pendingInvitations: [{ ...must(invited.pendingInvitations[0]), role: "staff" }],
       },
     });
-    expect(await screen.findByText(/As a staff/)).toBeInTheDocument();
+    expect(
+      await screen.findByText(myBookings.invitation.body(myBookings.invitation.staff)),
+    ).toBeInTheDocument();
   });
 });

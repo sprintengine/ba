@@ -1,6 +1,8 @@
 import { fireEvent, screen, waitFor } from "@testing-library/react-native";
 import { Alert, Linking } from "react-native";
 import * as WebBrowser from "expo-web-browser";
+import { siteFooter } from "@shared/copy/shared";
+import { connectedApps, notifications } from "@shared/copy/account";
 import { me as meFixture, teamMember } from "@shared/api/__tests__/fixtures/business";
 import { connectedApp, connectedAppSparse } from "@shared/api/__tests__/fixtures/marketplace";
 import { notificationSettings } from "@shared/api/__tests__/fixtures/notifications";
@@ -60,7 +62,7 @@ describe("AccountScreen", () => {
     renderScreen(<AccountScreen />);
     fireEvent(await screen.findByTestId("email-agent_approval"), "valueChange", false);
     await waitFor(() => expect(calls).toEqual([{ email: { agent_approval: false } }]));
-    expect(await screen.findByText("No more emails for these")).toBeOnTheScreen();
+    expect(await screen.findByText(notifications.email.off)).toBeOnTheScreen();
   });
 
   it("lets AI apps book without asking once said yes there", async () => {
@@ -81,7 +83,7 @@ describe("AccountScreen", () => {
     jest.spyOn(Linking, "openURL").mockResolvedValue(true);
     api();
     renderScreen(<AccountScreen />);
-    fireEvent.press(await screen.findByRole("button", { name: "Privacy notice" }));
+    fireEvent.press(await screen.findByRole("button", { name: siteFooter.company.privacy }));
     expect(WebBrowser.openBrowserAsync).toHaveBeenCalledWith(expect.stringMatching(/\/legal\/privacy$/));
     fireEvent.press(screen.getByTestId("delete-account-email"));
     expect(Linking.openURL).toHaveBeenCalledWith(
@@ -134,22 +136,22 @@ describe("deleting the account", () => {
     render();
     await open();
     expect(screen.getByTestId("delete-account-consequences")).toHaveTextContent(
-      /Your bookings aren't cancelled\. The businesses you booked with keep their own records of them/,
+      /We don't cancel your bookings.*The businesses keep their own records of your bookings/,
     );
-    expect(screen.getByText(/removed from the team of every business/)).toBeOnTheScreen();
+    expect(screen.getByText(/remove you from the team of every business/)).toBeOnTheScreen();
     expect(screen.getByTestId("delete-account-submit")).toBeDisabled();
     fireEvent.changeText(screen.getByTestId("delete-account-confirm"), "DELET");
     expect(screen.getByTestId("delete-account-submit")).toBeDisabled();
     fireEvent.changeText(screen.getByTestId("delete-account-confirm"), "DELETE");
     fireEvent.press(screen.getByTestId("delete-account-submit"));
     await waitFor(() => expect(deleteAccount).toHaveBeenCalledTimes(1));
-    expect(await screen.findByText("Your account was deleted")).toBeOnTheScreen();
+    expect(await screen.findByText("Your account is deleted")).toBeOnTheScreen();
   });
 
-  it("warns the only owner that their business will be suspended", async () => {
+  it("warns the only owner that their business will close", async () => {
     render();
     await open();
-    expect(await screen.findByText(`${meFixture.memberships[0]!.name} will be suspended`)).toBeOnTheScreen();
+    expect(await screen.findByText(`${meFixture.memberships[0]!.name} will close`)).toBeOnTheScreen();
     expect(screen.getByText(/You're its only owner\. Its booking page goes offline/)).toBeOnTheScreen();
   });
 
@@ -163,7 +165,7 @@ describe("deleting the account", () => {
     render(pending);
     await open();
     expect(
-      screen.getByText(`If you're the only owner of ${meFixture.memberships[0]!.name}, it will be suspended`),
+      screen.getByText(`If you're the only owner of ${meFixture.memberships[0]!.name}, it will close`),
     ).toBeOnTheScreen();
   });
 
@@ -174,7 +176,7 @@ describe("deleting the account", () => {
     await open();
     fireEvent.changeText(screen.getByTestId("delete-account-confirm"), meFixture.user.email.toUpperCase());
     fireEvent.press(screen.getByTestId("delete-account-submit"));
-    expect(await screen.findByTestId("delete-account-error")).toHaveTextContent(/needs a recent sign-in/);
+    expect(await screen.findByTestId("delete-account-error")).toHaveTextContent(new RegExp(REVERIFY_MESSAGE));
     fireEvent.press(screen.getByTestId("delete-account-sign-out"));
     expect(auth.signOut).toHaveBeenCalled();
   });
@@ -185,7 +187,9 @@ describe("deleting the account", () => {
     await open();
     fireEvent.changeText(screen.getByTestId("delete-account-confirm"), "delete");
     fireEvent.press(screen.getByTestId("delete-account-submit"));
-    expect(await screen.findByText("We couldn't delete your account. Please try again.")).toBeOnTheScreen();
+    expect(
+      await screen.findByText("We couldn't delete your account. Try again in a minute."),
+    ).toBeOnTheScreen();
     expect(screen.getByTestId("delete-account-submit")).toBeEnabled();
   });
 
@@ -219,10 +223,10 @@ describe("ConnectedAppsScreen", () => {
     });
     renderScreen(<ConnectedAppsScreen />);
     expect(await screen.findByTestId(`app-${connectedApp.id}`)).toBeOnTheScreen();
-    expect(screen.getByText("Returns to claude.ai")).toBeOnTheScreen();
-    expect(screen.getByText("Your businesses")).toBeOnTheScreen();
-    fireEvent.press(screen.getByRole("button", { name: "Disconnect Claude" }));
-    expect(await screen.findByText("Claude disconnected")).toBeOnTheScreen();
+    expect(screen.getByText(connectedApps.returnsTo("claude.ai"))).toBeOnTheScreen();
+    expect(screen.getByText(connectedApps.forBusinesses)).toBeOnTheScreen();
+    fireEvent.press(screen.getByRole("button", { name: connectedApps.disconnectApp("Claude") }));
+    expect(await screen.findByText(connectedApps.disconnected("Claude"))).toBeOnTheScreen();
     expect(calls(fetch).some((c) => /^(DELETE|POST) /.test(c) && c.includes(connectedApp.id))).toBe(true);
   });
 
@@ -231,7 +235,7 @@ describe("ConnectedAppsScreen", () => {
       api((_m, path) => (path.endsWith("connected-apps") ? [] : undefined));
       return renderScreen(<ConnectedAppsScreen />, { routes: { "connect-ai": () => <></> } });
     })();
-    fireEvent.press(await screen.findByRole("button", { name: "Use bookanything in your AI assistant" }));
+    fireEvent.press(await screen.findByRole("button", { name: connectedApps.how }));
     await waitFor(() => expect(app.getPathname()).toBe("/connect-ai"));
   });
 

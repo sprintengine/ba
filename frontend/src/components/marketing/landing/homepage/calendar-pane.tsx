@@ -12,6 +12,7 @@ import {
   Search,
   Users,
 } from "lucide-react";
+import { sampleCalendar as t } from "@/lib/copy/marketing";
 import { formatDate, formatTime, minutesToTime, type PlainDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { CalendarHeaderRow } from "@/components/dashboard/calendar/calendar-headers";
@@ -80,7 +81,7 @@ export function Rail({ active = "calendar", alerts = 0 }: { active?: string; ale
             key={item.key}
             data-rail={item.key}
             item={item}
-            label={item.vocabulary ? "Customers" : item.label}
+            label={item.vocabulary ? t.customers : item.label}
             active={item.key === active}
           />
         ))}
@@ -88,11 +89,11 @@ export function Rail({ active = "calendar", alerts = 0 }: { active?: string; ale
       <div className="flex-1" />
       <span className={cn(railClass, railIdle)}>
         <Search strokeWidth={1.75} />
-        Search
+        {t.search}
       </span>
       <span className={cn(railClass, railIdle)}>
         <Bell strokeWidth={1.75} />
-        Alerts
+        {t.alerts}
         {alerts > 0 && (
           <span className="absolute top-0.5 left-[calc(50%+0.25rem)] flex h-4 min-w-4 animate-pop-in items-center justify-center rounded-full bg-surface-raised px-1 text-[0.625rem] leading-none font-semibold text-foreground ring-1 ring-border-strong">
             {alerts}
@@ -117,28 +118,28 @@ function Toolbar({ date, count, narrow }: { date: PlainDate; count: number; narr
         {!narrow && (
           <>
             <span className="flex items-center">
-              <IconButton label="Previous day" tooltip={false}>
+              <IconButton label={t.previousDay} tooltip={false}>
                 <ChevronLeft />
               </IconButton>
-              <IconButton label="Next day" tooltip={false}>
+              <IconButton label={t.nextDay} tooltip={false}>
                 <ChevronRight />
               </IconButton>
             </span>
             <Button variant="secondary" size="sm" disabled>
-              Today
+              {t.today}
             </Button>
             <Button variant="secondary" size="sm" className="max-xl:hidden">
-              <Users aria-hidden /> All people <ChevronDown />
+              <Users aria-hidden /> {t.allPeople} <ChevronDown />
             </Button>
           </>
         )}
         <span className="flex-1" />
         {!narrow && <ViewPill />}
         <Button variant="primary" size="sm" className="max-sm:hidden">
-          <Plus /> New booking
+          <Plus /> {t.newBooking}
         </Button>
       </div>
-      <span className="sr-only">{count} bookings</span>
+      <span className="sr-only">{t.bookings(count)}</span>
     </div>
   );
 }
@@ -152,10 +153,10 @@ function ViewPill() {
   return (
     <span className="inline-flex h-8 items-center gap-0.5 rounded-lg bg-muted p-0.5 text-xs font-medium pointer-coarse:h-11">
       <span className={cn(item, "bg-surface text-foreground shadow-sm dark:bg-border-strong")}>
-        <Columns3 aria-hidden /> Day
+        <Columns3 aria-hidden /> {t.day}
       </span>
       <span className={cn(item, "text-muted-foreground")}>
-        <CalendarRange aria-hidden /> Week
+        <CalendarRange aria-hidden /> {t.week}
       </span>
     </span>
   );
@@ -165,13 +166,11 @@ function ViewPill() {
 function Footer({ count }: { count: number }) {
   return (
     <div className="flex items-center justify-between gap-3 border-t border-border px-5 py-1.5 text-xs text-muted-foreground max-sm:hidden">
-      <span className="tnum">
-        {count} bookings · {LUMEN.timezone.split("/").at(-1)}
-      </span>
+      <span className="tnum">{t.bookingsIn(count, LUMEN.timezone.split("/").at(-1) ?? "")}</span>
       <span className="flex gap-3">
         <span className="inline-flex items-center gap-1.5">
           <span aria-hidden className="size-3 rounded-sm bg-muted ring-1 ring-border" />
-          Not working
+          {t.notWorking}
         </span>
         <span className="inline-flex items-center gap-1.5">
           <span
@@ -182,7 +181,7 @@ function Footer({ count }: { count: number }) {
                 "repeating-linear-gradient(135deg, var(--border-strong) 0 1px, transparent 1px 3px)",
             }}
           />
-          Preparation time
+          {t.gap}
         </span>
       </span>
     </div>

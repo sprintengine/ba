@@ -7,6 +7,7 @@ import { Search } from "lucide-react";
 import type { Membership, MemberRole } from "@/lib/api/types";
 import { useIdleMount } from "@/lib/hooks/use-idle-mount";
 import { cn } from "@/lib/utils";
+import { dashboardMenu } from "@/lib/copy/shared";
 import { IconButton } from "@/components/ui/icon-button";
 import { NotificationBell } from "@/components/notifications/notification-bell";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
@@ -94,7 +95,12 @@ export function DashboardShell({
             <BusinessSwitcher business={business} memberships={memberships} collapsed={false} />
           </div>
           <DashboardBetaPill className="mx-1" />
-          <IconButton label="Search" tooltip={false} size="md" onClick={() => setCommandOpen(true)}>
+          <IconButton
+            label={dashboardMenu.search}
+            tooltip={false}
+            size="md"
+            onClick={() => setCommandOpen(true)}
+          >
             <Search />
           </IconButton>
           <NotificationBell />
@@ -140,7 +146,7 @@ export function DashboardShell({
           className="w-72 bg-surface-sunken pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]"
           hideClose
         >
-          <SheetTitle className="sr-only">Navigation</SheetTitle>
+          <SheetTitle className="sr-only">{dashboardMenu.sheetTitle}</SheetTitle>
           <SidebarContent
             business={business}
             role={role}

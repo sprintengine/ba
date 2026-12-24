@@ -13,6 +13,7 @@
  * Components must not call this directly — use the endpoint modules
  * (`src/lib/api/*.ts`) through the TanStack Query hooks in `src/lib/api/hooks`.
  */
+import { requestErrors } from "@/lib/copy/shared";
 
 export type ApiErrorCode =
   | "INVALID_REQUEST"
@@ -86,7 +87,7 @@ export function isApiError(error: unknown): error is ApiError {
 }
 
 /** A user-presentable message for any thrown value. */
-export function errorMessage(error: unknown, fallback = "Something went wrong. Please try again.") {
+export function errorMessage(error: unknown, fallback = requestErrors.unknown) {
   if (isApiError(error)) return error.message || fallback;
   if (error instanceof Error && error.message) return error.message;
   return fallback;
@@ -197,17 +198,9 @@ function requestSignal(signal: AbortSignal | undefined, timeoutMs: number | null
 function fetchFailure(cause: unknown, callerSignal: AbortSignal | undefined): unknown {
   if (callerSignal?.aborted || isAbortError(cause)) return cause;
   if (isTimeoutError(cause)) {
-    return new ApiError(
-      0,
-      "NETWORK_ERROR",
-      "bookanything is taking too long to answer. Check your connection and try again.",
-    );
+    return new ApiError(0, "NETWORK_ERROR", requestErrors.slow);
   }
-  return new ApiError(
-    0,
-    "NETWORK_ERROR",
-    "We couldn't reach bookanything. Check your connection and try again.",
-  );
+  return new ApiError(0, "NETWORK_ERROR", requestErrors.offline);
 }
 
 function isTimeoutError(error: unknown): boolean {
@@ -262,11 +255,7 @@ function errorFor(status: number, data: unknown): ApiError {
   // Any body may arrive here (a proxy's HTML page, an empty 502), so every part of the envelope is optional.
   const envelope = (data as { error?: Partial<ApiErrorBody["error"]> } | undefined)?.error;
   if (!envelope && status >= 500) {
-    return new ApiError(
-      status,
-      "SERVICE_UNAVAILABLE",
-      "bookanything is temporarily unavailable. Please try again shortly.",
-    );
+    return new ApiError(status, "SERVICE_UNAVAILABLE", requestErrors.down);
   }
   return new ApiError(
     status,
@@ -382,19 +371,19 @@ function defaultCodeFor(status: number): ApiErrorCode {
 function defaultMessageFor(status: number): string {
   switch (status) {
     case 401:
-      return "Please sign in to continue.";
+      return requestErrors.signIn;
     case 403:
-      return "You don't have access to this.";
+      return requestErrors.noAccess;
     case 404:
-      return "We couldn't find that.";
+      return requestErrors.notFound;
     case 429:
-      return "Too many requests. Please wait a moment and try again.";
+      return requestErrors.tooMany;
     case 502:
     case 503:
     case 504:
-      return "bookanything is temporarily unavailable. Please try again shortly.";
+      return requestErrors.down;
     default:
-      return "Something went wrong. Please try again.";
+      return requestErrors.unknown;
   }
 }
 

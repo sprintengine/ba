@@ -316,6 +316,9 @@ export default defineConfig([
     },
   },
 
+  // The words of a whole area sit in one file on purpose (docs/writing.md).
+  { files: ["src/lib/copy/**"], rules: { "max-lines": "off" } },
+
   // Tests: mocks and fixtures are loosely typed by nature.
   {
     files: [

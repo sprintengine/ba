@@ -4,13 +4,17 @@ import { createContext, useContext } from "react";
 import Link from "next/link";
 import { Copy, ExternalLink, Globe } from "lucide-react";
 import { useBusinessContext, usePermissions } from "@/lib/business/business-context";
+import { overview } from "@/lib/copy/dashboard";
 import { copyText } from "@/lib/utils";
+import { useVocabulary } from "@/lib/vocabulary";
 import { dashboardHref } from "@/components/shells/dashboard-nav";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { IconButton } from "@/components/ui/icon-button";
 import { toast } from "@/components/ui/toast";
+
+const words = overview.share;
 
 /** Where booking pages live, for a page showing a sample business: never the address of the machine it runs on. */
 export const ShareOriginContext = createContext<string | null>(null);
@@ -19,6 +23,7 @@ export const ShareOriginContext = createContext<string | null>(null);
 export function ShareCard({ paused = false }: { paused?: boolean }) {
   const { business } = useBusinessContext();
   const perms = usePermissions();
+  const { v } = useVocabulary();
   const sampleOrigin = useContext(ShareOriginContext);
   const origin =
     sampleOrigin ??
@@ -31,25 +36,25 @@ export function ShareCard({ paused = false }: { paused?: boolean }) {
     <Card>
       <CardHeader>
         <CardTitle headingLevel={2} className="flex items-center gap-2">
-          Booking page
+          {words.title}
           {draft ? (
-            <Badge tone="warning">Draft</Badge>
+            <Badge tone="warning">{words.draft}</Badge>
           ) : paused ? (
-            <Badge tone="warning">Paused</Badge>
+            <Badge tone="warning">{words.paused}</Badge>
           ) : (
             <Badge tone="success" dot>
-              Live
+              {words.live}
             </Badge>
           )}
         </CardTitle>
         <CardDescription>
           {draft
-            ? "Only your team can see it until you publish."
+            ? words.draftBody
             : paused
-              ? "People can still see it."
+              ? words.pausedBody
               : perms.manageSettings
-                ? "Add the link to your website, Instagram or Google profile."
-                : "The link customers use to book."}
+                ? words.liveBody
+                : words.liveBodyStaff(v("customers"))}
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
@@ -57,17 +62,17 @@ export function ShareCard({ paused = false }: { paused?: boolean }) {
           <Globe className="size-4 shrink-0 text-subtle-foreground" />
           <span className="min-w-0 flex-1 truncate font-mono text-xs">{display}</span>
           <IconButton
-            label="Copy link"
+            label={words.copy}
             size="sm"
             onClick={() => {
               void copyText(url);
-              toast.success("Link copied");
+              toast.success(words.copied);
             }}
           >
             <Copy />
           </IconButton>
           <IconButton
-            label="Open booking page"
+            label={words.open}
             size="sm"
             onClick={() => window.open(`/${business.slug}`, "_blank", "noopener")}
           >
@@ -76,7 +81,7 @@ export function ShareCard({ paused = false }: { paused?: boolean }) {
         </div>
         {draft && perms.manageSettings && (
           <Button asChild size="sm" variant="secondary" className="self-start">
-            <Link href={dashboardHref(business.slug, "settings/general")}>Publish settings</Link>
+            <Link href={dashboardHref(business.slug, "settings/general")}>{words.publish}</Link>
           </Button>
         )}
       </CardContent>

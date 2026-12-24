@@ -3,6 +3,7 @@ import { bookingDetail } from "@shared/api/__tests__/fixtures/bookings";
 import { customerGroup } from "@shared/api/__tests__/fixtures/catalog";
 import { ids } from "@shared/api/__tests__/fixtures/ids";
 import type { BookingDetail } from "@shared/api/types";
+import * as dashboardCopy from "@shared/copy/dashboard";
 import { addDaysToPlainDate, todayInTz, zonedToIso } from "@shared/format";
 import { apiError, calls, mockApi } from "~/test/api-mock";
 import { B, renderOpsScreen } from "~/test/render-ops-screen";
@@ -114,7 +115,7 @@ describe("BookingActionBar", () => {
   it("says there's nothing to do yet for a recorded outcome that hasn't started", async () => {
     api({ ...upcoming, status: "completed" });
     renderOpsScreen(panel());
-    expect(await screen.findByText("No actions available yet.")).toBeOnTheScreen();
+    expect(await screen.findByText(dashboardCopy.bookingActions.nothingYet)).toBeOnTheScreen();
   });
 
   describe("recording how it went", () => {
@@ -142,7 +143,9 @@ describe("BookingActionBar", () => {
       const completed = { ...started, status: "completed" as const };
       const { bodies } = recordPost("/status", completed, { ...completed, status: "no_show" });
       renderOpsScreen(panel());
-      fireEvent.press(await screen.findByRole("button", { name: "Mark no-show instead" }));
+      fireEvent.press(
+        await screen.findByRole("button", { name: dashboardCopy.bookingActions.changeToNoShow }),
+      );
       expect(await screen.findByText("Marked as no-show")).toBeOnTheScreen();
       expect(bodies).toEqual([{ status: "no_show" }]);
     });
@@ -152,7 +155,9 @@ describe("BookingActionBar", () => {
       const { bodies } = recordPost("/status", noShow, { ...noShow, status: "completed" });
       renderOpsScreen(panel());
       fireEvent.press(await screen.findByTestId("correct-outcome"));
-      expect(screen.getByRole("button", { name: "Mark completed instead" })).toBeOnTheScreen();
+      expect(
+        screen.getByRole("button", { name: dashboardCopy.bookingActions.changeToCompleted }),
+      ).toBeOnTheScreen();
       expect(await screen.findByText("Marked as completed")).toBeOnTheScreen();
       expect(bodies).toEqual([{ status: "completed" }]);
     });
@@ -176,7 +181,8 @@ describe("BookingActionBar", () => {
       expect(within(sheet).getByText("Decline this appointment?")).toBeOnTheScreen();
       expect(
         within(sheet).getByText(
-          /The patient is emailed and the time becomes free\. The €15 they paid online is refunded in full\.$/,
+          dashboardCopy.declineBooking.body("patient") + dashboardCopy.declineBooking.refund("€15"),
+          { exact: false },
         ),
       ).toBeOnTheScreen();
       fireEvent.changeText(within(sheet).getByLabelText("Reason (optional)"), "  Fully booked that week ");
@@ -195,13 +201,13 @@ describe("BookingActionBar", () => {
       const sheet = await open("decline-booking", "decline-sheet");
       expect(
         within(sheet).getByText(
-          /€20 they paid online is refunded in full\. €10 paid in person isn't refunded online/,
+          /We'll refund the full €20 they paid online\. They paid €10 in person\. We can't refund that online/,
         ),
       ).toBeOnTheScreen();
       fireEvent.press(within(sheet).getByTestId("confirm-decline"));
       expect(await screen.findByText("Couldn't decline")).toBeOnTheScreen();
       expect(screen.getByTestId("decline-sheet")).toBeOnTheScreen();
-      fireEvent.press(within(sheet).getByRole("button", { name: "Keep request" }));
+      fireEvent.press(within(sheet).getByRole("button", { name: dashboardCopy.declineBooking.keep }));
       await waitFor(() => expect(screen.queryByTestId("decline-sheet")).toBeNull());
     });
   });
@@ -214,21 +220,23 @@ describe("BookingActionBar", () => {
       const preview = within(sheet).getByTestId("refund-preview");
       // The policy refunds a business cancellation in full by default.
       expect(within(sheet).getByTestId("refund-policy")).toBeChecked();
-      expect(within(sheet).getByLabelText(/^Follow your policy, .+, €15$/)).toBeOnTheScreen();
-      expect(preview).toHaveTextContent(/refunds cancellations made by the business in full: €15/);
+      expect(within(sheet).getByLabelText(/^Follow your rules, .+, €15$/)).toBeOnTheScreen();
+      expect(preview).toHaveTextContent(dashboardCopy.refunds.policy("€15"));
       fireEvent.press(within(sheet).getByTestId("refund-none"));
       expect(within(sheet).getByTestId("refund-none")).toBeChecked();
-      expect(preview).toHaveTextContent("No refund. The €15 already paid online is kept.");
+      expect(preview).toHaveTextContent(dashboardCopy.refunds.none("€15"));
       fireEvent.press(within(sheet).getByTestId("refund-full"));
-      expect(preview).toHaveTextContent("€15 will be refunded in full to the original payment method.");
+      expect(preview).toHaveTextContent(dashboardCopy.refunds.full("€15"));
 
-      expect(within(sheet).getByText("Included in the email to the patient.")).toBeOnTheScreen();
+      expect(within(sheet).getByText(dashboardCopy.cancelBooking.reasonHelp("patient"))).toBeOnTheScreen();
       fireEvent(within(sheet).getByTestId("cancel-notify"), "valueChange", false);
-      expect(within(sheet).getByText("Kept in the history.")).toBeOnTheScreen();
+      expect(within(sheet).getByText(dashboardCopy.cancelBooking.reasonHelpNoEmail)).toBeOnTheScreen();
       fireEvent.changeText(within(sheet).getByLabelText("Reason (optional)"), "  Closing early ");
       fireEvent.press(within(sheet).getByTestId("confirm-cancel"));
 
-      expect(await screen.findByText("Appointment cancelled. €15 refund on its way.")).toBeOnTheScreen();
+      expect(
+        await screen.findByText("Appointment cancelled. The €15 refund is on its way."),
+      ).toBeOnTheScreen();
       expect(bodies).toEqual([{ reason: "Closing early", refund: "full", notifyCustomer: false }]);
       await waitFor(() => expect(screen.queryByTestId("cancel-sheet")).toBeNull());
     });
@@ -248,11 +256,11 @@ describe("BookingActionBar", () => {
       const sheet = await open("cancel-booking", "cancel-sheet");
       expect(within(sheet).queryByTestId("refund-policy")).toBeNull();
       expect(within(sheet).getByTestId("refund-preview")).toHaveTextContent(
-        "Nothing has been paid online, so there's nothing to refund.",
+        dashboardCopy.refunds.nothingPaid,
       );
       expect(within(sheet).getByTestId("cancel-notify")).toHaveProp(
         "accessibilityHint",
-        "Sends a cancellation email.",
+        dashboardCopy.cancelBooking.emailHelp,
       );
       fireEvent.press(within(sheet).getByTestId("confirm-cancel"));
       expect(await screen.findByText("Appointment cancelled")).toBeOnTheScreen();
@@ -279,7 +287,7 @@ describe("BookingActionBar", () => {
       renderOpsScreen(panel());
       const sheet = await open("reschedule-booking", "reschedule-sheet");
       expect(
-        within(sheet).getByText(/^Rowan Example · Initial assessment \(Extended\) · currently /),
+        within(sheet).getByText(/^Rowan Example · Initial assessment \(Extended\) · now /),
       ).toBeOnTheScreen();
       expect(within(sheet).getByRole("radio", { name: "Alex Morgan (same as now)" })).toBeChecked();
       expect(within(sheet).getByTestId("confirm-reschedule")).toBeDisabled();
@@ -295,8 +303,12 @@ describe("BookingActionBar", () => {
       const { bodies } = recordPost("/reschedule", upcoming);
       renderOpsScreen(panel());
       const sheet = await open("reschedule-booking", "reschedule-sheet");
-      fireEvent.press(within(sheet).getByRole("radio", { name: "Any available therapist" }));
-      expect(within(sheet).getByRole("radio", { name: "Any available therapist" })).toBeChecked();
+      fireEvent.press(
+        within(sheet).getByRole("radio", { name: dashboardCopy.moveBooking.anyone("therapist") }),
+      );
+      expect(
+        within(sheet).getByRole("radio", { name: dashboardCopy.moveBooking.anyone("therapist") }),
+      ).toBeChecked();
       fireEvent.press(within(sheet).getByRole("tab", { name: "Exact time" }));
       fireEvent.changeText(within(sheet).getByLabelText("Start time"), "14:30");
       fireEvent(within(sheet).getByLabelText("Email the patient"), "valueChange", false);
@@ -313,7 +325,9 @@ describe("BookingActionBar", () => {
       const { bodies } = recordPost("/reschedule", upcoming);
       renderOpsScreen(panel());
       const sheet = await open("reschedule-booking", "reschedule-sheet");
-      fireEvent.press(within(sheet).getByRole("radio", { name: "Any available therapist" }));
+      fireEvent.press(
+        within(sheet).getByRole("radio", { name: dashboardCopy.moveBooking.anyone("therapist") }),
+      );
       fireEvent.press(within(sheet).getByRole("radio", { name: "Alex Morgan (same as now)" }));
       fireEvent.press(within(sheet).getByRole("tab", { name: "Exact time" }));
       fireEvent.changeText(within(sheet).getByLabelText("Start time"), "9:15");
@@ -344,7 +358,7 @@ describe("BookingActionBar", () => {
       const sheet = await open("reschedule-booking", "reschedule-sheet");
       fireEvent.press(await within(sheet).findByTestId("slot-11:00"));
       fireEvent.press(within(sheet).getByTestId("confirm-reschedule"));
-      expect(await screen.findByText("That time was just taken. Pick another one.")).toBeOnTheScreen();
+      expect(await screen.findByText(dashboardCopy.moveBooking.taken)).toBeOnTheScreen();
       expect(within(sheet).getByRole("button", { name: "Pick a time" })).toBeDisabled();
     });
 

@@ -1,13 +1,14 @@
 import type { GroupAction, SetupHandlers } from "../actions";
 import { uniqueKey, uniqueName } from "../keys";
 import { withSetup } from "./edit";
+import { groupsPart } from "@/lib/copy/setup";
 
 /** Customer groups are referenced by `key` from services and opening hours; removing one cleans both up. */
 export const groupHandlers: SetupHandlers<GroupAction> = {
   addGroup: (draft) =>
     withSetup(draft, (s) => {
       const name = uniqueName(
-        "New group",
+        groupsPart.newName,
         s.customerGroups.map((g) => g.name),
       );
       const key = uniqueKey(

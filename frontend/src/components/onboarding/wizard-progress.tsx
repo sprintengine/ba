@@ -1,12 +1,13 @@
 import { Check } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { setupPage } from "@/lib/copy/setup";
 
-const STEPS = ["Start", "Review", "Design", "Launch"] as const;
+const STEPS = setupPage.steps;
 
 /** Slim progress indicator for the onboarding wizard. */
 export function WizardProgress({ current, className }: { current: 0 | 1 | 2 | 3; className?: string }) {
   return (
-    <nav aria-label="Setup progress" className={cn("w-full", className)}>
+    <nav aria-label={setupPage.progress} className={cn("w-full", className)}>
       <ol className="grid grid-cols-4 gap-2">
         {STEPS.map((label, i) => {
           const state = i < current ? "done" : i === current ? "current" : "todo";
@@ -34,7 +35,7 @@ export function WizardProgress({ current, className }: { current: 0 | 1 | 2 | 3;
                 {state === "done" && <Check aria-hidden className="size-3 text-brand" />}
                 <span className="tnum text-subtle-foreground">{i + 1}</span>
                 {label}
-                {state === "done" && <span className="sr-only">(completed)</span>}
+                {state === "done" && <span className="sr-only">{setupPage.stepDone}</span>}
               </span>
             </li>
           );

@@ -24,6 +24,8 @@ import {
   Users,
   UsersRound,
 } from "lucide-react-native";
+import { dashboardMenu } from "@shared/copy/shared";
+import { approvals } from "@shared/copy/account";
 import type { MemberRole, Vocabulary } from "@shared/api/types";
 import { dashboardSectionsFor, TAB_BAR_KEYS, type DashboardSectionKey } from "@shared/dashboard/nav";
 import { vocab } from "@shared/vocabulary";
@@ -62,7 +64,7 @@ export const CUSTOMER_NAV: NavItem[] = [
   },
   {
     key: "approvals",
-    label: "Approvals",
+    label: approvals.title,
     icon: CircleCheckBig,
     routeName: "(approvals)",
     href: "/my/approvals",
@@ -120,7 +122,7 @@ export function businessNav({ slug, role, sitesEnabled, vocabulary }: BusinessNa
     key: section.key,
     label:
       section.key === "overview"
-        ? "Today"
+        ? dashboardMenu.today
         : section.vocabulary
           ? vocab(vocabulary, section.vocabulary, { title: true })
           : section.label,
@@ -133,7 +135,7 @@ export function businessNav({ slug, role, sitesEnabled, vocabulary }: BusinessNa
   const settingsAt = items.findIndex((i) => i.key === "settings");
   items.splice(settingsAt < 0 ? items.length : settingsAt, 0, {
     key: "approvals",
-    label: "Approvals",
+    label: approvals.title,
     icon: SECTION_ICONS.approvals,
     routeName: BUSINESS_ROUTES.approvals,
     href: `${base}/approvals` as Href,
@@ -141,7 +143,7 @@ export function businessNav({ slug, role, sitesEnabled, vocabulary }: BusinessNa
   });
   items.push({
     key: "more",
-    label: "More",
+    label: dashboardMenu.more,
     icon: SECTION_ICONS.more,
     routeName: BUSINESS_ROUTES.more,
     href: `${base}/more` as Href,

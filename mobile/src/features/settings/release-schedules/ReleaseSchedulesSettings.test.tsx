@@ -1,5 +1,8 @@
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react-native";
 import { Alert } from "react-native";
+import { settingsMenu } from "@shared/copy/dashboard";
+import { discardChanges } from "@shared/copy/shared";
+import { openingControls, openingRuleForm as copy, openingRules, openingWords } from "@shared/copy/settings";
 import { business } from "@shared/api/__tests__/fixtures/business";
 import { customerGroup, service as serviceFixture } from "@shared/api/__tests__/fixtures/catalog";
 import type {
@@ -184,7 +187,9 @@ describe("Settings › Release schedules", () => {
     const card = await screen.findByTestId("release-schedule-r1");
     expect(card).toHaveTextContent(/GMS next-day/);
     expect(
-      screen.getByText("Each day opens the day before at 17:00. Monday opens on Friday."),
+      screen.getByText(
+        `${openingWords.daily("17:00", openingWords.dayBefore)} ${openingWords.weekendsDayBefore}`,
+      ),
     ).toBeOnTheScreen();
     expect(
       screen.getByText("GP consultation, Nurse appointment · GMS / medical card holder"),
@@ -192,17 +197,15 @@ describe("Settings › Release schedules", () => {
     expect(card).toHaveProp("accessibilityRole", "button");
     // Only active public services count; the staff-only one isn't bookable online.
     expect(screen.getByTestId("release-uncovered")).toHaveTextContent(
-      "Blood test isn't in an active schedule: they can be booked as far ahead as your policies allow.",
+      openingRules.notCovered(["Blood test"]),
     );
     // Today is open and unchanged, so it isn't listed.
     expect(await row("2026-10-14")).toHaveTextContent(/Opens today at 17:00/);
     expect(screen.queryByTestId("release-row-2026-10-13")).toBeNull();
     expect(screen.getByTestId("release-row-2026-10-15")).toHaveTextContent(/Opens tomorrow at 22:00/);
-    expect(screen.getByTestId("release-row-2026-10-15")).toHaveTextContent(
-      /Moved from tomorrow at 17:00 by Avery Morgan/,
-    );
-    expect(screen.getByTestId("release-row-2026-10-16")).toHaveTextContent(/Opens when you open it/);
-    expect(screen.getByTestId("release-row-2026-10-16")).toHaveTextContent(/On hold/);
+    expect(screen.getByTestId("release-row-2026-10-15")).toHaveTextContent(/Avery Morgan changed the time/);
+    expect(screen.getByTestId("release-row-2026-10-16")).toHaveTextContent(/Closed until you open it/);
+    expect(screen.getByTestId("release-row-2026-10-16")).toHaveTextContent(/Kept closed/);
     // Changed releases offer Reset instead of Hold; open ones can't be opened again.
     expect(screen.getByTestId("release-hold-2026-10-14")).toBeOnTheScreen();
     expect(screen.queryByTestId("release-reset-2026-10-14")).toBeNull();
@@ -220,7 +223,7 @@ describe("Settings › Release schedules", () => {
         body: { action: "open_now", scope: "release" },
       }),
     );
-    expect(await screen.findByText("Opened for booking")).toBeOnTheScreen();
+    expect(await screen.findByText(openingControls.done.opened)).toBeOnTheScreen();
 
     await waitFor(() => expect(screen.getByTestId("release-hold-2026-10-14")).toBeEnabled());
     fireEvent.press(screen.getByTestId("release-hold-2026-10-14"));
@@ -231,7 +234,8 @@ describe("Settings › Release schedules", () => {
         body: { action: "hold", scope: "release" },
       }),
     );
-    expect(await screen.findByText("On hold until you open it")).toBeOnTheScreen();
+    // The message, besides the row that was already kept closed.
+    await waitFor(() => expect(screen.getAllByText(openingControls.done.closed).length).toBeGreaterThan(1));
 
     await waitFor(() => expect(screen.getByTestId("release-reset-2026-10-15")).toBeEnabled());
     fireEvent.press(screen.getByTestId("release-reset-2026-10-15"));
@@ -242,7 +246,7 @@ describe("Settings › Release schedules", () => {
         body: undefined,
       }),
     );
-    expect(await screen.findByText("Back on schedule")).toBeOnTheScreen();
+    expect(await screen.findByText(openingControls.done.reset)).toBeOnTheScreen();
   });
 
   it("says when a change is refused", async () => {
@@ -275,7 +279,7 @@ describe("Settings › Release schedules", () => {
         body: { action: "move", opensAt: "2026-10-13T22:00:00+01:00", scope: "release" },
       }),
     );
-    expect(await screen.findByText("Release time changed")).toBeOnTheScreen();
+    expect(await screen.findByText(openingControls.done.moved)).toBeOnTheScreen();
     await waitFor(() => expect(screen.queryByTestId("release-change-sheet")).toBeNull());
   });
 
@@ -289,7 +293,9 @@ describe("Settings › Release schedules", () => {
     });
     const { sent } = fakeApi({ schedules: [weekly] });
     render();
-    expect(await screen.findByText("Every Friday at 17:00, next week (Mon–Sun) opens.")).toBeOnTheScreen();
+    expect(
+      await screen.findByText(openingWords.weekly("Friday", "17:00", openingWords.nextWeek)),
+    ).toBeOnTheScreen();
     fireEvent.press(within(await row("2026-10-14")).getByTestId("release-change-2026-10-14"));
     fireEvent.press(await screen.findByTestId("release-change-day-only"));
     expect(screen.getByTestId("release-change-day-only")).toBeChecked();
@@ -312,7 +318,7 @@ describe("Settings › Release schedules", () => {
     render();
     expect(await row("2026-10-14")).toBeOnTheScreen();
     fireEvent.press(screen.getByRole("tab", { name: "Nurse weekly" }));
-    expect(await screen.findByText(/Nothing to release in the next 14 days/)).toBeOnTheScreen();
+    expect(await screen.findByText(openingRules.upcoming.none(14))).toBeOnTheScreen();
     // Everyone's covered now, so there's no note.
     expect(screen.queryByTestId("release-uncovered")).toBeNull();
   });
@@ -321,7 +327,7 @@ describe("Settings › Release schedules", () => {
     fakeApi({ schedules: [] });
     render();
     const empty = await screen.findByTestId("release-empty");
-    fireEvent.press(within(empty).getByRole("button", { name: "New schedule" }));
+    fireEvent.press(within(empty).getByRole("button", { name: openingRules.add }));
     expect(await screen.findByTestId("release-editor")).toBeOnTheScreen();
   });
 
@@ -329,15 +335,15 @@ describe("Settings › Release schedules", () => {
     fakeApi({ schedules: [], services: [hidden] });
     render();
     const empty = await screen.findByTestId("release-empty");
-    expect(within(empty).queryByRole("button", { name: "New schedule" })).toBeNull();
+    expect(within(empty).queryByRole("button", { name: openingRules.add })).toBeNull();
     expect(screen.getByTestId("release-new")).toBeDisabled();
   });
 
   it("shows a placeholder while loading", async () => {
     mockApi(() => pending());
     render();
-    expect(await screen.findByLabelText("Loading the release schedules")).toBeOnTheScreen();
-    expect(screen.queryByText("No release schedules")).toBeNull();
+    expect(await screen.findByLabelText("Loading your rules")).toBeOnTheScreen();
+    expect(screen.queryByText(openingRules.empty.title)).toBeNull();
   });
 
   it("shows the error and retries", async () => {
@@ -371,16 +377,12 @@ describe("Settings › Release schedules", () => {
     fireEvent(within(sheet).getByTestId("release-editor-weekdays-only"), "valueChange", true);
     // The preview: Wednesday opens today at 17:00; Monday opens on Friday.
     expect(within(sheet).getByTestId("release-editor-summary")).toHaveTextContent(
-      "Each day opens the day before at 17:00. Monday opens on Friday.",
+      `${openingWords.daily("17:00", openingWords.dayBefore)} ${openingWords.weekendsDayBefore}`,
     );
     expect(within(sheet).getAllByText("Opens today at 17:00")).toHaveLength(1);
     expect(within(sheet).getAllByText(/^Opens Fri,? 16 Oct at 17:00$/)).toHaveLength(3);
     expect(within(sheet).getAllByText("Open")).toHaveLength(1);
-    expect(
-      within(sheet).getByText(
-        "Saving closes the days that haven't opened yet straight away. Bookings already made are kept.",
-      ),
-    ).toBeOnTheScreen();
+    expect(within(sheet).getByText(copy.preview.newNote)).toBeOnTheScreen();
     await act(async () => fireEvent.press(within(sheet).getByTestId("release-editor-save")));
     await waitFor(() =>
       expect(sent).toContainEqual({
@@ -410,25 +412,25 @@ describe("Settings › Release schedules", () => {
     render();
     const sheet = await openEditor();
     await act(async () => fireEvent.press(within(sheet).getByTestId("release-editor-save")));
-    expect(await within(sheet).findByText("Give the schedule a name")).toBeOnTheScreen();
-    expect(within(sheet).getByText("Choose at least one service")).toBeOnTheScreen();
+    expect(await within(sheet).findByText(copy.errors.name)).toBeOnTheScreen();
+    expect(within(sheet).getByText(copy.errors.services)).toBeOnTheScreen();
     fireEvent.press(within(sheet).getByRole("tab", { name: "Some groups" }));
     await act(async () => fireEvent.press(within(sheet).getByTestId("release-editor-save")));
-    expect(await within(sheet).findByText("Choose at least one group, or everyone")).toBeOnTheScreen();
+    expect(await within(sheet).findByText(copy.errors.groups)).toBeOnTheScreen();
 
-    fireEvent.press(within(sheet).getByRole("tab", { name: "Week by week" }));
+    fireEvent.press(within(sheet).getByRole("tab", { name: copy.timing.weekly }));
     expect(within(sheet).getByTestId("release-editor-summary")).toHaveTextContent(
-      "Every Friday at 17:00, next week (Mon–Sun) opens.",
+      openingWords.weekly("Friday", "17:00", openingWords.nextWeek),
     );
     fireEvent.press(within(sheet).getByTestId("release-editor-weeks-ahead"));
-    fireEvent.press(await screen.findByRole("button", { name: "the week after next" }));
+    fireEvent.press(await screen.findByRole("button", { name: openingWords.weekAfterNext }));
     expect(within(sheet).getByTestId("release-editor-summary")).toHaveTextContent(
-      "Every Friday at 17:00, the week after next opens.",
+      openingWords.weekly("Friday", "17:00", openingWords.weekAfterNext),
     );
     fireEvent.press(within(sheet).getByTestId("release-editor-weekday"));
     fireEvent.press(await screen.findByRole("button", { name: "Sunday" }));
     expect(within(sheet).getByTestId("release-editor-summary")).toHaveTextContent(
-      "Every Sunday at 17:00, the week after next opens.",
+      openingWords.weekly("Sunday", "17:00", openingWords.weekAfterNext),
     );
     expect(sent).toEqual([]);
   });
@@ -441,8 +443,8 @@ describe("Settings › Release schedules", () => {
       business: { policies: { ...business.policies, maxAdvanceDays: 10 } },
     });
     const sheet = await openEditor();
-    fireEvent.press(within(sheet).getByRole("tab", { name: "Week by week" }));
-    expect(within(sheet).getByText(/only let people book 10 days ahead/)).toBeOnTheScreen();
+    fireEvent.press(within(sheet).getByRole("tab", { name: copy.timing.weekly }));
+    expect(within(sheet).getByText(copy.preview.tooShort(10))).toBeOnTheScreen();
   });
 
   it("puts the server's overlap error on the services and keeps the sheet open", async () => {
@@ -506,9 +508,7 @@ describe("Settings › Release schedules", () => {
     fireEvent.press(await screen.findByTestId("release-schedule-r1"));
     const sheet = await screen.findByTestId("release-editor");
     expect(within(sheet).getByTestId("release-editor-name")).toHaveDisplayValue("GMS next-day");
-    expect(
-      within(sheet).getByText("Days that are already open stay open when you change the time."),
-    ).toBeOnTheScreen();
+    expect(within(sheet).getByText(copy.preview.editNote)).toBeOnTheScreen();
     fireEvent(within(sheet).getByTestId("release-editor-active"), "valueChange", false);
     fireEvent.press(within(sheet).getByTestId("release-editor-days-before"));
     fireEvent.press(await screen.findByRole("button", { name: "2 days before" }));
@@ -543,7 +543,7 @@ describe("Settings › Release schedules", () => {
     await act(async () => fireEvent.press(await screen.findByTestId("release-editor-delete")));
     expect(Alert.alert).toHaveBeenCalledWith(
       "Delete GMS next-day?",
-      "Its days open to online booking straight away, as far ahead as your policies allow.",
+      openingRules.remove.body,
       expect.anything(),
       expect.anything(),
     );
@@ -554,7 +554,7 @@ describe("Settings › Release schedules", () => {
         body: undefined,
       }),
     );
-    expect(await screen.findByText("Schedule deleted")).toBeOnTheScreen();
+    expect(await screen.findByText(openingRules.remove.done)).toBeOnTheScreen();
     await waitFor(() => expect(screen.queryByTestId("release-editor")).toBeNull());
   });
 
@@ -568,7 +568,7 @@ describe("Settings › Release schedules", () => {
     fireEvent.changeText(within(sheet).getByTestId("release-editor-name"), "Draft");
     await act(async () => fireEvent.press(within(sheet).getByRole("button", { name: "Close" })));
     expect(alert).toHaveBeenCalledWith(
-      "Discard changes?",
+      discardChanges.title,
       expect.any(String),
       expect.anything(),
       expect.anything(),
@@ -589,7 +589,9 @@ describe("Settings › Release schedules", () => {
         <ReleaseSchedulesSettings />
       </SettingsSplitContext.Provider>,
     );
-    expect(await screen.findByRole("header", { name: "Release schedules" })).toBeOnTheScreen();
+    expect(
+      await screen.findByRole("header", { name: settingsMenu.releaseSchedules.label }),
+    ).toBeOnTheScreen();
     expect(await screen.findByTestId("release-schedule-r1")).toBeOnTheScreen();
   });
 });

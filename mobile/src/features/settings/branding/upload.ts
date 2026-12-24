@@ -63,7 +63,7 @@ export function useImageUpload(businessId: string) {
     try {
       picked = await pickImage(crop);
     } catch (err) {
-      setError(errorMessage(err, "Couldn't open your photos."));
+      setError(errorMessage(err, "We couldn't open your photos. Try again."));
       return null;
     }
     if (!picked) return null;
@@ -77,7 +77,7 @@ export function useImageUpload(businessId: string) {
       const file = { uri: picked.uri, name: picked.name, type: picked.type };
       return await upload.mutateAsync(file as unknown as Blob);
     } catch (err) {
-      setError(errorMessage(err, "The upload failed. Please try again."));
+      setError(errorMessage(err, "We couldn't upload that picture. Try again."));
       return null;
     }
   };

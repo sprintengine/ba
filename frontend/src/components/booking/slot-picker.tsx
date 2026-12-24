@@ -15,6 +15,7 @@ import {
   type PlainMonth,
 } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { timeStep } from "@/lib/copy/booking";
 import { ErrorState } from "@/components/common/feedback";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
@@ -104,7 +105,7 @@ export function SlotPicker({
             hasMarker={hasMarker}
             isDateDisabled={isDateDisabled}
             isDateLocked={isDateLocked}
-            aria-label="Choose a date"
+            aria-label={timeStep.chooseDate}
           />
         </div>
 
@@ -132,7 +133,7 @@ export function SlotPicker({
             <ErrorState
               error={availability.error}
               onRetry={availability.refetch}
-              title="We couldn't load available times"
+              title={timeStep.timesFailed}
             />
           ) : noneAtAll ? (
             <NoTimesAtAll />
@@ -226,11 +227,8 @@ function useFirstAvailableDate({
 export function NoTimesAtAll() {
   return (
     <div className="rounded-xl border border-dashed border-border bg-surface-sunken/50 px-5 py-10 text-center">
-      <p className="font-medium">No times available right now</p>
-      <p className="mt-1 text-sm text-muted-foreground">
-        Nothing is open for online booking in the coming weeks. Please check back soon or contact the business
-        directly.
-      </p>
+      <p className="font-medium">{timeStep.noneAtAll.title}</p>
+      <p className="mt-1 text-sm text-muted-foreground">{timeStep.noneAtAll.body}</p>
     </div>
   );
 }
@@ -272,7 +270,7 @@ function DayTimes({
         </h3>
         {availability.isFetching && (
           <span className="text-xs text-subtle-foreground" aria-live="polite">
-            Updating…
+            {timeStep.updating}
           </span>
         )}
       </div>
@@ -331,20 +329,20 @@ function NoTimesOnDay({
     <div className="flex flex-col items-start gap-3 rounded-xl border border-dashed border-border bg-surface-sunken/50 p-5">
       <div>
         {/* The day is in the heading just above. */}
-        <p className="font-medium">No free times on this day</p>
+        <p className="font-medium">{timeStep.noneOnDay}</p>
         <p className="mt-0.5 text-sm text-muted-foreground">
-          {nextAvailable ? "Pick another day, or go to the next one with free times." : "Try another date."}
+          {nextAvailable ? timeStep.noneOnDayTryNext : timeStep.noneOnDayTryAnother}
         </p>
       </div>
       {nextAvailable ? (
         <Button variant="soft" size="sm" onClick={() => onDateChange(nextAvailable, "user")}>
-          Next available: {formatRelativeDay(nextAvailable, timeZone, locale)}
+          {timeStep.nextFree(formatRelativeDay(nextAvailable, timeZone, locale))}
           <ChevronRight />
         </Button>
       ) : (
         nextMonth <= max.slice(0, 7) && (
           <Button variant="soft" size="sm" onClick={() => onMonthChange(nextMonth)}>
-            Check {formatDate(`${nextMonth}-01`, "UTC", "monthYear", locale)}
+            {timeStep.checkMonth(formatDate(`${nextMonth}-01`, "UTC", "monthYear", locale))}
             <ChevronRight />
           </Button>
         )

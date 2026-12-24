@@ -1,6 +1,7 @@
 import { Stack } from "expo-router";
 import { useState, type ComponentType } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
+import { settingsFrame } from "@shared/copy/settings";
 import { useBusinessContext, usePermissions } from "@shared/business/business-context";
 import { settingsNavText, visibleSettings } from "@shared/dashboard/nav";
 import { useVocabulary } from "@shared/vocabulary";
@@ -29,7 +30,7 @@ export function SettingsSplit({ initial, sections }: { initial: string | null; s
   const Detail = selected ? sections[selected] : undefined;
   return (
     <UnsavedChangesScope>
-      <Stack.Screen options={{ title: "Settings", headerLargeTitle: false }} />
+      <Stack.Screen options={{ title: settingsFrame.title, headerLargeTitle: false }} />
       <SplitView
         list={<SectionsList selected={selected} onSelect={setSelected} />}
         detail={

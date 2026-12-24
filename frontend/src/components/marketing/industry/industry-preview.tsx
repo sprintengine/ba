@@ -1,13 +1,13 @@
 "use client";
 
 import { useState } from "react";
+import { industryPreview } from "@/lib/copy/industries";
 import { formatDuration, formatMoney, todayInTz } from "@/lib/format";
 import { useMounted } from "@/lib/hooks/use-mounted";
 import { BusinessThemeProvider } from "@/lib/theme/business-theme";
 import { BusinessTile } from "@/components/shells/business-tile";
-import type { IndustrySlug } from "@/components/shells/industries";
 import { Button } from "@/components/ui/button";
-import { INDUSTRY_CONTENT, quoteService } from "../industry-content";
+import type { PreviewContent } from "../industries/types";
 import { BrowserFrame } from "../section";
 import { BookedOverlay } from "./booked-overlay";
 import {
@@ -17,6 +17,7 @@ import {
   previewTimes,
   visiblePreviewServices,
 } from "./preview-logic";
+import { quoteService } from "./quote-service";
 import {
   AddonPicker,
   DateTimePicker,
@@ -34,9 +35,8 @@ const TZ = "Europe/Dublin";
  * colour. Demonstrates options changing duration and price, add-ons, customer
  * groups with reserved windows, resource choice and (sensitive) questions.
  */
-export function IndustryPreview({ slug }: { slug: IndustrySlug }) {
-  const content = INDUSTRY_CONTENT[slug];
-  const { preview, business } = content;
+export function IndustryPreview({ content }: { content: PreviewContent }) {
+  const { slug, preview, business } = content;
   const mounted = useMounted();
 
   const [group, setGroup] = useState(0);
@@ -79,7 +79,7 @@ export function IndustryPreview({ slug }: { slug: IndustrySlug }) {
           </div>
 
           <GroupPicker
-            label={`${content.vocabulary.customer} type`}
+            label={industryPreview.customerType(content.vocabulary.customer)}
             groups={preview.groups}
             value={group}
             onChange={setGroup}
@@ -94,7 +94,7 @@ export function IndustryPreview({ slug }: { slug: IndustrySlug }) {
             }}
           />
           <OptionPicker
-            label={slug === "car-wash" ? "Vehicle size" : "Length"}
+            label={slug === "car-wash" ? industryPreview.carSize : industryPreview.length}
             options={service.options}
             value={optionIndex}
             onChange={setOptionIndex}
@@ -112,7 +112,7 @@ export function IndustryPreview({ slug }: { slug: IndustrySlug }) {
             onChange={setResource}
           />
           <DateTimePicker
-            label={times.reserved ? "Times reserved for medical card holders" : "Date and time"}
+            label={times.reserved ? industryPreview.medicalCardTimes : industryPreview.dateAndTime}
             days={days}
             dayIndex={dayIndex}
             onDayChange={setDayIndex}
@@ -130,7 +130,7 @@ export function IndustryPreview({ slug }: { slug: IndustrySlug }) {
                 <span className="tnum">{formatDuration(quote.durationMinutes)}</span>
               </span>
               <span className="tnum shrink-0 font-semibold">
-                {quote.priceCents === 0 ? "Free" : formatMoney(quote.priceCents, "EUR")}
+                {quote.priceCents === 0 ? industryPreview.free : formatMoney(quote.priceCents, "EUR")}
               </span>
             </div>
             <Button variant="primary" size="lg" block onClick={() => setBooked(true)}>

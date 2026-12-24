@@ -4,6 +4,7 @@ import { Controller, useFormContext, useFormState, useWatch } from "react-hook-f
 import { Search, UserPlus } from "lucide-react-native";
 import { useCustomers } from "@shared/api/hooks/use-customers";
 import { useCurrentBusiness } from "@shared/business/business-context";
+import { newBooking } from "@shared/copy/dashboard";
 import type { NewBookingPrefill, NewBookingValues as Values } from "@shared/dashboard/new-booking";
 import { useDebouncedValue } from "@shared/hooks/use-debounced-value";
 import { useVocabulary } from "@shared/vocabulary";
@@ -11,6 +12,8 @@ import { Button, Text, TextField, useTheme } from "~/ui";
 import { radius, space } from "~/ui/tokens";
 import { ChoiceRow } from "../fields";
 import { PersonAvatar } from "../parts";
+
+const copy = newBooking.customer;
 
 type Picked = NonNullable<NewBookingPrefill["customer"]>;
 
@@ -36,10 +39,10 @@ export function CustomerStep({ prefill }: { prefill?: NewBookingPrefill["custome
       <View style={[styles.newBox, { backgroundColor: colors.surfaceSunken }]} testID="new-customer">
         <View style={styles.row}>
           <Text weight="semibold" style={styles.flex}>
-            New {v("customer")}
+            {copy.addNew(v("customer"))}
           </Text>
           <Button
-            label="Search existing"
+            label={copy.searchExisting(v("customers"))}
             icon={Search}
             variant="ghost"
             size="sm"
@@ -52,13 +55,13 @@ export function CustomerStep({ prefill }: { prefill?: NewBookingPrefill["custome
           render={({ field }) => (
             <TextField
               testID="new-customer-name"
-              label="Name"
+              label={copy.name}
               value={field.value}
               onChangeText={field.onChange}
               onBlur={field.onBlur}
               autoComplete="off"
               autoCapitalize="words"
-              placeholder="Alex Morgan"
+              placeholder={copy.namePlaceholder}
               error={errors.customer?.name?.message}
             />
           )}
@@ -69,8 +72,8 @@ export function CustomerStep({ prefill }: { prefill?: NewBookingPrefill["custome
           render={({ field }) => (
             <TextField
               testID="new-customer-email"
-              label="Email (optional)"
-              hint="For confirmations and reminders."
+              label={`${copy.email} (optional)`}
+              hint={copy.emailHelp}
               value={field.value}
               onChangeText={field.onChange}
               onBlur={field.onBlur}
@@ -87,7 +90,7 @@ export function CustomerStep({ prefill }: { prefill?: NewBookingPrefill["custome
           render={({ field }) => (
             <TextField
               testID="new-customer-phone"
-              label={business.policies.requireCustomerPhone ? "Phone" : "Phone (optional)"}
+              label={business.policies.requireCustomerPhone ? copy.phone : `${copy.phone} (optional)`}
               value={field.value}
               onChangeText={field.onChange}
               onBlur={field.onBlur}
@@ -113,7 +116,7 @@ export function CustomerStep({ prefill }: { prefill?: NewBookingPrefill["custome
     <View style={styles.root}>
       <TextField
         testID="customer-search"
-        label={`Find a ${v("customer")}`}
+        label={copy.find(v("customer"))}
         placeholder="Name, email or phone"
         value={search}
         onChangeText={setSearch}
@@ -128,7 +131,7 @@ export function CustomerStep({ prefill }: { prefill?: NewBookingPrefill["custome
         style={styles.list}
       >
         {customers.isFetching && results.length === 0 ? (
-          <ActivityIndicator accessibilityLabel="Searching" color={colors.mutedForeground} />
+          <ActivityIndicator accessibilityLabel={copy.searching} color={colors.mutedForeground} />
         ) : null}
         {shown.slice(0, 8).map((c) => (
           <ChoiceRow
@@ -146,13 +149,13 @@ export function CustomerStep({ prefill }: { prefill?: NewBookingPrefill["custome
         ))}
         {!customers.isFetching && typed && results.length === 0 ? (
           <Text variant="callout" tone="muted">
-            No {v("customers")} found.
+            {copy.noneFound(v("customers"))}
           </Text>
         ) : null}
       </View>
       <Button
         testID="new-customer-button"
-        label={`New ${v("customer")}${typed ? `: “${typed}”` : ""}`}
+        label={typed ? copy.addNewNamed(v("customer"), typed) : copy.addNew(v("customer"))}
         icon={UserPlus}
         variant="secondary"
         onPress={() => {

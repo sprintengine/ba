@@ -97,14 +97,14 @@ object AvailabilityService {
     /** Effective duration and price for a service/option/add-on selection. Validates ids. */
     fun pricing(service: ServiceDef, optionId: UUID?, addonIds: List<UUID>, requireOption: Boolean = false): Pricing {
         val option = optionId?.let { id ->
-            service.options.firstOrNull { it.id == id } ?: throw Errors.field("optionId", "Unknown option for this service")
+            service.options.firstOrNull { it.id == id } ?: throw Errors.field("optionId", "This service doesn't have that option")
         }
         if (requireOption && option == null && service.options.isNotEmpty()) {
             // Booking a service that has options requires choosing one.
             throw Errors.field("optionId", "Choose an option")
         }
         val addons = addonIds.distinct().map { id ->
-            service.addons.firstOrNull { it.id == id } ?: throw Errors.field("addonIds", "Unknown add-on for this service")
+            service.addons.firstOrNull { it.id == id } ?: throw Errors.field("addonIds", "This service doesn't have that extra")
         }
         return Pricing(
             durationMinutes = (option?.durationMinutes ?: service.durationMinutes) + addons.sumOf { it.extraMinutes },
@@ -137,7 +137,9 @@ object AvailabilityService {
         val durations = reqs.map { req -> req.fixedDurationMinutes ?: pricing(req.service, req.optionId, req.addonIds).durationMinutes }
         val asked = reqs.mapNotNull { req -> req.groupId?.let { req.business.id to it } }.toSet()
         // One query for every customer group asked about, however many requests.
-        if (!CustomerGroupRepository.activePairs(conn, asked).containsAll(asked)) throw Errors.field("groupId", "Unknown customer group")
+        if (!CustomerGroupRepository.activePairs(conn, asked).containsAll(asked)) {
+            throw Errors.field("groupId", "We couldn't find that customer group")
+        }
         val bookable = reqs.filter { groupMayBook(it.service, it.groupId) }
         val resourceIds = bookable.flatMap { r -> r.service.requirements.flatMap { it.resourceIds } }.toSet()
         val active = SlotDataRepository.activeResources(conn, bookable.map { it.business.id }.toSet(), resourceIds)
@@ -254,11 +256,11 @@ object AvailabilityService {
      */
     fun requirementPools(service: ServiceDef, active: Set<UUID>, selected: UUID?, forced: List<UUID>?): List<RequirementSpec> {
         if (selected != null && (service.selectableRequirement?.resourceIds?.contains(selected) != true || selected !in active)) {
-            throw Errors.field("resourceId", "That choice is not available for this service")
+            throw Errors.field("resourceId", "You can't choose that for this service")
         }
         forced?.forEach { rid ->
             if (service.requirements.none { rid in it.resourceIds } || rid !in active) {
-                throw Errors.field("resourceIds", "Resource cannot be used for this service")
+                throw Errors.field("resourceIds", "That staff member or room can't do this service")
             }
         }
         return service.requirements.map { r ->

@@ -1,7 +1,7 @@
 import { ActivityIndicator, StyleSheet, View } from "react-native";
 import { Check, CircleAlert } from "lucide-react-native";
+import { assistant as copy } from "@shared/copy/account";
 import type { ToolActivity } from "@shared/api/types";
-import { ASSISTANT_NAME } from "@shared/assistant/constants";
 import { Icon, Text, useTheme } from "~/ui";
 import { radius, space } from "~/ui/tokens";
 
@@ -11,21 +11,21 @@ export function toolText(tool: ToolActivity): string {
   return tool.status === "running" ? `${tool.label}…` : tool.label;
 }
 
-const STATUS_WORD = { running: "in progress", done: "done", error: "didn't work" } as const;
+const STATUS_WORD = { running: copy.toolRunning, done: copy.toolDone, error: copy.toolFailed } as const;
 
 /** What Bo looked up or prepared for this answer: small chips (running, done or failed). */
 export function ToolActivityList({ tools }: { tools: ToolActivity[] }) {
   const { colors } = useTheme();
   if (tools.length === 0) return null;
   return (
-    <View style={styles.list} accessibilityLabel={`What ${ASSISTANT_NAME} did`} accessibilityRole="list">
+    <View style={styles.list} accessibilityLabel={copy.done} accessibilityRole="list">
       {tools.map((t) => {
         const failed = t.status === "error";
         return (
           <View
             key={t.id}
             accessible
-            accessibilityLabel={`${toolText(t)} (${STATUS_WORD[t.status]})`}
+            accessibilityLabel={`${toolText(t)} ${STATUS_WORD[t.status]}`}
             style={[
               styles.chip,
               {

@@ -34,8 +34,8 @@ export function MyBookingScreen() {
         {header}
         <EmptyState
           icon={SearchX}
-          title="We couldn't find that booking"
-          description="It may belong to another account, or it was removed."
+          title="We can't find that booking"
+          description="It may have been removed, or it was made with a different account."
           action={{ label: "Back to My bookings", onPress: () => router.navigate("/my/bookings") }}
         />
       </Screen>

@@ -8,6 +8,7 @@ import {
   todayInTz,
   toPlainDate,
 } from "@/lib/format";
+import { exploreResults } from "@/lib/copy/explore";
 
 /** 0.35 → "350 m"; 4.23 → "4.2 km"; 23.4 → "23 km". */
 export function formatDistance(km: number, locale = DEFAULT_LOCALE): string {
@@ -56,11 +57,11 @@ export function sharedSlotDay(
 /** "from €45", "Free", or null when the business has no priced services. */
 export function formatPriceFrom(cents: number | null, currency: string): string | null {
   if (cents === null) return null;
-  return cents === 0 ? formatPrice(0, currency) : `from ${formatPrice(cents, currency)}`;
+  return cents === 0 ? formatPrice(0, currency) : exploreResults.from(formatPrice(cents, currency));
 }
 
 /** "1 business", "12 businesses", "No businesses yet". */
 export function formatListingCount(count: number): string {
-  if (count <= 0) return "No businesses yet";
-  return count === 1 ? "1 business" : `${count} businesses`;
+  if (count <= 0) return exploreResults.noBusinesses;
+  return exploreResults.businessCount(count);
 }

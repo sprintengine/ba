@@ -9,6 +9,7 @@ import { useCurrentBusiness } from "@/lib/business/business-context";
 import { SiteImageFill } from "@/components/site/site-media";
 import { SiteScope } from "@/components/site/site-scope";
 import { siteTheme } from "@/lib/site/themes";
+import { photoPicker } from "@/lib/copy/website";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -35,7 +36,7 @@ export function ImageField<T extends FieldValues>({
       {help && <p className="text-xs text-muted-foreground">{help}</p>}
       {fieldState.error && (
         <p role="alert" className="text-xs text-danger">
-          {fieldState.error.message ?? "Check this image"}
+          {fieldState.error.message ?? photoPicker.check}
         </p>
       )}
     </fieldset>
@@ -69,18 +70,18 @@ export function ImageSlot({
           <p className="truncate text-sm text-muted-foreground">{describeImage(value)}</p>
           <div className="flex flex-wrap gap-2">
             <Button size="sm" onClick={() => setOpen(true)}>
-              <ImagePlus aria-hidden /> {value ? "Change" : "Add image"}
+              <ImagePlus aria-hidden /> {value ? photoPicker.change : photoPicker.add}
             </Button>
             {value && (
               <Button size="sm" variant="ghost" onClick={() => onChange(null)}>
-                <Trash2 aria-hidden /> Remove
+                <Trash2 aria-hidden /> {photoPicker.remove}
               </Button>
             )}
           </div>
         </div>
       </div>
       {value && value.kind !== "generated" && (
-        <Field label="Alt text" optional help="Describe the image for people using screen readers.">
+        <Field label={photoPicker.description} optional help={photoPicker.descriptionHelp}>
           <Input
             value={value.alt}
             maxLength={140}

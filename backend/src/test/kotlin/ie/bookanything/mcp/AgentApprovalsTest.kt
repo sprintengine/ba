@@ -121,7 +121,7 @@ class AgentApprovalsTest {
         assertEquals("rejected", declined["action"]!!.o.s("status"))
         assertEquals("rejected", admin.ok("get_proposal", "proposalId" to id).s("status"))
         val late = admin.call("confirm_action", "proposalId" to id)
-        assertTrue(isError(late) && text(late).contains("declined"), text(late))
+        assertTrue(isError(late) && text(late).contains("turned down"), text(late))
         assertStatus(HttpStatusCode.Conflict, api.post("${requests(clinic)}/$id/approve", jsonOf(), roles.admin.token))
         assertEquals(0, overrides(alex))
     }

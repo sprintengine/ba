@@ -13,6 +13,7 @@ import type { SetupAction } from "@/lib/onboarding/actions";
 import { summarizeHours } from "@/lib/onboarding/hours";
 import { nextResource } from "@/lib/onboarding/reducers/resources";
 import type { SetupErrors } from "@/lib/onboarding/types";
+import { resourcesPart } from "@/lib/copy/setup";
 import { WeeklyHoursEditor } from "./weekly-hours-editor";
 
 const KIND_ICON: Record<ResourceKind, typeof UserRound> = {
@@ -43,17 +44,13 @@ export function ResourcesSection({
       id="section-resources"
       icon={<Users />}
       title={v.resources}
-      summary={
-        count === 0
-          ? `Who or what customers book: people, rooms or equipment.`
-          : `${resourceCounts(setup)} with their own weekly hours.`
-      }
+      summary={count === 0 ? resourcesPart.summaryEmpty : resourcesPart.summary(resourceCounts(setup))}
       problems={problems}
     >
       <div className="flex flex-col gap-3">
         {count === 0 ? (
           <p className="rounded-lg border border-dashed border-border px-4 py-6 text-center text-sm text-muted-foreground">
-            Add the people, rooms or equipment that customers book time with.
+            {resourcesPart.empty}
           </p>
         ) : (
           <ul className="flex flex-col gap-2">
@@ -73,13 +70,13 @@ export function ResourcesSection({
                       <Icon aria-hidden className="size-3.5" />
                     </span>
                   }
-                  title={r.name.trim() || `Unnamed ${v.resource.toLowerCase()}`}
+                  title={r.name.trim() || resourcesPart.noName(v.resource.toLowerCase())}
                   meta={summarizeHours(r.weeklyHours)}
                   aside={r.capacity > 1 ? `×${r.capacity}` : undefined}
                 >
                   <div className="flex flex-col gap-5">
                     <div className="grid grid-cols-[minmax(0,1fr)_6.5rem] gap-3">
-                      <Field label="Name" required error={errors[`${prefix}name`]}>
+                      <Field label={resourcesPart.name} required error={errors[`${prefix}name`]}>
                         <Input
                           value={r.name}
                           maxLength={100}
@@ -88,7 +85,11 @@ export function ResourcesSection({
                           }
                         />
                       </Field>
-                      <Field label="Capacity" error={errors[`${prefix}capacity`]} help="At once">
+                      <Field
+                        label={resourcesPart.howMany}
+                        error={errors[`${prefix}capacity`]}
+                        help={resourcesPart.howManyHelp}
+                      >
                         <NumberInput
                           value={r.capacity}
                           onValueChange={(capacity) =>
@@ -101,9 +102,9 @@ export function ResourcesSection({
                         />
                       </Field>
                     </div>
-                    <Field label="Kind" error={errors[`${prefix}kind`]}>
+                    <Field label={resourcesPart.kind} error={errors[`${prefix}kind`]}>
                       <SegmentedControl
-                        aria-label="Kind"
+                        aria-label={resourcesPart.kind}
                         size="sm"
                         className="self-start"
                         value={r.kind}
@@ -139,7 +140,7 @@ export function ResourcesSection({
                         }}
                       >
                         <Trash2 />
-                        Remove {r.name.trim() || v.resource.toLowerCase()}
+                        {resourcesPart.remove(r.name.trim() || v.resource.toLowerCase())}
                       </Button>
                     </div>
                   </div>
@@ -157,18 +158,14 @@ export function ResourcesSection({
           }}
         >
           <Plus />
-          Add {v.resource.toLowerCase()}
+          {resourcesPart.add(v.resource.toLowerCase())}
         </Button>
       </div>
     </SectionCard>
   );
 }
 
-const KIND_NOUN: Record<ResourceKind, [string, string]> = {
-  person: ["person", "people"],
-  space: ["room", "rooms"],
-  equipment: ["piece of equipment", "pieces of equipment"],
-};
+const KIND_NOUN: Record<ResourceKind, [string, string]> = resourcesPart.counted;
 
 /**
  * "4 bays", or "2 therapists and 2 rooms" when the kinds are mixed. The business's own word goes to the first

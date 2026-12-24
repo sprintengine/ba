@@ -5,6 +5,9 @@ import { ArrowRight } from "lucide-react";
 import { errorMessage } from "@/lib/api/client";
 import { useBusiness, useUpdateBusiness } from "@/lib/api/hooks";
 import type { Business, SiteThemeKey } from "@/lib/api/types";
+import { lookStep, setupPage } from "@/lib/copy/setup";
+import { controls } from "@/lib/copy/shared";
+import { RichText } from "@/components/common/rich-text";
 import { ErrorState } from "@/components/common/feedback";
 import { PortalStylePicker } from "@/components/booking/portal-style-picker";
 import { Button } from "@/components/ui/button";
@@ -42,13 +45,9 @@ function PortalLookStep({ business, onDone }: { business: Business; onDone: () =
   return (
     <div className="mx-auto flex w-full max-w-3xl animate-rise flex-col gap-8">
       <header className="flex flex-col gap-2 text-center">
-        <h1 className="text-3xl font-semibold tracking-tight text-balance">Your booking page</h1>
+        <h1 className="text-3xl font-semibold tracking-tight text-balance">{lookStep.title}</h1>
         <p className="mx-auto max-w-xl text-pretty text-muted-foreground">
-          Customers book at{" "}
-          <span className="font-mono text-foreground">
-            {PUBLIC_HOST}/{business.slug}
-          </span>
-          . Pick a style for it. You can change it, with your colour and logo, in Branding.
+          <RichText text={lookStep.intro(`${PUBLIC_HOST}/${business.slug}`)} />
         </p>
       </header>
       <PortalStylePicker
@@ -60,10 +59,10 @@ function PortalLookStep({ business, onDone }: { business: Business; onDone: () =
       />
       <div className="flex flex-col-reverse items-center justify-center gap-3 sm:flex-row">
         <Button variant="ghost" disabled={update.isPending} onClick={onDone}>
-          Skip for now
+          {setupPage.skip}
         </Button>
         <Button variant="primary" size="lg" loading={update.isPending} onClick={() => void save()}>
-          Use this style <ArrowRight aria-hidden />
+          {lookStep.use} <ArrowRight aria-hidden />
         </Button>
       </div>
     </div>
@@ -75,7 +74,7 @@ function LookStepSkeleton() {
     <div
       role="status"
       aria-busy
-      aria-label="Loading"
+      aria-label={controls.loading}
       className="mx-auto flex w-full max-w-3xl flex-col gap-8"
     >
       <Skeleton className="mx-auto h-9 w-64" />

@@ -1,5 +1,6 @@
 import { router, Stack, type Href } from "expo-router";
 import { View } from "react-native";
+import { settingsFrame } from "@shared/copy/settings";
 import { useBusinessContext, usePermissions } from "@shared/business/business-context";
 import { settingsNavText, visibleSettings } from "@shared/dashboard/nav";
 import { useVocabulary } from "@shared/vocabulary";
@@ -28,10 +29,10 @@ export function SettingsIndexScreen() {
   }
   return (
     <RequireRole min="admin">
-      <Stack.Screen options={{ title: "Settings", headerLargeTitle: true }} />
+      <Stack.Screen options={{ title: settingsFrame.title, headerLargeTitle: true }} />
       <ScreenScroll testID="settings">
         <Text variant="callout" tone="muted">
-          Configure how {business.name} works.
+          Choose what you want to change for {business.name}.
         </Text>
         <Card padding={0}>
           {sections.map((section, i) => {

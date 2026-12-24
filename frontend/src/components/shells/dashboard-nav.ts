@@ -20,6 +20,7 @@ import {
   type DashboardSection,
   type DashboardSectionKey,
 } from "@/lib/dashboard/nav";
+import { dashboardMenu } from "@/lib/copy/shared";
 
 /** A rail item: glyph over its label. */
 export const railClass =
@@ -103,22 +104,30 @@ export function railItemsFor(role: MemberRole, sitesEnabled: boolean): RailItem[
   const calendar = section("calendar");
   const bookings = section("bookings");
   return [
-    ...single("overview", "Today"),
+    ...single("overview", dashboardMenu.today),
     ...(calendar
       ? [
           {
             key: "calendar",
-            label: "Calendar",
+            label: dashboardMenu.calendar,
             icon: calendar.icon,
             section: calendar,
             covers: bookings ? [calendar, bookings] : [calendar],
           },
         ]
       : []),
-    ...single("customers", "Customers"),
+    ...single("customers", dashboardMenu.customers),
     ...(business[0]
-      ? [{ key: "business", label: "Business", icon: Building2, section: business[0], covers: business }]
+      ? [
+          {
+            key: "business",
+            label: dashboardMenu.business,
+            icon: Building2,
+            section: business[0],
+            covers: business,
+          },
+        ]
       : []),
-    ...single("reports", "Reports"),
+    ...single("reports", dashboardMenu.reports),
   ];
 }

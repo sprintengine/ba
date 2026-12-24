@@ -124,9 +124,9 @@ class AssistantDisabledTest {
 
     @Test
     fun `plans list AI credits only for what uses them`() {
-        assertEquals("Bo and the site builder", aiCreditUses(assistant = true, sites = true))
+        assertEquals("Bo and the website builder", aiCreditUses(assistant = true, sites = true))
         assertEquals("Bo", aiCreditUses(assistant = true, sites = false))
-        assertEquals("the site builder", aiCreditUses(assistant = false, sites = true))
+        assertEquals("the website builder", aiCreditUses(assistant = false, sites = true))
         assertNull(aiCreditUses(assistant = false, sites = false))
 
         suspend fun creditLines(api: Api): List<String> {
@@ -136,11 +136,11 @@ class AssistantDisabledTest {
                 .filter { "AI credits" in it }
         }
         withApp(off()) { api -> assertEquals(emptyList(), creditLines(api)) }
-        withApp(off(sites = true)) { api -> assertTrue(creditLines(api).all { it.endsWith("AI credits a month for the site builder") }) }
+        withApp(off(sites = true)) { api -> assertTrue(creditLines(api).all { it.endsWith("AI credits a month for the website builder") }) }
         withApp(TestEnv(modelClient = FakeModelClient())) { api ->
             val lines = creditLines(api)
             assertEquals(3, lines.size)
-            assertTrue(lines.all { it.endsWith("AI credits a month for Bo and the site builder") }, lines.toString())
+            assertTrue(lines.all { it.endsWith("AI credits a month for Bo and the website builder") }, lines.toString())
         }
     }
 }

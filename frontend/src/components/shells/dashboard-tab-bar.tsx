@@ -7,6 +7,7 @@ import type { MemberRole } from "@/lib/api/types";
 import { hasRole } from "@/lib/business/permissions";
 import { cn } from "@/lib/utils";
 import { useVocabulary } from "@/lib/vocabulary";
+import { dashboardMenu } from "@/lib/copy/shared";
 import { DASHBOARD_NAV, TAB_BAR_KEYS, dashboardHref, isNavItemActive } from "./dashboard-nav";
 import { useSoftKeyboardOpen } from "./use-shell-layout";
 
@@ -38,7 +39,7 @@ export function DashboardTabBar({
 
   return (
     <nav
-      aria-label="Quick navigation"
+      aria-label={dashboardMenu.phoneLabel}
       data-dashboard-tab-bar=""
       hidden={keyboardOpen}
       className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background px-1 pb-[env(safe-area-inset-bottom)] sm:hidden"
@@ -77,7 +78,7 @@ export function DashboardTabBar({
             )}
           >
             <Menu aria-hidden className={cn(!onTab && slug !== null && "text-foreground")} />
-            <span>More</span>
+            <span>{dashboardMenu.more}</span>
           </button>
         </li>
       </ul>

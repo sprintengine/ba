@@ -11,6 +11,7 @@ import { cancellationSummary, paymentModeCopy } from "@/lib/booking/copy";
 import type { Quote } from "@/lib/booking/quote";
 import { chosenExtras, resourceChoiceName, type Selection } from "@/lib/booking/selection";
 import type { StepId } from "@/lib/booking/steps";
+import { bookingSummary, serviceStep } from "@/lib/copy/booking";
 import { QuoteBreakdown } from "./quote-breakdown";
 
 export type SummaryProps = {
@@ -57,19 +58,17 @@ function useRows({ business, service, selection, steps }: SummaryProps) {
 
 /** What holds for every service: said once under the list, before there is a booking to summarise. */
 export function BookingPromises({ business, takesOnlinePayment }: SummaryProps) {
-  const { allowCustomerCancel, cancellationNoticeHours } = business.policies;
-  const hours = cancellationNoticeHours > 0 ? ` up to ${cancellationNoticeHours} hours before` : "";
   return (
     <p className="text-sm text-muted-foreground">
       {[
-        "Live availability, confirmed by email",
-        allowCustomerCancel
-          ? `Change or cancel online${hours}`
-          : `Your details are only shared with ${business.name}`,
-        business.paymentsEnabled && takesOnlinePayment && "Secure payments",
+        serviceStep.emailed,
+        business.policies.allowCustomerCancel
+          ? serviceStep.canCancel
+          : serviceStep.detailsShared(business.name),
+        business.paymentsEnabled && takesOnlinePayment && serviceStep.payOnline,
       ]
         .filter(Boolean)
-        .join(" · ")}
+        .join(" ")}
     </p>
   );
 }
@@ -82,8 +81,8 @@ export function BookingSummaryCard(props: SummaryProps) {
   const locale = business.locale;
   const cur = business.currency;
   return (
-    <aside aria-label={`Your ${v("booking")}`} className="flex flex-col gap-3">
-      <p className="text-base font-semibold tracking-tight">Your {v("booking")}</p>
+    <aside aria-label={bookingSummary.title(v("booking"))} className="flex flex-col gap-3">
+      <p className="text-base font-semibold tracking-tight">{bookingSummary.title(v("booking"))}</p>
       <ul className="-mx-3 flex flex-col">
         {rows.map((r) => {
           const editable = !!onEdit && steps.includes(r.step);
@@ -95,7 +94,7 @@ export function BookingSummaryCard(props: SummaryProps) {
               </span>
               {editable && (
                 <span className="text-xs font-medium text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 pointer-coarse:opacity-100">
-                  Change
+                  {bookingSummary.change}
                 </span>
               )}
             </>
@@ -119,7 +118,7 @@ export function BookingSummaryCard(props: SummaryProps) {
         {/* The one thing left to choose, so the receipt reads as filling in. */}
         {service && !selection.time && (
           <li className="mx-3 mt-1 border-t border-dashed border-border pt-2.5 text-sm text-subtle-foreground">
-            Choose a time
+            {bookingSummary.chooseTime}
           </li>
         )}
       </ul>
@@ -178,7 +177,7 @@ export function MobileSummaryBar({
               <button
                 type="button"
                 className="flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-lg py-1 text-left focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-                aria-label={`Show ${v("booking")} summary`}
+                aria-label={bookingSummary.show(v("booking"))}
               >
                 <span className="flex min-w-0 flex-col">
                   <span className="truncate text-sm font-medium">{service.name}</span>
@@ -193,7 +192,7 @@ export function MobileSummaryBar({
             </DrawerTrigger>
             {/* In a portal, outside the shell: given its theme, so the summary looks as it does beside the steps. */}
             <DrawerContent {...shellThemeProps(business)}>
-              <DrawerTitle className="sr-only">Your {v("booking")}</DrawerTitle>
+              <DrawerTitle className="sr-only">{bookingSummary.title(v("booking"))}</DrawerTitle>
               <div className="overflow-y-auto p-4 pb-[max(2rem,env(safe-area-inset-bottom))]">
                 <BookingSummaryCard {...props} />
               </div>

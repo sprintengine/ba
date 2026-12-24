@@ -2,8 +2,10 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { touchHitArea } from "@/components/ui/touch";
+import { hero, startForFree } from "@/lib/copy/marketing";
 import { businessAgentsLive } from "@/lib/oauth/app-url";
 import { cn } from "@/lib/utils";
+import { FREE_BOOKINGS, NEXT_PRICE } from "../../plans";
 import { PrismContainer, PrismDot } from "../heading";
 import { AgentPill } from "./agent-pill";
 import { HeroStage } from "./hero-stage";
@@ -20,13 +22,12 @@ export function Hero() {
           id="hero-title"
           className="text-[clamp(2.75rem,min(4.6vw,7vh),4.25rem)] leading-[0.98] font-semibold tracking-[-0.05em] text-balance"
         >
-          Booking software your AI can run
+          {hero.title}
           <PrismDot />
         </h1>
         <div className="mt-5 lg:mt-0 lg:pb-1">
           <p className="text-lg leading-[1.45] text-pretty text-muted-foreground [@media(max-height:760px)]:text-base">
-            Free for 100 bookings a month, with as many services and staff as you need. Clients book and pay
-            online, and it lands on your calendar.
+            {hero.body(FREE_BOOKINGS, NEXT_PRICE)}
           </p>
           <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 [@media(max-height:760px)]:mt-3">
             <Button
@@ -36,11 +37,11 @@ export function Hero() {
               className="rounded-[14px] font-semibold [@media(max-height:760px)]:h-11 [@media(max-height:760px)]:px-5"
             >
               <Link href="/sign-up" prefetch={false}>
-                Start for free <ArrowRight />
+                {startForFree} <ArrowRight />
               </Link>
             </Button>
             <div className="flex flex-col items-start gap-0.5 text-sm">
-              <p className="text-muted-foreground">No card needed.</p>
+              <p className="text-muted-foreground">{hero.noCard}</p>
               <Link
                 href="/for/physio#try"
                 // In view on every visit, and the sample booking page behind it is far heavier than this page.
@@ -50,7 +51,7 @@ export function Hero() {
                   touchHitArea,
                 )}
               >
-                Try a booking page <ArrowRight className="size-3.5" aria-hidden />
+                {hero.trySample} <ArrowRight className="size-3.5" aria-hidden />
               </Link>
             </div>
           </div>
@@ -60,16 +61,9 @@ export function Hero() {
       <div className="mt-5 sm:mt-6 [@media(max-height:760px)]:mt-4">
         <HeroStage />
       </div>
-      <p className="sr-only">
-        A clinic’s calendar across three people. A client books a follow-up treatment at 15:30 on their phone
-        and pays €60, and the booking lands straight away in Sam’s column, with a notice. It then shows on the
-        day’s list, among the customers and in the reports. Finally the owner asks their assistant to move it,
-        and with one tap it moves to Aoife’s column.
-      </p>
+      <p className="sr-only">{hero.pictureInWords}</p>
       <PrismContainer>
-        <p className="mt-3 text-center text-[0.8125rem] text-subtle-foreground lg:hidden">
-          A sample business with made-up clients.
-        </p>
+        <p className="mt-3 text-center text-[0.8125rem] text-subtle-foreground lg:hidden">{hero.sample}</p>
       </PrismContainer>
     </section>
   );

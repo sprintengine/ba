@@ -1,5 +1,6 @@
 /** Booking API errors: what kind they are and where field errors belong. Pure. */
 import { errorMessage, isApiError, type ApiError } from "@/lib/api/client";
+import { bookingErrors } from "@/lib/copy/booking";
 
 export type BookingErrorKind =
   | "slot_taken"
@@ -85,44 +86,37 @@ export function bookingErrorAlert(
     case "fields": {
       const { other } = mapBookingFieldErrors(isApiError(err) ? err.fields : {});
       const body = Object.values(other)[0] ?? message;
-      return { tone: "danger", title: "Something in your selection needs another look", body };
+      return { tone: "danger", title: bookingErrors.checkChoices, body };
     }
     case "plan_limit":
       return {
         tone: "danger",
-        title: `${ctx.businessName} can't take more online ${ctx.bookingsNoun} right now`,
-        body: ctx.contact
-          ? `Please get in touch directly: ${ctx.contact}.`
-          : "Please get in touch with them directly.",
+        title: bookingErrors.full.title(ctx.businessName, ctx.bookingsNoun),
+        body: ctx.contact ? bookingErrors.full.bodyContact(ctx.contact) : bookingErrors.full.body,
       };
     case "rate_limited":
-      return { tone: "warning", title: "Too many attempts", body: "Please wait a minute, then try again." };
+      return { tone: "warning", ...bookingErrors.tooMany };
     case "price_changed":
       // The message names the new price; the summary shows it once the times are refreshed.
       return {
         tone: "warning",
-        title: "The price has changed",
-        body: `${message} Nothing has been booked yet.`,
+        title: bookingErrors.priceChanged.title,
+        body: `${message} ${bookingErrors.priceChanged.nothingBooked}`,
       };
-    case "payments":
-      return {
-        tone: "danger",
-        title: "Online payment isn't available right now",
-        body: ctx.payAtVenueOffered
-          ? `${ctx.businessName} can't take payments online at the moment. Choose “Pay at the venue” under Payment to book now and pay at your appointment.`
-          : ctx.contact
-            ? `${ctx.businessName} can't take payments online at the moment. Please contact them: ${ctx.contact}.`
-            : `${ctx.businessName} can't take payments online at the moment. Please contact them directly.`,
-      };
+    case "payments": {
+      const copy = bookingErrors.noPayments;
+      const next = ctx.payAtVenueOffered
+        ? copy.payInPerson
+        : ctx.contact
+          ? copy.contactWith(ctx.contact)
+          : copy.contact;
+      return { tone: "danger", title: copy.title, body: `${copy.body(ctx.businessName)} ${next}` };
+    }
     case "unavailable":
-      return {
-        tone: "warning",
-        title: "We couldn't reach the booking system",
-        body: "Nothing was booked. Check your connection and try again — it's safe to retry.",
-      };
+      return { tone: "warning", ...bookingErrors.offline };
     case "slot_taken":
     case "policy":
     case "other":
-      return { tone: "danger", title: "We couldn't complete your booking", body: message };
+      return { tone: "danger", title: bookingErrors.other, body: message };
   }
 }

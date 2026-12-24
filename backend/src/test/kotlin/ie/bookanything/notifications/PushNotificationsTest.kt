@@ -186,7 +186,7 @@ class PushNotificationsTest {
             val latest = push.to(phone).single { it.data["notificationId"]!!.jsonPrimitive.content == n.s("id") }
             // A locked phone shows neither the title nor the body.
             assertEquals("bookanything", latest.title)
-            assertEquals("Your AI assistant has a change waiting for your approval", latest.body)
+            assertEquals("Your AI app needs you to approve a change", latest.body)
             assertEquals(n.s("link"), latest.data["link"]!!.jsonPrimitive.content)
             assertEquals(n.s("id"), latest.data["notificationId"]!!.jsonPrimitive.content)
             assertEquals("agent_approval", latest.data["kind"]!!.jsonPrimitive.content)

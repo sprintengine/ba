@@ -33,7 +33,7 @@ fun Route.customerRequestRoutes(ctx: AppContext) {
         } catch (e: ApiException) {
             if (e.status.value == NOT_FOUND) throw e
         }
-        call.respond(requests.toDto(requests.mine(user, id) ?: throw Errors.notFound("Request")))
+        call.respond(requests.toDto(requests.mine(user, id) ?: throw Errors.notFound("request")))
     }
 
     post("/me/agent-requests/{id}/approve") {
@@ -42,7 +42,7 @@ fun Route.customerRequestRoutes(ctx: AppContext) {
         // The customer approves what will happen: if it changed since they saw it, they see it again first.
         if (requests.refresh(user, id)) {
             throw Errors.conflict(
-                "This is different now from when it was prepared (a time, a price or a refund changed). Check it again, then approve.",
+                "A time, a price or a refund has changed since you were asked. Check it again, then approve.",
             )
         }
         call.respond(requests.toDto(requests.carryOut(user, id, byApp = false)))

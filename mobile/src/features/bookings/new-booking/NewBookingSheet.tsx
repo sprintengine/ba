@@ -10,6 +10,7 @@ import { useServices } from "@shared/api/hooks/use-services";
 import type { CreatedBooking, FormQuestion, Service } from "@shared/api/types";
 import { quote } from "@shared/booking/quote";
 import { useBusinessContext, usePermissions } from "@shared/business/business-context";
+import { bookingToPay, newBooking as copy } from "@shared/copy/dashboard";
 import {
   answerErrors,
   buildStaffBooking,
@@ -20,7 +21,7 @@ import {
   type NewBookingPrefill,
   type NewBookingValues as Values,
 } from "@shared/dashboard/new-booking";
-import { formatDuration, todayInTz } from "@shared/format";
+import { formatDuration, todayInTz, cityTime } from "@shared/format";
 import { useVocabulary } from "@shared/vocabulary";
 import { Button, ErrorState, Sheet, Skeleton, Text, useToast } from "~/ui";
 import { space } from "~/ui/tokens";
@@ -67,7 +68,7 @@ export function NewBookingSheet({ visible, prefill, onClose, onView }: NewBookin
   const active = (services.data ?? []).filter((s) => s.isActive);
   const service = active.find((s) => s.id === serviceId);
   const submit = useSubmit({ form, service, questions: questions.data ?? [], onHeld: setHeld, onClose });
-  const title = held ? `${v("booking", { title: true })} held for payment` : `New ${v("booking")}`;
+  const title = held ? bookingToPay.title(v("booking", { title: true })) : copy.title(v("booking"));
 
   return (
     <Sheet
@@ -99,11 +100,11 @@ export function NewBookingSheet({ visible, prefill, onClose, onView }: NewBookin
           <Skeleton height={160} radius="lg" />
         </View>
       ) : active.length === 0 ? (
-        <Text tone="muted">Add a service first. Every {v("booking")} is for a service.</Text>
+        <Text tone="muted">{copy.noServices(v("booking"))}</Text>
       ) : (
         <FormProvider {...form}>
           <Text variant="footnote" tone="subtle">
-            Times are in {business.timezone.replace(/_/g, " ")}.
+            Times are in {cityTime(business.timezone)}.
           </Text>
           <Steps
             services={active}
@@ -138,7 +139,7 @@ function Steps({
   const asked = service ? questionsFor(questions, service.id) : [];
   return (
     <View style={styles.steps}>
-      <FieldGroup step={1} title="Service">
+      <FieldGroup step={1} title={copy.service.label}>
         <ServiceStep services={services} service={service} />
       </FieldGroup>
       <FieldGroup step={2} title="When">
@@ -154,7 +155,7 @@ function Steps({
         <CustomerStep prefill={prefill.customer} />
       </FieldGroup>
       {asked.length > 0 ? (
-        <FieldGroup step={4} title="Questions">
+        <FieldGroup step={4} title={copy.questions.title}>
           <QuestionsStep questions={asked} />
         </FieldGroup>
       ) : null}
@@ -195,7 +196,7 @@ function Footer({
     name: ["optionId", "addonIds", "timeMode", "slotStart", "slotOffer", "date", "exactTime"],
   });
   const { isSubmitting } = useFormState({ control: form.control });
-  let summary = "Nothing selected yet";
+  let summary = "Nothing chosen yet";
   if (service) {
     const q = quote(service, optionId, addonIds);
     const deal = timeMode === "slots" && slotStart ? slotOffer : null;
@@ -203,10 +204,10 @@ function Footer({
       timeMode === "slots"
         ? slotStart
           ? `${fmt.date(slotStart, "dayMonth")}, ${fmt.time(slotStart)}`
-          : "No time yet"
+          : copy.footer.noTime
         : exactTime
           ? `${fmt.date(date, "dayMonth")}, ${exactTime}`
-          : "No time yet";
+          : copy.footer.noTime;
     summary = `${when} · ${formatDuration(q.durationMinutes)} · ${fmt.price(deal ? deal.priceCents : q.totalCents)}`;
   }
   return (
@@ -216,7 +217,7 @@ function Footer({
       </Text>
       <Button
         testID="create-booking"
-        label={`Create ${v("booking")}`}
+        label={copy.footer.create(v("booking"))}
         fullWidth
         loading={isSubmitting}
         disabled={disabled}
@@ -254,7 +255,7 @@ function useSubmit({
   return async (values: Values) => {
     if (!service) return;
     if (service.options.length > 0 && !values.optionId) {
-      form.setError("optionId", { message: "Choose an option" });
+      form.setError("optionId", { message: copy.errors.option });
       return;
     }
     const problems = Object.entries(answerErrors(values, service.id, questions));
@@ -280,8 +281,8 @@ function useSubmit({
       }
       toast.show(
         booking.status === "held"
-          ? `${v("booking", { title: true })} created. Held for ${business.policies.holdMinutes} min while the ${v("customer")} pays.`
-          : `${v("booking", { title: true })} created: ${fmt.date(booking.start, "dayMonth")}, ${fmt.time(booking.start)} · ${booking.customer.name}`,
+          ? `${copy.created.title(v("booking", { title: true }))}. ${copy.created.waiting(business.policies.holdMinutes, v("customer"))}`
+          : `${copy.created.title(v("booking", { title: true }))}: ${fmt.date(booking.start, "dayMonth")}, ${fmt.time(booking.start)} · ${booking.customer.name}`,
       );
       onClose();
     } catch (err) {
@@ -290,15 +291,15 @@ function useSubmit({
       switch (failure.kind) {
         case "slot_taken":
           form.setValue("slotStart", null);
-          form.setError("slotStart", { message: "That time was just taken. Pick another one." });
-          toast.show("That time is no longer free.", "danger");
+          form.setError("slotStart", { message: copy.errors.taken });
+          toast.show(copy.errors.takenToast, "danger");
           return;
         case "plan_limit":
           form.setError("root", { message: failure.message });
           return;
         case "payments_not_configured":
           form.setError("paymentMode", {
-            message: "Online payments aren't set up yet. Choose “At venue” or connect payments in Settings.",
+            message: copy.errors.paymentsNotConnected,
           });
           return;
         case "other":

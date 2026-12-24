@@ -17,14 +17,14 @@ export function policyLines(business: PublicBusiness, services: PublicService[])
   lines.push(cancellationSummary(p, strictestMode(services), business.name));
   lines.push(
     p.allowCustomerReschedule
-      ? "You can move your booking online."
-      : `To move a booking, contact ${business.name}.`,
+      ? "You can change the time online."
+      : `To change the time, contact ${business.name}.`,
   );
   if (p.minNoticeMinutes > 0) lines.push(`Book at least ${formatDuration(p.minNoticeMinutes)} ahead.`);
   lines.push(`Book up to ${p.maxAdvanceDays} days ahead.`);
-  if (p.nextAvailableOnly) lines.push("You're offered the next available time, one at a time.");
+  if (p.nextAvailableOnly) lines.push("We show you one free time at a time, starting with the earliest.");
   if (services.some((s) => s.requiresApproval))
-    lines.push(`Some services are requests: ${business.name} confirms each one.`);
+    lines.push(`Some services need approval. ${business.name} checks each request.`);
   return lines;
 }
 

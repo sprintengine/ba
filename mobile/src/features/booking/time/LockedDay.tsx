@@ -1,5 +1,6 @@
 import { StyleSheet, View } from "react-native";
 import { ChevronRight, Clock, Lock } from "lucide-react-native";
+import { dayNotOpenYet as copy, timeStep } from "@shared/copy/booking";
 import { formatDate, formatRelativeDay, type PlainDate } from "@shared/format";
 import { useCountdown } from "@shared/hooks/use-now";
 import { opensLabel } from "@shared/releases/text";
@@ -41,7 +42,7 @@ export function LockedDay({
             variant="secondary"
             size="sm"
             icon={ChevronRight}
-            label={`Next available: ${formatRelativeDay(nextAvailable, timeZone, locale)}`}
+            label={timeStep.nextFree(formatRelativeDay(nextAvailable, timeZone, locale))}
             onPress={() => onNextAvailable(nextAvailable)}
           />
         ) : null
@@ -51,24 +52,22 @@ export function LockedDay({
         <Icon icon={Lock} size={18} color="brandSoftForeground" />
       </View>
       <Text variant="headline">
-        {opensAt ? `Opens ${opensLabel(opensAt, timeZone, locale)}` : "Not open for online booking yet"}
+        {opensAt ? copy.opens(opensLabel(opensAt, timeZone, locale)) : copy.closed}
       </Text>
       <Text variant="callout" tone="muted">
-        {opensAt
-          ? `Times for ${day} aren't open for online booking yet. Come back then to book.`
-          : `${day} hasn't been opened for online booking yet. Please check back later or contact the business.`}
+        {opensAt ? copy.opensBody(day) : copy.closedBody(day)}
       </Text>
       {left !== null && left > 0 && left <= WATCH_MS ? (
         <View style={[styles.countdown, { backgroundColor: colors.muted }]}>
           <Icon icon={Clock} size={16} color="mutedForeground" />
           <Text variant="callout" weight="medium" numeric>
-            Opens in {formatOpensIn(left)}
+            {copy.opensIn(formatOpensIn(left))}
           </Text>
         </View>
       ) : null}
       {left === 0 ? (
         <Text variant="callout" tone="muted" accessibilityLiveRegion="polite">
-          Opening now…
+          {copy.openingNow}
         </Text>
       ) : null}
     </Callout>

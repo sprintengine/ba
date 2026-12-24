@@ -1,5 +1,6 @@
 /** The public service list as the booking flow shows it: lookup, customer-group visibility, categories. */
 import type { PublicService } from "@/lib/api/types";
+import { serviceStep } from "@/lib/copy/booking";
 
 export function findService(services: PublicService[], id: string | null): PublicService | null {
   if (!id) return null;
@@ -26,6 +27,6 @@ export function groupByCategory<S extends Pick<PublicService, "category" | "sort
   const named = [...groups.entries()].filter(([k]) => k !== null);
   const other = groups.get(null);
   const result = named.map(([category, list]) => ({ category, services: list }));
-  if (other) result.push({ category: named.length ? "Other" : null, services: other });
+  if (other) result.push({ category: named.length ? serviceStep.otherServices : null, services: other });
   return result;
 }

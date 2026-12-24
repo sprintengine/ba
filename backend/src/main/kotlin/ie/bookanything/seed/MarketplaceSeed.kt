@@ -87,7 +87,7 @@ class MarketplaceSeed(private val ctx: AppContext) {
         }
         seedOffers("lumen-physio", listOf("Follow-up treatment", "Sports massage")) { services ->
             OfferSpec(
-                "Last-minute physio", "A therapist had a cancellation? Grab the slot for less.", services,
+                "Last-minute physio", "Someone cancelled, so this time costs less.", services,
                 Discount.Fixed(1500), OfferSchedule(lastMinuteHours = 24), null, OfferStatus.ACTIVE,
             )
         }

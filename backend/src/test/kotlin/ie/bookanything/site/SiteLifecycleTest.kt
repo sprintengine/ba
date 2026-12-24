@@ -181,7 +181,7 @@ class SiteLifecycleTest {
         assertEquals(listOf(2, 1), versions.map { it.i("version") })
         assertEquals(listOf("Hid section: Team"), versions[0].o["changes"]!!.jsonArray.map { it.jsonPrimitive.content })
         assertEquals(
-            listOf("Theme: Calm → Bold", "Palette: primary colour changed"),
+            listOf("Style: Calm → Bold", "Main colour changed"),
             versions[1].o["changes"]!!.jsonArray.map { it.jsonPrimitive.content },
         )
         assertEquals(listOf("owner", "owner"), versions.map { it.s("source") })

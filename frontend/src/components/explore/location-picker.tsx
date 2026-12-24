@@ -4,6 +4,7 @@ import { useId } from "react";
 import { CircleAlert, LocateFixed, MapPin, X } from "lucide-react";
 import type { MarketplaceCity } from "@/lib/api/types";
 import { formatListingCount, type ExploreLocation } from "@/lib/explore";
+import { exploreLocation as copy } from "@/lib/copy/explore";
 import { Button } from "@/components/ui/button";
 import { Combobox, type ComboboxOption } from "@/components/ui/combobox";
 import { IconButton } from "@/components/ui/icon-button";
@@ -30,7 +31,7 @@ export function LocationPicker({
 }) {
   const id = useId();
   const options: ComboboxOption[] = [
-    { value: ANYWHERE, label: "All of Ireland", icon: <MapPin className="size-4 text-subtle-foreground" /> },
+    { value: ANYWHERE, label: copy.everywhere, icon: <MapPin className="size-4 text-subtle-foreground" /> },
     ...(cities ?? []).map((c) => ({
       value: c.slug,
       label: c.name,
@@ -44,16 +45,16 @@ export function LocationPicker({
     <div className="flex flex-col gap-2">
       <div className="flex gap-2">
         <Label htmlFor={id} className="sr-only">
-          City
+          {copy.label}
         </Label>
         <Combobox
           id={id}
           options={options}
           value={value}
           onValueChange={(v) => onCityChange(v === ANYWHERE ? null : v)}
-          placeholder={near ? "Near you" : "Choose a city"}
-          searchPlaceholder="Search cities…"
-          emptyText="No city by that name yet."
+          placeholder={near ? copy.near : copy.choose}
+          searchPlaceholder={copy.search}
+          emptyText={copy.noMatch}
           disabled={!cities}
           className="min-w-0 flex-1 md:w-56 md:flex-none pointer-coarse:h-11"
         />
@@ -63,7 +64,7 @@ export function LocationPicker({
           loading={geolocation.status === "locating"}
           onClick={onNearMe}
         >
-          <LocateFixed /> Near me
+          <LocateFixed /> {copy.nearMe}
         </Button>
       </div>
       {geolocation.status === "error" && (
@@ -74,7 +75,7 @@ export function LocationPicker({
           <CircleAlert aria-hidden className="mt-0.5 size-4 shrink-0" />
           <p className="flex-1">{geolocation.message}</p>
           <IconButton
-            label="Dismiss"
+            label={copy.dismiss}
             tooltip={false}
             size="xs"
             className="pointer-coarse:size-11"

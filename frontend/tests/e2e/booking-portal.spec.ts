@@ -1,6 +1,12 @@
 import { expect, test } from "@playwright/test";
-import { requireLiveBackend, signInAs } from "./dashboard-helpers";
+import { requireLiveBackend, saveSettings, signInAs } from "./dashboard-helpers";
 import { createSiteBusiness } from "./site-helpers";
+import { serviceStep, stylePicker } from "@/lib/copy/booking";
+import { sections } from "@/lib/copy/dashboard";
+import { publicOffers } from "@/lib/copy/services";
+import { dashboardMenu } from "@/lib/copy/shared";
+import { websiteStyles } from "@/lib/copy/website";
+import { exactly, starts } from "./words";
 
 /**
  * The production default: no business websites (`SITES_ENABLED` off). `/[slug]` is the booking portal, and its look is
@@ -16,8 +22,8 @@ test("the business link opens the booking portal, with the clinic's deal above t
 }) => {
   await page.goto("/lumen-physio?utm_source=e2e");
   await expect(page).toHaveURL(/\/lumen-physio\/book\?utm_source=e2e$/);
-  await expect(page.getByRole("heading", { name: "Choose a service" })).toBeVisible({ timeout: 20_000 });
-  const deals = page.getByRole("region", { name: /^Current deals?$/ });
+  await expect(page.getByRole("heading", { name: serviceStep.title })).toBeVisible({ timeout: 20_000 });
+  const deals = page.getByRole("region", { name: exactly(publicOffers.title(1), publicOffers.title(2)) });
   await expect(deals.getByText("Last-minute physio")).toBeVisible();
   await expect(deals.getByText("€15 off")).toBeVisible();
 });
@@ -34,16 +40,19 @@ test("owner picks a booking page style in Branding and the portal follows; there
 
   await signInAs(page, owner);
   await page.goto(`/dashboard/${slug}/settings/branding`);
-  const styles = page.getByRole("radiogroup", { name: "Booking page style" });
-  await expect(styles.getByRole("radio", { name: /^Calm/ })).toHaveAttribute("aria-checked", "true", {
-    timeout: 20_000,
-  });
-  await styles.getByRole("radio", { name: /^Bold/ }).click();
-  await page.getByRole("button", { name: "Save changes" }).click();
-  await expect(page.getByRole("button", { name: "Save changes" })).toHaveCount(0, { timeout: 15_000 });
+  const styles = page.getByRole("radiogroup", { name: stylePicker.bookingPage });
+  await expect(styles.getByRole("radio", { name: starts(websiteStyles.calm.name) })).toHaveAttribute(
+    "aria-checked",
+    "true",
+    {
+      timeout: 20_000,
+    },
+  );
+  await styles.getByRole("radio", { name: starts(websiteStyles.bold.name) }).click();
+  await saveSettings(page);
 
-  const nav = page.getByRole("navigation", { name: "Dashboard" }).first();
-  await expect(nav.getByRole("link", { name: "Site", exact: true })).toHaveCount(0);
+  const nav = page.getByRole("navigation", { name: dashboardMenu.label }).first();
+  await expect(nav.getByRole("link", { name: sections.site, exact: true })).toHaveCount(0);
 
   await page.goto(`/${slug}/book`);
   await expect(page.locator("[data-theme]").first()).toHaveAttribute("data-theme", "bold", {

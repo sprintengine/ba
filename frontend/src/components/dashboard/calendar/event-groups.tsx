@@ -1,6 +1,7 @@
 "use client";
 
 import type { Booking } from "@/lib/api/types";
+import { calendar } from "@/lib/copy/dashboard";
 import { eventAppearance } from "@/lib/dashboard/calendar";
 import type { LaneOverflow } from "@/lib/dashboard/calendar-layout";
 import { cn } from "@/lib/utils";
@@ -24,6 +25,8 @@ import {
   waitingFill,
   type Position,
 } from "./event-card";
+
+const words = calendar.group;
 
 /** Several bookings of one session (a class): one block with the count; it opens the list of who is booked. */
 export function SessionButton({
@@ -49,7 +52,8 @@ export function SessionButton({
   const waiting = bookings.some((b) => eventAppearance(b.status).tentative);
   const lines = linesFor(h);
   const time = `${formatTime(first.start)}–${formatTime(first.end)}`;
-  const count = `${active.length} booked`;
+  const count = calendar.column.booked(active.length);
+  const spoken = words.label(first.service.name, time, count);
   return (
     <Popover>
       <PopoverTrigger asChild>
@@ -65,9 +69,7 @@ export function SessionButton({
           style={{ ...pos, top, height: h, ...(waiting ? waitingFill : serviceTint(first.service.color)) }}
         >
           {/* Read as one sentence; the lines on screen would run together (WCAG 2.5.3). */}
-          <span className="sr-only">
-            {`${first.service.name}, ${time}, ${count}${waiting ? ", some waiting for approval" : ""}`}
-          </span>
+          <span className="sr-only">{waiting ? words.labelNeedsApproval(spoken) : spoken}</span>
           <span aria-hidden className={isTight(h) ? CARD_TEXT_TIGHT : CARD_TEXT}>
             <span
               className={cn(
@@ -93,7 +95,7 @@ export function SessionButton({
             )}
             {lines >= 3 && waiting && (
               <span className={cn(CARD_LINE, "block truncate text-xs leading-[1.0625rem]")}>
-                <StatusWord tone="warning">Some need approval</StatusWord>
+                <StatusWord tone="warning">{words.someNeedApproval}</StatusWord>
               </span>
             )}
             {lines >= (waiting ? 4 : 3) && place && (
@@ -158,7 +160,7 @@ export function OverflowMarker({
   const n = bookings.length;
   const from = formatTime(bookings[0]?.start ?? overflow.events[0].item.start);
   const until = formatTime(bookings.at(-1)?.end ?? overflow.events[0].item.end);
-  const title = `${n}${whole ? "" : " more"} ${v("booking", { count: n })}`;
+  const title = whole ? `${n} ${v("booking", { count: n })}` : words.more(n, v("booking", { count: n }));
   const height = Math.max((e - s) * pxPerMin - 2, 22);
   // A stack in a week names who's in it, tinted like the bookings it holds, with a card's edge showing behind.
   const stack = whole ? bookings[0] : undefined;
@@ -181,7 +183,7 @@ export function OverflowMarker({
             ...(stack ? stackLook(stack.service.color) : {}),
           }}
         >
-          <span className="sr-only">{`${title}, ${from} to ${until}`}</span>
+          <span className="sr-only">{words.timeRange(title, from, until)}</span>
           {/* The whole column: what's there and when. A lane beside other blocks: the count. */}
           {/* Pinned like a booking's name: a long block scrolled to its middle must not read as an empty card. */}
           <span aria-hidden className={isTight(height) ? CARD_TEXT_TIGHT : CARD_TEXT}>

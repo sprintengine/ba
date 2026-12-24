@@ -13,7 +13,7 @@ object TeamPolicy {
     /** Only owners may change an owner's role or make someone an owner. */
     fun requireMayChangeRole(actorRole: Role, from: Role, to: Role) {
         if (actorRole != Role.OWNER && (from == Role.OWNER || to == Role.OWNER)) {
-            throw Errors.forbidden("Only an owner can change owner roles.")
+            throw Errors.forbidden("Only an owner can change an owner's role.")
         }
     }
 

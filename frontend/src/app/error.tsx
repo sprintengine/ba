@@ -5,6 +5,7 @@ import { RotateCw } from "lucide-react";
 import { useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
+import { brokenPage } from "@/lib/copy/shared";
 
 type RootErrorProps = { error: Error & { digest?: string }; reset: () => void };
 
@@ -18,11 +19,11 @@ function RootError({ reset }: RootErrorProps) {
       <EmptyState
         headingLevel={1}
         icon={<DeadEndMark />}
-        title="Something went wrong"
-        description="This page didn't load properly. Try again, or come back in a moment."
+        title={brokenPage.title}
+        description={brokenPage.body}
         action={
           <Button variant="secondary" onClick={reset}>
-            <RotateCw /> Try again
+            <RotateCw /> {brokenPage.tryAgain}
           </Button>
         }
       />

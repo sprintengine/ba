@@ -1,10 +1,9 @@
 import type { SiteThemeDef } from "./types";
+import { websiteStyles } from "@/lib/copy/website";
 
 export const PLAYFUL: SiteThemeDef = {
   key: "playful",
-  name: "Playful",
-  description: "Rounded, colourful and friendly, with a little bounce.",
-  bestFor: "Music lessons, kids' classes, tutors",
+  ...websiteStyles.playful,
   fonts: {
     heading: "--font-fredoka",
     body: "--font-nunito",

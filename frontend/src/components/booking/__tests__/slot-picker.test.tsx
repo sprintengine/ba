@@ -2,6 +2,7 @@ import { useState } from "react";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from "vitest";
+import { timeStep } from "@/lib/copy/booking";
 import type { AvailabilityWindows } from "@/lib/api/hooks";
 import { ApiError } from "@/lib/api/client";
 import type { Slot } from "@/lib/api/types";
@@ -93,9 +94,9 @@ function renderPicker(props: Omit<Parameters<typeof Harness>[0], "spies">) {
   return { ...spies, ...view };
 }
 
-const times = () => screen.getByRole("group", { name: "Available times" });
+const times = () => screen.getByRole("group", { name: timeStep.times });
 /** The mobile week strip (the desktop calendar is a grid with the same name). */
-const week = () => screen.getByRole("group", { name: "Choose a date" });
+const week = () => screen.getByRole("group", { name: timeStep.chooseDate });
 
 beforeEach(() => pinNow());
 afterEach(() => {
@@ -109,8 +110,8 @@ describe("SlotPicker states", () => {
       availability: windows({}, { loadedRange: null, isPending: true }),
       initialDate: "2026-10-05",
     });
-    expect(screen.getByRole("status", { name: "Loading available times" })).toBeInTheDocument();
-    expect(screen.queryByRole("group", { name: "Available times" })).not.toBeInTheDocument();
+    expect(screen.getByRole("status", { name: timeStep.loadingTimes })).toBeInTheDocument();
+    expect(screen.queryByRole("group", { name: timeStep.times })).not.toBeInTheDocument();
     await expectNoAxeViolations(container);
   });
 
@@ -125,7 +126,7 @@ describe("SlotPicker states", () => {
     );
     const user = userEvent.setup();
     renderPicker({ availability, initialDate: "2026-10-05" });
-    expect(screen.getByText("We couldn't load available times")).toBeInTheDocument();
+    expect(screen.getByText(timeStep.timesFailed)).toBeInTheDocument();
     expect(screen.getByText("The booking system had a problem.")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Try again" }));
     expect(availability.refetch).toHaveBeenCalled();
@@ -137,7 +138,7 @@ describe("SlotPicker states", () => {
       availability: windows({}, { loadedRange: ["2026-10-01", "2026-10-31"] }),
       max: "2026-10-31",
     });
-    expect(screen.getByText("No times available right now")).toBeInTheDocument();
+    expect(screen.getByText(timeStep.noneAtAll.title)).toBeInTheDocument();
   });
 
   it("picks the month's first day with times once it has loaded", () => {
@@ -163,8 +164,8 @@ describe("SlotPicker states", () => {
       initialDate: "2026-10-05",
     });
     expect(screen.getByRole("heading", { name: /^Monday,? 5 October$/ })).toBeInTheDocument();
-    expect(screen.getByText("No free times on this day")).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: /^Next available/ }));
+    expect(screen.getByText(timeStep.noneOnDay)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /^Next free day/ }));
     expect(onDateChange).toHaveBeenLastCalledWith("2026-10-09", "user");
     expect(within(times()).getByRole("button", { name: "09:00" })).toBeInTheDocument();
   });
@@ -257,7 +258,7 @@ describe("SlotPicker times", () => {
       timeZone: "America/New_York",
     });
     renderPicker({ availability: windows({ [day]: [slotAt(day, "09:00")] }), initialDate: day });
-    expect(screen.getAllByText(/Times in Dublin time/)[0]).toHaveTextContent("different from your device");
+    expect(screen.getAllByText(/Times are in Dublin time/)[0]).toHaveTextContent(timeStep.timeZoneDiffers);
   });
 
   it("has no accessibility violations with times and deals shown", async () => {
@@ -350,7 +351,7 @@ describe("SlotPicker dates", () => {
     expect(screen.getByRole("button", { name: "Week" })).toHaveAttribute("aria-expanded", "true");
     expect(screen.queryByRole("button", { name: "Next week" })).not.toBeInTheDocument();
     // Both the desktop calendar and the mobile month view are grids in jsdom (CSS hides one).
-    const grids = screen.getAllByRole("grid", { name: "Choose a date" });
+    const grids = screen.getAllByRole("grid", { name: timeStep.chooseDate });
     expect(grids).toHaveLength(2);
     await user.click(
       within(must(grids[1], "month view")).getByRole("button", { name: "Tuesday 20 October 2026" }),
@@ -368,7 +369,7 @@ describe("SlotPicker dates", () => {
       }),
       initialDate: "2026-10-05",
     });
-    const grid = must(screen.getAllByRole("grid", { name: "Choose a date" })[0], "calendar");
+    const grid = must(screen.getAllByRole("grid", { name: timeStep.chooseDate })[0], "calendar");
     within(grid).getByRole("button", { name: "Monday 5 October 2026" }).focus();
     await user.keyboard("{ArrowRight}{Enter}");
     expect(onDateChange).toHaveBeenLastCalledWith("2026-10-06", "user");

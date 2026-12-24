@@ -14,7 +14,7 @@ class NoPaymentProvider : PaymentProvider {
     override fun expireCheckout(business: BusinessRow, providerRef: String, account: String?) = false // never created one
     override fun refund(request: RefundRequest): RefundResult = throw Errors.paymentsNotConfigured()
     override fun createBillingCheckout(business: BusinessRow, plan: Plan, returnUrl: String, ownerEmail: String?): BillingSession =
-        throw Errors.paymentsNotConfigured("Billing is not configured on this server.")
+        throw Errors.paymentsNotConfigured("You can't buy a plan here yet.")
     override fun createBillingPortal(business: BusinessRow, returnUrl: String): String =
-        throw Errors.paymentsNotConfigured("Billing is not configured on this server.")
+        throw Errors.paymentsNotConfigured("You can't buy a plan here yet.")
 }

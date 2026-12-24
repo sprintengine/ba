@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { Settings } from "lucide-react";
 import { useBookings, useCustomers } from "@/lib/api/hooks";
 import { useBusinessContext, usePermissions } from "@/lib/business/business-context";
+import { search as words } from "@/lib/copy/dashboard";
 import { useDebouncedValue } from "@/lib/hooks/use-debounced-value";
 import { useVocabulary } from "@/lib/vocabulary";
 import { dashboardHref, settingsNavText, visibleSettings } from "@/components/shells/dashboard-nav";
@@ -94,13 +95,13 @@ export function DashboardCommandSearch({ search, close }: { search: string; clos
           )}
           {loading && (
             <div className="flex items-center gap-2 px-3 py-2 text-xs text-subtle-foreground">
-              <Spinner className="size-3.5" /> Searching…
+              <Spinner className="size-3.5" /> {words.searching}
             </div>
           )}
         </>
       )}
       {perms.manageSettings && search.trim().length > 0 && !hasResults && (
-        <CommandGroup heading="Settings">
+        <CommandGroup heading={words.settings}>
           {visibleSettings(business, perms.can).map((s) => {
             const { label, description } = settingsNavText(s, v);
             return (

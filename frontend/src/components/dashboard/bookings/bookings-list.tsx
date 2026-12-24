@@ -5,6 +5,7 @@ import { Plus } from "lucide-react";
 import type { Booking } from "@/lib/api/types";
 import { useBookings, useInfiniteBookings, useResources, useServices } from "@/lib/api/hooks";
 import { useCurrentBusiness } from "@/lib/business/business-context";
+import { bookingsList } from "@/lib/copy/dashboard";
 import { bookingListQuery, isFilteredView, parseBookingFilters } from "@/lib/dashboard/booking-filters";
 import { todayInTz } from "@/lib/format/datetime";
 import { useNow } from "@/lib/hooks/use-now";
@@ -84,7 +85,7 @@ export function BookingsList() {
               onClick={() => openNewBooking()}
               icon={<Plus />}
               collapse={false}
-              label={`New ${v("booking")}`}
+              label={bookingsList.newBooking(v("booking"))}
               className="@max-[34rem]/list:aspect-square @max-[34rem]/list:px-0 @max-[34rem]/list:[&>span]:sr-only"
             />
           </>

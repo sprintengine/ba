@@ -1,3 +1,16 @@
+import { containing } from "@/test/containing";
+import {
+  checkStep,
+  describeStep,
+  doneStep,
+  fillingIn,
+  lookStep,
+  setupErrors,
+  setupPage,
+  startStep,
+  webAddress,
+  websiteStep,
+} from "@/lib/copy/setup";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -182,15 +195,15 @@ describe("OnboardingWizard", () => {
   it("goes from a template to review to a live business", async () => {
     const user = userEvent.setup();
     renderWizard();
-    expect(screen.getByRole("heading", { name: /set up your booking page/i })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: startStep.title })).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: /car wash and valeting/i }));
-    expect(await screen.findByRole("heading", { name: "Review your business" })).toBeInTheDocument();
-    expect(screen.getByText(/Started from the/)).toHaveTextContent("Car wash and valeting");
+    expect(await screen.findByRole("heading", { name: checkStep.title })).toBeInTheDocument();
+    expect(screen.getByText(/^You started from the/)).toHaveTextContent("Car wash and valeting");
     expect(screen.getByLabelText(/business name/i)).toHaveValue("Gleam Car Wash");
-    expect(screen.getByLabelText(/booking page address/i)).toHaveValue("gleam-car-wash");
+    expect(screen.getByLabelText(containing(webAddress.label))).toHaveValue("gleam-car-wash");
 
-    await user.click(must(screen.getAllByRole("button", { name: "Create business" })[0], "Create button"));
+    await user.click(must(screen.getAllByRole("button", { name: checkStep.create })[0], "Create button"));
     await waitFor(() => expect(api.createBusiness).toHaveBeenCalledTimes(1));
     expect(api.createBusiness.mock.calls[0]?.[0]).toMatchObject({
       name: "Gleam Car Wash",
@@ -198,14 +211,16 @@ describe("OnboardingWizard", () => {
     });
 
     // Look: the booking page's style, skippable.
-    expect(await screen.findByRole("heading", { name: "Your booking page" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: doneStep.address })).toBeInTheDocument();
     expect(screen.getByRole("radio", { name: /^Bold/ })).toHaveAttribute("aria-checked", "true");
-    await user.click(screen.getByRole("button", { name: "Skip for now" }));
+    await user.click(screen.getByRole("button", { name: setupPage.skip }));
     expect(api.updateBusiness).not.toHaveBeenCalled();
 
-    expect(await screen.findByRole("heading", { name: "Gleam Car Wash is live" })).toBeInTheDocument();
-    expect(screen.getByText(/Development payments are on/)).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /go to dashboard/i })).toHaveAttribute(
+    expect(
+      await screen.findByRole("heading", { name: doneStep.title("Gleam Car Wash") }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(containing(doneStep.payments.testBody))).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: containing(doneStep.dashboard) })).toHaveAttribute(
       "href",
       "/dashboard/gleam-car-wash",
     );
@@ -216,17 +231,19 @@ describe("OnboardingWizard", () => {
     renderWizard();
     await user.click(screen.getByRole("button", { name: /car wash and valeting/i }));
     await user.click(
-      must((await screen.findAllByRole("button", { name: "Create business" }))[0], "Create button"),
+      must((await screen.findAllByRole("button", { name: checkStep.create }))[0], "Create button"),
     );
-    expect(await screen.findByRole("heading", { name: "Your booking page" })).toBeInTheDocument();
-    expect(screen.getByRole("navigation", { name: "Setup progress" })).toHaveTextContent("Design");
+    expect(await screen.findByRole("heading", { name: doneStep.address })).toBeInTheDocument();
+    expect(screen.getByRole("navigation", { name: setupPage.progress })).toHaveTextContent("Design");
     await user.click(screen.getByRole("radio", { name: /^Editorial/ }));
-    await user.click(screen.getByRole("button", { name: /Use this style/ }));
+    await user.click(screen.getByRole("button", { name: containing(lookStep.use) }));
 
     await waitFor(() => expect(api.updateBusiness).toHaveBeenCalledTimes(1));
     expect(api.updateBusiness.mock.calls[0]?.[0]).toMatchObject({ branding: { portalStyle: "editorial" } });
     expect(api.publishSite).not.toHaveBeenCalled();
-    expect(await screen.findByRole("heading", { name: "Gleam Car Wash is live" })).toBeInTheDocument();
+    expect(
+      await screen.findByRole("heading", { name: doneStep.title("Gleam Car Wash") }),
+    ).toBeInTheDocument();
   });
 
   it("publishes the site in the chosen theme from the site step (business websites on)", async () => {
@@ -235,20 +252,22 @@ describe("OnboardingWizard", () => {
     renderWizard();
     await user.click(screen.getByRole("button", { name: /car wash and valeting/i }));
     await user.click(
-      must((await screen.findAllByRole("button", { name: "Create business" }))[0], "Create button"),
+      must((await screen.findAllByRole("button", { name: checkStep.create }))[0], "Create button"),
     );
-    expect(await screen.findByRole("heading", { name: "Your site" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: websiteStep.title })).toBeInTheDocument();
 
     await user.click(screen.getByRole("radio", { name: /Editorial/ }));
     expect(screen.getByRole("radio", { name: /Editorial/ })).toHaveAttribute("aria-checked", "true");
-    await user.click(screen.getByRole("button", { name: /Publish my site/ }));
+    await user.click(screen.getByRole("button", { name: containing(websiteStep.publish) }));
 
     await waitFor(() => expect(api.publishSite).toHaveBeenCalledTimes(1));
     expect(api.saveSite.mock.calls[0]?.[0]).toMatchObject({
       plan: { theme: "editorial" },
       baseVersion: null,
     });
-    expect(await screen.findByRole("heading", { name: "Gleam Car Wash is live" })).toBeInTheDocument();
+    expect(
+      await screen.findByRole("heading", { name: doneStep.title("Gleam Car Wash") }),
+    ).toBeInTheDocument();
   });
 
   it("drafts with AI, then blocks Create until problems are fixed", async () => {
@@ -256,31 +275,31 @@ describe("OnboardingWizard", () => {
     api.aiDraft.mockResolvedValue({ ...setup, source: "ai" });
     renderWizard();
 
-    await user.click(screen.getByRole("button", { name: /describe your business/i }));
+    await user.click(screen.getByRole("button", { name: containing(startStep.describe) }));
     await user.click(screen.getByRole("button", { name: "Car wash" }));
-    expect(screen.getByLabelText<HTMLTextAreaElement>(/about your business/i).value).toContain(
+    expect(screen.getByLabelText<HTMLTextAreaElement>(containing(describeStep.about)).value).toContain(
       "Gleam Car Wash",
     );
-    await user.click(screen.getByRole("button", { name: /draft my setup/i }));
+    await user.click(screen.getByRole("button", { name: containing(describeStep.submit) }));
 
-    expect(await screen.findByRole("heading", { name: /drafting your setup/i })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: containing(fillingIn.title) })).toBeInTheDocument();
     expect(api.aiDraft).toHaveBeenCalledWith(expect.objectContaining({ websiteUrl: null }));
     expect(
-      await screen.findByRole("heading", { name: "Review your business" }, { timeout: 4000 }),
+      await screen.findByRole("heading", { name: checkStep.title }, { timeout: 4000 }),
     ).toBeInTheDocument();
-    expect(screen.getByText("Drafted by AI")).toBeInTheDocument();
+    expect(screen.getByText(checkStep.byAi)).toBeInTheDocument();
 
     await user.clear(screen.getByLabelText(/business name/i));
-    expect(screen.getAllByText(/1 thing to fix/).length).toBeGreaterThan(0);
-    await user.click(must(screen.getAllByRole("button", { name: "Create business" })[0], "Create button"));
+    expect(screen.getAllByText(checkStep.thingsToFix(1)).length).toBeGreaterThan(0);
+    await user.click(must(screen.getAllByRole("button", { name: checkStep.create })[0], "Create button"));
     expect(api.createBusiness).not.toHaveBeenCalled();
-    expect(screen.getByLabelText(/business name/i)).toHaveAccessibleDescription(/enter your business name/i);
+    expect(screen.getByLabelText(/business name/i)).toHaveAccessibleDescription(setupErrors.businessName);
   });
 
   it("opens the describe step with the words typed on the home page", async () => {
     saveDescription("A dog groomer in Cork");
     renderWizard();
-    expect((await screen.findByLabelText<HTMLTextAreaElement>(/about your business/i)).value).toBe(
+    expect((await screen.findByLabelText<HTMLTextAreaElement>(containing(describeStep.about))).value).toBe(
       "A dog groomer in Cork",
     );
     expect(window.sessionStorage.length).toBe(0);
@@ -297,11 +316,11 @@ describe("OnboardingWizard", () => {
     api.searchParams = new URLSearchParams("template=car_wash");
     renderWizard();
 
-    expect(await screen.findByRole("heading", { name: "Review your business" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: checkStep.title })).toBeInTheDocument();
     expect(api.replace).toHaveBeenCalledWith("/onboarding", { scroll: false });
-    await user.click(must(screen.getAllByRole("button", { name: "Create business" })[0], "Create button"));
+    await user.click(must(screen.getAllByRole("button", { name: checkStep.create })[0], "Create button"));
     await waitFor(() =>
-      expect(screen.getByLabelText(/booking page address/i)).toHaveAccessibleDescription(
+      expect(screen.getByLabelText(containing(webAddress.label))).toHaveAccessibleDescription(
         /Taken\. Try gleam-car-wash-2/,
       ),
     );
@@ -318,6 +337,6 @@ describe("OnboardingWizard", () => {
 
     renderWizard();
     expect(await screen.findByLabelText(/business name/i)).toHaveValue("Gleam Galway");
-    expect(screen.getByLabelText(/booking page address/i)).toHaveValue("gleam-galway");
+    expect(screen.getByLabelText(containing(webAddress.label))).toHaveValue("gleam-galway");
   });
 });

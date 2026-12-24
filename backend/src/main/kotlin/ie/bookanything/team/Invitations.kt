@@ -30,7 +30,7 @@ object Invitations {
         return TeamRepository.activeMembershipsOf(conn, user.id)
             .firstOrNull { (memberId, _) -> MessageDigest.isEqual(tokens.inviteToken(memberId).toByteArray(Charsets.UTF_8), given) }
             ?.second
-            ?: throw Errors.notFound("Invitation")
+            ?: throw Errors.notFound("invitation")
     }
 
     /**
@@ -38,10 +38,10 @@ object Invitations {
      * is an error instead. Every plan has unlimited people who can sign in (docs/specs/pricing.md P2).
      */
     fun accept(conn: Connection, invite: MemberRow, user: CurrentUser, strict: Boolean): Boolean {
-        val business = BusinessRepository.findById(conn, invite.businessId) ?: throw Errors.notFound("Invitation")
+        val business = BusinessRepository.findById(conn, invite.businessId) ?: throw Errors.notFound("invitation")
         val existing = TeamRepository.membershipStatus(conn, invite.businessId, user.id)
         if (existing == "active") {
-            if (strict) throw Errors.conflict("You are already a member of ${business.name}.")
+            if (strict) throw Errors.conflict("You're already on the team at ${business.name}.")
             TeamRepository.markRemoved(conn, invite.id)
             return false
         }

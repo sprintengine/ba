@@ -71,7 +71,18 @@ const nextConfig: NextConfig = {
   // left the root providers, the group they shared with other small UI modules fell under 50 000 and was copied into
   // ~33 page chunks (+200 KB gzip on disk). At 35 000 it stays one shared chunk: total JS is back to main's size and
   // the first-load savings hold, for 2–5 more requests per route than before (20 000 cut more bytes but added ~14).
-  experimental: { cssChunking: "graph", turbopackChunking: { minChunkSize: 35_000 } },
+  // 30 000 since the words of each screen became small modules of their own (`turbopack.rules` below): at 35 000 they
+  // were copied into many page chunks (+120 KB gzip in all), and at 20 000 four routes went over their budget.
+  experimental: { cssChunking: "graph", turbopackChunking: { minChunkSize: 30_000 } },
+  // One file holds the words of a whole area (docs/writing.md); this gives each page only the words that it uses.
+  turbopack: {
+    rules: {
+      "*.ts": {
+        condition: { path: /src\/lib\/copy\/(?!rich)[a-z]+\.ts$/ },
+        loaders: ["./scripts/split-copy-loader.ts"],
+      },
+    },
+  },
   async rewrites() {
     return [
       { source: "/api/:path*", destination: `${backendOrigin}/:path*` },

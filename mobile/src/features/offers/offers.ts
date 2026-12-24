@@ -2,6 +2,7 @@
  * Pure helpers for the Offers screens (the website's offers-page and offer-card): the list's order, the card's
  * services and dates lines, the services a deal can be edited with, and the next time window to add.
  */
+import { offerForm, offersPage as copy } from "@shared/copy/services";
 import type { Offer, Service } from "@shared/api/types";
 import { OFFER_KIND_LABEL, OFFER_STATE, offerState, redemptionsText } from "@shared/offers/display";
 import type { OfferFormValues } from "@shared/offers/offer-form";
@@ -16,9 +17,9 @@ export function sortOffers(offers: readonly Offer[] | undefined): Offer[] {
 /** "Initial assessment, Follow-up", "A, B +3 more", or "2 services" when the names aren't loaded. */
 export function serviceNames(ids: readonly string[], services: readonly Service[]): string {
   const names = ids.map((id) => services.find((s) => s.id === id)?.name).filter((n): n is string => !!n);
-  if (names.length === 0) return `${ids.length} ${ids.length === 1 ? "service" : "services"}`;
+  if (names.length === 0) return copy.services(ids.length);
   if (names.length <= 2) return names.join(", ");
-  return `${names.slice(0, 2).join(", ")} +${names.length - 2} more`;
+  return copy.moreServices(names.slice(0, 2).join(", "), names.length - 2);
 }
 
 /** "1 Oct 2026 – 31 Dec 2026", "From …", "Until …", or null when the deal has no dates. */
@@ -26,9 +27,10 @@ export function validDates(
   offer: Pick<Offer, "validFrom" | "validUntil">,
   date: (d: string) => string,
 ): string | null {
-  if (offer.validFrom && offer.validUntil) return `${date(offer.validFrom)} – ${date(offer.validUntil)}`;
-  if (offer.validFrom) return `From ${date(offer.validFrom)}`;
-  if (offer.validUntil) return `Until ${date(offer.validUntil)}`;
+  if (offer.validFrom && offer.validUntil)
+    return copy.dates.between(date(offer.validFrom), date(offer.validUntil));
+  if (offer.validFrom) return copy.dates.from(date(offer.validFrom));
+  if (offer.validUntil) return copy.dates.until(date(offer.validUntil));
   return null;
 }
 
@@ -86,9 +88,9 @@ export function nextTimeWindow(windows: readonly Window[]): { start: string; end
 
 /** Quick picks for the days of the week. */
 export const DAY_PRESETS = [
-  { label: "Weekdays", days: [1, 2, 3, 4, 5] },
-  { label: "Weekends", days: [6, 7] },
-  { label: "Every day", days: [] },
+  { label: offerForm.when.weekdays, days: [1, 2, 3, 4, 5] },
+  { label: offerForm.when.weekends, days: [6, 7] },
+  { label: offerForm.when.everyDay, days: [] },
 ] as const;
 
 /** Whether `days` is exactly the preset's (in any order). */

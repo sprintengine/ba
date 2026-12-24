@@ -71,7 +71,7 @@ private suspend fun ApplicationCall.bodyText(maxBytes: Long): String? = try {
 private fun <T> decodeBody(deserializer: DeserializationStrategy<T>, text: String): T = try {
     ApiJson.decodeFromString(deserializer, text)
 } catch (e: MissingFieldException) {
-    throw Errors.invalid("Missing required fields.", e.missingFields.associateWith { "Required" })
+    throw Errors.invalid("Some details are missing.", e.missingFields.associateWith { FILL_IN })
 } catch (e: SerializationException) {
     throw Errors.invalid(describeSerializationError(e))
 } catch (e: IllegalArgumentException) {
@@ -92,8 +92,8 @@ private fun describeSerializationError(e: Exception): String {
 // ---- Path / query parameter parsing (never throws anything but ApiException) ----
 
 fun parseUuid(raw: String?, field: String): UUID {
-    if (raw.isNullOrBlank()) throw Errors.field(field, "Required")
-    return parseUuidOrNull(raw) ?: throw Errors.field(field, "Must be a valid id")
+    if (raw.isNullOrBlank()) throw Errors.field(field, FILL_IN)
+    return parseUuidOrNull(raw) ?: throw Errors.field(field, UNKNOWN_ID)
 }
 
 fun parseUuidOrNull(raw: String?): UUID? {
@@ -114,7 +114,7 @@ fun ApplicationCall.queryDate(name: String): LocalDate? =
     request.queryParameters[name]?.takeIf { it.isNotBlank() }?.let { parseDate(it, name) }
 
 fun ApplicationCall.requireQueryDate(name: String): LocalDate =
-    queryDate(name) ?: throw Errors.field(name, "Required (YYYY-MM-DD)")
+    queryDate(name) ?: throw Errors.field(name, DATE_EXAMPLE)
 
 /** An optional instant query parameter ([parseInstant]: ISO-8601 with offset, or local in [zone]). */
 fun ApplicationCall.queryInstant(name: String, zone: ZoneId): Instant? =
@@ -124,13 +124,13 @@ fun ApplicationCall.queryBool(name: String): Boolean? = when (request.queryParam
     null, "" -> null
     "true", "1" -> true
     "false", "0" -> false
-    else -> throw Errors.field(name, "Must be true or false")
+    else -> throw Errors.field(name, "Choose true or false")
 }
 
 fun ApplicationCall.queryLimit(default: Int = 50, max: Int = 200): Int {
     val raw = request.queryParameters["limit"] ?: return default
-    val n = raw.toIntOrNull() ?: throw Errors.field("limit", "Must be a number")
-    if (n < 1 || n > max) throw Errors.field("limit", "Must be between 1 and $max")
+    val n = raw.toIntOrNull() ?: throw Errors.field("limit", "Enter a number")
+    if (n < 1 || n > max) throw Errors.field("limit", "Enter a number from 1 to $max")
     return n
 }
 
@@ -138,18 +138,18 @@ fun parseDate(raw: String, field: String): LocalDate = try {
     if (raw.length != 10) throw DateTimeParseException("len", raw, 0)
     LocalDate.parse(raw)
 } catch (e: DateTimeParseException) {
-    throw Errors.field(field, "Must be a date in YYYY-MM-DD format")
+    throw Errors.field(field, DATE_EXAMPLE)
 }
 
 private val timeRegex = Regex("^([01]\\d|2[0-3]):([0-5]\\d)(:00)?$")
 
 fun parseTime(raw: String, field: String): LocalTime {
-    if (!timeRegex.matches(raw)) throw Errors.field(field, "Must be a time in HH:mm format")
+    if (!timeRegex.matches(raw)) throw Errors.field(field, TIME_EXAMPLE)
     return LocalTime.parse(raw.take(5))
 }
 
 fun parseZone(raw: String?, field: String = "timezone"): ZoneId {
-    if (raw.isNullOrBlank()) throw Errors.field(field, "Required")
+    if (raw.isNullOrBlank()) throw Errors.field(field, FILL_IN)
     return zoneOrNull(raw) ?: throw Errors.invalidTimezone(field)
 }
 
@@ -164,15 +164,15 @@ fun zoneOrNull(raw: String): ZoneId? {
  * date-time which is interpreted in the business timezone.
  */
 fun parseInstant(raw: String?, field: String, zone: ZoneId): Instant {
-    if (raw.isNullOrBlank()) throw Errors.field(field, "Required")
-    if (raw.length > 40) throw Errors.field(field, "Must be an ISO-8601 date-time")
+    if (raw.isNullOrBlank()) throw Errors.field(field, FILL_IN)
+    if (raw.length > 40) throw Errors.field(field, "Enter a date and time, like 2026-10-01T09:00:00+01:00")
     return try {
         OffsetDateTime.parse(raw).toInstant()
     } catch (e: DateTimeParseException) {
         try {
             LocalDateTime.parse(raw).atZone(zone).toInstant()
         } catch (e2: DateTimeParseException) {
-            throw Errors.field(field, "Must be an ISO-8601 date-time, e.g. 2026-10-01T09:00:00+01:00")
+            throw Errors.field(field, "Enter a date and time, like 2026-10-01T09:00:00+01:00")
         }
     }
 }

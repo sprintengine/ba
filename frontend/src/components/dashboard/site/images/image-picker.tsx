@@ -8,6 +8,7 @@ import { useDebouncedValue } from "@/lib/hooks/use-debounced-value";
 import { generatedImage, stockImage, uploadedImage } from "@/lib/site/images";
 import { GENERATED_PATTERNS } from "@/lib/site/plan";
 import { cn } from "@/lib/utils";
+import { photoPicker } from "@/lib/copy/website";
 import { ErrorState } from "@/components/common/feedback";
 import { ImageUploadDropzone } from "@/components/dashboard/image-upload";
 import { GeneratedArt, PATTERN_LABELS } from "@/components/site/generated-art";
@@ -58,17 +59,19 @@ export function ImagePicker({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent size="xl">
         <DialogHeader>
-          <DialogTitle>Choose an image</DialogTitle>
-          <DialogDescription>
-            Upload a photo of your own, pick a stock photo, or use a background drawn from your colours.
-          </DialogDescription>
+          <DialogTitle>{photoPicker.title}</DialogTitle>
+          <DialogDescription>{photoPicker.intro}</DialogDescription>
         </DialogHeader>
         <DialogBody>
           <Tabs defaultValue={sources[0]}>
             <TabsList>
-              {sources.includes("upload") && <TabsTrigger value="upload">Upload</TabsTrigger>}
-              {sources.includes("stock") && <TabsTrigger value="stock">Stock photos</TabsTrigger>}
-              {sources.includes("generated") && <TabsTrigger value="generated">Generated</TabsTrigger>}
+              {sources.includes("upload") && (
+                <TabsTrigger value="upload">{photoPicker.tabs.upload}</TabsTrigger>
+              )}
+              {sources.includes("stock") && <TabsTrigger value="stock">{photoPicker.tabs.stock}</TabsTrigger>}
+              {sources.includes("generated") && (
+                <TabsTrigger value="generated">{photoPicker.tabs.generated}</TabsTrigger>
+              )}
             </TabsList>
             <TabsContent value="upload">
               {props.uploadsEnabled ? (
@@ -80,8 +83,8 @@ export function ImagePicker({
               ) : (
                 <EmptyState
                   size="sm"
-                  title="Uploads aren't set up"
-                  description="Image storage isn't configured on this server. Use a stock photo or a generated background."
+                  title={photoPicker.uploadOff.title}
+                  description={photoPicker.uploadOff.body}
                 />
               )}
             </TabsContent>
@@ -107,11 +110,7 @@ function StockTab({ businessId, stockEnabled, onPick }: TabProps) {
   const track = useTrackStockDownload(businessId);
   if (!stockEnabled) {
     return (
-      <EmptyState
-        size="sm"
-        title="Stock photos aren't set up"
-        description="Add an Unsplash access key (UNSPLASH_ACCESS_KEY) on the server to search free stock photos. Until then, upload your own or use a generated background."
-      />
+      <EmptyState size="sm" title={photoPicker.stockOff.title} description={photoPicker.stockOff.body} />
     );
   }
   const choose = (photo: StockPhoto) => {
@@ -123,13 +122,13 @@ function StockTab({ businessId, stockEnabled, onPick }: TabProps) {
       <Input
         value={q}
         onChange={(e) => setQ(e.target.value)}
-        placeholder="Search photos, e.g. calm treatment room"
+        placeholder={photoPicker.searchPlaceholder}
         leading={<Search />}
-        aria-label="Search stock photos"
+        aria-label={photoPicker.search}
         autoFocus
       />
       {query.length < 2 ? (
-        <p className="text-sm text-muted-foreground">Type at least two letters to search Unsplash.</p>
+        <p className="text-sm text-muted-foreground">{photoPicker.typeMore}</p>
       ) : search.isError ? (
         <ErrorState error={search.error} onRetry={() => search.refetch()} />
       ) : !search.data ? (
@@ -139,7 +138,7 @@ function StockTab({ businessId, stockEnabled, onPick }: TabProps) {
           ))}
         </div>
       ) : search.data.results.length === 0 ? (
-        <p className="text-sm text-muted-foreground">No photos found. Try other words.</p>
+        <p className="text-sm text-muted-foreground">{photoPicker.none}</p>
       ) : (
         <ul className="grid max-h-[26rem] grid-cols-2 gap-3 overflow-y-auto sm:grid-cols-3">
           {search.data.results.map((photo) => (
@@ -149,7 +148,7 @@ function StockTab({ businessId, stockEnabled, onPick }: TabProps) {
                 onClick={() => choose(photo)}
                 className="group focus-ring relative block aspect-[4/3] w-full overflow-hidden rounded-lg bg-muted"
                 style={{ backgroundColor: photo.color ?? undefined }}
-                aria-label={`Use photo by ${photo.attribution.name}${photo.alt ? `: ${photo.alt}` : ""}`}
+                aria-label={photoPicker.use(photo.attribution.name, photo.alt)}
               >
                 {/* eslint-disable-next-line @next/next/no-img-element -- Unsplash hotlinking is required by their API terms */}
                 <img
@@ -166,9 +165,7 @@ function StockTab({ businessId, stockEnabled, onPick }: TabProps) {
           ))}
         </ul>
       )}
-      <p className="text-xs text-muted-foreground">
-        Photos from Unsplash. The photographer is credited on your site, as Unsplash requires.
-      </p>
+      <p className="text-xs text-muted-foreground">{photoPicker.credit}</p>
     </div>
   );
 }

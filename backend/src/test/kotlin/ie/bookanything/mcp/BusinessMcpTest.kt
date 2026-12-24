@@ -103,7 +103,7 @@ class BusinessMcpTest {
         val again = data(sim.call(token, "block_time", jsonObj("resourceId" to alex, "date" to "2026-10-12")))
         assertEquals("rejected", data(sim.call(token, "cancel_action", jsonObj("proposalId" to again.s("proposalId")))).s("status"))
         val late = sim.call(token, "confirm_action", jsonObj("proposalId" to again.s("proposalId")))
-        assertTrue(isError(late) && text(late).contains("declined"), text(late))
+        assertTrue(isError(late) && text(late).contains("turned down"), text(late))
         assertEquals(1, overrides(alex))
     }
 
@@ -200,7 +200,7 @@ class BusinessMcpTest {
         assertTrue(isError(unnamed) && text(unnamed).contains("Say which business") && text(unnamed).contains(other.slug), text(unnamed))
         val stranger = Fixtures.clinic(api)
         val foreign = sim.call(token, "get_schedule", jsonObj("business" to stranger.slug, "date" to "2026-10-07", "days" to 1))
-        assertTrue(isError(foreign) && text(foreign).contains("Not one of your businesses"), text(foreign))
+        assertTrue(isError(foreign) && text(foreign).contains("isn't one of your businesses"), text(foreign))
 
         assertStatus(HttpStatusCode.OK, api.patch(other.base, jsonOf("aiAgentsAccess" to "off"), clinic.owner.token))
         val off = sim.call(token, "get_schedule", jsonObj("business" to other.slug, "date" to "2026-10-07", "days" to 1))

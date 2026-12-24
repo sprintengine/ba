@@ -1,6 +1,7 @@
 import { StyleSheet, View } from "react-native";
 import { Globe } from "lucide-react-native";
-import { timeZoneLabel } from "@shared/format";
+import { timeStep } from "@shared/copy/booking";
+import { cityTime } from "@shared/format";
 import { Icon, Text } from "~/ui";
 import { space } from "~/ui/tokens";
 
@@ -13,19 +14,18 @@ export function deviceTimeZone(): string | null {
   }
 }
 
-/** "Times in Dublin time (IST)", noting when that differs from the phone's zone. */
+/** "Times are in Dublin time.", noting when that differs from the phone's zone. */
 export function TimezoneNote({ timeZone }: { timeZone: string }) {
-  const city = timeZone.split("/").pop()?.replace(/_/g, " ") ?? timeZone;
   const differs = deviceTimeZone() !== timeZone;
   return (
     <View style={styles.row}>
       <Icon icon={Globe} size={14} color="subtleForeground" />
       <Text variant="footnote" tone="muted" style={styles.text}>
-        Times in {city} time ({timeZoneLabel(timeZone)})
+        {timeStep.timeZone(cityTime(timeZone))}
         {differs ? (
           <Text variant="footnote" tone="subtle">
             {" "}
-            · different from your phone
+            {timeStep.timeZoneDiffers}
           </Text>
         ) : null}
       </Text>

@@ -119,26 +119,26 @@ class NotificationHandler(
             PaymentStatus.PAID -> when {
                 b.amountPaidInPersonCents > 0 -> "Paid: ${m(b.amountPaidCents)}"
                 b.depositCents != null && b.amountPaidCents < b.priceCents ->
-                    "Deposit paid: ${m(b.amountPaidCents)} (${m(b.priceCents - b.amountPaidCents)} due at the venue)"
+                    "Deposit paid: ${m(b.amountPaidCents)} (${m(b.priceCents - b.amountPaidCents)} to pay in person)"
                 else -> "Paid online: ${m(b.amountPaidCents)}"
             }
             PaymentStatus.PARTIALLY_REFUNDED, PaymentStatus.REFUNDED -> "Paid ${m(b.amountPaidCents)}, refunded ${m(b.amountRefundedCents)}"
-            PaymentStatus.PAY_AT_VENUE -> "Pay at the venue: ${m(b.priceCents)}"
-            PaymentStatus.PENDING -> "Awaiting payment: ${m(b.onlineAmountCents)}"
+            PaymentStatus.PAY_AT_VENUE -> "Pay in person: ${m(b.priceCents)}"
+            PaymentStatus.PENDING -> "Not paid yet: ${m(b.onlineAmountCents)}"
             PaymentStatus.NOT_REQUIRED, PaymentStatus.FAILED -> if (b.priceCents == 0) "Free" else null
         }
         val p = business.policies
         val window = if (p.cancellationNoticeHours ==
             0
         ) {
-            "any time before the start"
+            "any time before it starts"
         } else {
-            "up to ${hours(p.cancellationNoticeHours)} before the start"
+            "up to ${hours(p.cancellationNoticeHours)} before it starts"
         }
         val policy = when {
-            p.allowCustomerCancel && p.allowCustomerReschedule -> "Need to change plans? You can cancel or reschedule online $window."
-            p.allowCustomerCancel -> "Need to change plans? You can cancel online $window."
-            else -> "Need to change plans? Please contact ${business.name}."
+            p.allowCustomerCancel && p.allowCustomerReschedule -> "Need to change it? You can cancel or move it online $window."
+            p.allowCustomerCancel -> "Can't come? You can cancel online $window."
+            else -> "Need to change it? Please contact ${business.name}."
         }
         return BookingFacts(
             customerName = b.customer.name,
@@ -149,7 +149,7 @@ class NotificationHandler(
             durationText = duration(b.durationMinutes),
             withText = b.resources.filter { it.kind == "person" }.joinToString(", ") { it.name }.ifEmpty { null },
             locationText = when (locationType) {
-                "online" -> "Online (${business.name} will send joining details)"
+                "online" -> "Online (${business.name} will tell you how to join)"
                 "customer" -> "At your address"
                 else -> addressText(business)
             },

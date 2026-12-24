@@ -13,8 +13,8 @@ data class DateRange(val from: LocalDate, val to: LocalDate) {
 
     /** This range, or a field error on `to` when it ends before it starts or covers more than [maxDays] days. */
     fun requireValid(maxDays: Long): DateRange {
-        if (to.isBefore(from)) throw Errors.field("to", "Must be on or after from")
-        if (days > maxDays) throw Errors.field("to", "The range can be at most $maxDays days")
+        if (to.isBefore(from)) throw Errors.field("to", "The last day can't be before the first day")
+        if (days > maxDays) throw Errors.field("to", "Choose $maxDays days or fewer")
         return this
     }
 

@@ -8,6 +8,7 @@ import { ASSISTANT_NAME } from "@/lib/assistant/constants";
 import type { ChatError } from "@/lib/assistant/chat-state";
 import { useCurrentBusiness, usePermissions } from "@/lib/business/business-context";
 import { cn } from "@/lib/utils";
+import { assistant } from "@/lib/copy/account";
 import { dashboardHref } from "@/components/shells/dashboard-nav";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAssistant } from "./assistant-context";
@@ -51,13 +52,13 @@ function Bubble({
         <p className="max-w-[85%] rounded-2xl rounded-br-md bg-primary px-3.5 py-2 text-sm whitespace-pre-wrap text-primary-foreground">
           {message.text}
         </p>
-        <span className="sr-only">You said</span>
+        <span className="sr-only">{assistant.you}</span>
       </li>
     );
   }
   return (
     <li className="flex flex-col gap-2.5" aria-busy={live || undefined}>
-      <span className="sr-only">{ASSISTANT_NAME} said</span>
+      <span className="sr-only">{assistant.bo(ASSISTANT_NAME)}</span>
       <ToolActivityList tools={message.tools} />
       {message.text && (
         <div className="max-w-[95%] text-sm leading-6 text-foreground">
@@ -84,10 +85,10 @@ function TurnError({ error }: { error: ChatError }) {
     >
       <p className="font-medium">
         {limit
-          ? "Out of AI credits for this month"
+          ? assistant.outOfCredits
           : error.code === "AI_NOT_CONFIGURED"
-            ? "AI isn't set up yet"
-            : "That didn't go through"}
+            ? assistant.off.title
+            : assistant.failed}
       </p>
       <p>{error.message}</p>
       {limit && manageBilling && (
@@ -95,7 +96,7 @@ function TurnError({ error }: { error: ChatError }) {
           href={dashboardHref(business.slug, "settings/billing")}
           className="font-medium underline underline-offset-2"
         >
-          See usage and plans
+          {assistant.seePlans}
         </Link>
       )}
     </div>
@@ -131,11 +132,8 @@ export function ChatMessages({ onNavigate }: { onNavigate: () => void }) {
     return (
       <div className="flex flex-col items-center gap-3 py-6 text-center">
         <BoCharacter mood={mood} size={72} />
-        <p className="text-sm font-medium">What can I help with?</p>
-        <p className="max-w-xs text-sm text-muted-foreground">
-          Ask about your schedule, find a free slot, or tell me what to change. I&apos;ll show you every
-          change before it happens.
-        </p>
+        <p className="text-sm font-medium">{assistant.welcome}</p>
+        <p className="max-w-xs text-sm text-muted-foreground">{assistant.welcomeBody}</p>
         <QuickActions className="justify-center" onNavigate={onNavigate} />
       </div>
     );
@@ -151,7 +149,7 @@ export function ChatMessages({ onNavigate }: { onNavigate: () => void }) {
         role="log"
         aria-live="polite"
         aria-busy={chat.busy}
-        aria-label={`Conversation with ${ASSISTANT_NAME}`}
+        aria-label={assistant.chatLabel(ASSISTANT_NAME)}
       >
         <ol className="flex flex-col gap-5">
           {messages.map((m) => (
@@ -161,7 +159,7 @@ export function ChatMessages({ onNavigate }: { onNavigate: () => void }) {
       </div>
       {waiting && (
         <p className="flex items-center gap-2 text-sm text-muted-foreground" role="status">
-          <BoCharacter mood="thinking" size={28} /> {ASSISTANT_NAME} is thinking…
+          <BoCharacter mood="thinking" size={28} /> {assistant.thinking(ASSISTANT_NAME)}
         </p>
       )}
       {failed && <TurnError error={failed} />}

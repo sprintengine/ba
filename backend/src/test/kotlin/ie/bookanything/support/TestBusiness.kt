@@ -102,7 +102,7 @@ class TestServiceBuilder(name: String, minutes: Int) {
         service = service.copy(priceCents = cents, paymentMode = "deposit", depositCents = deposit)
     }
 
-    /** Paid at the venue. */
+    /** Paid in person. */
     fun atVenue(cents: Int) {
         service = service.copy(priceCents = cents, paymentMode = "at_venue", depositCents = null)
     }

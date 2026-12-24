@@ -1,6 +1,7 @@
 import { act, fireEvent, screen, waitFor } from "@testing-library/react-native";
 import * as WebBrowser from "expo-web-browser";
 import { View } from "react-native";
+import { listingSettings as copy } from "@shared/copy/settings";
 import { business } from "@shared/api/__tests__/fixtures/business";
 import { marketplaceSettings, marketplaceSettingsSparse } from "@shared/api/__tests__/fixtures/marketplace";
 import type { MarketplaceSettings as Settings } from "@shared/api/types";
@@ -41,18 +42,16 @@ describe("Settings › Marketplace", () => {
     render();
     const listed = await screen.findByTestId("marketplace-listed");
     expect(listed).toHaveProp("value", true);
-    expect(listed.props.accessibilityHint).toBe(
-      "Commission-free: bookings from the marketplace cost you nothing extra.",
-    );
+    expect(listed.props.accessibilityHint).toBe(copy.listing.showHelp);
     expect(screen.getByTestId("marketplace-category")).toHaveAccessibleName("Category: Physiotherapy");
     expect(screen.getByTestId("marketplace-location")).toHaveAccessibleName(
-      "You're on the map. We found your address and placed you to your street address.",
+      `${copy.place.found}. ${copy.place.foundHelp("address")}`,
     );
     expect(screen.queryByTestId("marketplace-plan")).toBeNull();
 
     await act(async () => fireEvent(listed, "valueChange", false));
     await waitFor(() => expect(puts).toEqual([{ listed: false, category: "physio" }]));
-    expect(await screen.findByText("Removed from the marketplace")).toBeOnTheScreen();
+    expect(await screen.findByText(copy.done.removed)).toBeOnTheScreen();
   });
 
   it("saves a new category straight away while listed", async () => {
@@ -61,7 +60,7 @@ describe("Settings › Marketplace", () => {
     fireEvent.press(await screen.findByTestId("marketplace-category"));
     await act(async () => fireEvent.press(await screen.findByRole("button", { name: "Dentistry" })));
     await waitFor(() => expect(puts).toEqual([{ listed: true, category: "dental" }]));
-    expect(await screen.findByText("Category saved")).toBeOnTheScreen();
+    expect(await screen.findByText(copy.done.category)).toBeOnTheScreen();
   });
 
   it("keeps an unlisted business's category until it lists, and finds it on the marketplace", async () => {
@@ -72,9 +71,9 @@ describe("Settings › Marketplace", () => {
     expect(puts).toEqual([]);
     await act(async () => fireEvent(screen.getByTestId("marketplace-listed"), "valueChange", true));
     await waitFor(() => expect(puts).toEqual([{ listed: true, category: "dental" }]));
-    expect(await screen.findByText(`${business.name} is on the marketplace`)).toBeOnTheScreen();
+    expect(await screen.findByText(copy.done.listed(business.name))).toBeOnTheScreen();
 
-    fireEvent.press(screen.getByRole("button", { name: "Browse the marketplace" }));
+    fireEvent.press(screen.getByRole("button", { name: copy.listing.browse }));
     expect(WebBrowser.openBrowserAsync).toHaveBeenCalledWith(expect.stringMatching(/\/explore$/));
   });
 
@@ -82,15 +81,15 @@ describe("Settings › Marketplace", () => {
     api(marketplaceSettingsSparse);
     render();
     expect(await screen.findByTestId("marketplace-location")).toHaveAccessibleName(
-      "Add your address. Without one you won't show up in location searches. Add it in General settings.",
+      `${copy.place.missing}. ${copy.place.missingHelp}`,
     );
     fireEvent.press(screen.getByTestId("marketplace-open-general"));
     expect(await screen.findByTestId("general-screen")).toBeOnTheScreen();
   });
 
   it.each([
-    ["pending", "We're locating your address"],
-    ["not_found", "We couldn't find your address"],
+    ["pending", copy.place.checking],
+    ["not_found", copy.place.notFound],
   ] as const)("explains the %s location", async (locationStatus, title) => {
     api({ ...marketplaceSettings, location: null, locationStatus });
     render();
@@ -100,11 +99,9 @@ describe("Settings › Marketplace", () => {
   it("when the plan doesn't include it: a neutral note, no way to buy, and listing is off", async () => {
     api({ ...marketplaceSettingsSparse, eligible: false });
     render();
-    expect(await screen.findByTestId("marketplace-plan")).toHaveTextContent(
-      /isn't part of this business's current plan/,
-    );
+    expect(await screen.findByTestId("marketplace-plan")).toHaveTextContent(/Explore isn't in your plan/);
     expect(screen.getByTestId("marketplace-listed").props.accessibilityHint).toBe(
-      "Not included in your current plan.",
+      "Your plan doesn't include this.",
     );
     expect(screen.queryByText(/See plans|Upgrade|Pro/)).toBeNull();
   });
@@ -115,7 +112,7 @@ describe("Settings › Marketplace", () => {
     fireEvent(await screen.findByTestId("marketplace-listed"), "valueChange", true);
     expect(await screen.findByTestId("marketplace-plan")).toBeOnTheScreen();
     expect(screen.getByTestId("marketplace-listed").props.accessibilityHint).toBe(
-      "Not included in your current plan.",
+      "Your plan doesn't include this.",
     );
     expect(screen.queryByText("Upgrade to list")).toBeNull();
   });

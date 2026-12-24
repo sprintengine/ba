@@ -2,11 +2,10 @@ import { router } from "expo-router";
 import { useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { Check, ChevronsUpDown, Plus, UserRound } from "lucide-react-native";
+import { businessMenu } from "@shared/copy/shared";
 import { BusinessAvatar, Icon, ListRow, Sheet, Text, useTheme } from "~/ui";
 import { MIN_TOUCH, radius, space } from "~/ui/tokens";
 import { rememberVisit, useSignedInMe } from "./session";
-
-const ROLE_LABEL = { owner: "Owner", admin: "Admin", staff: "Staff" } as const;
 
 /**
  * Switches between the businesses someone belongs to and their own bookings (the website's business switcher).
@@ -44,7 +43,7 @@ export function BusinessSwitcher({
       <Pressable
         testID="business-switcher"
         accessibilityRole="button"
-        accessibilityLabel={`${label}. Switch business`}
+        accessibilityLabel={businessMenu.spoken(label)}
         onPress={() => setOpen(true)}
         style={({ pressed }) => [
           compact ? styles.compact : styles.full,
@@ -75,7 +74,7 @@ export function BusinessSwitcher({
       </Pressable>
       <Sheet visible={open} onClose={() => setOpen(false)} title="Switch to" testID="business-switcher-sheet">
         <Text variant="caption" tone="subtle">
-          YOUR BUSINESSES
+          {businessMenu.title}
         </Text>
         <View>
           {memberships.map((m) => (
@@ -86,7 +85,7 @@ export function BusinessSwitcher({
                 <BusinessAvatar name={m.name} logoUrl={m.branding.logoUrl} color={m.branding.primaryColor} />
               }
               title={m.name}
-              subtitle={ROLE_LABEL[m.role]}
+              subtitle={businessMenu.roles[m.role]}
               selected={m.slug === current}
               chevron={false}
               trailing={m.slug === current ? <Icon icon={Check} color="brand" /> : undefined}
@@ -96,7 +95,7 @@ export function BusinessSwitcher({
           <ListRow
             testID="switch-new-business"
             icon={Plus}
-            title="Set up a new business"
+            title={businessMenu.create}
             chevron={false}
             onPress={() => {
               setOpen(false);
@@ -105,13 +104,13 @@ export function BusinessSwitcher({
           />
         </View>
         <Text variant="caption" tone="subtle">
-          AS A CUSTOMER
+          As a customer
         </Text>
         <ListRow
           testID="switch-to-customer"
           icon={UserRound}
           title="My bookings"
-          subtitle="What you've booked, anywhere on bookanything"
+          subtitle="What you've booked for yourself"
           selected={current === null}
           chevron={false}
           trailing={current === null ? <Icon icon={Check} color="brand" /> : undefined}

@@ -40,6 +40,7 @@ import { afterToRefind, nextSlotWindows } from "@/lib/booking/next-slot";
 import { maxBookableDate, pickerWindows, withBookableTime } from "@/lib/booking/windows";
 import { todayInTz, toPlainDate, toTimeOfDay, type PlainDate } from "@/lib/format";
 import { useVocabulary } from "@/lib/vocabulary";
+import { timeStep } from "@/lib/copy/booking";
 
 type NavigationMode = "push" | "replace";
 
@@ -69,11 +70,7 @@ export function useBookingFlow(business: PublicBusiness, services: PublicService
     nav,
     details,
     onSlotTaken: () => {
-      time.setConflict(
-        time.nextOnly
-          ? "Someone just booked that time. Here's the next one available."
-          : "Someone just booked that time. We've refreshed the times so you can pick another.",
-      );
+      time.setConflict(time.nextOnly ? timeStep.justTakenNext : timeStep.justTaken);
       url.navigate({ ...nav.sel, time: null, step: "time" }, "push");
     },
   });

@@ -15,13 +15,13 @@ function sourceFiles(dir: string): string[] {
 }
 
 describe("website claims", () => {
-  it("W5 says that Stripe's card fees apply wherever it says 0% platform fee", () => {
+  it("W5 says that Stripe's card fees apply wherever it says that we take no cut", () => {
     const alone: string[] = [];
     for (const file of sourceFiles(SRC)) {
       const text = readFileSync(file, "utf8");
-      for (const match of text.matchAll(/0% platform fee/gi)) {
-        const after = text.slice(match.index, match.index + 300);
-        if (!/Stripe/.test(after)) alone.push(`${relative(SRC, file)} at ${match.index}`);
+      for (const match of text.matchAll(/0% platform fee|take a cut/gi)) {
+        const near = text.slice(Math.max(0, match.index - 300), match.index + 300);
+        if (!/Stripe/.test(near)) alone.push(`${relative(SRC, file)} at ${match.index}`);
       }
     }
     expect(alone).toEqual([]);

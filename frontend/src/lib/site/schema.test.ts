@@ -1,3 +1,4 @@
+import { websiteErrors } from "@/lib/copy/website";
 import { describe, expect, it } from "vitest";
 import { must } from "@/test/must";
 import type { HeroContent } from "@/lib/api/types";
@@ -13,7 +14,7 @@ describe("site plan schema (mirrors the backend)", () => {
     expect(heroSchema.safeParse({ ...hero, headline: "x".repeat(LIMITS.headline) }).success).toBe(true);
     const over = heroSchema.safeParse({ ...hero, headline: "x".repeat(LIMITS.headline + 1) });
     expect(over.success).toBe(false);
-    expect(over.error?.issues[0]?.message).toBe(`Headline can be at most ${LIMITS.headline} characters`);
+    expect(over.error?.issues[0]?.message).toBe(websiteErrors.tooLong(LIMITS.headline));
   });
 
   it("requires required text and turns empty optional text into null", () => {
@@ -72,10 +73,10 @@ describe("site plan schema (mirrors the backend)", () => {
 
   it("checks palette contrast like the server", () => {
     expect(paletteProblem("#0e7c70", "primary")).toBeNull();
-    expect(paletteProblem("#ffff00", "primary")).toMatch(/Too light for buttons/);
-    expect(paletteProblem("#fde68a", "accent")).toMatch(/Too light for accents/);
+    expect(paletteProblem("#ffff00", "primary")).toMatch(websiteErrors.tooLight);
+    expect(paletteProblem("#fde68a", "accent")).toMatch(websiteErrors.tooLight);
     expect(paletteProblem(null, "accent")).toBeNull();
-    expect(paletteProblem("teal", "primary")).toBe("Pick a colour");
+    expect(paletteProblem("teal", "primary")).toBe(websiteErrors.colour);
   });
 });
 
@@ -92,9 +93,9 @@ describe("planIssues / normalizePlan", () => {
       ),
     };
     const issues = planIssues(broken);
-    expect(issues.sections.hero).toEqual({ headline: "Required" });
-    expect(issues.palette.primaryColor).toMatch(/Too light/);
-    expect(issues.seo.title).toMatch(/at most 70/);
+    expect(issues.sections.hero).toEqual({ headline: websiteErrors.empty });
+    expect(issues.palette.primaryColor).toMatch(websiteErrors.tooLight);
+    expect(issues.seo.title).toMatch(websiteErrors.tooLong(70));
     expect(issues.count).toBe(3);
   });
 

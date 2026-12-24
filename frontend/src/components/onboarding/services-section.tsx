@@ -6,6 +6,7 @@ import { PAYMENT_MODE_COPY } from "@/lib/catalog/services";
 import type { SetupAction } from "@/lib/onboarding/actions";
 import { durationLabel, priceLabel } from "@/lib/booking/quote";
 import type { SetupErrors } from "@/lib/onboarding/types";
+import { servicesPart } from "@/lib/copy/setup";
 import { Button } from "@/components/ui/button";
 import { ItemRow, SectionCard } from "./section-card";
 import { ServiceEditor } from "./service-editor";
@@ -29,18 +30,14 @@ export function ServicesSection({
     <SectionCard
       id="section-services"
       icon={<Layers />}
-      title="Services"
-      summary={
-        count === 0
-          ? "What customers can book."
-          : `${count} ${count === 1 ? "service" : "services"} customers can book.`
-      }
+      title={servicesPart.title}
+      summary={count === 0 ? servicesPart.summaryEmpty : servicesPart.summary(count)}
       problems={problems}
     >
       <div className="flex flex-col gap-3">
         {count === 0 ? (
           <p className="rounded-lg border border-dashed border-border px-4 py-6 text-center text-sm text-muted-foreground">
-            Add at least one service so customers have something to book.
+            {servicesPart.empty}
           </p>
         ) : (
           <ul className="flex flex-col gap-2">
@@ -61,12 +58,12 @@ export function ServicesSection({
                       style={{ backgroundColor: s.color }}
                     />
                   }
-                  title={s.name.trim() || "Unnamed service"}
+                  title={s.name.trim() || servicesPart.noName}
                   meta={[
                     durationLabel(s),
                     s.category,
                     PAYMENT_MODE_COPY[s.paymentMode].short,
-                    s.requiresApproval ? "Needs approval" : null,
+                    s.requiresApproval ? servicesPart.needsApproval : null,
                   ]
                     .filter(Boolean)
                     .join(" · ")}
@@ -94,7 +91,7 @@ export function ServicesSection({
           }}
         >
           <Plus />
-          Add service
+          {servicesPart.add}
         </Button>
       </div>
     </SectionCard>

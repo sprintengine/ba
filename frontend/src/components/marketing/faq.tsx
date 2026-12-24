@@ -3,6 +3,7 @@
 import { Accordion } from "radix-ui";
 import { Plus } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { RichText } from "@/components/common/rich-text";
 
 export type FaqItem = { question: string; answer: React.ReactNode };
 
@@ -36,5 +37,25 @@ export function Faq({ items, className }: { items: FaqItem[]; className?: string
         </Accordion.Item>
       ))}
     </Accordion.Root>
+  );
+}
+
+/** An answer from lib/copy: its paragraphs, then a link to another website if it has one. */
+export function FaqAnswer({ text, link }: { text: string[]; link?: { label: string; href: string } }) {
+  return (
+    <>
+      {text.map((paragraph) => (
+        <p key={paragraph}>
+          <RichText text={paragraph} />
+        </p>
+      ))}
+      {link && (
+        <p>
+          <a href={link.href} target="_blank" rel="noopener noreferrer">
+            {link.label}
+          </a>
+        </p>
+      )}
+    </>
   );
 }

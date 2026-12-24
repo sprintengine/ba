@@ -7,6 +7,7 @@ import { touchHitArea } from "@/components/ui/touch";
 import { VocabularyProvider } from "@/lib/vocabulary";
 import { THEME_FONT_CLASSES } from "@/lib/site/fonts";
 import { cn } from "@/lib/utils";
+import { businessPageFrame } from "@/lib/copy/shared";
 import { Logo, LogoMark } from "@/components/brand/logo";
 import { siteScopeProps } from "@/components/site/site-scope";
 import { BusinessTile } from "./business-tile";
@@ -130,7 +131,7 @@ function ShellBrand({ business, linkHome }: { business: PublicShellBusiness; lin
     <Link
       href={`/${business.slug}`}
       className="focus-ring flex min-h-11 min-w-0 items-center gap-3 rounded-md"
-      aria-label={`${business.name} home`}
+      aria-label={businessPageFrame.homeLink(business.name)}
     >
       {brand}
     </Link>
@@ -186,7 +187,7 @@ function PoweredByBadge() {
       )}
     >
       <LogoMark className="h-3.5 w-auto" aria-hidden title="" />
-      Powered by bookanything
+      {businessPageFrame.poweredBy}
     </a>
   );
 }

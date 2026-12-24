@@ -9,6 +9,7 @@ import type { AssistantAction, AssistantActionStatus } from "@/lib/api/types";
 import { useCurrentBusiness } from "@/lib/business/business-context";
 import { formatTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { changeCard } from "@/lib/copy/account";
 import { dashboardHref } from "@/components/shells/dashboard-nav";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -18,11 +19,11 @@ const STATUS: Record<
   AssistantActionStatus,
   { label: string; tone: "neutral" | "success" | "warning" | "danger" | "info" }
 > = {
-  pending: { label: "Needs your OK", tone: "info" },
-  confirmed: { label: "Done", tone: "success" },
-  rejected: { label: "Declined", tone: "neutral" },
-  expired: { label: "Expired", tone: "neutral" },
-  failed: { label: "Didn't work", tone: "danger" },
+  pending: { label: changeCard.status.pending, tone: "info" },
+  confirmed: { label: changeCard.status.confirmed, tone: "success" },
+  rejected: { label: changeCard.status.rejected, tone: "neutral" },
+  expired: { label: changeCard.status.expired, tone: "neutral" },
+  failed: { label: changeCard.status.failed, tone: "danger" },
 };
 
 /**
@@ -46,7 +47,7 @@ export function ProposalCard({
       action={action}
       confirm={confirm}
       reject={reject}
-      retryHint="Ask Bo to try again."
+      retryHint={changeCard.askBoAgain}
       where={dashboardWhere(business)}
       onNavigate={onNavigate}
     />
@@ -140,7 +141,7 @@ export function ProposalView({
                 {c.before != null && c.after != null ? (
                   <span className="flex flex-wrap items-center gap-1.5">
                     <del className="text-subtle-foreground decoration-subtle-foreground/60">{c.before}</del>
-                    <ArrowRight className="size-3.5 text-subtle-foreground" aria-label="to" />
+                    <ArrowRight className="size-3.5 text-subtle-foreground" aria-label={changeCard.to} />
                     <span className="font-medium">{c.after}</span>
                   </span>
                 ) : c.after != null ? (
@@ -157,7 +158,7 @@ export function ProposalView({
       {p.items.length > 0 && (
         <ul
           className="flex max-h-56 flex-col divide-y divide-border-subtle overflow-y-auto rounded-lg border border-border-subtle text-sm"
-          aria-label="Affected"
+          aria-label={changeCard.affected}
         >
           {p.items.map((item, i) => (
             <li key={i} className="px-3 py-2">
@@ -196,11 +197,11 @@ export function ProposalView({
             disabled={confirm.isPending}
             onClick={() => run(reject)}
           >
-            Decline
+            {changeCard.decline}
           </Button>
           <span className="ml-auto flex items-center gap-1 text-xs text-subtle-foreground">
-            <Clock className="size-3" aria-hidden /> until{" "}
-            {formatTime(action.expiresAt, where.timezone, where.locale)}
+            <Clock className="size-3" aria-hidden />{" "}
+            {changeCard.until(formatTime(action.expiresAt, where.timezone, where.locale))}
           </span>
         </div>
       )}
@@ -245,19 +246,18 @@ function ClosedNote({ action, retryHint }: { action: AssistantAction; retryHint:
     <>
       {action.status === "failed" && (
         <p className="flex gap-1.5 text-sm text-danger" role="status">
-          <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />{" "}
-          {action.error ?? "This couldn't be completed."} {retryHint}
+          <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden /> {action.error ?? changeCard.failed}{" "}
+          {retryHint}
         </p>
       )}
       {action.status === "expired" && (
         <p className="flex gap-1.5 text-sm text-muted-foreground">
-          <Clock className="mt-0.5 size-4 shrink-0" aria-hidden /> This proposal expired before it was
-          confirmed, so nothing changed.
+          <Clock className="mt-0.5 size-4 shrink-0" aria-hidden /> {changeCard.expired}
         </p>
       )}
       {action.status === "rejected" && (
         <p className="flex gap-1.5 text-sm text-muted-foreground">
-          <CircleSlash className="mt-0.5 size-4 shrink-0" aria-hidden /> Declined. Nothing changed.
+          <CircleSlash className="mt-0.5 size-4 shrink-0" aria-hidden /> {changeCard.declined}
         </p>
       )}
     </>
@@ -272,15 +272,14 @@ const SAMPLE: AssistantAction = {
   tool: "example",
   status: "pending",
   proposal: {
-    title: "Move two bookings to Aoife",
-    summary: "Sam is off on Friday afternoon, and Aoife is free at both times.",
-    changes: [{ label: "With", before: "Sam", after: "Aoife" }],
-    items: [
-      { title: "15:30 · Rory", detail: "Follow-up" },
-      { title: "16:15 · Jo", detail: "First visit" },
+    title: changeCard.example.title,
+    summary: changeCard.example.summary,
+    changes: [
+      { label: changeCard.example.with, before: changeCard.example.before, after: changeCard.example.after },
     ],
+    items: [...changeCard.example.items],
     warnings: [],
-    confirmLabel: "Move both",
+    confirmLabel: changeCard.example.action,
     destructive: false,
   },
   result: null,

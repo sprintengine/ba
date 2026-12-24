@@ -2,6 +2,7 @@ import { fireEvent, screen, waitFor, within } from "@testing-library/react-nativ
 import { booking, customer, customerSparse } from "@shared/api/__tests__/fixtures/bookings";
 import { customerGroup } from "@shared/api/__tests__/fixtures/catalog";
 import type { Customer, CustomerDetail as Detail } from "@shared/api/types";
+import * as dashboardCopy from "@shared/copy/dashboard";
 import { apiError, calls, json, mockApi } from "~/test/api-mock";
 import { B, renderOpsScreen } from "~/test/render-ops-screen";
 import * as layout from "~/ui/layout";
@@ -36,7 +37,7 @@ describe("CustomersScreen", () => {
     renderOpsScreen(<CustomersScreen />, { section: "customers" });
     const row = await screen.findByTestId(`customer-row-${customer.id}`);
     expect(row).toHaveAccessibleName(
-      "Rowan Example. Has an account. rowan@example.test. Members. 4 appointments. Last 6 Oct 2026",
+      "Rowan Example. Has an account. rowan@example.test. Members. 4 appointments. Last visit: 6 Oct 2026",
     );
     expect(within(row).getByText("Members")).toBeOnTheScreen();
     expect(screen.getByTestId(`customer-row-${sam.id}`)).toHaveAccessibleName(
@@ -89,7 +90,7 @@ describe("CustomersScreen", () => {
     fireEvent.changeText(within(sheet).getByTestId("customer-name"), "  Ada New ");
     fireEvent.changeText(within(sheet).getByTestId("customer-email"), "not-an-email");
     fireEvent.press(within(sheet).getByTestId("customer-submit"));
-    expect(await within(sheet).findByText("Enter a valid email")).toBeOnTheScreen();
+    expect(await within(sheet).findByText(dashboardCopy.customerForm.errors.email)).toBeOnTheScreen();
     fireEvent.changeText(within(sheet).getByTestId("customer-email"), "ada@example.test");
     fireEvent.press(within(sheet).getByTestId("customer-submit"));
     expect(await screen.findByText("Ada New added")).toBeOnTheScreen();
@@ -137,7 +138,7 @@ describe("CustomersScreen", () => {
     wide(true);
     api();
     renderOpsScreen(<CustomersScreen />, { section: "customers" });
-    expect(await screen.findByText("Choose a patient")).toBeOnTheScreen();
+    expect(await screen.findByText("Choose one from the list")).toBeOnTheScreen();
     fireEvent.press(await screen.findByTestId(`customer-row-${sam.id}`));
     const detail = await screen.findByTestId("customer-detail");
     expect(within(detail).getAllByText("Sam Sparse").length).toBeGreaterThan(0);
@@ -156,7 +157,7 @@ describe("CustomersScreen", () => {
     fireEvent.press(await screen.findByTestId("erase-customer"));
     fireEvent.changeText(await screen.findByTestId("erase-confirm-name"), "rowan example");
     fireEvent.press(screen.getByTestId("confirm-erase"));
-    expect(await screen.findByText("Personal data erased")).toBeOnTheScreen();
-    expect(await screen.findByText("Choose a patient")).toBeOnTheScreen();
+    expect(await screen.findByText(dashboardCopy.eraseCustomer.done)).toBeOnTheScreen();
+    expect(await screen.findByText("Choose one from the list")).toBeOnTheScreen();
   });
 });

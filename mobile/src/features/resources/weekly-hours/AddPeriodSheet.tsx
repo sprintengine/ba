@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { weeklyHours as copy } from "@shared/copy/services";
 import { useBusinessContext } from "@shared/business/business-context";
 import { todayInTz } from "@shared/format";
 import { Button, DateField, Sheet, Text } from "~/ui";
@@ -28,12 +29,12 @@ export function AddPeriodSheet({
     <Sheet
       visible={visible}
       onClose={close}
-      title="Seasonal hours"
+      title={copy.season.title}
       testID="period-sheet"
       footer={
         <Button
           testID="period-add"
-          label="Add period"
+          label={copy.season.add}
           fullWidth
           disabled={!from || !!error}
           onPress={() => {
@@ -44,11 +45,9 @@ export function AddPeriodSheet({
         />
       }
     >
-      <Text tone="muted">
-        Extra hours for a date range — summer evenings, a holiday rota. They add to your regular hours.
-      </Text>
+      <Text tone="muted">{copy.season.body}</Text>
       <DateField
-        label="From"
+        label={copy.season.from}
         testID="period-from"
         value={from}
         onChange={setFrom}
@@ -57,7 +56,7 @@ export function AddPeriodSheet({
         locale={business.locale}
       />
       <DateField
-        label="Until (optional)"
+        label={`${copy.season.until} (optional)`}
         testID="period-until"
         value={until}
         onChange={setUntil}

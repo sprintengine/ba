@@ -1,6 +1,7 @@
 import { memo } from "react";
 import { StyleSheet, View } from "react-native";
 import { CircleAlert, Scissors, ShieldAlert } from "lucide-react-native";
+import { assistant as copy } from "@shared/copy/account";
 import type { AssistantAction, AssistantNotice, ChatMessage } from "@shared/api/types";
 import { ASSISTANT_NAME } from "@shared/assistant/constants";
 import { Icon, Text, useTheme } from "~/ui";
@@ -57,7 +58,7 @@ export const MessageRow = memo(function MessageRow({
         <View
           style={[styles.bubble, { backgroundColor: colors.primary }]}
           accessible
-          accessibilityLabel={`You said: ${message.text}`}
+          accessibilityLabel={`${copy.you}: ${message.text}`}
         >
           <Text style={{ color: colors.primaryForeground }} selectable>
             {message.text}
@@ -74,7 +75,7 @@ export const MessageRow = memo(function MessageRow({
     >
       <ToolActivityList tools={message.tools} />
       {message.text ? (
-        <View accessible accessibilityLabel={`${ASSISTANT_NAME} said: ${plainText(message.text)}`}>
+        <View accessible accessibilityLabel={`${copy.bo(ASSISTANT_NAME)}: ${plainText(message.text)}`}>
           <RichText text={message.text} />
         </View>
       ) : null}

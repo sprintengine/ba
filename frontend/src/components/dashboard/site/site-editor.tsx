@@ -18,6 +18,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "@/components/ui/toast";
 import { cn } from "@/lib/utils";
 import { useUrlParams } from "@/lib/hooks/use-url-params";
+import { websiteEditor } from "@/lib/copy/website";
 import { AiPanel } from "./ai-panel";
 import { DesignPanel } from "./design-panel";
 import { HistoryPanel } from "./history-panel";
@@ -35,20 +36,20 @@ export function SiteEditorPage() {
   if (!business.sitesEnabled) {
     return (
       <NoAccess
-        title="Your booking page is set up in Branding"
-        description="Change its colour, logo and style there."
+        title={websiteEditor.off.title}
+        description={websiteEditor.off.body}
         backHref={dashboardHref(business.slug, "settings/branding")}
-        backLabel="Open Branding"
+        backLabel={websiteEditor.off.action}
       />
     );
   }
   if (!perms.manageSite) {
     return (
       <NoAccess
-        title="The site is edited by owners and admins"
-        description="Ask an owner or admin of this business to change the site."
+        title={websiteEditor.noAccess.title}
+        description={websiteEditor.noAccess.body}
         backHref={dashboardHref(business.slug)}
-        backLabel="Back to Today"
+        backLabel={websiteEditor.noAccess.action}
       />
     );
   }
@@ -93,29 +94,29 @@ function EditorLayout({ editor }: { editor: SiteEditor }) {
       <EditorHeader editor={editor} />
       <SegmentedControl
         className="self-start lg:hidden"
-        aria-label="Editor view"
+        aria-label={websiteEditor.views}
         value={view}
         onValueChange={setView}
         options={[
-          { value: "edit", label: "Edit" },
-          { value: "preview", label: "Preview" },
+          { value: "edit", label: websiteEditor.edit },
+          { value: "preview", label: websiteEditor.preview },
         ]}
       />
       <div className="grid gap-6 lg:grid-cols-[minmax(22rem,27rem)_minmax(0,1fr)]">
         <div className={cn("min-w-0", view === "preview" && "max-lg:hidden")}>
           <Tabs value={tab} onValueChange={setTab}>
-            <TabsList aria-label="Site editor">
-              <TabsTrigger value="design">Design</TabsTrigger>
-              <TabsTrigger value="sections">Sections</TabsTrigger>
-              <TabsTrigger value="ai">AI</TabsTrigger>
-              <TabsTrigger value="history">History</TabsTrigger>
+            <TabsList aria-label={websiteEditor.tabsLabel}>
+              <TabsTrigger value="design">{websiteEditor.tabs.design}</TabsTrigger>
+              <TabsTrigger value="sections">{websiteEditor.tabs.sections}</TabsTrigger>
+              <TabsTrigger value="ai">{websiteEditor.tabs.ai}</TabsTrigger>
+              <TabsTrigger value="history">{websiteEditor.tabs.history}</TabsTrigger>
             </TabsList>
             {editor.aiBusy && tab !== "ai" && (
               <p
                 role="status"
                 className="mt-4 rounded-lg bg-surface-sunken px-3 py-2 text-sm text-muted-foreground"
               >
-                The AI is changing your site. Editing is paused until it&apos;s done.
+                {websiteEditor.aiWorking}
               </p>
             )}
             <TabsContent value="design">
@@ -157,7 +158,7 @@ function EditorHeader({ editor }: { editor: SiteEditor }) {
   const save = async () => {
     try {
       await editor.save();
-      toast.success("Draft saved");
+      toast.success(websiteEditor.saved);
     } catch (err) {
       toast.error(saveErrorMessage(err));
     }
@@ -165,8 +166,11 @@ function EditorHeader({ editor }: { editor: SiteEditor }) {
   const publish = async () => {
     try {
       await editor.publish();
-      toast.success("Your site is live", {
-        action: { label: "View", onClick: () => window.open(`/${business.slug}`, "_blank", "noopener") },
+      toast.success(websiteEditor.nowOnline, {
+        action: {
+          label: websiteEditor.view,
+          onClick: () => window.open(`/${business.slug}`, "_blank", "noopener"),
+        },
       });
     } catch (err) {
       toast.error(saveErrorMessage(err));
@@ -174,27 +178,29 @@ function EditorHeader({ editor }: { editor: SiteEditor }) {
   };
   const status = dirty ? (
     <Badge tone="warning" dot>
-      Unsaved changes
+      {websiteEditor.unsaved}
     </Badge>
   ) : site.hasUnpublishedChanges || !site.published ? (
     <Badge tone="info" dot>
-      Draft not published
+      {websiteEditor.notPublished}
     </Badge>
   ) : (
     <Badge tone="success" dot>
-      Published
+      {websiteEditor.published}
     </Badge>
   );
   return (
     <PageHeader
       className="max-lg:pb-2"
-      title="Site"
+      title={websiteEditor.title}
       description={
         <span className="flex flex-wrap items-center gap-2">
           {status}
           {site.publishedAt && (
             <span className="text-sm text-muted-foreground">
-              Last published {formatDateTime(site.publishedAt, business.timezone, business.locale)}
+              {websiteEditor.lastPublished(
+                formatDateTime(site.publishedAt, business.timezone, business.locale),
+              )}
             </span>
           )}
         </span>
@@ -203,7 +209,7 @@ function EditorHeader({ editor }: { editor: SiteEditor }) {
         <div className="flex flex-wrap items-center gap-2">
           {issues.count > 0 && (
             <span className="inline-flex items-center gap-1 text-sm text-danger">
-              <CircleAlert className="size-4" aria-hidden /> {issues.count} to fix
+              <CircleAlert className="size-4" aria-hidden /> {websiteEditor.toFix(issues.count)}
             </span>
           )}
           <ActionButton
@@ -211,7 +217,7 @@ function EditorHeader({ editor }: { editor: SiteEditor }) {
             href={`/${business.slug}`}
             newTab
             icon={<ExternalLink aria-hidden />}
-            label="View site"
+            label={websiteEditor.viewSite}
           />
           {site.draftVersion != null && (
             <ActionButton
@@ -219,12 +225,12 @@ function EditorHeader({ editor }: { editor: SiteEditor }) {
               href={`/${business.slug}?site=draft`}
               newTab
               icon={<Eye aria-hidden />}
-              label="Preview draft"
+              label={websiteEditor.previewDraft}
             />
           )}
           {dirty && (
             <Button variant="ghost" disabled={editor.aiBusy} onClick={editor.discard}>
-              Discard
+              {websiteEditor.discard}
             </Button>
           )}
           <Button
@@ -232,7 +238,7 @@ function EditorHeader({ editor }: { editor: SiteEditor }) {
             disabled={!dirty || issues.count > 0 || editor.aiBusy}
             onClick={() => void save()}
           >
-            Save draft
+            {websiteEditor.save}
           </Button>
           <Button
             variant="primary"
@@ -245,7 +251,7 @@ function EditorHeader({ editor }: { editor: SiteEditor }) {
             }
             onClick={() => void publish()}
           >
-            Publish
+            {websiteEditor.publish}
           </Button>
         </div>
       }
@@ -274,7 +280,7 @@ function useSaveShortcut(editor: SiteEditor) {
         e.preventDefault();
         if (dirty && issues.count === 0)
           save().then(
-            () => toast.success("Draft saved"),
+            () => toast.success(websiteEditor.saved),
             (err: unknown) => toast.error(saveErrorMessage(err)),
           );
       }
@@ -287,7 +293,7 @@ function useSaveShortcut(editor: SiteEditor) {
 function EditorSkeleton() {
   return (
     <PageContainer size="full" className="flex flex-col gap-6">
-      <Skeleton className="h-9 w-40" aria-label="Loading site editor" />
+      <Skeleton className="h-9 w-40" aria-label={websiteEditor.loading} />
       <div className="grid gap-6 lg:grid-cols-[27rem_1fr]">
         <div className="flex flex-col gap-3">
           <Skeleton className="h-10 w-full" />

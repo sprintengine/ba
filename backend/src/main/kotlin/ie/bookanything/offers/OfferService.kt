@@ -29,7 +29,7 @@ object OfferService {
     }
 
     fun get(conn: Connection, business: BusinessRow, id: UUID): OfferDto {
-        val stored = OfferRepository.get(conn, business.id, id) ?: throw Errors.notFound("Offer")
+        val stored = OfferRepository.get(conn, business.id, id) ?: throw Errors.notFound("offer")
         return toDto(stored, OfferRepository.redemptions(conn, business.id, listOf(id))[id] ?: 0, business)
     }
 
@@ -41,7 +41,7 @@ object OfferService {
     }
 
     fun update(conn: Connection, business: BusinessRow, id: UUID, input: OfferInput, actor: Actor, now: Instant): OfferDto {
-        OfferRepository.get(conn, business.id, id) ?: throw Errors.notFound("Offer")
+        OfferRepository.get(conn, business.id, id) ?: throw Errors.notFound("offer")
         val spec = validated(conn, business, input)
         OfferRepository.update(conn, business.id, id, spec, now)
         Audit.record(conn, business.id, actor, "offer.updated", "offer", id, mapOf("name" to spec.name, "status" to spec.status.value))
@@ -49,7 +49,7 @@ object OfferService {
     }
 
     fun setStatus(conn: Connection, business: BusinessRow, id: UUID, status: OfferStatus, actor: Actor, now: Instant): OfferDto {
-        OfferRepository.get(conn, business.id, id) ?: throw Errors.notFound("Offer")
+        OfferRepository.get(conn, business.id, id) ?: throw Errors.notFound("offer")
         OfferRepository.setStatus(conn, business.id, id, status, now)
         Audit.record(conn, business.id, actor, if (status == OfferStatus.ACTIVE) "offer.resumed" else "offer.paused", "offer", id)
         return get(conn, business, id)
@@ -57,7 +57,7 @@ object OfferService {
 
     /** Deletes the offer. Bookings keep their price snapshot (the applied offer's name and discount). */
     fun delete(conn: Connection, business: BusinessRow, id: UUID, actor: Actor) {
-        val stored = OfferRepository.get(conn, business.id, id) ?: throw Errors.notFound("Offer")
+        val stored = OfferRepository.get(conn, business.id, id) ?: throw Errors.notFound("offer")
         OfferRepository.delete(conn, business.id, id)
         Audit.record(conn, business.id, actor, "offer.deleted", "offer", id, mapOf("name" to stored.rule.name))
     }
@@ -78,7 +78,7 @@ object OfferService {
      */
     fun preview(conn: Connection, business: BusinessRow, input: OfferPreviewInput, now: Instant): OfferPreviewDto {
         val v = Validator()
-        if (input.days !in 1..MAX_PREVIEW_DAYS) v.error("days", "Must be between 1 and $MAX_PREVIEW_DAYS")
+        if (input.days !in 1..MAX_PREVIEW_DAYS) v.error("days", "Enter a number from 1 to $MAX_PREVIEW_DAYS")
         val spec = OfferValidation.validate(input.offer, v.nested("offer."))
         val today = LocalDate.ofInstant(now, business.zone)
         val from = input.from?.let { parseDate(it, "from") } ?: today
@@ -120,7 +120,7 @@ object OfferService {
 
     private fun requireServices(conn: Connection, business: BusinessRow, ids: Set<UUID>) {
         val known = ServiceRepository.list(conn, business.id, ids).map { UUID.fromString(it.id) }.toSet()
-        if (!known.containsAll(ids)) throw Errors.field("serviceIds", "Unknown service")
+        if (!known.containsAll(ids)) throw Errors.field("serviceIds", "We couldn't find that service")
     }
 
     private fun toDto(s: StoredOffer, redemptions: Int, business: BusinessRow): OfferDto {

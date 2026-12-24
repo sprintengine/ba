@@ -4,6 +4,7 @@ import { useState } from "react";
 import { CalendarDays } from "lucide-react";
 import { formatDate, type PlainDate } from "@/lib/format/datetime";
 import { cn } from "@/lib/utils";
+import { controls } from "@/lib/copy/shared";
 import { Calendar, type CalendarProps } from "./calendar";
 import { useFieldControlProps } from "./field";
 import { controlSizes, controlStyles } from "./input";
@@ -13,7 +14,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "./popover";
 export function DatePicker({
   value,
   onValueChange,
-  placeholder = "Pick a date",
+  placeholder = controls.pickDate,
   className,
   size = "md",
   id,

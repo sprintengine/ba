@@ -1,3 +1,4 @@
+import { startStep } from "@/lib/copy/setup";
 import { describe, expect, it } from "vitest";
 import { ApiError } from "@/lib/api/client";
 import type { useTemplate } from "@/lib/api/hooks";
@@ -31,7 +32,7 @@ describe("wizardView", () => {
     ).toEqual({
       step: "start",
       pendingTemplate: null,
-      templateError: `We couldn't find the "nope" template. Pick one below or describe your business.`,
+      templateError: startStep.templateMissing,
     });
     expect(
       wizardView({ step: "template", key: "x" }, failed(new ApiError(500, "INTERNAL", "Server error"))).step,

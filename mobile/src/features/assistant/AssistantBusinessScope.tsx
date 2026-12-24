@@ -40,7 +40,7 @@ export function AssistantBusinessScope({
         <EmptyState
           icon={Building2}
           title="Open a business first"
-          description="Bo helps run a business you're a member of. Open it, then ask Bo."
+          description="Bo works with one business at a time. Open the one that you want, then ask Bo."
         />
       </Screen>
     );

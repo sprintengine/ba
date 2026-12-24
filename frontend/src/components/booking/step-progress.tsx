@@ -1,4 +1,5 @@
 import { cn } from "@/lib/utils";
+import { bookingSteps } from "@/lib/copy/booking";
 
 /** Thin segmented progress indicator. */
 export function StepProgress({
@@ -18,7 +19,7 @@ export function StepProgress({
       <div
         className="flex gap-1"
         role="progressbar"
-        aria-label="Booking progress"
+        aria-label={bookingSteps.progress}
         aria-valuemin={1}
         aria-valuemax={total}
         aria-valuenow={index + 1}

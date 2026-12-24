@@ -3,6 +3,7 @@
 import { createContext, useContext, useId } from "react";
 import { CircleAlert } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { controls } from "@/lib/copy/shared";
 import { Label } from "./label";
 
 type FieldContextValue = {
@@ -132,9 +133,9 @@ export function Field({
         {optional && (
           <>
             <span aria-hidden className="ml-1.5 text-xs font-normal text-subtle-foreground">
-              Optional
+              {controls.optional}
             </span>
-            <span className="sr-only"> (optional)</span>
+            <span className="sr-only"> {controls.optionalSpoken}</span>
           </>
         )}
       </Label>

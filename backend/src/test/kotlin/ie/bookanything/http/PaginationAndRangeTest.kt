@@ -27,7 +27,7 @@ class PaginationAndRangeTest {
         // Not base64; "nope"; "12|zz".
         for (bad in listOf("@@@", "bm9wZQ", "MTJ8eno")) {
             val e = assertFailsWith<ApiException>(bad) { KeysetCursor.TIME_ID.decode(bad) }
-            assertEquals(mapOf("cursor" to "Invalid cursor"), e.fields)
+            assertEquals(mapOf("cursor" to "We couldn't load more. Start again from the first page."), e.fields)
         }
     }
 
@@ -44,13 +44,13 @@ class PaginationAndRangeTest {
         assertEquals(1, DateRange(oct1, oct1).days)
         assertEquals(31, DateRange(oct1, oct1.plusDays(30)).requireValid(31).days)
         assertEquals(
-            mapOf("to" to "The range can be at most 31 days"),
+            mapOf("to" to "Choose 31 days or fewer"),
             assertFailsWith<ApiException> {
                 DateRange(oct1, oct1.plusDays(31)).requireValid(31)
             }.fields,
         )
         assertEquals(
-            mapOf("to" to "Must be on or after from"),
+            mapOf("to" to "The last day can't be before the first day"),
             assertFailsWith<ApiException> {
                 DateRange(oct1, oct1.minusDays(1)).requireValid(31)
             }.fields,

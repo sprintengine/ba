@@ -14,14 +14,14 @@ object SectionDefaults {
         variant = SiteThemes.heroVariant(c.theme),
         eyebrow = c.copy.eyebrow(),
         headline = SiteText.truncate(c.business.name, 90),
-        subheadline = "See what we offer and book your next ${c.copy.bookingWord} online, at a time that suits you.",
+        subheadline = "Book your next ${c.copy.bookingWord} online, at a time that suits you.",
         ctaLabel = c.copy.ctaLabel(),
         image = SiteImage.generated(SiteThemes.pattern(c.theme)),
     )
 
     fun services(c: Context) = ServicesContent(
         heading = c.copy.servicesHeading(),
-        intro = "Choose what you need, then pick a time that suits you.",
+        intro = "Choose a service, then pick a time.",
     )
 
     fun team(@Suppress("UNUSED_PARAMETER") c: Context) = TeamContent(heading = "Meet the team")
@@ -50,7 +50,7 @@ object SectionDefaults {
 
     fun contact(c: Context) = ContactContent(
         heading = "Get in touch",
-        body = if (c.copy.hasPhone || c.copy.hasEmail) "Questions before you book? We're happy to help." else null,
+        body = if (c.copy.hasPhone || c.copy.hasEmail) "Have a question before you book? Ask us." else null,
         showPhone = c.copy.hasPhone, showEmail = c.copy.hasEmail, showAddress = c.copy.hasAddress,
     )
 
@@ -58,9 +58,9 @@ object SectionDefaults {
     private fun highlights(c: Context): List<String> {
         val p = c.business.policies
         val manage = when {
-            p.allowCustomerCancel && p.allowCustomerReschedule -> "Reschedule or cancel online"
+            p.allowCustomerCancel && p.allowCustomerReschedule -> "Move or cancel online"
             p.allowCustomerCancel -> "Cancel online"
-            p.allowCustomerReschedule -> "Reschedule online"
+            p.allowCustomerReschedule -> "Move your booking online"
             else -> null
         }
         val choose = "Choose your ${c.copy.resourceWord}".takeIf { it.length <= 60 }

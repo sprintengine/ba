@@ -6,6 +6,7 @@ import type { Offer, Service } from "@/lib/api/types";
 import { errorMessage } from "@/lib/api/client";
 import { useDeleteOffer, usePauseOffer, useResumeOffer } from "@/lib/api/hooks";
 import { useCurrentBusiness } from "@/lib/business/business-context";
+import { offersPage as copy } from "@/lib/copy/services";
 import { OFFER_KIND_LABEL, OFFER_STATE, offerState, redemptionsText } from "@/lib/offers/display";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
@@ -43,10 +44,10 @@ export function OfferCard({
     try {
       if (paused) {
         await resume.mutateAsync(offer.id);
-        toast.success(`${offer.name} resumed`);
+        toast.success(copy.resumed(offer.name));
       } else {
         await pause.mutateAsync(offer.id);
-        toast.success(`${offer.name} paused`);
+        toast.success(copy.paused(offer.name));
       }
     } catch (err) {
       toast.error(errorMessage(err));
@@ -92,28 +93,28 @@ export function OfferCard({
         <Button
           size="sm"
           variant="secondary"
-          aria-label={`${paused ? "Resume" : "Pause"} ${offer.name}`}
+          aria-label={paused ? copy.resumeOffer(offer.name) : copy.pauseOffer(offer.name)}
           loading={pause.isPending || resume.isPending}
           onClick={toggle}
         >
           {paused ? <Play /> : <Pause />}
-          {paused ? "Resume" : "Pause"}
+          {paused ? copy.resume : copy.pause}
         </Button>
-        <IconButton label={`Edit ${offer.name}`} onClick={onEdit}>
+        <IconButton label={copy.edit(offer.name)} onClick={onEdit}>
           <Pencil />
         </IconButton>
-        <IconButton label={`Delete ${offer.name}`} variant="danger" onClick={() => setConfirming(true)}>
+        <IconButton label={copy.delete(offer.name)} variant="danger" onClick={() => setConfirming(true)}>
           <Trash2 />
         </IconButton>
         <ConfirmDialog
           open={confirming}
           onOpenChange={setConfirming}
-          title={`Delete ${offer.name}?`}
-          description="It stops applying straight away. Bookings that already have the deal keep their price."
-          confirmLabel="Delete offer"
+          title={copy.remove.title(offer.name)}
+          description={copy.remove.body}
+          confirmLabel={copy.remove.confirm}
           destructive
           onConfirm={async () => {
-            await withToast(() => remove.mutateAsync(offer.id), `${offer.name} deleted`);
+            await withToast(() => remove.mutateAsync(offer.id), copy.remove.done(offer.name));
           }}
         />
       </div>
@@ -123,14 +124,15 @@ export function OfferCard({
 
 function serviceNames(ids: string[], services: Service[]): string {
   const names = ids.map((id) => services.find((s) => s.id === id)?.name).filter((n): n is string => !!n);
-  if (names.length === 0) return `${ids.length} ${ids.length === 1 ? "service" : "services"}`;
+  if (names.length === 0) return copy.services(ids.length);
   if (names.length <= 2) return names.join(", ");
-  return `${names.slice(0, 2).join(", ")} +${names.length - 2} more`;
+  return copy.moreServices(names.slice(0, 2).join(", "), names.length - 2);
 }
 
 function validDates(offer: Offer, date: (d: string) => string): string | null {
-  if (offer.validFrom && offer.validUntil) return `${date(offer.validFrom)} – ${date(offer.validUntil)}`;
-  if (offer.validFrom) return `From ${date(offer.validFrom)}`;
-  if (offer.validUntil) return `Until ${date(offer.validUntil)}`;
+  if (offer.validFrom && offer.validUntil)
+    return copy.dates.between(date(offer.validFrom), date(offer.validUntil));
+  if (offer.validFrom) return copy.dates.from(date(offer.validFrom));
+  if (offer.validUntil) return copy.dates.until(date(offer.validUntil));
   return null;
 }

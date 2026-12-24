@@ -3,10 +3,13 @@
 import Link from "next/link";
 import { useBilling } from "@/lib/api/hooks";
 import { useBusinessContext } from "@/lib/business/business-context";
+import { overview } from "@/lib/copy/dashboard";
 import { formatMoney } from "@/lib/format";
 import { useVocabulary } from "@/lib/vocabulary";
 import { dashboardHref } from "@/components/shells/dashboard-nav";
 import { Button } from "@/components/ui/button";
+
+const words = overview.planLimit;
 
 /**
  * The month's limit once a Free business has reached it, so its online bookings have stopped; else null. A paid plan
@@ -34,22 +37,18 @@ export function PlanLimitNotice() {
     <div className="flex items-center justify-between gap-x-4 gap-y-2 rounded-lg bg-warning-soft px-4 py-3 text-sm text-warning-soft-foreground">
       {limit !== null ? (
         <p>
-          <span className="font-medium">
-            You&rsquo;ve used all {limit} {v("bookings")} this month.
-          </span>{" "}
-          New online {v("bookings")} are paused until next month or an upgrade.
+          <span className="font-medium">{words.reached(limit, v("bookings"))}</span> {words.reachedNext}
         </p>
       ) : (
         <p>
           <span className="font-medium">
-            You&rsquo;re {extra.toLocaleString("en-IE")} {v("booking", { count: extra })} over your plan this
-            month.
+            {words.over(extra.toLocaleString("en-IE"), v("booking", { count: extra }))}
           </span>{" "}
-          They add {formatMoney(billing?.usage.extraCents ?? 0, "EUR")} to your next invoice.
+          {words.overCost(formatMoney(billing?.usage.extraCents ?? 0, "EUR"))}
         </p>
       )}
       <Button asChild size="sm" variant="secondary" className="dark:bg-surface-raised dark:text-foreground">
-        <Link href={dashboardHref(business.slug, "settings/billing")}>See plans</Link>
+        <Link href={dashboardHref(business.slug, "settings/billing")}>{words.seePlans}</Link>
       </Button>
     </div>
   );

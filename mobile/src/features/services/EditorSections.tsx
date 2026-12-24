@@ -3,6 +3,9 @@ import { router, type Href } from "expo-router";
 import { useController, useFormContext, useWatch } from "react-hook-form";
 import { StyleSheet, View } from "react-native";
 import { CalendarClock } from "lucide-react-native";
+import { openingWords } from "@shared/copy/settings";
+import { paymentChoices, serviceForm as copy } from "@shared/copy/services";
+import { settingsMenu, sensitive } from "@shared/copy/dashboard";
 import { useCustomerGroups, useQuestions } from "@shared/api/hooks/use-business";
 import { useReleaseSchedules } from "@shared/api/hooks/use-releases";
 import { useBusinessContext, usePermissions } from "@shared/business/business-context";
@@ -41,12 +44,12 @@ export function BasicsSection({ categories }: { categories: readonly string[] })
   const category = useWatch({ control, name: "category" });
   const suggestions = categories.filter((c) => c !== category.trim());
   return (
-    <Section title="Basics">
+    <Section title={copy.basics.title}>
       <FormTextField
         control={control}
         name="name"
-        label="Name"
-        placeholder="e.g. Initial consultation"
+        label={copy.basics.name}
+        placeholder={copy.basics.namePlaceholder}
         autoComplete="off"
         testID="service-name"
       />
@@ -54,13 +57,13 @@ export function BasicsSection({ categories }: { categories: readonly string[] })
         <FormTextField
           control={control}
           name="category"
-          label="Category (optional)"
-          hint="Groups services on your page."
+          label={`${copy.basics.category} (optional)`}
+          hint={copy.basics.categoryHelp}
           autoComplete="off"
           testID="service-category"
         />
         {suggestions.length > 0 ? (
-          <View style={styles.suggestions} accessibilityLabel="Categories in use">
+          <View style={styles.suggestions} accessibilityLabel="Categories that you already use">
             {suggestions.map((c) => (
               <Button
                 key={c}
@@ -77,8 +80,8 @@ export function BasicsSection({ categories }: { categories: readonly string[] })
       <FormTextField
         control={control}
         name="description"
-        label="Description (optional)"
-        hint="Shown to people choosing a service."
+        label={`${copy.basics.description} (optional)`}
+        hint={copy.basics.descriptionHelp}
         multiline
         numberOfLines={3}
         textAlignVertical="top"
@@ -87,7 +90,7 @@ export function BasicsSection({ categories }: { categories: readonly string[] })
       <FormColorField
         control={control}
         name="color"
-        label="Calendar colour"
+        label={copy.basics.colour}
         swatches={SERVICE_COLORS}
         custom
         testID="service-color"
@@ -102,15 +105,12 @@ export function TimingSection({ serviceId }: { serviceId: string | null }) {
   const capacity = useWatch({ control, name: "capacity" });
   const group = capacity > 1;
   return (
-    <Section
-      title="Timing"
-      description={`Buffers block time for setup or cleaning without showing it to the ${v("customer")}.`}
-    >
+    <Section title={copy.timing.title} description={copy.timing.body(v("customer"))}>
       <FieldRow>
         <FormNumberField
           control={control}
           name="durationMinutes"
-          label="Duration"
+          label={copy.timing.length}
           unit="min"
           unitLabel="minutes"
           testID="service-duration"
@@ -118,7 +118,7 @@ export function TimingSection({ serviceId }: { serviceId: string | null }) {
         <FormNumberField
           control={control}
           name="bufferBeforeMinutes"
-          label="Buffer before"
+          label={copy.timing.gapBefore}
           unit="min"
           unitLabel="minutes"
           testID="service-buffer-before"
@@ -126,7 +126,7 @@ export function TimingSection({ serviceId }: { serviceId: string | null }) {
         <FormNumberField
           control={control}
           name="bufferAfterMinutes"
-          label="Buffer after"
+          label={copy.timing.gapAfter}
           unit="min"
           unitLabel="minutes"
           testID="service-buffer-after"
@@ -136,14 +136,14 @@ export function TimingSection({ serviceId }: { serviceId: string | null }) {
         <FormChoiceField
           control={control}
           name="slotIntervalMinutes"
-          label="Start times every"
+          label={copy.timing.startEvery}
           options={intervalOptions}
           testID="service-interval"
         />
         <FormChoiceField
           control={control}
           name="minNoticeMinutes"
-          label="Minimum notice"
+          label={copy.timing.notice}
           options={noticeOptions}
           testID="service-notice"
         />
@@ -151,16 +151,16 @@ export function TimingSection({ serviceId }: { serviceId: string | null }) {
       <FormNumberField
         control={control}
         name="maxAdvanceDays"
-        label="Book up to (optional)"
-        hint="How many days ahead people can book. Leave empty to use the business default."
-        placeholder="Default"
-        unit="days"
+        label={`${copy.timing.ahead} (optional)`}
+        hint={copy.timing.aheadHelp}
+        placeholder={copy.timing.aheadPlaceholder}
+        unit={copy.timing.days}
         testID="service-max-advance"
       />
       <ReleaseNote serviceId={serviceId} />
       <Switch
-        label="Group session"
-        description="Several people book the same time (a class, a tour). Each takes one seat."
+        label={copy.timing.group}
+        description={copy.timing.groupHelp}
         value={group}
         onValueChange={(on) => setValue("capacity", on ? 8 : 1, { shouldDirty: true, shouldValidate: true })}
         testID="service-group"
@@ -183,7 +183,7 @@ function SeatsField() {
   return (
     <NumberField
       ref={ref}
-      label="Seats per session"
+      label={copy.timing.places}
       value={value}
       onChange={(n) => onChange(Math.max(typeof n === "number" ? n : 2, 2))}
       onBlur={() => onBlur()}
@@ -207,13 +207,13 @@ function ReleaseNote({ serviceId }: { serviceId: string | null }) {
     <Banner
       tone="neutral"
       icon={CalendarClock}
-      title="Release schedules"
+      title={settingsMenu.releaseSchedules.label}
       testID="service-release-note"
       action={
         <Button
           size="sm"
           variant="ghost"
-          label="Release schedules"
+          label={openingWords.settingsLink}
           onPress={() => router.push(`/dashboard/${business.slug}/settings/release-schedules` as Href)}
         />
       }
@@ -232,25 +232,29 @@ export function PricingSection() {
   const hasOptions = useWatch({ control, name: "options" }).length > 0;
   const online = mode === "full" || mode === "deposit";
   return (
-    <Section title="Price and payment" description="bookanything never takes a cut of your payments.">
+    <Section title={copy.price.title} description={copy.price.body}>
       <FormRadioGroup
         control={control}
         name="paymentMode"
-        label="How people pay"
+        label={copy.price.how}
         testID="service-payment"
         options={[
           {
             value: "full",
             label: PAYMENT_MODE_LABEL.full,
-            description: "Paid when booking. Fewer no-shows.",
+            description: paymentChoices.full.help,
           },
           {
             value: "deposit",
             label: PAYMENT_MODE_LABEL.deposit,
-            description: "Secure the slot, rest on the day.",
+            description: paymentChoices.deposit.help,
           },
-          { value: "at_venue", label: PAYMENT_MODE_LABEL.at_venue, description: "Nothing to pay online." },
-          { value: "free", label: PAYMENT_MODE_LABEL.free, description: "No charge at all." },
+          {
+            value: "at_venue",
+            label: PAYMENT_MODE_LABEL.at_venue,
+            description: paymentChoices.inPerson.help,
+          },
+          { value: "free", label: PAYMENT_MODE_LABEL.free, description: paymentChoices.free.help },
         ]}
       />
       {mode !== "free" ? (
@@ -258,17 +262,17 @@ export function PricingSection() {
           <FormMoneyField
             control={control}
             name="priceCents"
-            label="Price"
+            label={copy.price.price}
             currency={business.currency}
             locale={business.locale}
-            hint={hasOptions ? "Each option has its own price." : undefined}
+            hint={hasOptions ? copy.price.priceHelp : undefined}
             testID="service-price"
           />
           {mode === "deposit" ? (
             <FormMoneyField
               control={control}
               name="depositCents"
-              label="Deposit"
+              label={copy.price.deposit}
               currency={business.currency}
               locale={business.locale}
               testID="service-deposit"
@@ -280,8 +284,8 @@ export function PricingSection() {
         <FormSwitch
           control={control}
           name="allowPayAtVenue"
-          label="Also let people pay at the venue"
-          description="They choose when they book: pay online now, or pay at the venue."
+          label={copy.price.inPerson}
+          description={copy.price.inPersonHelp}
           testID="service-pay-at-venue"
         />
       ) : null}
@@ -293,12 +297,12 @@ export function PricingSection() {
             <Button
               size="sm"
               variant="secondary"
-              label="Connect payments"
+              label={copy.price.connect}
               onPress={() => router.push(`/dashboard/${business.slug}/settings/payments` as Href)}
             />
           }
         >
-          Online payments aren&apos;t connected yet: people can&apos;t book this until they are.
+          {copy.price.notConnected}
         </Banner>
       ) : null}
     </Section>
@@ -314,51 +318,47 @@ export function RulesSection() {
   const saved = (formState.defaultValues?.allowedGroupIds ?? []).filter((id): id is string => !!id);
   const shown = groupChoices(groups.data, allowed, saved);
   return (
-    <Section title="Booking rules">
+    <Section title={copy.rules.title}>
       <FormSwitch
         control={control}
         name="requiresApproval"
-        label="Approve each request"
-        description={`${v("bookings", { title: true })} stay pending until you accept them.`}
+        label={copy.rules.approve}
+        description={copy.rules.approveHelp(v("bookings", { title: true }))}
         testID="service-approval"
       />
       <FormSwitch
         control={control}
         name="isPublic"
-        label="Show on your booking page"
-        description="Private services can still be booked by your team."
+        label={copy.rules.show}
+        description={copy.rules.showHelp}
         testID="service-public"
       />
       <FormSwitch
         control={control}
         name="isActive"
-        label="Active"
-        description="Inactive services can't be booked by anyone."
+        label={copy.rules.on}
+        description={copy.rules.onHelp}
         testID="service-active"
       />
       <FormSelect
         control={control}
         name="locationType"
-        label="Where it happens"
+        label={copy.rules.place}
         testID="service-location"
         options={[
-          { value: "business", label: "At your address" },
-          { value: "customer", label: `At the ${v("customer")}'s address` },
-          { value: "online", label: "Online" },
+          { value: "business", label: copy.rules.placeBusiness },
+          { value: "customer", label: copy.rules.placeCustomer(v("customer")) },
+          { value: "online", label: copy.rules.placeOnline },
         ]}
       />
       {shown.length > 0 ? (
         <FormChipGroup
           control={control}
           name="allowedGroupIds"
-          label="Who can book"
+          label={copy.rules.who}
           testID="service-groups"
           chips={shown.map((g) => ({ value: g.id, label: groupChipLabel(g) }))}
-          hint={
-            allowed.length === 0
-              ? "Everyone (except restricted groups on hours they aren't listed for)."
-              : "Only these groups."
-          }
+          hint={allowed.length === 0 ? copy.rules.whoEveryone : "Only the groups that you choose."}
         />
       ) : null}
     </Section>
@@ -372,21 +372,21 @@ export function QuestionsSection({ serviceId }: { serviceId: string }) {
   const list = questionsFor(questions.data, serviceId);
   return (
     <Section
-      title="Questions"
-      description="What people are asked when they book this service."
+      title={copy.questions.title}
+      description={copy.questions.body}
       testID="service-questions"
       footer={
         <Button
           size="sm"
           variant="secondary"
-          label="Manage questions"
+          label={copy.questions.manage}
           onPress={() => router.push(`/dashboard/${business.slug}/settings/questions` as Href)}
         />
       }
     >
       {list.length === 0 ? (
         <Text variant="callout" tone="subtle">
-          No questions: just name and contact details.
+          {copy.questions.none}
         </Text>
       ) : (
         list.map((q) => (
@@ -396,18 +396,18 @@ export function QuestionsSection({ serviceId }: { serviceId: string }) {
             accessible
             accessibilityLabel={[
               q.label,
-              q.required ? "Required" : null,
-              q.sensitive ? "Sensitive" : null,
-              q.serviceId ? "This service" : "All services",
+              q.required ? copy.questions.required : null,
+              q.sensitive ? sensitive.label : null,
+              q.serviceId ? copy.questions.thisService : copy.questions.allServices,
             ]
               .filter(Boolean)
               .join(", ")}
           >
             <Text style={styles.questionLabel}>{q.label}</Text>
-            {q.required ? <Badge label="Required" /> : null}
-            {q.sensitive ? <Badge label="Sensitive" tone="warning" /> : null}
+            {q.required ? <Badge label={copy.questions.required} /> : null}
+            {q.sensitive ? <Badge label={sensitive.label} tone="warning" /> : null}
             <Text variant="footnote" tone="subtle">
-              {q.serviceId ? "This service" : "All services"}
+              {q.serviceId ? copy.questions.thisService : copy.questions.allServices}
             </Text>
           </View>
         ))

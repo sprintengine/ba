@@ -6,6 +6,7 @@ import { Trash2 } from "lucide-react";
 import type { Service } from "@/lib/api/types";
 import { useCreateService, useDeleteService, useReplaceService } from "@/lib/api/hooks";
 import { useCurrentBusiness } from "@/lib/business/business-context";
+import { serviceForm as copy } from "@/lib/copy/services";
 import {
   emptyServiceValues,
   formValuesToServiceInput,
@@ -14,6 +15,7 @@ import {
   serviceToFormValues,
   type ServiceFormValues as V,
 } from "@/lib/services/service-form";
+import { useVocabulary } from "@/lib/vocabulary";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { applyApiErrors, FormRootError } from "@/components/ui/form";
@@ -47,6 +49,7 @@ export function ServiceEditor({
   returnFocusTo?: HTMLElement | null;
 }) {
   const business = useCurrentBusiness();
+  const { v } = useVocabulary();
   const create = useCreateService(business.id);
   const replace = useReplaceService(business.id);
   const remove = useDeleteService(business.id);
@@ -62,10 +65,10 @@ export function ServiceEditor({
     try {
       if (service) {
         await replace.mutateAsync({ id: service.id, input });
-        toast.success(`${input.name} saved`);
+        toast.success(copy.saved(input.name));
       } else {
         await create.mutateAsync(input);
-        toast.success(`${input.name} created`);
+        toast.success(copy.created(input.name));
       }
       onOpenChange(false);
     } catch (err) {
@@ -82,22 +85,22 @@ export function ServiceEditor({
       onSubmit={submit}
       size="xl"
       className="sm:max-w-5xl"
-      title={service ? `Edit ${service.name}` : "New service"}
-      submitLabel={service ? "Save changes" : "Create service"}
+      title={service ? copy.editTitle(service.name) : copy.newTitle}
+      submitLabel={service ? copy.save : copy.create}
       footerStart={
         service ? (
           <ConfirmDialog
             trigger={
               <Button variant="danger-ghost">
-                <Trash2 /> Delete
+                <Trash2 /> {copy.remove.button}
               </Button>
             }
-            title={`Delete ${service.name}?`}
-            description="If it has ever been booked it is deactivated instead, so history and reports stay intact."
-            confirmLabel="Delete service"
+            title={copy.remove.title(service.name)}
+            description={copy.remove.body}
+            confirmLabel={copy.remove.confirm}
             destructive
             onConfirm={async () => {
-              if (await withToast(() => remove.mutateAsync(service.id), `${service.name} removed`))
+              if (await withToast(() => remove.mutateAsync(service.id), copy.remove.done(service.name)))
                 onOpenChange(false);
             }}
           />
@@ -117,7 +120,7 @@ export function ServiceEditor({
           <FormRootError />
         </div>
         <aside
-          aria-label="Customer preview"
+          aria-label={copy.preview.title(v("customers"))}
           className="hidden border-l border-border-subtle bg-surface-sunken/60 px-5 py-6 lg:block lg:overflow-y-auto"
         >
           <CustomerPreview />

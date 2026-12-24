@@ -7,6 +7,7 @@ import ie.bookanything.businessAccess
 import ie.bookanything.businessAccessByIdOrSlug
 import ie.bookanything.http.BodyLimits
 import ie.bookanything.http.Errors
+import ie.bookanything.http.FILL_IN
 import ie.bookanything.http.Patch
 import ie.bookanything.http.RateLimiter
 import ie.bookanything.http.receiveBody
@@ -38,8 +39,8 @@ fun Route.onboardingRoutes(ctx: AppContext) {
 
     get("/businesses/slug-available") {
         ctx.auth.requireUser(call)
-        val raw = call.request.queryParameters["slug"]?.trim()?.lowercase() ?: throw Errors.field("slug", "Required")
-        if (raw.length > 100) throw Errors.field("slug", "Too long")
+        val raw = call.request.queryParameters["slug"]?.trim()?.lowercase() ?: throw Errors.field("slug", FILL_IN)
+        if (raw.length > 100) throw Errors.field("slug", "Use a shorter address")
         val result = ctx.db.read { conn ->
             val problem = ReservedSlugs.problem(raw)
             val taken = problem == null && BusinessRepository.slugExists(conn, raw)
@@ -87,11 +88,11 @@ fun Route.businessSettingsRoutes(ctx: AppContext) {
             // Deleting takes the business offline but doesn't touch Stripe: a paid plan would go on billing, and its
             // owner would lose the billing portal along with the dashboard. They cancel it there first. Read under the
             // row lock that subscription webhooks also take, so a plan starting at the same moment is seen.
-            val business = BusinessRepository.lockById(conn, access.businessId) ?: throw Errors.notFound("Business")
+            val business = BusinessRepository.lockById(conn, access.businessId) ?: throw Errors.notFound("business")
             if (business.hasPaidSubscription) {
                 throw Errors.conflict(
-                    "Cancel your plan in Billing first. Deleting the business doesn't stop its subscription. " +
-                        "A plan set to end at the close of its billing period counts until it ends.",
+                    "Cancel your plan in Billing first. Deleting the business doesn't stop the payments. " +
+                        "If you've cancelled already, wait until your plan ends.",
                 )
             }
             BusinessRepository.setStatus(conn, access.businessId, "suspended")

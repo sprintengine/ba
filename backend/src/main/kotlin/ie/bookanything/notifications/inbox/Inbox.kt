@@ -38,20 +38,20 @@ enum class InboxKind(
 ) {
     @SerialName("agent_approval")
     AGENT_APPROVAL(
-        "agent_approval", "Your AI agent's changes", "A change your AI agent prepared is waiting for you to approve it.",
+        "agent_approval", "Your AI app's changes", "Your AI app wants to change something and needs you to approve it.",
         emailByDefault = true, forMembers = true, forCustomers = true,
-        pushText = "Your AI assistant has a change waiting for your approval",
+        pushText = "Your AI app needs you to approve a change",
     ),
 
     @SerialName("booking_request")
     BOOKING_REQUEST(
-        "booking_request", "Requests to approve", "A customer asked for a booking that needs approving.",
+        "booking_request", "Requests to approve", "A customer asked for a booking that you need to approve.",
         emailByDefault = false, forMembers = true, forCustomers = false, pushText = "A booking request needs your answer",
     ),
 
     @SerialName("new_booking")
     NEW_BOOKING(
-        "new_booking", "New bookings", "A customer booked online or through their AI assistant.",
+        "new_booking", "New bookings", "A customer booked online or through their AI app.",
         emailByDefault = false, forMembers = true, forCustomers = false, pushText = "New booking",
     ),
 
@@ -71,16 +71,16 @@ enum class InboxKind(
     @SerialName("payments_alert")
     PAYMENTS_ALERT(
         "payments_alert", "Payment problems",
-        "For owners: your Stripe account was disconnected, or a refund or payment needs you.",
-        emailByDefault = true, forMembers = true, forCustomers = false, pushText = "Online payments need your attention",
+        "For owners: your Stripe account was disconnected, or there is a problem with a payment or refund.",
+        emailByDefault = true, forMembers = true, forCustomers = false, pushText = "There's a problem with online payments",
     ),
 
     /** Owners only: the business reached the bookings that its plan includes this month (docs/specs/pricing.md P6, P8). */
     @SerialName("plan_limit")
     PLAN_LIMIT(
         "plan_limit", "Your plan's monthly bookings",
-        "For owners: your business reached the bookings that its plan includes this month.",
-        emailByDefault = true, forMembers = true, forCustomers = false, pushText = "You reached this month's bookings on your plan",
+        "For owners: your business has had all the bookings that its plan includes this month.",
+        emailByDefault = true, forMembers = true, forCustomers = false, pushText = "You've had all the bookings in this month's plan",
     ),
     ;
 
@@ -174,11 +174,11 @@ class Inbox(private val push: Boolean) {
         val next = plan.next
         val body = if (plan.refusesPastLimit && next != null) {
             val resets = month.plusMonths(1).atDay(1).format(DateTimeFormatter.ofPattern("d MMMM", locale))
-            "${business.name} is on the ${plan.displayName} plan, so new online $bookings are paused until $resets. " +
+            "${business.name} is on the ${plan.displayName} plan, so customers can't make new $bookings online until $resets. " +
                 "Upgrade to ${next.displayName} for ${count(next.monthlyBookingLimit)} $bookings a month."
         } else {
-            "${business.name} keeps taking $bookings. Extra $bookings this month cost EUR 2 for each " +
-                "${ExtraBookings.BLOCK}, added to your next invoice."
+            "${business.name} can still take $bookings. Extra $bookings this month cost EUR 2 for each " +
+                "${ExtraBookings.BLOCK}. We'll add them to your next invoice."
         }
         InboxRepository.ownersOf(conn, business.id).forEach { userId ->
             notify(

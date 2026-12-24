@@ -102,7 +102,7 @@ class NudgeService(
     }
 
     fun dismiss(conn: Connection, access: BusinessAccess, id: UUID) {
-        if (!NudgeRepository.dismiss(conn, access.businessId, id, clock.instant())) throw Errors.notFound("Nudge")
+        if (!NudgeRepository.dismiss(conn, access.businessId, id, clock.instant())) throw Errors.notFound("tip")
         Audit.record(conn, access.businessId, access.actor, "assistant.nudge_dismissed", "assistant_nudge", id)
     }
 

@@ -6,6 +6,7 @@ import Link from "next/link";
 import { ArrowRight, Check, Copy, CreditCard, ExternalLink, Info } from "lucide-react";
 import { useConnectPayments, usePaymentsStatus } from "@/lib/api/hooks";
 import { errorMessage, isApiError } from "@/lib/api/client";
+import { doneStep } from "@/lib/copy/setup";
 import { BusinessTile } from "@/components/shells/business-tile";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -25,7 +26,7 @@ export function SuccessStep({ business, onLeave }: { business: CreatedBusiness; 
       setCopied(true);
       window.setTimeout(() => setCopied(false), 1800);
     } else {
-      toast.error("Couldn't copy. Select the link and copy it instead.");
+      toast.error(doneStep.copyFailed);
     }
   }
 
@@ -46,10 +47,10 @@ export function SuccessStep({ business, onLeave }: { business: CreatedBusiness; 
           </span>
         </span>
         <div className="flex flex-col gap-2">
-          <h1 className="text-3xl font-semibold tracking-tight text-balance">{business.name} is live</h1>
-          <p className="text-base text-pretty text-muted-foreground">
-            Your booking page is ready. Share the link and customers can book straight away.
-          </p>
+          <h1 className="text-3xl font-semibold tracking-tight text-balance">
+            {doneStep.title(business.name)}
+          </h1>
+          <p className="text-base text-pretty text-muted-foreground">{doneStep.intro}</p>
         </div>
       </div>
 
@@ -57,7 +58,7 @@ export function SuccessStep({ business, onLeave }: { business: CreatedBusiness; 
         <div className="flex items-center gap-3">
           <BusinessTile name={business.name} color={business.primaryColor} size="lg" />
           <div className="min-w-0 flex-1">
-            <p className="text-xs font-medium text-muted-foreground">Your booking page</p>
+            <p className="text-xs font-medium text-muted-foreground">{doneStep.address}</p>
             <a
               href={href}
               target="_blank"
@@ -67,7 +68,12 @@ export function SuccessStep({ business, onLeave }: { business: CreatedBusiness; 
               {PUBLIC_HOST}/{business.slug}
             </a>
           </div>
-          <IconButton label={copied ? "Copied" : "Copy link"} variant="secondary" size="md" onClick={copy}>
+          <IconButton
+            label={copied ? doneStep.copied : doneStep.copy}
+            variant="secondary"
+            size="md"
+            onClick={copy}
+          >
             {copied ? <Check className="text-success" /> : <Copy />}
           </IconButton>
         </div>
@@ -75,16 +81,16 @@ export function SuccessStep({ business, onLeave }: { business: CreatedBusiness; 
           <Button asChild variant="secondary" block>
             <a href={href} target="_blank" rel="noreferrer">
               <ExternalLink />
-              Open booking page
+              {doneStep.open}
             </a>
           </Button>
           <Button variant="secondary" block onClick={copy}>
             {copied ? <Check /> : <Copy />}
-            {copied ? "Link copied" : "Copy link"}
+            {copied ? doneStep.linkCopied : doneStep.copy}
           </Button>
         </div>
         <span aria-live="polite" className="sr-only">
-          {copied ? "Link copied to clipboard" : ""}
+          {copied ? doneStep.linkCopiedSpoken : ""}
         </span>
       </div>
 
@@ -93,13 +99,11 @@ export function SuccessStep({ business, onLeave }: { business: CreatedBusiness; 
       <div className="flex flex-col items-center gap-3">
         <Button asChild variant="primary" size="lg" className="w-full sm:w-auto">
           <Link href={`/dashboard/${business.slug}`} onClick={onLeave}>
-            Go to dashboard
+            {doneStep.dashboard}
             <ArrowRight />
           </Link>
         </Button>
-        <p className="text-xs text-muted-foreground">
-          Invite your team, fine-tune hours and add closures from there.
-        </p>
+        <p className="text-xs text-muted-foreground">{doneStep.dashboardHelp}</p>
       </div>
     </div>
   );
@@ -137,9 +141,9 @@ function PaymentsCard({ business, onLeave }: { business: CreatedBusiness; onLeav
   } else if (provider === "none") {
     body = (
       <>
-        <CardText title="Online payments aren't available here">
-          Online payments aren&rsquo;t configured on this server; paid services stay hidden until they are.
-          {business.hasPaidServices ? " Free and pay-at-venue services work as normal." : ""}
+        <CardText title={doneStep.payments.offTitle}>
+          {doneStep.payments.offBody}
+          {business.hasPaidServices ? ` ${doneStep.payments.offOthers}` : ""}
         </CardText>
       </>
     );
@@ -148,15 +152,17 @@ function PaymentsCard({ business, onLeave }: { business: CreatedBusiness; onLeav
     body = (
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <CardText
-          title="Payments are ready"
-          badge={<Badge tone={dev ? "info" : "success"}>{dev ? "Development mode" : "Connected"}</Badge>}
+          title={doneStep.payments.readyTitle}
+          badge={
+            <Badge tone={dev ? "info" : "success"}>
+              {dev ? doneStep.payments.testMode : doneStep.payments.connected}
+            </Badge>
+          }
         >
-          {dev
-            ? "Development payments are on, so you don't need a Stripe account locally. Checkouts use a test page."
-            : "Customers can pay online when they book."}
+          {dev ? doneStep.payments.testReadyBody : doneStep.payments.readyBody}
         </CardText>
         <Button variant="secondary" onClick={start} loading={connect.isPending} className="shrink-0">
-          Payment settings
+          {doneStep.payments.settings}
           <ArrowRight />
         </Button>
       </div>
@@ -166,16 +172,16 @@ function PaymentsCard({ business, onLeave }: { business: CreatedBusiness; onLeav
     body = (
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <CardText
-          title="Take payments and deposits online"
+          title={doneStep.payments.title}
           badge={
-            business.hasPaidServices ? <Badge tone="warning">Needed for paid services</Badge> : undefined
+            business.hasPaidServices ? <Badge tone="warning">{doneStep.payments.needed}</Badge> : undefined
           }
         >
           {dev
-            ? "Development payments are on, so you don't need a Stripe account locally."
+            ? doneStep.payments.testBody
             : status.data?.canConnectExisting
-              ? "Connect the Stripe account you already have, or create one in about five minutes. The money goes straight to you."
-              : "Connect a Stripe account so customers can pay when they book. It takes about five minutes, and the money goes straight to you."}
+              ? doneStep.payments.connectOrCreate
+              : doneStep.payments.connect}
         </CardText>
         <SetUpPayments
           business={business}
@@ -223,7 +229,7 @@ function CardText({
 }
 
 /**
- * "Set up payments": straight to Stripe's onboarding, or, when an existing Stripe account can be connected too, to the
+ * doneStep.payments.setUp: straight to Stripe's onboarding, or, when an existing Stripe account can be connected too, to the
  * payments page that asks which.
  */
 function SetUpPayments({
@@ -243,13 +249,13 @@ function SetUpPayments({
   return choose ? (
     <Button asChild variant={variant} className="shrink-0">
       <Link href={`/dashboard/${business.slug}/settings/payments`} onClick={onLeave}>
-        Set up payments
+        {doneStep.payments.setUp}
         <ArrowRight />
       </Link>
     </Button>
   ) : (
     <Button variant={variant} onClick={onStart} loading={loading} className="shrink-0">
-      Set up payments
+      {doneStep.payments.setUp}
       <ArrowRight />
     </Button>
   );

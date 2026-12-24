@@ -5,6 +5,7 @@ import { Check, ListChecks } from "lucide-react";
 import type { Booking } from "@/lib/api/types";
 import { useBookings } from "@/lib/api/hooks";
 import { useBusinessContext } from "@/lib/business/business-context";
+import { overview } from "@/lib/copy/dashboard";
 import { dashboardHref } from "@/components/shells/dashboard-nav";
 import { ActionButton } from "@/components/ui/action-button";
 import { Badge } from "@/components/ui/badge";
@@ -15,6 +16,7 @@ import { DeclineBookingDialog } from "../booking/decline-dialog";
 import { useApproveAction } from "../booking/use-approve-action";
 import { useFmt } from "../common";
 
+const words = overview.approvals;
 const SHOWN = 20;
 
 /**
@@ -36,7 +38,7 @@ export function PendingApprovals({ today }: { today: string }) {
     <Card>
       <CardHeader>
         <CardTitle headingLevel={2} className="flex items-center gap-2">
-          Needs you <Badge tone="warning">{more ? `${items.length}+` : items.length}</Badge>
+          {words.title} <Badge tone="warning">{more ? `${items.length}+` : items.length}</Badge>
         </CardTitle>
         {more && (
           <CardAction>
@@ -45,7 +47,7 @@ export function PendingApprovals({ today }: { today: string }) {
               size="sm"
               href={`${dashboardHref(business.slug, "bookings")}?status=pending_approval`}
               icon={<ListChecks />}
-              label="See all"
+              label={words.seeAll}
             />
           </CardAction>
         )}
@@ -71,19 +73,19 @@ export function PendingApprovals({ today }: { today: string }) {
               <Button
                 size="sm"
                 variant="secondary"
-                aria-label={`Decline ${b.customer.name}`}
+                aria-label={words.declineLabel(b.customer.name)}
                 onClick={() => setDeclining(b)}
               >
-                Decline
+                {words.decline}
               </Button>
               <Button
                 size="sm"
                 variant="secondary"
-                aria-label={`Approve ${b.customer.name}`}
+                aria-label={words.approveLabel(b.customer.name)}
                 loading={approval.isApproving(b.id)}
                 onClick={() => approval.approve(b.id)}
               >
-                <Check /> Approve
+                <Check /> {words.approve}
               </Button>
             </div>
           </div>

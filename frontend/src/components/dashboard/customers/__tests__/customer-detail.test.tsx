@@ -2,6 +2,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { CustomerGroup, CustomerInput } from "@/lib/api/types";
+import * as copy from "@/lib/copy/dashboard";
 import { expectNoAxeViolations } from "@/test/axe";
 import { must } from "@/test/must";
 import { booking, json, mockApi, renderDashboard } from "../../test/render";
@@ -109,9 +110,9 @@ describe("CustomerDetailView", () => {
     renderDashboard(<CustomerDetailView customerId="c1" />);
     expect(await screen.findByRole("heading", { level: 1, name: "Patient not found" })).toBeInTheDocument();
     expect(
-      screen.getByRole("heading", { level: 2, name: "This patient isn't available" }),
+      screen.getByRole("heading", { level: 2, name: copy.customerDetail.noAccess.title("patient") }),
     ).toBeInTheDocument();
-    expect(screen.getByText(/they only have appointments on calendars you can't see/)).toBeInTheDocument();
+    expect(screen.getByText(copy.customerDetail.noAccess.body("appointments"))).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /patients/i })).toHaveAttribute(
       "href",
       "/dashboard/lumen-physio/customers",
@@ -155,7 +156,7 @@ describe("CustomerDetailView", () => {
     );
     expect(screen.getByRole("link", { name: /\+353871234567/ })).toHaveAttribute("href", "tel:+353871234567");
     // The group: a badge by the name, and a row of the details.
-    expect(screen.getByText("Account").parentElement).toHaveTextContent("Members");
+    expect(screen.getByText(copy.customerDetail.hasAccount).parentElement).toHaveTextContent("Members");
     // One sentence: upcoming counts only the future booking that isn't cancelled.
     expect(screen.getByText(/3 appointments, 1 upcoming\./)).toHaveTextContent(
       /Patient since January 2026\./,
@@ -286,8 +287,8 @@ describe("CustomerDetailView", () => {
       renderDashboard(<CustomerDetailView customerId="c1" />);
 
       await user.click(await screen.findByRole("button", { name: "More actions" }));
-      await user.click(await screen.findByRole("menuitem", { name: /Export data/ }));
-      await waitFor(() => expect(toast.success).toHaveBeenCalledWith("Export downloaded"));
+      await user.click(await screen.findByRole("menuitem", { name: copy.customerDetail.download }));
+      await waitFor(() => expect(toast.success).toHaveBeenCalledWith(copy.customerDetail.downloaded));
       expect(sent).toEqual([
         { method: "GET", path: "/v1/businesses/b1/customers/c1/export", body: undefined },
       ]);
@@ -302,7 +303,7 @@ describe("CustomerDetailView", () => {
       const user = userEvent.setup();
       renderDashboard(<CustomerDetailView customerId="c1" />);
       await user.click(await screen.findByRole("button", { name: "More actions" }));
-      await user.click(await screen.findByRole("menuitem", { name: /Export data/ }));
+      await user.click(await screen.findByRole("menuitem", { name: copy.customerDetail.download }));
       await waitFor(() => expect(toast.error).toHaveBeenCalledWith("Only admins can export data."));
     });
 
@@ -311,12 +312,14 @@ describe("CustomerDetailView", () => {
       const user = userEvent.setup();
       renderDashboard(<CustomerDetailView customerId="c1" />);
       await user.click(await screen.findByRole("button", { name: "More actions" }));
-      await user.click(await screen.findByRole("menuitem", { name: /Erase patient/ }));
-      const dialog = await screen.findByRole("dialog", { name: "Erase Alex Morgan?" });
+      await user.click(await screen.findByRole("menuitem", { name: copy.customerDetail.erase("patient") }));
+      const dialog = await screen.findByRole("dialog", { name: copy.eraseCustomer.title("Alex Morgan") });
       await expectNoAxeViolations(document.body);
-      const erase = within(dialog).getByRole("button", { name: "Erase permanently" });
+      const erase = within(dialog).getByRole("button", { name: copy.eraseCustomer.confirm });
       expect(erase).toBeDisabled();
-      const confirm = within(dialog).getByRole("textbox", { name: "Type Alex Morgan to confirm" });
+      const confirm = within(dialog).getByRole("textbox", {
+        name: copy.eraseCustomer.typeName("Alex Morgan"),
+      });
       await user.type(confirm, "alex");
       expect(erase).toBeDisabled();
       await user.type(confirm, " MORGAN ");
@@ -325,7 +328,7 @@ describe("CustomerDetailView", () => {
 
       await waitFor(() => expect(replace).toHaveBeenCalledWith("/dashboard/lumen-physio/customers"));
       expect(sent).toEqual([{ method: "DELETE", path: "/v1/businesses/b1/customers/c1", body: undefined }]);
-      expect(toast.success).toHaveBeenCalledWith("Personal data erased");
+      expect(toast.success).toHaveBeenCalledWith(copy.eraseCustomer.done);
     });
 
     it("forgets the typed name when closed, and returns focus to the button", async () => {
@@ -334,7 +337,7 @@ describe("CustomerDetailView", () => {
       renderDashboard(<CustomerDetailView customerId="c1" />);
       const more = await screen.findByRole("button", { name: "More actions" });
       await user.click(more);
-      await user.click(await screen.findByRole("menuitem", { name: /Erase patient/ }));
+      await user.click(await screen.findByRole("menuitem", { name: copy.customerDetail.erase("patient") }));
       const dialog = await screen.findByRole("dialog");
       await user.type(within(dialog).getByRole("textbox"), "Alex Morgan");
       await user.keyboard("{Escape}");
@@ -342,10 +345,10 @@ describe("CustomerDetailView", () => {
       await waitFor(() => expect(more).toHaveFocus());
 
       await user.click(screen.getByRole("button", { name: "More actions" }));
-      await user.click(await screen.findByRole("menuitem", { name: /Erase patient/ }));
+      await user.click(await screen.findByRole("menuitem", { name: copy.customerDetail.erase("patient") }));
       const reopened = await screen.findByRole("dialog");
       expect(within(reopened).getByRole("textbox")).toHaveValue("");
-      await user.click(within(reopened).getByRole("button", { name: "Keep" }));
+      await user.click(within(reopened).getByRole("button", { name: copy.eraseCustomer.keep("patient") }));
       await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
     });
 
@@ -354,10 +357,10 @@ describe("CustomerDetailView", () => {
       const user = userEvent.setup();
       renderDashboard(<CustomerDetailView customerId="c1" />);
       await user.click(await screen.findByRole("button", { name: "More actions" }));
-      await user.click(await screen.findByRole("menuitem", { name: /Erase patient/ }));
+      await user.click(await screen.findByRole("menuitem", { name: copy.customerDetail.erase("patient") }));
       const dialog = await screen.findByRole("dialog");
       await user.type(within(dialog).getByRole("textbox"), "Alex Morgan");
-      await user.click(within(dialog).getByRole("button", { name: "Erase permanently" }));
+      await user.click(within(dialog).getByRole("button", { name: copy.eraseCustomer.confirm }));
       await waitFor(() => expect(toast.error).toHaveBeenCalledWith("They have a booking in progress."));
       expect(screen.getByRole("dialog")).toBeInTheDocument();
       expect(replace).not.toHaveBeenCalled();

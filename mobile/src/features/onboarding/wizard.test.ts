@@ -70,11 +70,11 @@ describe("wizard helpers", () => {
     expect(problemCount(3)).toBe("3 things to fix");
     const [wash, valet] = fixture().services;
     expect(serviceExtras(wash!)).toBeNull();
-    expect(serviceExtras(valet!)).toBe("2 options, 1 add-on");
+    expect(serviceExtras(valet!)).toBe("2 options, 1 extra");
     expect(serviceExtras({ ...valet!, options: [valet!.options[0]!], addons: [] })).toBe("1 option");
-    expect(alsoIncluded(fixture())).toBe("2 booking questions and 1 customer group");
+    expect(alsoIncluded(fixture())).toBe("2 questions and 1 customer group");
     expect(alsoIncluded({ ...fixture(), questions: [fixture().questions[0]!], customerGroups: [] })).toBe(
-      "1 booking question",
+      "1 question",
     );
     expect(alsoIncluded({ ...fixture(), questions: [], customerGroups: [] })).toBeNull();
     expect(

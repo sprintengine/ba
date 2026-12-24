@@ -1,5 +1,6 @@
 /** Release schedule wording (§21): plain-English summaries and "opens …" labels. Pure. */
 import type { ReleaseDay, ReleaseSchedule, ReleaseState } from "@/lib/api/types";
+import { openingWords as copy } from "@/lib/copy/settings";
 import {
   addDaysToPlainDate,
   diffPlainDates,
@@ -24,32 +25,30 @@ export function weekdayName(weekday: number, locale = DEFAULT_LOCALE): string {
   );
 }
 
-/** Which week a weekly release opens: "next week (Mon–Sun)", "the week after next", "the week 3 weeks ahead". */
+/** Which week a weekly release opens: "next week (Monday to Sunday)", "the week after next", "the week 3 weeks from now". */
 export function weekAheadLabel(weeksAhead: number): string {
-  if (weeksAhead <= 1) return "next week (Mon–Sun)";
-  if (weeksAhead === 2) return "the week after next";
-  return `the week ${weeksAhead} weeks ahead`;
+  if (weeksAhead <= 1) return copy.nextWeek;
+  if (weeksAhead === 2) return copy.weekAfterNext;
+  return copy.weeksAway(weeksAhead);
 }
 
 /** How far ahead of a day it opens: "the same day", "the day before", "3 days before". */
 export function daysBeforeLabel(daysBefore: number): string {
-  if (daysBefore === 0) return "the same day";
-  if (daysBefore === 1) return "the day before";
-  return `${daysBefore} days before`;
+  if (daysBefore === 0) return copy.sameDay;
+  if (daysBefore === 1) return copy.dayBefore;
+  return copy.daysBefore(daysBefore);
 }
 
-/** "Each day opens the day before at 17:00. Monday opens on Friday." / "Every Friday at 22:00, next week (Mon–Sun) opens." */
+/** "Each day opens for booking at 17:00 the day before." / "Every Friday at 22:00, we open the week after next for booking." */
 export function scheduleSummary(t: ReleaseTiming, locale = DEFAULT_LOCALE): string {
   const clock = formatClock(t.time, locale);
   if (t.cadence === "weekly") {
-    return `Every ${weekdayName(t.weekday ?? 1, locale)} at ${clock}, ${weekAheadLabel(t.weeksAhead ?? 1)} opens.`;
+    return copy.weekly(weekdayName(t.weekday ?? 1, locale), clock, weekAheadLabel(t.weeksAhead ?? 1));
   }
   const daysBefore = t.daysBefore ?? 0;
-  const base = `Each day opens ${daysBeforeLabel(daysBefore)} at ${clock}.`;
+  const base = copy.daily(clock, daysBeforeLabel(daysBefore));
   if (!t.weekdaysOnly) return base;
-  return daysBefore === 1
-    ? `${base} Monday opens on Friday.`
-    : `${base} Releases that would fall at the weekend happen on the Friday before.`;
+  return `${base} ${daysBefore === 1 ? copy.weekendsDayBefore : copy.weekends}`;
 }
 
 /**
@@ -64,16 +63,16 @@ export function opensLabel(
 ): string {
   const clock = formatTime(iso, timeZone, locale);
   const diff = diffPlainDates(toPlainDate(iso, timeZone), todayInTz(timeZone, now));
-  if (diff === 0) return `today at ${clock}`;
-  if (diff === 1) return `tomorrow at ${clock}`;
-  if (diff === -1) return `yesterday at ${clock}`;
-  return `${formatDate(iso, timeZone, "dayMonth", locale)} at ${clock}`;
+  if (diff === 0) return copy.today(clock);
+  if (diff === 1) return copy.tomorrow(clock);
+  if (diff === -1) return copy.yesterday(clock);
+  return copy.onDate(formatDate(iso, timeZone, "dayMonth", locale), clock);
 }
 
 /** The services a schedule covers, by name ("GP consultation, Nurse appointment"); unknown ids are skipped. */
 export function servicesLabel(serviceIds: string[], services: { id: string; name: string }[]): string {
   const names = services.filter((s) => serviceIds.includes(s.id)).map((s) => s.name);
-  return names.length > 0 ? names.join(", ") : "No services";
+  return names.length > 0 ? names.join(", ") : copy.noServices;
 }
 
 /** Who a schedule covers: "Everyone" or the groups by name. */
@@ -81,19 +80,19 @@ export function whoLabel(
   schedule: Pick<ReleaseSchedule, "everyone" | "groupIds">,
   groups: { id: string; name: string }[],
 ): string {
-  if (schedule.everyone) return "Everyone";
+  if (schedule.everyone) return copy.everyone;
   const names = groups.filter((g) => schedule.groupIds.includes(g.id)).map((g) => g.name);
-  return names.length > 0 ? names.join(", ") : "No groups";
+  return names.length > 0 ? names.join(", ") : copy.noGroups;
 }
 
 export const RELEASE_STATE: Record<
   ReleaseState,
   { label: string; tone: "success" | "neutral" | "warning" | "danger" }
 > = {
-  open: { label: "Open", tone: "success" },
-  scheduled: { label: "Scheduled", tone: "neutral" },
-  moved: { label: "Moved", tone: "warning" },
-  held: { label: "On hold", tone: "danger" },
+  open: { label: copy.state.open, tone: "success" },
+  scheduled: { label: copy.state.scheduled, tone: "neutral" },
+  moved: { label: copy.state.moved, tone: "warning" },
+  held: { label: copy.state.held, tone: "danger" },
 };
 
 /**

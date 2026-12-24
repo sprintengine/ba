@@ -4,12 +4,15 @@
  * nothing on the day goes missing.
  */
 import type { ResourceKind } from "@/lib/api/types";
+import { calendar } from "@/lib/copy/dashboard";
 
 export type ResourceChoice =
   { type: "people" } | { type: "spaces" } | { type: "everything" } | { type: "ids"; ids: string[] };
 
 type ResourceLike = { id: string; name: string; kind: ResourceKind };
 type BookingLike = { resources: { id: string }[] };
+
+const words = calendar.picker;
 
 const EVERYTHING = "everything";
 const SPACES = "spaces";
@@ -81,16 +84,16 @@ export function resourceChoiceLabel(
   const hasPeople = all.some((r) => r.kind === "person");
   const hasOthers = all.some((r) => r.kind !== "person");
   if (!hasPeople || !hasOthers) {
-    // The default word only fits a mix: a team of people are people.
+    // The default word only fits a mix: a team of people are staff.
     if (choice.type !== "ids" || shown.length === all.length)
-      return hasPeople && plural === "resources" ? "All people" : `All ${plural}`;
+      return hasPeople && plural === "resources" ? words.allStaff : words.all(plural);
   }
-  if (choice.type === "everything") return "All people and spaces";
-  if (choice.type === "spaces") return "All spaces";
+  if (choice.type === "everything") return words.allStaffAndRooms;
+  if (choice.type === "spaces") return words.allRooms;
   if (choice.type === "ids" && shown.length <= 2) return shown.map((r) => r.name).join(", ");
-  if (choice.type === "ids") return `${shown.length} selected`;
+  if (choice.type === "ids") return words.selected(shown.length);
   const extra = shown.filter((r) => r.kind !== "person");
   const first = extra[0];
-  if (!first) return "All people";
-  return extra.length === 1 ? `All people +${first.name}` : `All people +${extra.length}`;
+  if (!first) return words.allStaff;
+  return extra.length === 1 ? words.allStaffAnd(first.name) : words.allStaffAndMore(extra.length);
 }

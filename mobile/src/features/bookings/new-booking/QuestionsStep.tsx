@@ -2,6 +2,7 @@ import { StyleSheet, View } from "react-native";
 import { Controller, useFormContext, useFormState } from "react-hook-form";
 import { Lock } from "lucide-react-native";
 import type { FormQuestion } from "@shared/api/types";
+import { newBooking, sensitive as sensitiveCopy } from "@shared/copy/dashboard";
 import type { NewBookingValues as Values } from "@shared/dashboard/new-booking";
 import { Icon, Switch, Text, TextField } from "~/ui";
 import { space } from "~/ui/tokens";
@@ -22,7 +23,7 @@ export function QuestionsStep({ questions }: { questions: FormQuestion[] }) {
   return (
     <View style={styles.root}>
       <Text variant="callout" tone="muted">
-        All optional when you book for someone. Fill in what you know.
+        {newBooking.questions.help}
       </Text>
       {sorted.map((q) => (
         <Controller
@@ -36,7 +37,7 @@ export function QuestionsStep({ questions }: { questions: FormQuestion[] }) {
               <View style={styles.sensitive}>
                 <Icon icon={Lock} size={14} color="warningSoftForeground" />
                 <Text variant="footnote" tone="warning">
-                  Sensitive: never emailed or shared with AI
+                  {sensitiveCopy.label}. {sensitiveCopy.help}
                 </Text>
               </View>
             ) : null;

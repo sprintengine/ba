@@ -1,5 +1,6 @@
 "use client";
 
+import { siteHints } from "@/lib/copy/booking";
 import { cn } from "@/lib/utils";
 import { EmptyHint, SectionIntro, SectionShell, SiteContainer } from "../primitives";
 import { SiteImageFill } from "../site-media";
@@ -14,9 +15,7 @@ export function GallerySection({ section, anchor }: SectionProps<"gallery">) {
       <SiteContainer className="flex flex-col gap-10">
         <SectionIntro heading={section.content.heading} />
         {images.length === 0 ? (
-          <EmptyHint title="No photos yet">
-            Upload photos of your place and your work, or pick stock photos.
-          </EmptyHint>
+          <EmptyHint title={siteHints.gallery.title}>{siteHints.gallery.body}</EmptyHint>
         ) : (
           <ul className={cn("grid grid-cols-2 gap-3 @3xl:gap-4", images.length >= 3 && "@4xl:grid-cols-3")}>
             {images.map((img, i) => (

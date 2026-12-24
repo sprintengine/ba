@@ -3,6 +3,7 @@ import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { BookingDetail } from "@/lib/api/types";
+import * as copy from "@/lib/copy/dashboard";
 import { expectNoAxeViolations } from "@/test/axe";
 import { must } from "@/test/must";
 import { BookingDrawer } from "../booking/booking-drawer";
@@ -97,7 +98,7 @@ describe("BookingDrawer states", () => {
       path.endsWith("/bookings/bk1") ? json({ error: { code: "NOT_FOUND", message: "Not found" } }, 404) : [],
     );
     renderDrawer();
-    expect(await screen.findByText("This appointment isn't available")).toBeInTheDocument();
+    expect(await screen.findByText(copy.bookingDetail.noAccess.title("appointment"))).toBeInTheDocument();
   });
 
   it("shows the server's message with a retry for other errors", async () => {
@@ -157,7 +158,7 @@ describe("BookingDrawer states", () => {
     renderDrawer();
     const drawer = await screen.findByRole("dialog", { name: "Alex Morgan" });
     expect(within(drawer).getByRole("heading", { name: "Payment" })).toBeInTheDocument();
-    expect(within(drawer).getByRole("button", { name: /reschedule/i })).toBeInTheDocument();
+    expect(within(drawer).getByRole("button", { name: copy.bookingActions.move })).toBeInTheDocument();
     await expectNoAxeViolations(document.body);
   });
 
@@ -213,8 +214,8 @@ describe("BookingDrawer details", () => {
     );
     expect(screen.getByText(/Follow-up/)).toHaveTextContent("Follow-up · Long");
     expect(screen.getByText(/Hot stones/)).toHaveTextContent("Hot stones (15 min)");
-    expect(screen.getByText(/Blocks 10 min before and 5 min after/)).toBeInTheDocument();
-    expect(screen.getByText(/Booked via booking page on/)).toBeInTheDocument();
+    expect(screen.getByText(copy.bookingDetail.summary.gap.both(10, 5))).toBeInTheDocument();
+    expect(screen.getByText(/^Booked on your booking page, .*\d/)).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Note from the patient" })).toBeInTheDocument();
     expect(screen.getByText("Running a bit late")).toBeInTheDocument();
 
@@ -229,7 +230,7 @@ describe("BookingDrawer details", () => {
     const history = within(must(screen.getByRole("heading", { name: "History" }).closest("section")));
     const items = history.getAllByRole("listitem");
     expect(items.map((li) => li.querySelector(".font-medium")?.textContent)).toEqual([
-      "Rescheduled",
+      copy.history.actions.moved,
       "Appointment created",
     ]);
     expect(must(items[0])).toHaveTextContent(/Casey Lane/);
@@ -252,8 +253,8 @@ describe("BookingDrawer details", () => {
   it("explains a pending request and a cancellation", async () => {
     serve(bookingDetail({ status: "pending_approval", paymentStatus: "not_required" }));
     const { unmount } = renderDrawer();
-    expect(await screen.findByText(/is told once you approve or decline/)).toHaveTextContent(
-      "The patient is told once you approve or decline.",
+    expect(await screen.findByText(/when you approve or decline/)).toHaveTextContent(
+      copy.bookingDetail.waitingForApproval("patient"),
     );
     unmount();
 
@@ -274,8 +275,8 @@ describe("BookingDrawer details", () => {
   it("shows how long a held booking waits for payment", async () => {
     serve(held());
     renderDrawer();
-    expect(await screen.findByText(/Waiting for payment/)).toHaveTextContent(
-      "Waiting for payment. The slot is held until 08:30.",
+    expect(await screen.findByText(/^We're keeping this time/)).toHaveTextContent(
+      copy.bookingDetail.waitingForPayment("08:30"),
     );
   });
 });
@@ -296,9 +297,9 @@ describe("BookingDrawer payment", () => {
     await screen.findByRole("dialog", { name: "Alex Morgan" });
     expect(moneyRow("Price")).toBe("Price€70");
     expect(moneyRow("Deposit")).toBe("Deposit€20");
-    expect(moneyRow("Outstanding")).toBe("Outstanding€70");
+    expect(moneyRow(copy.bookingDetail.payment.due)).toBe(`${copy.bookingDetail.payment.due}€70`);
     expect(screen.queryByText("Paid", { selector: "dt" })).not.toBeInTheDocument();
-    expect(screen.getByText(/Charge · Stripe · failed/)).toBeInTheDocument();
+    expect(screen.getByText(/Payment · Stripe · didn't go through/)).toBeInTheDocument();
   });
 
   it("shows the booking's money in its own currency, not the business's", async () => {
@@ -317,7 +318,7 @@ describe("BookingDrawer payment", () => {
     expect(screen.getByText(/£70 · /)).toBeInTheDocument();
   });
 
-  it("subtracts a paid deposit and labels the rest as due at the venue", async () => {
+  it("subtracts a paid deposit and labels the rest as to pay in person", async () => {
     serve(
       bookingDetail({
         priceCents: 7000,
@@ -330,8 +331,10 @@ describe("BookingDrawer payment", () => {
     renderDrawer();
     await screen.findByRole("dialog", { name: "Alex Morgan" });
     expect(moneyRow("Paid")).toBe("Paid€20");
-    expect(moneyRow("Due at venue")).toBe("Due at venue€50");
-    expect(screen.getByText(/Charge · test payment · succeeded/)).toBeInTheDocument();
+    expect(moneyRow(copy.bookingDetail.payment.dueInPerson)).toBe(
+      `${copy.bookingDetail.payment.dueInPerson}€50`,
+    );
+    expect(screen.getByText(/Payment · test payment · done/)).toBeInTheDocument();
   });
 
   it("shows refunds and nothing outstanding once cancelled", async () => {
@@ -348,8 +351,8 @@ describe("BookingDrawer payment", () => {
     renderDrawer();
     await screen.findByRole("dialog", { name: "Alex Morgan" });
     expect(moneyRow("Refunded")).toBe("Refunded−€45");
-    expect(screen.queryByText("Outstanding")).not.toBeInTheDocument();
-    expect(screen.getByText(/Refund · Stripe · succeeded/).parentElement).toHaveTextContent("−€45");
+    expect(screen.queryByText(copy.bookingDetail.payment.due)).not.toBeInTheDocument();
+    expect(screen.getByText(/Refund · Stripe · done/).parentElement).toHaveTextContent("−€45");
   });
 
   it("strikes through the original price when a deal applied", async () => {
@@ -385,7 +388,7 @@ describe("BookingDrawer payment", () => {
     await user.click(screen.getByRole("button", { name: /copy payment link/i }));
     expect(writeText).toHaveBeenCalledWith(LINK);
     expect(toast.success).toHaveBeenCalledWith("Payment link copied");
-    await user.click(screen.getByRole("button", { name: /resend payment link/i }));
+    await user.click(screen.getByRole("button", { name: copy.bookingDetail.paymentLink.resend }));
     await waitFor(() =>
       expect(requests(api)).toContain("POST /v1/businesses/b1/bookings/bk1/send-payment-link"),
     );
@@ -401,9 +404,11 @@ describe("BookingDrawer payment", () => {
     });
     renderDrawer();
     await user.click(await screen.findByRole("button", { name: /copy payment link/i }));
-    expect(toast.error).toHaveBeenCalledWith("Couldn't copy. Select the link and copy it instead.");
-    expect(screen.getByText(/No email address on file/)).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /resend payment link/i })).not.toBeInTheDocument();
+    expect(toast.error).toHaveBeenCalledWith(copy.bookingDetail.paymentLink.copyFailed);
+    expect(screen.getByText(copy.bookingDetail.paymentLink.noEmail)).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: copy.bookingDetail.paymentLink.resend }),
+    ).not.toBeInTheDocument();
   });
 
   it("shows the server's message when resending fails", async () => {
@@ -414,7 +419,7 @@ describe("BookingDrawer payment", () => {
     );
     const user = userEvent.setup();
     renderDrawer();
-    await user.click(await screen.findByRole("button", { name: /resend payment link/i }));
+    await user.click(await screen.findByRole("button", { name: copy.bookingDetail.paymentLink.resend }));
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith("Slow down"));
   });
 
@@ -433,13 +438,13 @@ describe("BookingDrawer internal notes", () => {
     );
     const user = userEvent.setup();
     renderDrawer();
-    const notes = await screen.findByRole("textbox", { name: "Internal notes" });
+    const notes = await screen.findByRole("textbox", { name: copy.bookingDetail.notes.title });
     expect(notes).toHaveValue("Prefers mornings");
     expect(screen.queryByRole("button", { name: "Save notes" })).not.toBeInTheDocument();
 
     await user.clear(notes);
     await user.type(notes, "   ");
-    expect(screen.getByText(/Unsaved/)).toBeInTheDocument();
+    expect(screen.getByText(copy.bookingDetail.notes.unsaved)).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Save notes" }));
     await waitFor(() => expect(requestBody(api, "/bookings/bk1", "PATCH")).toEqual({ internalNotes: null }));
     expect(toast.success).toHaveBeenCalledWith("Notes saved");
@@ -451,12 +456,12 @@ describe("BookingDrawer internal notes", () => {
     );
     const user = userEvent.setup();
     renderDrawer();
-    const notes = await screen.findByRole("textbox", { name: "Internal notes" });
+    const notes = await screen.findByRole("textbox", { name: copy.bookingDetail.notes.title });
 
     await user.type(notes, "Bring the report");
-    await user.click(screen.getByRole("button", { name: "Discard" }));
+    await user.click(screen.getByRole("button", { name: copy.bookingDetail.notes.discard }));
     expect(notes).toHaveValue("");
-    expect(screen.queryByRole("button", { name: "Discard" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: copy.bookingDetail.notes.discard })).not.toBeInTheDocument();
 
     await user.type(notes, "Bring the report");
     await user.keyboard("{Meta>}{Enter}{/Meta}");
@@ -473,7 +478,7 @@ describe("BookingDrawer internal notes", () => {
     );
     const user = userEvent.setup();
     renderDrawer();
-    const notes = await screen.findByRole("textbox", { name: "Internal notes" });
+    const notes = await screen.findByRole("textbox", { name: copy.bookingDetail.notes.title });
     await user.type(notes, "Long story");
     await user.click(screen.getByRole("button", { name: "Save notes" }));
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith("Notes are too long"));
@@ -509,10 +514,13 @@ describe("BookingDrawer switching bookings", () => {
     const switchBooking = () =>
       fireEvent.click(screen.getByRole("button", { name: "Switch booking", hidden: true }));
     switchBooking();
-    await user.type(await screen.findByRole("textbox", { name: "Internal notes" }), "First booking's draft");
+    await user.type(
+      await screen.findByRole("textbox", { name: copy.bookingDetail.notes.title }),
+      "First booking's draft",
+    );
 
     switchBooking();
-    expect(await screen.findByRole("textbox", { name: "Internal notes" })).toHaveValue(
+    expect(await screen.findByRole("textbox", { name: copy.bookingDetail.notes.title })).toHaveValue(
       "Second booking's notes",
     );
     expect(screen.queryByRole("button", { name: "Save notes" })).not.toBeInTheDocument();

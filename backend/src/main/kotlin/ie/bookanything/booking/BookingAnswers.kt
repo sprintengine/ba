@@ -1,5 +1,8 @@
 package ie.bookanything.booking
 
+import ie.bookanything.http.EMAIL_EXAMPLE
+import ie.bookanything.http.FILL_IN
+import ie.bookanything.http.PHONE_EXAMPLE
 import ie.bookanything.http.Validator
 import ie.bookanything.services.FormQuestionDto
 
@@ -16,12 +19,12 @@ object BookingAnswers {
     fun validate(questions: List<FormQuestionDto>, answers: Map<String, String>, enforceRequired: Boolean): List<AnswerDto> {
         val v = Validator("answers.")
         val byId = questions.associateBy { it.id }
-        answers.keys.forEach { if (it !in byId) v.error(it, "Unknown question") }
+        answers.keys.forEach { if (it !in byId) v.error(it, "We don't ask this question any more. Reload the page.") }
         val out = ArrayList<AnswerDto>()
         for (q in questions) {
             val raw = answers[q.id]?.trim()
             if (raw.isNullOrEmpty()) {
-                if (q.required && enforceRequired) v.error(q.id, "Required")
+                if (q.required && enforceRequired) v.error(q.id, FILL_IN)
             } else {
                 problem(q, raw, enforceRequired)?.let { v.error(q.id, it) }
                 out.add(AnswerDto(q.id, q.label, raw, q.sensitive))
@@ -44,20 +47,20 @@ object BookingAnswers {
 
     /** What is wrong with the non-empty answer [raw] to [q], or null when it is fine. */
     fun problem(q: FormQuestionDto, raw: String, enforceRequired: Boolean): String? = when {
-        raw.length > MAX_LENGTH -> "Must be at most $MAX_LENGTH characters"
+        raw.length > MAX_LENGTH -> "Use $MAX_LENGTH letters or fewer"
         q.kind == "select" && raw !in q.options -> "Choose one of the options"
         q.kind == "checkbox" -> checkboxProblem(raw, q.required && enforceRequired)
-        q.kind == "number" && raw.toBigDecimalOrNull() == null -> "Must be a number"
-        q.kind == "email" && !Validator.EMAIL.matches(raw) -> "Must be a valid email address"
-        q.kind == "phone" && !Validator.PHONE.matches(raw) -> "Must be a valid phone number"
-        q.kind == "text" && raw.length > MAX_SHORT_LENGTH -> "Must be at most $MAX_SHORT_LENGTH characters"
+        q.kind == "number" && raw.toBigDecimalOrNull() == null -> "Enter a number"
+        q.kind == "email" && !Validator.EMAIL.matches(raw) -> EMAIL_EXAMPLE
+        q.kind == "phone" && !Validator.PHONE.matches(raw) -> PHONE_EXAMPLE
+        q.kind == "text" && raw.length > MAX_SHORT_LENGTH -> "Use $MAX_SHORT_LENGTH letters or fewer"
         else -> null
     }
 
     /** A checkbox answers "true" or "false"; a required one must be ticked. */
     private fun checkboxProblem(raw: String, mustBeTicked: Boolean): String? = when {
-        raw != "true" && raw != "false" -> "Must be true or false"
-        mustBeTicked && raw != "true" -> "Required"
+        raw != "true" && raw != "false" -> "Choose true or false"
+        mustBeTicked && raw != "true" -> FILL_IN
         else -> null
     }
 }

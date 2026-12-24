@@ -9,6 +9,7 @@ import { useBookings } from "@shared/api/hooks/use-bookings";
 import type { Booking, ChecklistKey, Nudge, Overview } from "@shared/api/types";
 import { ASSISTANT_NAME } from "@shared/assistant/constants";
 import { useBusinessContext, usePermissions } from "@shared/business/business-context";
+import { overview as copy } from "@shared/copy/dashboard";
 import { checklistProgress, checklistSteps, todayHint } from "@shared/dashboard/overview";
 import { useVocabulary } from "@shared/vocabulary";
 import { Badge, Button, Card, Divider, IconButton, ListRow, Skeleton, Text, useTheme, useToast } from "~/ui";
@@ -42,23 +43,27 @@ export function StatTiles({
   const { v } = useVocabulary();
   const fmt = useFmt();
   const tiles: { label: string; value: string; hint: string }[] = [
-    { label: "Today", value: String(todays.length), hint: loading ? " " : todayHint(todays, now, fmt.time) },
     {
-      label: "Next 7 days",
+      label: copy.stats.today,
+      value: String(todays.length),
+      hint: loading ? " " : todayHint(todays, now, fmt.time),
+    },
+    {
+      label: copy.stats.nextSevenDays,
       value: String(overview?.upcomingCount7d ?? 0),
-      hint: `Upcoming ${v("bookings")}`,
+      hint: copy.stats.upcoming(v("bookings")),
     },
     {
       label: v("bookings", { title: true }),
       value: String(overview?.bookings30d ?? 0),
-      hint: "Booked in the last 30 days",
+      hint: copy.stats.bookedLastThirtyDays,
     },
   ];
   if (perms.viewRevenue) {
     tiles.push({
-      label: "Revenue",
+      label: copy.stats.revenue,
       value: fmt.money(overview?.revenueCents30d ?? 0),
-      hint: "Last 30 days, after refunds",
+      hint: copy.stats.revenueHint,
     });
   }
   return (
@@ -114,7 +119,7 @@ export function TodaySchedule({
   return (
     <View testID="today-schedule">
       <SectionTitle
-        title={`Today's ${v("bookings")}`}
+        title={copy.today.title(v("bookings"))}
         action={
           <Button
             label="Open calendar"
@@ -135,13 +140,13 @@ export function TodaySchedule({
         ) : bookings.length === 0 ? (
           <View style={styles.empty}>
             <Text variant="headline" align="center">
-              Nothing booked today
+              {copy.today.empty.title}
             </Text>
             <Text variant="callout" tone="muted" align="center">
-              New {v("bookings")} show up here as they come in.
+              {copy.today.empty.body(v("bookings"))}
             </Text>
             <Button
-              label={`New ${v("booking")}`}
+              label={copy.newBooking(v("booking"))}
               variant="secondary"
               size="sm"
               onPress={() => openNewBooking()}
@@ -164,7 +169,7 @@ export function TodaySchedule({
                     <View style={[styles.nowDot, { backgroundColor: colors.danger }]} />
                     <View style={[styles.nowLine, { backgroundColor: colors.danger }]} />
                     <Text variant="caption" tone="danger" numeric>
-                      Now · {fmt.time(now)}
+                      {copy.today.now(fmt.time(now))}
                     </Text>
                   </View>
                 ) : i > 0 ? (
@@ -211,12 +216,12 @@ export function PendingApprovals({ today }: { today: string }) {
   return (
     <View testID="pending-approvals">
       <SectionTitle
-        title="Waiting for approval"
+        title={copy.approvals.title}
         action={
           <View style={styles.row}>
             <Badge label={more ? `${items.length}+` : String(items.length)} tone="info" />
             <Button
-              label="See all"
+              label={copy.approvals.seeAll}
               variant="ghost"
               size="sm"
               onPress={() =>
@@ -228,7 +233,7 @@ export function PendingApprovals({ today }: { today: string }) {
       />
       <Card padding={0}>
         <Text variant="callout" tone="muted" style={styles.cardIntro}>
-          {v("customers", { title: true })} hear back as soon as you decide.
+          We'll tell the {v("customer")} when you approve or decline.
         </Text>
         {items.map((b) => (
           <View key={b.id}>
@@ -246,14 +251,14 @@ export function PendingApprovals({ today }: { today: string }) {
               <IconButton
                 testID={`decline-${b.reference}`}
                 icon={X}
-                accessibilityLabel={`Decline ${b.customer.name}`}
+                accessibilityLabel={copy.approvals.declineLabel(b.customer.name)}
                 onPress={() => setDeclining(b)}
               />
               <IconButton
                 testID={`approve-${b.reference}`}
                 icon={Check}
                 color="success"
-                accessibilityLabel={`Approve ${b.customer.name}`}
+                accessibilityLabel={copy.approvals.approveLabel(b.customer.name)}
                 accessibilityState={{ busy: approval.isApproving(b.id) }}
                 disabled={approval.isApproving(b.id)}
                 onPress={() => void approval.approve(b.id)}
@@ -366,7 +371,7 @@ export function SetupChecklist({ items }: { items: { key: ChecklistKey; done: bo
   return (
     <View testID="setup-checklist">
       <SectionTitle
-        title="Get set up"
+        title={copy.setup.title}
         action={
           <Text variant="callout" tone="brand" weight="semibold" numeric>{`${progress.percent}%`}</Text>
         }
@@ -374,12 +379,14 @@ export function SetupChecklist({ items }: { items: { key: ChecklistKey; done: bo
       <Card padding={0}>
         <View style={styles.cardIntro}>
           <Text variant="callout" tone="muted">
-            {progress.done} of {progress.total} done
+            {progress.total - progress.done === 1
+              ? copy.setup.oneLeft
+              : copy.setup.progress(progress.done, progress.total)}
           </Text>
           <View
             accessible
             accessibilityRole="progressbar"
-            accessibilityLabel="Setup progress"
+            accessibilityLabel={copy.setup.progressLabel}
             accessibilityValue={{ min: 0, max: 100, now: progress.percent }}
             style={[styles.track, { backgroundColor: colors.muted }]}
           >
@@ -394,7 +401,7 @@ export function SetupChecklist({ items }: { items: { key: ChecklistKey; done: bo
               <Divider />
               <ListRow
                 title={item.done ? `${step.label} (done)` : step.label}
-                subtitle={item.done ? undefined : locked ? "Ask the owner to do this." : step.hint}
+                subtitle={item.done ? undefined : locked ? copy.setup.askOwner : step.hint}
                 icon={item.done ? Check : undefined}
                 onPress={
                   item.done || locked
@@ -414,19 +421,28 @@ export function SetupChecklist({ items }: { items: { key: ChecklistKey; done: bo
 export function ShareCard() {
   const { business } = useBusinessContext();
   const perms = usePermissions();
+  const { v } = useVocabulary();
   const url = websiteUrl(`/${business.slug}`);
   const draft = business.status !== "active";
   return (
     <View testID="share-card">
       <SectionTitle
-        title="Your booking page"
-        action={draft ? <Badge label="Draft" tone="warning" /> : <Badge label="Live" tone="success" />}
+        title={copy.share.title}
+        action={
+          draft ? (
+            <Badge label={copy.share.draft} tone="warning" />
+          ) : (
+            <Badge label={copy.share.live} tone="success" />
+          )
+        }
       />
       <Card>
         <Text variant="callout" tone="muted">
           {draft
-            ? "Only your team can see it until you publish."
-            : "Add the link to your website, Instagram or Google profile."}
+            ? copy.share.draftBody
+            : perms.manageSettings
+              ? copy.share.liveBody
+              : copy.share.liveBodyStaff(v("customers"))}
         </Text>
         <Text variant="footnote" tone="subtle" selectable numberOfLines={1} style={styles.url}>
           {url.replace(/^https?:\/\//, "")}
@@ -440,7 +456,7 @@ export function ShareCard() {
             onPress={() => void Share.share({ message: url, url }).catch((e: unknown) => logError(e))}
           />
           <Button
-            label="Open"
+            label={copy.share.open}
             icon={ExternalLink}
             variant="ghost"
             size="sm"
@@ -448,7 +464,7 @@ export function ShareCard() {
           />
           {draft && perms.manageSettings ? (
             <Button
-              label="Publish settings"
+              label={copy.share.publish}
               variant="ghost"
               size="sm"
               onPress={() => router.navigate(dashboardHref(business.slug, "settings/general"))}

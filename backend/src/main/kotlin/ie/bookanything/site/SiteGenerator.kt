@@ -49,6 +49,6 @@ class TemplateSiteGenerator : SiteGenerator {
     }
 
     companion object {
-        const val BUILT_FROM_DATA = "Built from your services, team, opening hours and policies."
+        const val BUILT_FROM_DATA = "We made this from your services, team, opening hours and booking rules."
     }
 }

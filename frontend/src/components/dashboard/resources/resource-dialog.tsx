@@ -7,6 +7,7 @@ import type { Resource, TeamMember } from "@/lib/api/types";
 import { useCreateResource, useDeleteResource, useUpdateResource } from "@/lib/api/hooks";
 import { useCurrentBusiness } from "@/lib/business/business-context";
 import { RESOURCE_KINDS } from "@/lib/catalog/resources";
+import { staffForm as copy } from "@/lib/copy/services";
 import {
   formValuesToResourceInput,
   NO_MEMBER,
@@ -69,23 +70,23 @@ export function ResourceDialog({
       onOpenChange={onOpenChange}
       returnFocusTo={returnFocusTo}
       form={form}
-      title={resource ? `Edit ${resource.name}` : `Add a ${v("resource")}`}
-      description={resource ? undefined : "A person, room or piece of equipment that services need."}
-      submitLabel={resource ? "Save changes" : "Add"}
+      title={resource ? copy.editTitle(resource.name) : copy.addTitle(v("resource"))}
+      description={resource ? undefined : copy.body}
+      submitLabel={resource ? copy.save : copy.add}
       footerStart={
         resource ? (
           <ConfirmDialog
             trigger={
               <Button variant="danger-ghost">
-                <Trash2 /> Delete
+                <Trash2 /> {copy.remove.button}
               </Button>
             }
-            title={`Delete ${resource.name}?`}
-            description={`If it has any ${v("bookings")} it's deactivated instead, so history stays intact.`}
-            confirmLabel="Delete"
+            title={copy.remove.title(resource.name)}
+            description={copy.remove.body(v("bookings"))}
+            confirmLabel={copy.remove.confirm}
             destructive
             onConfirm={async () => {
-              if (await withToast(() => remove.mutateAsync(resource.id), `${resource.name} removed`))
+              if (await withToast(() => remove.mutateAsync(resource.id), copy.remove.done(resource.name)))
                 onOpenChange(false);
             }}
           />
@@ -97,7 +98,7 @@ export function ResourceDialog({
           const saved = resource
             ? await update.mutateAsync({ id: resource.id, input })
             : await create.mutateAsync(input);
-          toast.success(resource ? "Saved" : `${saved.name} added`);
+          toast.success(resource ? copy.saved : copy.added(saved.name));
           onSaved?.(saved);
           onOpenChange(false);
         } catch (err) {
@@ -105,7 +106,7 @@ export function ResourceDialog({
         }
       }}
     >
-      <FormField<V, "kind"> name="kind" label="Type">
+      <FormField<V, "kind"> name="kind" label={copy.kind}>
         {(field) => (
           <RadioCards value={field.value} onValueChange={field.onChange} columns={3}>
             {RESOURCE_KINDS.map((k) => (
@@ -114,23 +115,23 @@ export function ResourceDialog({
           </RadioCards>
         )}
       </FormField>
-      <SettingGroup title="Details">
-        <SettingFormRow<V, "name"> name="name" label="Name" required>
+      <SettingGroup title={copy.details}>
+        <SettingFormRow<V, "name"> name="name" label={copy.name} required>
           {(field) => <Input {...field} autoComplete="off" placeholder={RESOURCE_NAME_PLACEHOLDER[kind]} />}
         </SettingFormRow>
         <SettingFormRow<V, "description">
           name="description"
-          label="Description"
+          label={copy.description}
           optional
           stacked
-          help={kind === "person" ? `Shown if ${v("customers")} can choose who they see.` : undefined}
+          help={kind === "person" ? copy.descriptionHelp(v("customers", { title: true })) : undefined}
         >
           {(field) => <Textarea {...field} rows={2} />}
         </SettingFormRow>
-        <SettingFormRow<V, "color"> name="color" label="Colour" stacked>
+        <SettingFormRow<V, "color"> name="color" label={copy.colour} stacked>
           {(field) => (
             <SwatchGroup
-              aria-label="Colour"
+              aria-label={copy.colour}
               size="sm"
               className="gap-1.5 [&>button]:ring-offset-surface"
               value={field.value}
@@ -140,24 +141,19 @@ export function ResourceDialog({
           )}
         </SettingFormRow>
       </SettingGroup>
-      <SettingGroup title="Bookings">
+      <SettingGroup title={copy.bookings}>
         {kind === "person" ? (
-          <SettingFormRow<V, "memberId">
-            name="memberId"
-            label="Team member"
-            help="Link someone on the team, and they see this calendar and can manage its hours."
-          >
+          <SettingFormRow<V, "memberId"> name="memberId" label={copy.person} help={copy.personHelp}>
             {(field) => (
               <Select value={field.value} onValueChange={field.onChange}>
                 <SelectTrigger>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value={NO_MEMBER}>Not linked</SelectItem>
+                  <SelectItem value={NO_MEMBER}>{copy.nobody}</SelectItem>
                   {team.map((m) => (
                     <SelectItem key={m.id} value={m.id}>
-                      {m.name || m.email}
-                      {m.status === "invited" ? " (invited)" : ""}
+                      {m.status === "invited" ? copy.invited(m.name || m.email) : m.name || m.email}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -165,11 +161,7 @@ export function ResourceDialog({
             )}
           </SettingFormRow>
         ) : (
-          <SettingFormRow<V, "capacity">
-            name="capacity"
-            label="Capacity"
-            help="For your reference, e.g. seats in a room."
-          >
+          <SettingFormRow<V, "capacity"> name="capacity" label={copy.places} help={copy.placesHelp}>
             {(field) => (
               <NumberInput
                 mode="decimal"
@@ -181,12 +173,7 @@ export function ResourceDialog({
           </SettingFormRow>
         )}
         {resource && (
-          <SettingFormRow<V, "isActive">
-            name="isActive"
-            fit
-            label="Active"
-            help="Inactive ones can't be booked and are hidden from the calendar."
-          >
+          <SettingFormRow<V, "isActive"> name="isActive" fit label={copy.on} help={copy.onHelp}>
             {(field) => <Switch checked={field.value} onCheckedChange={field.onChange} />}
           </SettingFormRow>
         )}

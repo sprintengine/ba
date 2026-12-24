@@ -90,7 +90,10 @@ data class StripeRefundRef(val id: String, val status: String?, val failureReaso
  * caller gives up instead of retrying. Answered to clients like any provider error.
  */
 class StripeRefusedException(val stripeCode: String?) :
-    ApiException(HttpStatusCode.BadGateway, "PAYMENT_PROVIDER_ERROR", "The payment provider refused the request.")
+    ApiException(
+        HttpStatusCode.BadGateway, "PAYMENT_PROVIDER_ERROR",
+        "Stripe didn't accept that. Check your details in Stripe, then try again.",
+    )
 
 /** The customer's card was declined when an invoice was charged to it ([StripeGateway.payInvoice]). */
 class StripeCardDeclinedException(val declineCode: String?) : RuntimeException("card declined: ${declineCode ?: "unknown"}")

@@ -3,11 +3,14 @@
 import Link from "next/link";
 import { useQuestions } from "@/lib/api/hooks";
 import { useCurrentBusiness } from "@/lib/business/business-context";
+import { serviceForm } from "@/lib/copy/services";
 import { dashboardHref } from "@/components/shells/dashboard-nav";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { SensitiveMark } from "../../common";
 import { Section } from "./section";
+
+const copy = serviceForm.questions;
 
 /** The questions asked for this service (managed in Settings → Questions). */
 export function QuestionsSection({ serviceId }: { serviceId: string }) {
@@ -18,25 +21,25 @@ export function QuestionsSection({ serviceId }: { serviceId: string }) {
   );
   return (
     <Section
-      title="Questions"
-      description="What people are asked when they book this service."
+      title={copy.title}
+      description={copy.body}
       action={
         <Button asChild size="xs" variant="secondary">
-          <Link href={dashboardHref(business.slug, "settings/questions")}>Manage questions</Link>
+          <Link href={dashboardHref(business.slug, "settings/questions")}>{copy.manage}</Link>
         </Button>
       }
     >
       {list.length === 0 ? (
-        <p className="text-sm text-subtle-foreground">No questions — just name and contact details.</p>
+        <p className="text-sm text-subtle-foreground">{copy.none}</p>
       ) : (
         <ul className="flex flex-col gap-1.5 text-sm">
           {list.map((q) => (
             <li key={q.id} className="flex items-center gap-2">
               <span>{q.label}</span>
-              {q.required && <Badge className="h-5">Required</Badge>}
+              {q.required && <Badge className="h-5">{copy.required}</Badge>}
               {q.sensitive && <SensitiveMark />}
               <span className="ml-auto text-xs text-subtle-foreground">
-                {q.serviceId ? "This service" : "All services"}
+                {q.serviceId ? copy.thisService : copy.allServices}
               </span>
             </li>
           ))}

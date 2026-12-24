@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { Check, Sparkles } from "lucide-react-native";
+import { describeStep, fillingIn, setupPage, startStep } from "@shared/copy/setup";
 import { errorMessage, isApiError } from "@shared/api/client";
 import { useTemplate } from "@shared/api/hooks/use-public";
 import type { BusinessSetup } from "@shared/api/types";
@@ -8,21 +9,15 @@ import { Banner, Button, Card, Icon, Skeleton, Text, useTheme } from "~/ui";
 import { FormScroll } from "~/ui/form";
 import { radius, space } from "~/ui/tokens";
 
-const STEPS = [
-  "Reading your description",
-  "Drafting services and prices",
-  "Setting opening hours",
-  "Writing booking questions",
-] as const;
+const STEPS = fillingIn.steps;
 
 /** How long each step shows while the draft is being written (the last one waits for the response). */
 export const STEP_MS = 1400;
 
 /** Why drafting failed, in words for the owner. */
 export function draftErrorMessage(error: unknown): string {
-  if (isApiError(error) && error.code === "RATE_LIMITED")
-    return "You've drafted a lot in a short time. Wait a minute and try again, or start from a template.";
-  return errorMessage(error, "We couldn't draft your setup.");
+  if (isApiError(error) && error.code === "RATE_LIMITED") return describeStep.errors.tooMany;
+  return errorMessage(error, "We couldn't fill in your setup.");
 }
 
 /**
@@ -55,14 +50,19 @@ export function AiDrafting({
     return (
       <FormScroll testID="onboarding-draft-error">
         <Headline
-          title="We couldn't draft your setup"
-          subtitle="Nothing was created. Your description is kept."
+          title="We couldn't fill in your setup"
+          subtitle="We haven't created anything, and your description is still here."
         />
         <Banner tone="danger">{draftErrorMessage(error)}</Banner>
         <View style={styles.actions}>
-          <Button label="Try again" variant="brand" testID="onboarding-draft-retry" onPress={onRetry} />
           <Button
-            label="Edit description"
+            label={startStep.tryAgain}
+            variant="brand"
+            testID="onboarding-draft-retry"
+            onPress={onRetry}
+          />
+          <Button
+            label="Change description"
             variant="secondary"
             testID="onboarding-draft-back"
             onPress={onBack}
@@ -74,10 +74,7 @@ export function AiDrafting({
 
   return (
     <FormScroll testID="onboarding-drafting">
-      <Headline
-        title="Drafting your setup"
-        subtitle="This usually takes a few seconds. You'll be able to change everything next."
-      />
+      <Headline title={fillingIn.title} subtitle={fillingIn.intro} />
       <Card padding={0}>
         <View style={styles.quote}>
           <Text variant="callout" tone="muted">
@@ -119,20 +116,25 @@ export function TemplateLoading({
   if (template.isError) {
     return (
       <FormScroll testID="onboarding-template-error">
-        <Headline title="We couldn't load that template" subtitle="Nothing was created." />
+        <Headline title="We couldn't load that example" subtitle="We haven't created anything." />
         <Banner tone="danger">
           {template.error.isNotFound
-            ? `We couldn't find the "${templateKey}" template. Pick another or describe your business.`
-            : errorMessage(template.error, "We couldn't load that template.")}
+            ? "We couldn't find that example. Go back to pick another one, or tell us about your business."
+            : errorMessage(template.error, startStep.templateFailed)}
         </Banner>
         <View style={styles.actions}>
           <Button
-            label="Try again"
+            label={startStep.tryAgain}
             variant="brand"
             testID="onboarding-template-retry"
             onPress={() => void template.refetch()}
           />
-          <Button label="Back" variant="secondary" testID="onboarding-template-back" onPress={onBack} />
+          <Button
+            label={setupPage.back}
+            variant="secondary"
+            testID="onboarding-template-back"
+            onPress={onBack}
+          />
         </View>
       </FormScroll>
     );
@@ -140,7 +142,7 @@ export function TemplateLoading({
 
   return (
     <FormScroll testID="onboarding-template-loading">
-      <Headline title="Loading the template" subtitle="You'll be able to change everything next." />
+      <Headline title="Loading the example" subtitle="You can change everything next." />
       <Ghost />
     </FormScroll>
   );
@@ -161,7 +163,7 @@ function Headline({ title, subtitle }: { title: string; subtitle: string }) {
 
 function StepRow({ label, state }: { label: string; state: "done" | "active" | "todo" }) {
   const { colors } = useTheme();
-  const status = state === "done" ? "done" : state === "active" ? "in progress" : "to do";
+  const status = state === "done" ? "done" : state === "active" ? "happening now" : "not started";
   return (
     <View
       style={[styles.step, state === "active" ? { backgroundColor: colors.accent } : null]}

@@ -127,7 +127,7 @@ class SiteAiRoutesTest {
             assertEquals("ai", result.s("source"))
             assertEquals(JsonNull, result["previousVersion"])
             assertEquals(JsonNull, result["message"])
-            assertTrue(strings(result, "changes").contains("Theme: Calm → Bold"))
+            assertTrue(strings(result, "changes").contains("Style: Calm → Bold"))
             val state = result["state"]!!.o
             assertEquals(1, SiteCalls.version(state))
             val draft = SiteCalls.draft(state)
@@ -246,7 +246,7 @@ class SiteAiRoutesTest {
             val result = ok(edit(api, clinic, "move reviews higher", baseVersion = 1))
             assertEquals("ai", result.s("source"))
             assertEquals(1, result.i("previousVersion"))
-            assertEquals(listOf("Moved Testimonials up", "Edited Testimonials"), strings(result, "changes"))
+            assertEquals(listOf("Moved Reviews up", "Edited Reviews"), strings(result, "changes"))
             val after = SiteCalls.draft(result["state"]!!.o)
             assertEquals("testimonials", after["sections"]!!.jsonArray[1].s("type"))
             val testimonials = after["sections"]!!.jsonArray[1].o
@@ -270,8 +270,8 @@ class SiteAiRoutesTest {
         val clinic = Fixtures.clinic(api)
         val moved = ok(edit(api, clinic, "move reviews higher"))
         assertEquals("template", moved.s("source"))
-        assertEquals(listOf("Moved Testimonials up"), strings(moved, "changes"))
-        assertEquals("Done: moved Testimonials up.", moved.s("message"))
+        assertEquals(listOf("Moved Reviews up"), strings(moved, "changes"))
+        assertEquals("Done: moved Reviews up.", moved.s("message"))
         assertEquals(JsonNull, moved["previousVersion"])
         assertEquals("ai_edit", api.get("${clinic.base}/site/versions/1", clinic.owner.token).obj().s("source"))
 
@@ -312,7 +312,7 @@ class SiteAiRoutesTest {
         assertNull(SiteCalls.version(same["state"]!!.o))
         val first = ok(generate(api, clinic, jsonOf("prompt" to "bold")))
         assertEquals(TemplateSiteGenerator.BUILT_FROM_DATA, first.s("message"))
-        assertEquals(listOf("Theme: Calm → Bold", "Palette: accent colour changed", "Edited Hero"), strings(first, "changes"))
+        assertEquals(listOf("Style: Calm → Bold", "Second colour changed", "Edited Top of page"), strings(first, "changes"))
         val again = ok(generate(api, clinic, jsonOf("prompt" to "bold")))
         assertEquals(emptyList(), strings(again, "changes"))
         assertEquals(1, SiteCalls.version(again["state"]!!.o))
@@ -333,7 +333,7 @@ class SiteAiRoutesTest {
             assertError(HttpStatusCode.Conflict, "AI_LIMIT_REACHED", over)
             assertEquals(
                 "You've used all ${grouped(allowances.free)} AI credits on the Free plan this month. " +
-                    "Upgrade to Growing for ${grouped(allowances.pro)} a month. They reset on 1 November.",
+                    "Upgrade to Growing for ${grouped(allowances.pro)} a month. You get new ones on 1 November.",
                 errorMessage(over.bodyAsText()),
             )
             assertError(HttpStatusCode.Conflict, "AI_LIMIT_REACHED", edit(api, clinic, "show the team"))
@@ -379,7 +379,7 @@ class SiteAiRoutesTest {
             val full = generate(api, clinic, jsonOf("prompt" to "bold"))
             assertError(HttpStatusCode.Conflict, "AI_LIMIT_REACHED", full)
             assertEquals(
-                "You've used all ${grouped(allowances.business)} AI credits on the Busy plan this month. They reset on 1 November.",
+                "You've used all ${grouped(allowances.business)} AI credits on the Busy plan this month. You get new ones on 1 November.",
                 errorMessage(full.bodyAsText()),
             )
             assertEquals(shown(businessLimit), credits(SiteCalls.state(api, clinic)).s("limit"))

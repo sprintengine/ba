@@ -6,6 +6,7 @@ import { useResourceAvailabilities } from "@/lib/api/hooks";
 import { rulesToSchedules, WEEKDAYS, type TimeRange } from "@/lib/availability/weekly-hours";
 import { endMinutes } from "@/lib/availability/windows";
 import { useCurrentBusiness } from "@/lib/business/business-context";
+import { staffPage } from "@/lib/copy/services";
 import { minutesToTime, timeToMinutes } from "@/lib/format/datetime";
 import { cn } from "@/lib/utils";
 import { ErrorState } from "@/components/common/feedback";
@@ -15,8 +16,10 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { ResourceKindIcon, resourceTile } from "../common";
 import { hoursFill } from "./weekly-hours/day-column";
 
+const copy = staffPage.compare;
+
 const summary = (ranges: readonly TimeRange[]) =>
-  ranges.length === 0 ? ["Off"] : ranges.map((r) => `${r.startTime}–${r.endTime}`);
+  ranges.length === 0 ? [copy.off] : ranges.map((r) => `${r.startTime}–${r.endTime}`);
 
 /** Whole hours from the earliest start to the latest end of the day, so every row shares one axis. */
 function axisFor(days: readonly (readonly TimeRange[])[]) {
@@ -52,10 +55,10 @@ export function CompareHours({
 
   return (
     <section className="flex min-w-0 flex-col">
-      <SectionHeader title="Compare hours" description="Regular hours for everyone, on one timeline." />
+      <SectionHeader title={copy.title} description={copy.body} />
       <SegmentedControl
         size="sm"
-        aria-label="Day to compare"
+        aria-label={copy.day}
         value={String(day)}
         onValueChange={(d) => setDay(Number(d) as DayOfWeek)}
         className="self-start"
@@ -85,7 +88,7 @@ export function CompareHours({
               ))}
             </div>
           </div>
-          <ul aria-label="Hours by person" className="flex flex-col">
+          <ul aria-label={copy.list} className="flex flex-col">
             {active.map((r, i) => {
               const ranges = regular[i] ?? null;
               return (

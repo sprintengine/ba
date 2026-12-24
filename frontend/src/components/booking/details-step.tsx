@@ -1,14 +1,15 @@
 "use client";
 
-import Link from "next/link";
 import { Lock } from "lucide-react";
 import type { UseFormReturn } from "react-hook-form";
+import { RichText } from "@/components/common/rich-text";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Form, FormField, FormRootError } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import type { DetailsValues, Question } from "@/lib/booking/details-schema";
+import { detailsStep } from "@/lib/copy/booking";
 import { questionAnswerInput } from "@/components/common/question-answer-input";
 
 export const DETAILS_FORM_ID = "booking-details";
@@ -41,36 +42,31 @@ export function DetailsStep({
     >
       {!signedInAs && (
         <p className="text-sm text-muted-foreground">
-          Have an account?{" "}
-          <Link href={signInHref} className="font-medium text-brand underline-offset-4 hover:underline">
-            Sign in
-          </Link>{" "}
-          to keep all your bookings in one place.
+          <RichText
+            text={detailsStep.signIn(signInHref)}
+            linkClassName="font-medium text-brand underline-offset-4 hover:underline"
+          />
         </p>
       )}
 
       <div className="flex flex-col gap-5">
-        <FormField<DetailsValues, "name"> name="name" label="Full name" required>
+        <FormField<DetailsValues, "name"> name="name" label={detailsStep.name} required>
           {(field) => <Input {...field} size="lg" autoComplete="name" />}
         </FormField>
         <FormField<DetailsValues, "email">
           name="email"
-          label="Email"
+          label={detailsStep.email}
           required
-          help="We'll send your confirmation and a link to manage it here."
+          help={detailsStep.emailHelp}
         >
           {(field) => <Input {...field} size="lg" type="email" inputMode="email" autoComplete="email" />}
         </FormField>
         <FormField<DetailsValues, "phone">
           name="phone"
-          label="Phone"
+          label={detailsStep.phone}
           required={requirePhone}
           optional={!requirePhone}
-          help={
-            requirePhone
-              ? `${businessName} may call if something changes.`
-              : "For reminders or if plans change."
-          }
+          help={requirePhone ? detailsStep.phoneNeeded(businessName) : detailsStep.phoneOptional}
         >
           {(field) => (
             <Input
@@ -79,7 +75,7 @@ export function DetailsStep({
               type="tel"
               inputMode="tel"
               autoComplete="tel"
-              placeholder="+353 87 123 4567"
+              placeholder={detailsStep.phoneExample}
             />
           )}
         </FormField>
@@ -94,8 +90,8 @@ export function DetailsStep({
       )}
 
       <div className="border-t border-border-subtle pt-6">
-        <FormField<DetailsValues, "notes"> name="notes" label="Anything we should know?" optional>
-          {(field) => <Textarea {...field} rows={3} placeholder="Access notes, preferences…" />}
+        <FormField<DetailsValues, "notes"> name="notes" label={detailsStep.notes} optional>
+          {(field) => <Textarea {...field} rows={3} placeholder={detailsStep.notesExample} />}
         </FormField>
       </div>
       <FormRootError />
@@ -105,15 +101,15 @@ export function DetailsStep({
 
 function PrivateBadge() {
   return (
-    <Badge tone="neutral" className="ml-2 align-middle" title="Kept private between you and the business">
-      <Lock /> Private
+    <Badge tone="neutral" className="ml-2 align-middle" title={detailsStep.privateHelp}>
+      <Lock /> {detailsStep.private}
     </Badge>
   );
 }
 
 function QuestionField({ question: q, businessName }: { question: Question; businessName: string }) {
   const name = `answers.${q.id}` as const;
-  const help = [q.helpText, q.sensitive ? `Only shared with ${businessName}.` : null]
+  const help = [q.helpText, q.sensitive ? detailsStep.onlySharedWith(businessName) : null]
     .filter(Boolean)
     .join(" ");
 

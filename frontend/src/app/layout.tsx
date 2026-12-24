@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import { Providers } from "./providers";
 import "./globals.css";
+import { siteInfo } from "@/lib/copy/shared";
 
 /** Figtree is the one bookanything typeface (Prism brand): UI, headings, wordmark and figures alike. */
 const figtree = localFont({
@@ -13,9 +14,8 @@ const figtree = localFont({
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000"),
-  title: { default: "bookanything — online booking for any business", template: "%s · bookanything" },
-  description:
-    "Beautiful online booking for physios, car washes, music teachers, clinics — anything bookable. Free for 100 bookings a month, and 0% platform fee on payments (Stripe's card fees apply).",
+  title: { default: siteInfo.title, template: siteInfo.titleOnPage },
+  description: siteInfo.description,
   applicationName: "bookanything",
   openGraph: { siteName: "bookanything", type: "website" },
   // Added to an iPhone or iPad home screen, the dashboard opens full screen under this name (see manifest.ts).

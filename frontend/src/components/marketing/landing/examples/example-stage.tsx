@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowRight, Check, ChevronDown, Clock, Columns3, Plus } from "lucide-react";
+import { examples, startForFree } from "@/lib/copy/marketing";
 import { formatDate, formatTime, minutesToTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { CalendarHeaderRow } from "@/components/dashboard/calendar/calendar-headers";
@@ -60,7 +61,7 @@ function Choices({
     <div className="flex min-h-0 flex-col gap-4 overflow-y-auto p-4 max-lg:shrink-0 max-lg:gap-2.5 max-lg:p-3 lg:w-72 lg:shrink-0 lg:border-r lg:border-border-subtle">
       <section className="min-w-0">
         <h3 className="mb-1.5 text-xs font-semibold text-muted-foreground max-lg:sr-only">
-          {example.types.length} appointment types
+          {examples.services(example.types.length)}
         </h3>
         <ul className="flex flex-col gap-0.5 max-lg:-mx-3 max-lg:scrollbar-none max-lg:flex-row max-lg:gap-1.5 max-lg:overflow-x-auto max-lg:[mask-image:linear-gradient(to_right,black_90%,transparent)] max-lg:px-3">
           {example.types.map((t) => (
@@ -91,7 +92,9 @@ function Choices({
         </ul>
       </section>
       <section className="min-w-0">
-        <h3 className="mb-1.5 text-xs font-semibold text-muted-foreground max-lg:sr-only">Who does it</h3>
+        <h3 className="mb-1.5 text-xs font-semibold text-muted-foreground max-lg:sr-only">
+          {examples.staff}
+        </h3>
         <ul className="flex flex-col gap-0.5 max-lg:-mx-3 max-lg:scrollbar-none max-lg:flex-row max-lg:gap-1.5 max-lg:overflow-x-auto max-lg:[mask-image:linear-gradient(to_right,black_90%,transparent)] max-lg:px-3">
           {example.team.map((p) => (
             <li key={p.id} className="max-lg:shrink-0">
@@ -110,7 +113,7 @@ function Choices({
                 {view.type && personOn(p.id) && (
                   <Check
                     className="size-4 shrink-0 text-success max-lg:size-3.5"
-                    aria-label="Does this one"
+                    aria-label={examples.doesThis}
                   />
                 )}
               </button>
@@ -129,9 +132,9 @@ function Draft({ example, picked }: { example: Example; picked: boolean }) {
   const chosen = example.types.find((t) => t.id === typeId);
   return (
     <div className="absolute top-14 right-3 z-50 w-72 max-w-[calc(100%-1.5rem)] animate-pop-in rounded-xl bg-surface-raised p-4 shadow-lg ring-1 ring-border">
-      <p className="text-sm font-semibold">New booking</p>
+      <p className="text-sm font-semibold">{examples.newBooking}</p>
       <p className="mt-0.5 text-sm text-muted-foreground">
-        {client}, {chosen?.name} with {example.team.find((t) => t.id === who)?.name}
+        {examples.bookingFor(client, chosen?.name ?? "", example.team.find((t) => t.id === who)?.name ?? "")}
       </p>
       <div className="mt-3 grid grid-cols-3 gap-1.5">
         {times.map((t) => (
@@ -156,7 +159,7 @@ function Draft({ example, picked }: { example: Example; picked: boolean }) {
           !picked && "opacity-40",
         )}
       >
-        Book
+        {examples.book}
       </span>
     </div>
   );
@@ -211,13 +214,13 @@ function Calendar({ example, view }: { example: Example; view: TourView }) {
         </span>
         <span className="flex-1" />
         <span className="flex h-8 items-center gap-1.5 rounded-lg px-2 text-sm text-muted-foreground ring-1 ring-border max-sm:hidden">
-          <Columns3 className="size-4" /> Day
+          <Columns3 className="size-4" /> {examples.day}
         </span>
         <span
           data-cursor="new-booking"
           className="flex h-8 items-center gap-1 rounded-lg bg-primary px-2.5 text-sm font-medium whitespace-nowrap text-primary-foreground"
         >
-          <Plus className="size-4" /> New booking
+          <Plus className="size-4" /> {examples.newBooking}
         </span>
       </div>
       <div aria-hidden inert className="@container min-h-0 flex-1 overflow-hidden border-t border-border">
@@ -270,7 +273,7 @@ function Calendar({ example, view }: { example: Example; view: TourView }) {
             <Check className="size-3.5" aria-hidden />
           </span>
           <span>
-            <span className="block font-semibold">New booking</span>
+            <span className="block font-semibold">{examples.newBooking}</span>
             <span className="tnum block text-xs text-muted-foreground">
               {landed[2]}, {landed[1]}
             </span>
@@ -299,9 +302,9 @@ function Tour({ card, example }: { card: ExampleCard; example: Example }) {
           className="h-10 w-15 shrink-0 rounded-md object-cover"
         />
         <div className="min-w-0">
-          <h3 className="truncate text-base font-semibold tracking-tight">{card.label}, an example</h3>
+          <h3 className="truncate text-base font-semibold tracking-tight">{examples.heading(card.label)}</h3>
           <p className="text-sm text-pretty text-muted-foreground lg:truncate">
-            {card.shape}. Made-up bookings on the real calendar.
+            {examples.about(card.shape)}
           </p>
         </div>
       </header>
@@ -324,12 +327,12 @@ function Tour({ card, example }: { card: ExampleCard; example: Example }) {
         {card.page && (
           <Button asChild variant="secondary" size="sm" className="max-sm:hidden">
             <Link href={`/for/${card.page}`}>
-              More on this <ArrowRight />
+              {examples.more} <ArrowRight />
             </Link>
           </Button>
         )}
         <Button asChild variant="primary" size="sm" className="max-sm:hidden">
-          <Link href="/sign-up">Start for free</Link>
+          <Link href="/sign-up">{startForFree}</Link>
         </Button>
         {!reduce && <SceneToggle paused={paused} onToggle={toggle} />}
       </footer>

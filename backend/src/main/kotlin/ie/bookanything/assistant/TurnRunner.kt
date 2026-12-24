@@ -159,7 +159,7 @@ class TurnRunner(
         val outcome = tools.run(ctx, threadId, use)
         val (status, summary) = when (outcome) {
             is ToolCallResult.Read -> ToolStatus.DONE to outcome.summary
-            is ToolCallResult.Proposed -> ToolStatus.DONE to "Prepared: ${outcome.proposal.title}"
+            is ToolCallResult.Proposed -> ToolStatus.DONE to "Ready to check: ${outcome.proposal.title}"
             is ToolCallResult.Failed -> ToolStatus.ERROR to outcome.message
         }
         emit(TurnEvent.Tool(ToolActivityDto(use.id, use.name, label, status, summary)))
@@ -199,12 +199,12 @@ class TurnRunner(
         const val MAX_STEPS = 6
         const val MAX_TOKENS = 8_000L
 
-        const val REFUSED = "That's not something I can help with. I can look after your schedule, bookings, customers, availability and " +
+        const val REFUSED = "I can't help with that. I can help with your calendar, bookings, customers, opening hours and " +
             "services."
-        const val TRUNCATED = "My answer got cut off. Try asking for a little less at once."
-        const val TOO_MANY_STEPS = "I couldn't finish that in one go. Try breaking it into smaller requests."
-        const val UNAVAILABLE = "I couldn't reach the AI service just now. Please try again in a moment."
-        const val FAILED = "Something went wrong. Please try again."
+        const val TRUNCATED = "My answer was too long and got cut off. Try asking for less at once."
+        const val TOO_MANY_STEPS = "I couldn't do all of that at once. Try asking for one thing at a time."
+        const val UNAVAILABLE = "I can't answer right now. Try again in a minute."
+        const val FAILED = "Something went wrong. Try again in a minute."
 
         fun title(text: String): String = text.trim().replace(Regex("\\s+"), " ").let {
             if (it.length > 60) it.take(59).trimEnd() + "…" else it

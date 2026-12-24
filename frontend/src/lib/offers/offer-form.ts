@@ -4,6 +4,7 @@
  * unit-tested in offer-form.test.ts. Rules mirror the backend (OfferValidation.kt).
  */
 import * as z from "zod";
+import { offerForm } from "@/lib/copy/services";
 import { DEFAULT_LOCALE } from "@/lib/format/locale";
 import { ApiError, isApiError } from "@/lib/api/client";
 import type { Discount, Offer, OfferInput, OfferPreviewInput } from "@/lib/api/types";
@@ -21,7 +22,9 @@ export const PREVIEW_DAYS = 7;
 const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
-const time = z.string().regex(TIME_RE, "Use a time like 13:00").nullable();
+const { errors } = offerForm;
+
+const time = z.string().regex(TIME_RE, errors.time).nullable();
 const windowSchema = z.object({ start: time, end: time });
 
 const discountSchema = z.discriminatedUnion("type", [
@@ -31,17 +34,17 @@ const discountSchema = z.discriminatedUnion("type", [
 
 export const offerFormSchema = z
   .object({
-    name: z.string().trim().min(1, "Give the deal a name").max(80, "Keep it under 80 characters"),
-    description: z.string().max(300, "Keep it under 300 characters"),
+    name: z.string().trim().min(1, errors.name).max(80, errors.lettersMax(80)),
+    description: z.string().max(300, errors.lettersMax(300)),
     serviceIds: z
       .array(z.string())
-      .min(1, "Choose at least one service")
-      .max(MAX_OFFER_SERVICES, `At most ${MAX_OFFER_SERVICES} services`),
+      .min(1, errors.services)
+      .max(MAX_OFFER_SERVICES, errors.servicesMax(MAX_OFFER_SERVICES)),
     discount: discountSchema,
     schedule: z.object({
       /** ISO weekdays (Mon = 1); empty = every day. */
       daysOfWeek: z.array(z.number().int().min(1).max(7)),
-      timeWindows: z.array(windowSchema).max(MAX_TIME_WINDOWS, `At most ${MAX_TIME_WINDOWS} time windows`),
+      timeWindows: z.array(windowSchema).max(MAX_TIME_WINDOWS, errors.windowsMax(MAX_TIME_WINDOWS)),
       /** Kept while the switch is off so toggling back restores it. */
       lastMinuteHours: z.number().nullable(),
     }),
@@ -58,7 +61,7 @@ export const offerFormSchema = z
     checkTimeWindows(v.schedule.timeWindows, issue);
     if (v.lastMinute) checkLastMinuteHours(v.schedule.lastMinuteHours, issue);
     if (v.validFrom && v.validUntil && v.validUntil < v.validFrom) {
-      issue(["validUntil"], "Must be on or after the start date");
+      issue(["validUntil"], errors.endDate);
     }
     checkMaxRedemptions(v.maxRedemptions, issue);
   });
@@ -70,24 +73,24 @@ type FormWindow = z.infer<typeof windowSchema>;
 function checkDiscount(discount: z.infer<typeof discountSchema>, issue: Issue) {
   if (discount.type === "percent") {
     const p = discount.percent;
-    if (p === null || Number.isNaN(p)) issue(["discount", "percent"], "Enter a percentage");
-    else if (!Number.isInteger(p)) issue(["discount", "percent"], "Use a whole number");
-    else if (p < 1 || p > 100) issue(["discount", "percent"], "Between 1% and 100%");
+    if (p === null || Number.isNaN(p)) issue(["discount", "percent"], errors.percent);
+    else if (!Number.isInteger(p)) issue(["discount", "percent"], errors.percentWhole);
+    else if (p < 1 || p > 100) issue(["discount", "percent"], errors.percentRange);
     return;
   }
   const c = discount.amountCents;
-  if (c === null || Number.isNaN(c)) issue(["discount", "amountCents"], "Enter an amount");
-  else if (c <= 0) issue(["discount", "amountCents"], "Must be more than 0");
-  else if (c > MAX_FIXED_CENTS) issue(["discount", "amountCents"], "That's more than any price");
+  if (c === null || Number.isNaN(c)) issue(["discount", "amountCents"], errors.amount);
+  else if (c <= 0) issue(["discount", "amountCents"], errors.amountZero);
+  else if (c > MAX_FIXED_CENTS) issue(["discount", "amountCents"], errors.amountHigh);
 }
 
 /** Each window has a start and a later end, and no complete window overlaps the one before it. */
 function checkTimeWindows(windows: FormWindow[], issue: Issue) {
   windows.forEach((w, i) => {
-    if (!w.start) issue(["schedule", "timeWindows", i, "start"], "Enter a start time");
-    if (!w.end) issue(["schedule", "timeWindows", i, "end"], "Enter an end time");
+    if (!w.start) issue(["schedule", "timeWindows", i, "start"], errors.start);
+    if (!w.end) issue(["schedule", "timeWindows", i, "end"], errors.end);
     if (w.start && w.end && w.end <= w.start)
-      issue(["schedule", "timeWindows", i, "end"], "Must end after it starts");
+      issue(["schedule", "timeWindows", i, "end"], errors.endBeforeStart);
   });
   const complete = windows
     .map((w, i) => ({ ...w, i }))
@@ -96,27 +99,23 @@ function checkTimeWindows(windows: FormWindow[], issue: Issue) {
   let previous: { end: string } | undefined;
   for (const w of complete) {
     if (previous && w.start < previous.end) {
-      issue(["schedule", "timeWindows", w.i, "start"], "Overlaps another time window");
+      issue(["schedule", "timeWindows", w.i, "start"], errors.overlaps);
     }
     previous = w;
   }
 }
 
 function checkLastMinuteHours(hours: number | null, issue: Issue) {
-  if (hours === null || Number.isNaN(hours))
-    issue(["schedule", "lastMinuteHours"], "Enter a number of hours");
+  if (hours === null || Number.isNaN(hours)) issue(["schedule", "lastMinuteHours"], errors.hours);
   else if (!Number.isInteger(hours) || hours < 1 || hours > LAST_MINUTE_MAX_HOURS) {
-    issue(["schedule", "lastMinuteHours"], `Between 1 and ${LAST_MINUTE_MAX_HOURS} hours (a week)`);
+    issue(["schedule", "lastMinuteHours"], errors.hoursRange(LAST_MINUTE_MAX_HOURS));
   }
 }
 
 /** Empty means unlimited. */
 function checkMaxRedemptions(max: number | null, issue: Issue) {
   if (max !== null && (!Number.isInteger(max) || max < 1 || max > MAX_REDEMPTIONS)) {
-    issue(
-      ["maxRedemptions"],
-      `Between 1 and ${MAX_REDEMPTIONS.toLocaleString(DEFAULT_LOCALE)}, or leave empty`,
-    );
+    issue(["maxRedemptions"], errors.limitRange(MAX_REDEMPTIONS.toLocaleString(DEFAULT_LOCALE)));
   }
 }
 

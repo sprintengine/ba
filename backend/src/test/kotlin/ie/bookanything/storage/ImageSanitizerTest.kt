@@ -93,7 +93,7 @@ class ImageSanitizerTest {
         val png = Images.png()
         val idat = (0 until png.size - 4).first { String(png, it, 4, Charsets.US_ASCII) == "IDAT" }
         val corrupt = png.copyOf().also { for (i in idat + 4 until idat + 14) it[i] = 0x55 }
-        rejected(corrupt, "could not be read")
+        rejected(corrupt, "couldn't read that image")
     }
 
     @Test
@@ -104,15 +104,15 @@ class ImageSanitizerTest {
         val exact = Images.pngWith(base, Images.pngChunk("prVt", ByteArray(padding)))
         assertEquals(ImageSanitizer.MAX_BYTES, exact.size)
         assertEquals(ImageSanitizer.MAX_BYTES, ImageSanitizer.sanitize(exact).bytes.size)
-        rejected(Images.pngWith(base, Images.pngChunk("prVt", ByteArray(padding + 1))), "larger than 5 MB")
+        rejected(Images.pngWith(base, Images.pngChunk("prVt", ByteArray(padding + 1))), "The limit is 5 MB")
         // Oversized headers are refused before any decoding.
         fun pngHeader(w: Int, h: Int) = Images.png().copyOf().also { b -> Images.int32(w).copyInto(b, 16); Images.int32(h).copyInto(b, 20) }
-        rejected(pngHeader(6001, 10), "at most 6000 pixels")
-        rejected(pngHeader(10, 60000), "at most 6000 pixels")
-        rejected(Images.webp(6001, 10), "at most 6000 pixels")
+        rejected(pngHeader(6001, 10), "up to 6000 pixels")
+        rejected(pngHeader(10, 60000), "up to 6000 pixels")
+        rejected(Images.webp(6001, 10), "up to 6000 pixels")
         rejected(pngHeader(0, 10), "damaged")
         val jpeg = Images.jpeg(20, 10)
         val sof = (2 until jpeg.size - 1).first { (jpeg[it].toInt() and 0xff) == 0xFF && (jpeg[it + 1].toInt() and 0xff) == 0xC0 }
-        rejected(jpeg.copyOf().also { it[sof + 5] = 0x1B; it[sof + 6] = 0x58 }, "at most 6000 pixels") // height 7000
+        rejected(jpeg.copyOf().also { it[sof + 5] = 0x1B; it[sof + 6] = 0x58 }, "up to 6000 pixels") // height 7000
     }
 }

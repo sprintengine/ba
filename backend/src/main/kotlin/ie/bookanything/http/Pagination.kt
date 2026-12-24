@@ -43,7 +43,7 @@ class KeysetCursor<K>(
         }
     }
 
-    private fun invalid() = Errors.field("cursor", "Invalid cursor")
+    private fun invalid() = Errors.field("cursor", "We couldn't load more. Start again from the first page.")
 
     companion object {
         /**

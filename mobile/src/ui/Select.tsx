@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { Check, ChevronDown } from "lucide-react-native";
+import { controls } from "@shared/copy/shared";
 import { Icon } from "./Icon";
 import { ListRow } from "./ListRow";
 import { Sheet } from "./Sheet";
@@ -26,7 +27,7 @@ export function Select<T extends string>({
   value,
   options,
   onChange,
-  placeholder = "Choose…",
+  placeholder = controls.choose,
   error,
   testID,
 }: SelectProps<T>) {
@@ -42,7 +43,7 @@ export function Select<T extends string>({
         testID={testID}
         accessibilityRole="button"
         accessibilityLabel={`${label}: ${current?.label ?? placeholder}`}
-        accessibilityHint="Opens the options"
+        accessibilityHint="Opens a list to choose from"
         onPress={() => setOpen(true)}
         style={[
           styles.field,

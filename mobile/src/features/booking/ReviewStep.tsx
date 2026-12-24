@@ -9,6 +9,7 @@ import type { BookingAlert } from "@shared/booking/errors";
 import type { Quote } from "@shared/booking/quote";
 import { ANY_RESOURCE, chosenExtras, resourceChoiceName, type Selection } from "@shared/booking/selection";
 import type { StepId } from "@shared/booking/steps";
+import { detailsStep, reviewStep as copy } from "@shared/copy/booking";
 import { formatDate, formatDuration, formatTimeRange, zonedToIso } from "@shared/format";
 import { openWebsite } from "~/lib/links";
 import { Badge, Card, Divider, Icon, Text, useTheme } from "~/ui";
@@ -48,7 +49,7 @@ export function ReviewStep({
   const start = selection.date && selection.time ? zonedToIso(selection.date, selection.time, tz) : null;
   const { option, addons } = chosenExtras(service, selection);
   const resource = resourceChoiceName(selection, service, resourceNoun);
-  const withWhom = resource && (selection.resource === ANY_RESOURCE ? resource : `With ${resource}`);
+  const withWhom = resource && (selection.resource === ANY_RESOURCE ? resource : copy.withPerson(resource));
   const group = business.customerGroups.find((g) => g.id === selection.groupId);
   const answered = questions
     .filter((q) => isAnswered(q, details.answers[q.id]))
@@ -65,7 +66,7 @@ export function ReviewStep({
         </Callout>
       ) : null}
       {start && selection.date ? (
-        <Section title="When" onEdit={() => onEdit("time")}>
+        <Section title={copy.when} onEdit={() => onEdit("time")}>
           <Text variant="headline">{formatDate(selection.date, tz, "full", business.locale)}</Text>
           <Text variant="callout" tone="muted" numeric>
             {formatTimeRange(start, bookingEnd(start, quote.durationMinutes), tz, business.locale)} ·{" "}
@@ -73,7 +74,7 @@ export function ReviewStep({
           </Text>
         </Section>
       ) : null}
-      <Section title="What" onEdit={() => onEdit("service")}>
+      <Section title={copy.what} onEdit={() => onEdit("service")}>
         <Text variant="body" weight="medium">
           {service.name}
           {option ? <Text tone="muted"> · {option.name}</Text> : null}
@@ -89,7 +90,7 @@ export function ReviewStep({
           </Text>
         ) : null}
       </Section>
-      <Section title="Your details" onEdit={() => onEdit("details")}>
+      <Section title={copy.details} onEdit={() => onEdit("details")}>
         <Text variant="body" weight="medium">
           {details.name}
         </Text>
@@ -105,15 +106,15 @@ export function ReviewStep({
                   <Text variant="footnote" tone="muted">
                     {q.label}
                   </Text>
-                  {q.sensitive ? <Badge label="Private" /> : null}
+                  {q.sensitive ? <Badge label={detailsStep.private} /> : null}
                 </View>
-                <Text variant="callout">{q.kind === "checkbox" ? "Yes" : value}</Text>
+                <Text variant="callout">{q.kind === "checkbox" ? copy.yes : value}</Text>
               </View>
             ))}
             {notes ? (
               <View style={styles.answer}>
                 <Text variant="footnote" tone="muted">
-                  Notes
+                  {copy.notes}
                 </Text>
                 <Text variant="callout">{notes}</Text>
               </View>
@@ -121,22 +122,22 @@ export function ReviewStep({
           </View>
         ) : null}
       </Section>
-      <Section title="Payment">
+      <Section title={copy.payment}>
         {payment.offered ? (
-          <View style={styles.howToPay} accessibilityRole="radiogroup" accessibilityLabel="How to pay">
+          <View style={styles.howToPay} accessibilityRole="radiogroup" accessibilityLabel={copy.howToPay}>
             <ChoiceCard
               testID="pay-online"
               icon={CreditCard}
-              title="Pay online now"
-              description="Card, Apple Pay or Google Pay."
+              title={copy.payOnline}
+              description={copy.payOnlineBody}
               selected={!payment.atVenue}
               onPress={() => payment.setAtVenue(false)}
             />
             <ChoiceCard
               testID="pay-at-venue"
               icon={Store}
-              title="Pay at the venue"
-              description="Nothing to pay now."
+              title={copy.payInPerson}
+              description={copy.payInPersonBody}
               selected={payment.atVenue}
               onPress={() => payment.setAtVenue(true)}
             />
@@ -152,15 +153,11 @@ export function ReviewStep({
           <Divider />
           {howToPay ? <Line icon={CreditCard}>{howToPay}</Line> : null}
           <Line icon={Shield}>{cancellationSummary(business.policies, quote.mode, business.name)}</Line>
-          {service.requiresApproval ? (
-            <Line icon={CircleAlert}>
-              {business.name} reviews each request. You'll get an email once it's confirmed.
-            </Line>
-          ) : null}
+          {service.requiresApproval ? <Line icon={CircleAlert}>{copy.request(business.name)}</Line> : null}
         </View>
       </Section>
       <Text variant="footnote" tone="muted">
-        Your details are shared with {business.name} to manage your {bookingNoun}. See our{" "}
+        {copy.shared(business.name, bookingNoun)} Read our{" "}
         <Text
           variant="footnote"
           tone="brand"
@@ -187,13 +184,13 @@ function Section({ title, onEdit, children }: { title: string; onEdit?: () => vo
         {onEdit ? (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={`Change ${title.toLowerCase()}`}
+            accessibilityLabel={copy.changeLabel(title.toLowerCase())}
             onPress={onEdit}
             hitSlop={space[2]}
             style={styles.change}
           >
             <Text variant="footnote" weight="semibold" style={{ color: colors.brand }}>
-              Change
+              {copy.change}
             </Text>
           </Pressable>
         ) : null}

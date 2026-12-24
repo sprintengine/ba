@@ -115,7 +115,8 @@ class PlanLimitRaceTest {
             )
             val notice = planLimitNotices(shop).single()
             assertTrue(notice.startsWith("You've reached 100 bookings this month"), notice)
-            assertTrue("paused until 1 November" in notice && "Upgrade to Growing for 1,000 bookings a month" in notice, notice)
+            assertTrue("can't make new bookings online until 1 November" in notice, notice)
+            assertTrue("Upgrade to Growing for 1,000 bookings a month" in notice, notice)
             assertTrue(notice.endsWith("/dashboard/${shop.slug}/settings/billing"), notice)
             // Emailed once its short delay is over (it waits in case the owner reads it in the app first).
             Fixtures.sql(
@@ -161,7 +162,7 @@ class PlanLimitRaceTest {
             // The owner was told once, when the 1,000th booking came in.
             val notice = planLimitNotices(shop).single()
             assertTrue(notice.startsWith("You've reached 1,000 bookings this month"), notice)
-            assertTrue("Extra bookings this month cost EUR 2 for each 100, added to your next invoice." in notice, notice)
+            assertTrue("Extra bookings this month cost EUR 2 for each 100. We'll add them to your next invoice." in notice, notice)
         }
 
     @Test

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { LogoMark } from "@/components/brand/logo";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
 import { formatDuration } from "@/lib/format";
+import { industryCard, otherBusiness } from "@/lib/copy/marketing";
 import { priceLabel } from "@/lib/booking/quote";
 import { BusinessThemeProvider } from "@/lib/theme/business-theme";
 import { cn } from "@/lib/utils";
@@ -9,16 +10,6 @@ import { INDUSTRIES } from "@/components/shells/industries";
 import { INDUSTRY_LIST } from "./industry-content";
 import { EXAMPLE_CARDS, photoSrc, photoSrcSet } from "./landing/examples/cards";
 import type { IndustryContent } from "./industries/types";
-
-const OTHERS = [
-  "Hair and beauty salons",
-  "Fitness classes",
-  "Tutors",
-  "Dog groomers",
-  "Photo studios",
-  "Driving instructors",
-  "Consultants",
-];
 
 /** Grid of launch-industry cards, each themed in its example business's colour. */
 export function IndustryCards({ exclude, showOther = true }: { exclude?: string; showOther?: boolean }) {
@@ -36,14 +27,11 @@ export function IndustryCards({ exclude, showOther = true }: { exclude?: string;
         <div className="flex flex-col gap-6 rounded-2xl border border-dashed border-border-strong bg-surface-sunken/50 p-6 sm:p-7 lg:flex-row lg:items-center">
           <div className="flex flex-1 flex-col gap-3">
             <h3 className="flex items-center gap-2 text-base font-semibold tracking-tight">
-              <LogoMark className="h-3.5 w-auto" aria-hidden title="" /> Don&apos;t see your business?
+              <LogoMark className="h-3.5 w-auto" aria-hidden title="" /> {otherBusiness.title}
             </h3>
-            <p className="max-w-xl text-sm text-muted-foreground">
-              If you work by appointment, it will fit. Describe your business and we&apos;ll draft a setup for
-              you to check.
-            </p>
+            <p className="max-w-xl text-sm text-muted-foreground">{otherBusiness.body}</p>
             <ul className="mt-1 flex flex-wrap gap-1.5">
-              {OTHERS.map((o) => (
+              {otherBusiness.examples.map((o) => (
                 <li
                   key={o}
                   className="rounded-full border border-border bg-surface px-2.5 py-1 text-xs text-muted-foreground dark:bg-surface-raised"
@@ -57,7 +45,7 @@ export function IndustryCards({ exclude, showOther = true }: { exclude?: string;
             href="/sign-up"
             className="focus-ring inline-flex h-10 shrink-0 items-center gap-2 self-start rounded-lg border border-border bg-surface px-4 text-sm font-medium shadow-xs transition-colors hover:border-border-strong hover:bg-accent lg:self-center dark:bg-surface-raised"
           >
-            Describe your business <ArrowRight className="size-4" />
+            {otherBusiness.action} <ArrowRight className="size-4" />
           </Link>
         </div>
       )}
@@ -109,7 +97,7 @@ function IndustryCard({ content: c }: { content: IndustryContent }) {
           ))}
         </ul>
         <span className="relative border-t border-border-subtle px-5 py-3 text-sm font-medium text-foreground">
-          See this template
+          {industryCard.action}
         </span>
       </Link>
     </BusinessThemeProvider>

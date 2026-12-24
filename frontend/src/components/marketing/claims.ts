@@ -8,6 +8,3 @@ export const STRIPE_EEA_CARD_FEE = "1.5% + €0.25";
 
 /** Stripe's pricing page for Ireland (W6). */
 export const STRIPE_PRICING_URL = "https://stripe.com/ie/pricing";
-
-/** Where bookings and customer data are kept (W10). */
-export const EU_STORAGE = "Your bookings and customer data are stored in the EU";

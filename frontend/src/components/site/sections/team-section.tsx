@@ -2,6 +2,7 @@
 
 import { resolveTeam, type ResolvedMember } from "@/lib/site/plan";
 import { cn, initials } from "@/lib/utils";
+import { siteHints } from "@/lib/copy/booking";
 import { EmptyHint, SectionIntro, SectionShell, SiteContainer } from "../primitives";
 import { SiteImageFill } from "../site-media";
 import { useSiteRender } from "../site-render-context";
@@ -17,7 +18,7 @@ export function TeamSection({ section, anchor }: SectionProps<"team">) {
       <SiteContainer className="flex flex-col gap-10 @3xl:gap-14">
         <SectionIntro heading={section.content.heading} intro={section.content.intro} />
         {members.length === 0 ? (
-          <EmptyHint title="No team members yet">Add people under Resources and they appear here.</EmptyHint>
+          <EmptyHint title={siteHints.team.title}>{siteHints.team.body}</EmptyHint>
         ) : (
           <ul
             className={cn(

@@ -4,6 +4,7 @@
  * Pure (no storage), so the mobile app's dev sign-in shares it; the website keeps its token in localStorage
  * (`dev-auth.ts`).
  */
+import { testSignIn } from "@/lib/copy/account";
 
 export type DevIdentity = { sub: string; email: string; name: string };
 
@@ -13,22 +14,22 @@ export const DEMO_ACCOUNTS: (DevIdentity & { role: string; description: string }
     sub: "dev_owner",
     email: "owner@bookanything.test",
     name: "Demo Owner",
-    role: "Owner",
-    description: "Runs the demo businesses, with full dashboard access.",
+    role: testSignIn.people.owner.role,
+    description: testSignIn.people.owner.description,
   },
   {
     sub: "dev_staff",
     email: "staff@bookanything.test",
     name: "Demo Staff",
-    role: "Staff",
-    description: "A team member who sees their own calendar.",
+    role: testSignIn.people.staff.role,
+    description: testSignIn.people.staff.description,
   },
   {
     sub: "dev_customer",
     email: "customer@bookanything.test",
     name: "Demo Customer",
-    role: "Customer",
-    description: "Books appointments and sees My bookings.",
+    role: testSignIn.people.customer.role,
+    description: testSignIn.people.customer.description,
   },
 ];
 

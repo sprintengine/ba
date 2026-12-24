@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { CalendarRange, Trash2 } from "lucide-react-native";
+import { websiteEditor } from "@shared/copy/website";
+import { weeklyHours as copy } from "@shared/copy/services";
 import type { DayOfWeek } from "@shared/api/types";
 import { useCustomerGroups } from "@shared/api/hooks/use-business";
 import { useReplaceResourceRules } from "@shared/api/hooks/use-resources";
@@ -71,7 +73,7 @@ export function WeeklyHoursEditor({
     );
 
   const submit = async () => {
-    await feedback.run(() => save.mutateAsync(schedulesToRules(schedules)), "Hours saved");
+    await feedback.run(() => save.mutateAsync(schedulesToRules(schedules)), copy.saved);
   };
 
   const audienceRange = audience ? active.days[audience.day][audience.index] : undefined;
@@ -83,7 +85,7 @@ export function WeeklyHoursEditor({
         {schedules.length > 1 ? (
           <View style={styles.which}>
             <Select
-              label="Which hours"
+              label={copy.which}
               testID="hours-which"
               value={active.key}
               options={schedules.map((s) => ({
@@ -94,10 +96,10 @@ export function WeeklyHoursEditor({
             />
           </View>
         ) : (
-          <Text weight="semibold">Regular hours</Text>
+          <Text weight="semibold">{copy.title}</Text>
         )}
         <Text variant="footnote" tone="muted" numeric testID="hours-total">
-          {formatDuration(weeklyMinutes(active.days))} a week
+          {copy.aWeek(formatDuration(weeklyMinutes(active.days)))}
         </Text>
         {editable ? (
           <View style={styles.seasonal}>
@@ -106,7 +108,7 @@ export function WeeklyHoursEditor({
               size="sm"
               variant="ghost"
               icon={CalendarRange}
-              label="Seasonal hours"
+              label={copy.season.button}
               onPress={() => setAdding(true)}
             />
           </View>
@@ -119,7 +121,7 @@ export function WeeklyHoursEditor({
           testID="hours-period"
         >
           <DateField
-            label="From"
+            label={copy.season.from}
             testID="hours-period-from"
             value={active.validFrom}
             onChange={(d) => update({ validFrom: d })}
@@ -128,7 +130,7 @@ export function WeeklyHoursEditor({
             locale={business.locale}
           />
           <DateField
-            label="Until"
+            label={copy.season.until}
             testID="hours-period-until"
             value={active.validUntil}
             onChange={(d) => update({ validUntil: d })}
@@ -139,7 +141,7 @@ export function WeeklyHoursEditor({
             locale={business.locale}
           />
           <Text variant="footnote" tone="muted">
-            These hours apply on dates in this period, in addition to your regular hours.
+            {copy.season.note}
           </Text>
           {editable ? (
             <View style={styles.start}>
@@ -148,7 +150,7 @@ export function WeeklyHoursEditor({
                 size="sm"
                 variant="ghost"
                 icon={Trash2}
-                label="Remove these hours"
+                label={copy.season.remove}
                 onPress={() => {
                   setSchedules((all) => removeSchedule(all, active.key));
                   setActiveKey(schedules[0].key);
@@ -185,7 +187,7 @@ export function WeeklyHoursEditor({
             </Text>
           ) : dirty ? (
             <Text variant="footnote" tone="muted" style={styles.status} testID="hours-unsaved">
-              Unsaved changes
+              {copy.unsaved}
             </Text>
           ) : (
             <View style={styles.status} />
@@ -193,13 +195,13 @@ export function WeeklyHoursEditor({
           <Button
             testID="hours-discard"
             variant="ghost"
-            label="Discard"
+            label={websiteEditor.discard}
             disabled={!dirty || save.isPending}
             onPress={() => setSchedules(initial)}
           />
           <Button
             testID="hours-save"
-            label="Save hours"
+            label={copy.save}
             disabled={!dirty || !valid}
             loading={save.isPending}
             onPress={() => void submit()}

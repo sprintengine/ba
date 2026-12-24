@@ -2,6 +2,8 @@ import { fireEvent, screen, waitFor, within } from "@testing-library/react-nativ
 import { resource } from "@shared/api/__tests__/fixtures/catalog";
 import { ids } from "@shared/api/__tests__/fixtures/ids";
 import type { MemberRole, Resource } from "@shared/api/types";
+import * as servicesCopy from "@shared/copy/services";
+import * as sharedCopy from "@shared/copy/shared";
 import { apiError, calls, mockApi } from "~/test/api-mock";
 import { B, renderOpsScreen } from "~/test/render-ops-screen";
 import * as layout from "~/ui/layout";
@@ -73,7 +75,9 @@ describe("BlockTimeSheet", () => {
     const onClose = renderSheet();
     const sheet = await screen.findByTestId("block-time-sheet");
     expect(
-      within(sheet).getByText("Existing appointments aren't changed — move or cancel them separately."),
+      within(sheet).getByText(
+        "This doesn't change appointments that you already have. Move or cancel those yourself.",
+      ),
     ).toBeOnTheScreen();
     // The first active therapist is chosen; a deactivated one can't be.
     expect(await within(sheet).findByTestId(`block-for-${alex.id}`)).toBeChecked();
@@ -88,7 +92,7 @@ describe("BlockTimeSheet", () => {
     fireEvent.changeText(within(sheet).getByLabelText("Note (optional)"), "  Training  ");
     fireEvent.press(within(sheet).getByTestId("save-block-time"));
 
-    expect(await screen.findByText("Time blocked")).toBeOnTheScreen();
+    expect(await screen.findByText("Time off added")).toBeOnTheScreen();
     expect(posted).toEqual([
       {
         path: `${B}/resources/${jordan.id}/overrides`,
@@ -111,7 +115,7 @@ describe("BlockTimeSheet", () => {
     expect(screen.getByTestId("block-for-business")).toBeChecked();
     expect(screen.getByText("All day")).toBeOnTheScreen();
     fireEvent.press(screen.getByTestId("save-block-time"));
-    expect(await screen.findByText("Closure added")).toBeOnTheScreen();
+    expect(await screen.findByText("Closed day added")).toBeOnTheScreen();
     expect(posted).toEqual([
       {
         path: `${B}/closures`,
@@ -127,7 +131,7 @@ describe("BlockTimeSheet", () => {
     fireEvent.press(await screen.findByTestId("block-partial"));
     expect(screen.getByTestId("block-partial")).toBeChecked();
     fireEvent.changeText(screen.getByLabelText("Until"), "08:00");
-    expect(await screen.findByText("Ends before it starts")).toBeOnTheScreen();
+    expect(await screen.findByText(servicesCopy.weeklyHours.errors.backwards)).toBeOnTheScreen();
     expect(screen.getByTestId("save-block-time")).toBeDisabled();
     // Back to a whole day off: the times no longer matter.
     fireEvent.press(screen.getByTestId("block-all-day"));
@@ -141,7 +145,7 @@ describe("BlockTimeSheet", () => {
     const onClose = renderSheet();
     fireEvent.changeText(await screen.findByLabelText("Note (optional)"), "x".repeat(201));
     fireEvent.press(screen.getByTestId("save-block-time"));
-    expect(await screen.findByRole("alert")).toHaveTextContent("Keep it under 200 characters");
+    expect(await screen.findByRole("alert")).toHaveTextContent(sharedCopy.formErrors.tooLong(200));
     expect(posted).toEqual([]);
     expect(onClose).not.toHaveBeenCalled();
   });
@@ -175,7 +179,7 @@ describe("BlockTimeSheet", () => {
     expect(within(sheet).getByText("Day off")).toBeOnTheScreen();
     await waitFor(() => expect(within(sheet).getByTestId("save-block-time")).toBeEnabled());
     fireEvent.press(within(sheet).getByTestId("save-block-time"));
-    expect(await screen.findByText("Time blocked")).toBeOnTheScreen();
+    expect(await screen.findByText("Time off added")).toBeOnTheScreen();
     expect(posted).toEqual([
       {
         path: `${B}/resources/${alex.id}/overrides`,

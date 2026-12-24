@@ -1,5 +1,6 @@
 import { act, fireEvent, screen } from "@testing-library/react-native";
 import { Alert, View } from "react-native";
+import { discardChanges } from "@shared/copy/shared";
 import { paymentsStatus } from "@shared/api/__tests__/fixtures/dashboard";
 import type { MemberRole } from "@shared/api/types";
 import { mockApi } from "~/test/api-mock";
@@ -72,7 +73,7 @@ describe("Settings index", () => {
     index();
     fireEvent.changeText(await screen.findByTestId("general-name"), "Something else");
     await act(async () => fireEvent.press(screen.getByTestId("settings-policies")));
-    expect(alert.mock.calls[0]?.[0]).toBe("Discard changes?");
+    expect(alert.mock.calls[0]?.[0]).toBe(discardChanges.title);
     expect(screen.getByTestId("settings-page-general")).toBeOnTheScreen();
   });
 });

@@ -85,7 +85,7 @@ class ConstraintsTest {
             assertTrue(firstInserted.await(20, TimeUnit.SECONDS))
             val second = assertFailsWith<ApiException> { env.db.txBlocking(businessId) { conn -> commands.invite(conn, owner, invite) } }
             first.join()
-            assertEquals("$email is already a member or has a pending invitation.", second.message)
+            assertEquals("$email is already on the team or has been invited.", second.message)
             assertEquals(
                 1L,
                 Fixtures.sqlOne(

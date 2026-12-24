@@ -76,7 +76,7 @@ function ClerkBridge({ children }: { children: ReactNode }) {
               await signOut().catch(() => undefined);
             },
           }
-        : { available: false, reason: "Deleting accounts from the app is switched off at the moment." },
+        : { available: false, reason: "You can't delete your account in the app right now." },
     [user, signOut],
   );
 
@@ -98,6 +98,6 @@ export function deletionError(e: unknown): AccountDeletionError {
   }
   return new AccountDeletionError(
     "failed",
-    "We couldn't delete your account. Check your connection and try again.",
+    "We couldn't delete your account. Check your internet and try again.",
   );
 }

@@ -5,10 +5,11 @@ import { CalendarClock, Eye, EyeOff, Lock, Mail, MessageSquare, Phone, Timer, X 
 import { errorMessage } from "@shared/api/client";
 import { useCustomerGroups } from "@shared/api/hooks/use-business";
 import { useUpdateBooking } from "@shared/api/hooks/use-bookings";
-import type { BookingDetail as Detail } from "@shared/api/types";
+import type { BookingDetail as Detail, BookingSource } from "@shared/api/types";
 import { bookingMinutes } from "@shared/booking/booking";
 import { useCurrentBusiness } from "@shared/business/business-context";
-import { auditActionLabel, auditActorLabel, auditDetail, SOURCE_LABEL } from "@shared/dashboard/booking-copy";
+import { bookingDetail as copy, sensitive as sensitiveCopy } from "@shared/copy/dashboard";
+import { auditActionLabel, auditActorLabel, auditDetail } from "@shared/dashboard/booking-copy";
 import { formatDuration } from "@shared/format";
 import { useVocabulary } from "@shared/vocabulary";
 import {
@@ -100,6 +101,20 @@ function Header({ booking: b }: { booking: Detail }) {
   );
 }
 
+/** "Cancelled by the customer on Mon 12 Oct, 10:00". */
+function cancelledText(b: Detail, customer: string, dateTime: (iso: string) => string): string {
+  const { cancelled } = copy;
+  const who =
+    b.cancelledBy === "customer"
+      ? cancelled.byCustomer(customer)
+      : b.cancelledBy === "business"
+        ? cancelled.byBusiness
+        : b.cancelledBy === "system"
+          ? cancelled.automatically
+          : cancelled.unknown;
+  return b.cancelledAt ? cancelled.on(who, dateTime(b.cancelledAt)) : who;
+}
+
 /** Held for payment, needs approval, or cancelled (by whom, when, why). */
 function StatusCallouts({ booking: b }: { booking: Detail }) {
   const fmt = useFmt();
@@ -108,19 +123,17 @@ function StatusCallouts({ booking: b }: { booking: Detail }) {
     <>
       {b.status === "held" && b.holdExpiresAt ? (
         <Callout tone="warning" icon={Timer}>
-          {`Waiting for payment. The slot is held until ${fmt.time(b.holdExpiresAt)}.`}
+          {copy.waitingForPayment(fmt.time(b.holdExpiresAt))}
         </Callout>
       ) : null}
       {b.status === "pending_approval" ? (
         <Callout tone="info" icon={CalendarClock} testID="needs-approval">
-          {`This ${v("booking")} needs your approval. The ${v("customer")} is told once you approve or decline.`}
+          {copy.waitingForApproval(v("customer"))}
         </Callout>
       ) : null}
       {b.status === "cancelled" ? (
         <Callout tone="danger" icon={X}>
-          {`Cancelled${b.cancelledBy ? ` by the ${b.cancelledBy === "customer" ? v("customer") : b.cancelledBy}` : ""}${
-            b.cancelledAt ? ` on ${fmt.dateTime(b.cancelledAt)}` : ""
-          }.${b.cancellationReason ? ` “${b.cancellationReason}”` : ""}`}
+          {`${cancelledText(b, v("customer"), fmt.dateTime)}.${b.cancellationReason ? ` “${b.cancellationReason}”` : ""}`}
         </Callout>
       ) : null}
     </>
@@ -141,7 +154,7 @@ function CustomerSection({ booking: b }: { booking: Detail }) {
         action={
           <Button
             testID="view-profile"
-            label="View profile"
+            label={copy.summary.viewProfile}
             variant="ghost"
             size="sm"
             onPress={() => router.navigate(`/dashboard/${business.slug}/customers/${b.customer.id}` as Href)}
@@ -177,7 +190,7 @@ function CustomerSection({ booking: b }: { booking: Detail }) {
             <Divider />
             <View style={styles.padded}>
               <Text variant="callout" tone="muted">
-                No contact details
+                {copy.summary.noContact}
               </Text>
             </View>
           </>
@@ -187,21 +200,28 @@ function CustomerSection({ booking: b }: { booking: Detail }) {
   );
 }
 
+/** The gaps kept free before and after; null without them. */
+function gapText(before: number, after: number): string | null {
+  const { gap } = copy.summary;
+  if (before > 0 && after > 0) return gap.both(before, after);
+  if (before > 0) return gap.before(before);
+  return after > 0 ? gap.after(after) : null;
+}
+
+const BOOKED_FROM: Record<BookingSource, (when: string) => string> = {
+  public: copy.summary.bookedOnPage,
+  dashboard: copy.summary.bookedByTeam,
+  api: copy.summary.bookedByApp,
+  ai: copy.summary.bookedByAi,
+};
+
 /** Service and option, length, add-ons, resources, buffers, and where it was booked. */
 function ServiceSection({ booking: b }: { booking: Detail }) {
   const fmt = useFmt();
-  const buffers =
-    b.bufferBeforeMinutes > 0 || b.bufferAfterMinutes > 0
-      ? `Blocks ${[
-          b.bufferBeforeMinutes > 0 ? `${b.bufferBeforeMinutes} min before` : "",
-          b.bufferAfterMinutes > 0 ? `${b.bufferAfterMinutes} min after` : "",
-        ]
-          .filter(Boolean)
-          .join(" and ")} for preparation.`
-      : null;
+  const buffers = gapText(b.bufferBeforeMinutes, b.bufferAfterMinutes);
   return (
     <View>
-      <SectionTitle title="Service" />
+      <SectionTitle title={copy.summary.service} />
       <Card>
         <View style={styles.row}>
           <ColorDot color={b.service.color} />
@@ -238,7 +258,7 @@ function ServiceSection({ booking: b }: { booking: Detail }) {
         ) : null}
       </Card>
       <Text variant="footnote" tone="subtle" style={styles.after}>
-        Booked via {SOURCE_LABEL[b.source].toLowerCase()} on {fmt.dateTime(b.createdAt)}
+        {BOOKED_FROM[b.source](fmt.dateTime(b.createdAt))}
       </Text>
     </View>
   );
@@ -248,7 +268,7 @@ function ServiceSection({ booking: b }: { booking: Detail }) {
 function Answers({ booking: b }: { booking: Detail }) {
   return (
     <View>
-      <SectionTitle title="Answers" />
+      <SectionTitle title={copy.answers.title} />
       <Card>
         <View style={styles.answers}>
           {b.answers.map((a) => (
@@ -273,7 +293,7 @@ function Answer({ label, value, sensitive }: { label: string; value: string; sen
           <View style={styles.row}>
             <Icon icon={Lock} size={14} color="warningSoftForeground" />
             <Text variant="footnote" tone="warning">
-              Sensitive
+              {sensitiveCopy.label}
             </Text>
           </View>
         ) : null}
@@ -284,14 +304,14 @@ function Answer({ label, value, sensitive }: { label: string; value: string; sen
             {value || "—"}
           </Text>
         ) : (
-          <Text style={styles.flex} tone="subtle" accessibilityLabel="Hidden">
+          <Text style={styles.flex} tone="subtle" accessibilityLabel={copy.answers.hidden}>
             ••••••••••
           </Text>
         )}
         {sensitive ? (
           <IconButton
             icon={shown ? EyeOff : Eye}
-            accessibilityLabel={shown ? `Hide answer: ${label}` : `Show answer: ${label}`}
+            accessibilityLabel={shown ? `${copy.answers.hide}: ${label}` : `${copy.answers.show}: ${label}`}
             onPress={() => setShown((s) => !s)}
             size={18}
           />
@@ -299,7 +319,7 @@ function Answer({ label, value, sensitive }: { label: string; value: string; sen
       </View>
       {sensitive ? (
         <Text variant="footnote" tone="warning">
-          Never emailed or shared with AI.
+          {sensitiveCopy.help}
         </Text>
       ) : null}
     </View>
@@ -312,7 +332,7 @@ function CustomerNote({ notes }: { notes: string | null }) {
   if (!notes) return null;
   return (
     <View>
-      <SectionTitle title={`Note from the ${v("customer")}`} />
+      <SectionTitle title={copy.customerNote(v("customer"))} />
       <View
         style={[
           styles.quote,
@@ -336,7 +356,7 @@ function InternalNotes({ booking }: { booking: Detail }) {
   const save = async () => {
     try {
       await update.mutateAsync({ id: booking.id, input: { internalNotes: value.trim() ? value : null } });
-      toast.show("Notes saved");
+      toast.show(copy.notes.saved);
       setDraft(null);
     } catch (err) {
       toast.show(errorMessage(err), "danger");
@@ -344,21 +364,21 @@ function InternalNotes({ booking }: { booking: Detail }) {
   };
   return (
     <View>
-      <SectionTitle title="Internal notes" />
+      <SectionTitle title={copy.notes.title} />
       <TextField
         testID="internal-notes"
-        label="Internal notes"
-        hint="Only your team can see these notes."
+        label={copy.notes.title}
+        hint={copy.notes.onlyTeam}
         value={value}
         onChangeText={setDraft}
         multiline
       />
       {dirty ? (
         <View style={styles.noteActions}>
-          <Button label="Discard" variant="ghost" size="sm" onPress={() => setDraft(null)} />
+          <Button label={copy.notes.discard} variant="ghost" size="sm" onPress={() => setDraft(null)} />
           <Button
             testID="save-notes"
-            label="Save notes"
+            label={copy.notes.save}
             size="sm"
             loading={update.isPending}
             onPress={() => void save()}
@@ -378,7 +398,7 @@ function History({ booking }: { booking: Detail }) {
   if (events.length === 0) return null;
   return (
     <View testID="booking-history">
-      <SectionTitle title="History" />
+      <SectionTitle title={copy.history.title} />
       <View style={styles.history}>
         {events.map((e, i) => {
           const detail = auditDetail(e, booking.currency, fmt.dateTime);

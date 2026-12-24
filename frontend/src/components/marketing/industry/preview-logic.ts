@@ -1,6 +1,7 @@
+import { industryPreview } from "@/lib/copy/industries";
 import { addDaysToPlainDate, formatDate, formatMoney, type PlainDate } from "@/lib/format";
 import { demoIsOpen } from "../demo-schedule";
-import type { ExampleService, IndustryContent } from "../industries/types";
+import type { ExampleService, PreviewContent } from "../industries/types";
 
 /** Next [count] bookable days after [today] (demo schedule). */
 export function nextOpenDays(today: PlainDate, count: number): PlainDate[] {
@@ -16,7 +17,7 @@ export function nextOpenDays(today: PlainDate, count: number): PlainDate[] {
  * the trial is for new students only).
  */
 export function visiblePreviewServices(
-  content: IndustryContent,
+  content: PreviewContent,
   group: number,
 ): { index: number; service: ExampleService }[] {
   const { preview, services } = content;
@@ -31,13 +32,13 @@ export function visiblePreviewServices(
 export function previewCta(service: ExampleService, dueNowCents: number, booking: string): string {
   switch (service.paymentMode) {
     case "free":
-      return `Book free ${service.name.toLowerCase()}`;
+      return industryPreview.button.free(service.name.toLowerCase());
     case "deposit":
-      return `Pay ${formatMoney(dueNowCents, "EUR")} deposit`;
+      return industryPreview.button.deposit(formatMoney(dueNowCents, "EUR"));
     case "at_venue":
-      return `Book ${booking.toLowerCase()}`;
+      return industryPreview.button.inPerson(booking.toLowerCase());
     case "full":
-      return `Pay ${formatMoney(dueNowCents, "EUR")} and book`;
+      return industryPreview.button.full(formatMoney(dueNowCents, "EUR"));
   }
 }
 
@@ -46,7 +47,7 @@ export function previewCta(service: ExampleService, dueNowCents: number, booking
  * selected time falls back to the second one when the chosen time isn't on offer.
  */
 export function previewTimes(
-  content: IndustryContent,
+  content: PreviewContent,
   group: number,
   picked: string | null,
 ): { reserved: boolean; slots: string[]; slot: string | undefined } {
@@ -63,9 +64,9 @@ export function bookedSummary(
   booking: string,
 ): { title: string; detail: string } {
   const paid = service.paymentMode === "full" || service.paymentMode === "deposit";
-  const when = day ? ` · ${formatDate(day, "UTC", "long")}` : "";
+  const date = day ? formatDate(day, "UTC", "long") : null;
   return {
-    title: paid ? "Next: secure checkout" : `${booking} confirmed`,
-    detail: `${service.name}${when} at ${slot ?? ""}`,
+    title: paid ? industryPreview.booked.payNext : industryPreview.booked.confirmed(booking),
+    detail: industryPreview.booked.detail(service.name, date, slot ?? ""),
   };
 }

@@ -20,7 +20,7 @@ class SiteRuleEditorTest {
 
     @Test
     fun `moves sections by owner words`() {
-        assertEquals(listOf("Moved Testimonials up"), changes("move reviews higher"))
+        assertEquals(listOf("Moved Reviews up"), changes("move reviews higher"))
         assertEquals(
             listOf(
                 "hero", "faq", "services", "team", "about", "hours", "testimonials", "cta", "contact",
@@ -40,10 +40,10 @@ class SiteRuleEditorTest {
             listOf("hero", "services", "about", "team", "hours", "faq", "testimonials", "cta", "contact"),
             edit("move the team below about").plan.ids(),
         )
-        assertEquals(listOf("Moved Opening hours up"), changes("opening hours higher"))
+        assertEquals(listOf("Moved Hours and location up"), changes("opening hours higher"))
         assertEquals(emptyList(), changes("move services higher"), "never above the hero")
         assertEquals(listOf("Moved Team up"), changes("move the therapists up"), "the business's own word for its people")
-        assertTrue(edit("move the gallery up").notes.single().contains("no Gallery section"))
+        assertTrue(edit("move the gallery up").notes.single().contains("no Photos section"))
     }
 
     @Test
@@ -63,18 +63,18 @@ class SiteRuleEditorTest {
         assertEquals(SiteTheme.CALM, edit("warmer", base.copy(theme = SiteTheme.BOLD)).plan.theme)
         val same = edit("make it calmer")
         assertEquals(base, same.plan)
-        assertTrue(same.notes.single().contains("already uses the Calm theme"))
+        assertTrue(same.notes.single().contains("already uses the Calm style"))
     }
 
     @Test
     fun `hides, shows and adds sections`() {
         assertEquals(listOf("Hid section: Team"), changes("hide the team"))
-        assertEquals(listOf("Hid section: Opening hours"), changes("Please remove the opening hours section"))
+        assertEquals(listOf("Hid section: Hours and location"), changes("Please remove the opening hours section"))
         assertEquals(emptyList(), changes("remove the gallery"), "nothing to hide")
         val hidden = edit("hide the faq").plan
-        assertEquals(listOf("Showed section: FAQ"), changes("show the FAQ again", hidden))
+        assertEquals(listOf("Showed section: Questions"), changes("show the FAQ again", hidden))
         val gallery = edit("add a gallery").plan
-        assertEquals(listOf("Added section: Gallery"), SiteDiff.changes(base, gallery))
+        assertEquals(listOf("Added section: Photos"), SiteDiff.changes(base, gallery))
         assertEquals(
             gallery.ids().indexOf("gallery") + 1, gallery.ids().indexOf("cta"), "new sections go before the closing call to action",
         )
@@ -92,8 +92,29 @@ class SiteRuleEditorTest {
                 }
             },
         )
-        assertEquals(listOf("Showed section: Testimonials"), changes("show the testimonials", withItems))
+        assertEquals(listOf("Showed section: Reviews"), changes("show the testimonials", withItems))
         assertTrue(SiteValidator(SiteFixtures.refs).problems(gallery).isEmpty())
+    }
+
+    @Test
+    fun `knows sections by their names in the editor`() {
+        val hidden = edit("Hide the booking reminder")
+        assertFalse(hidden.plan.sections.first { it.type == SectionType.CTA }.enabled)
+        assertEquals(listOf("hid Booking reminder"), hidden.applied)
+        assertEquals(listOf("Hid section: Booking reminder"), SiteDiff.changes(base, hidden.plan))
+        assertEquals(listOf("Showed section: Booking reminder"), changes("show the booking reminder", hidden.plan))
+        assertEquals(listOf("Hid section: Top of page"), changes("hide the top of page"))
+        assertEquals(listOf("Hid section: Top of page"), changes("hide the top of the page section"))
+        assertEquals(listOf("Added section: Photos"), changes("add photos"))
+        assertEquals(listOf("Hid section: Questions"), changes("hide the questions"))
+        assertEquals(listOf("Hid section: Hours and location"), changes("hide hours and location"))
+        assertEquals("testimonials", edit("move the reviews to the top of the page").plan.ids()[1], "a place, not the section")
+        // Every name that a reply uses is one that a request can use.
+        for (type in SectionType.entries) {
+            val section = SectionRegistry.spec(type).defaultSection(SectionDefaults.Context(inputs, base.theme))
+            val shown = base.copy(sections = listOf(section.copy(enabled = true)))
+            assertEquals(listOf("hid ${type.label}"), edit("hide the ${type.label}", shown).applied)
+        }
     }
 
     @Test
@@ -101,12 +122,12 @@ class SiteRuleEditorTest {
         val result = edit("add a FAQ about parking")
         val faq = result.plan.sections.first { it.type == SectionType.FAQ }.content as FaqContent
         assertEquals(FaqItem("Can you tell me about parking?", "Get in touch and we'll be happy to help with parking."), faq.items.last())
-        assertEquals(listOf("Edited FAQ"), SiteDiff.changes(base, result.plan))
+        assertEquals(listOf("Edited Questions"), SiteDiff.changes(base, result.plan))
         val noFaq = base.copy(sections = base.sections.filter { it.type != SectionType.FAQ })
         val created = edit("Add a question about wheelchair access and move reviews higher", noFaq).plan
         val newFaq = created.sections.first { it.type == SectionType.FAQ }
         assertEquals("Can you tell me about wheelchair access?", (newFaq.content as FaqContent).items.last().question)
-        assertTrue(SiteDiff.changes(noFaq, created).containsAll(listOf("Added section: FAQ", "Moved Testimonials up")))
+        assertTrue(SiteDiff.changes(noFaq, created).containsAll(listOf("Added section: Questions", "Moved Reviews up")))
         assertEquals(base, edit("add a faq about our 5-star reviews").plan, "claims are never added")
         assertTrue(SiteValidator(SiteFixtures.refs).problems(created).isEmpty())
     }
@@ -132,7 +153,7 @@ class SiteRuleEditorTest {
         val refs = SiteFixtures.refs
         val done = generator.edit(EditRequest(inputs, refs, base, "move reviews higher", AiSiteGeneratorTest.CALLER))
         assertEquals(GenerationSource.TEMPLATE, done.source)
-        assertEquals("Done: moved Testimonials up.", done.message)
+        assertEquals("Done: moved Reviews up.", done.message)
         val nothing = generator.edit(EditRequest(inputs, refs, base, "sprinkle some magic on it", AiSiteGeneratorTest.CALLER))
         assertEquals(base, nothing.plan)
         val explanation = assertNotNull(nothing.message)

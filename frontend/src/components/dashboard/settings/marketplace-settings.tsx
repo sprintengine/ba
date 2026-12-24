@@ -7,6 +7,7 @@ import type { MarketplaceSettings as Settings } from "@/lib/api/types";
 import { errorMessage, isApiError } from "@/lib/api/client";
 import { useMarketplaceSettings, useUpdateMarketplaceSettings } from "@/lib/api/hooks";
 import { useBusinessContext } from "@/lib/business/business-context";
+import { listingSettings as copy } from "@/lib/copy/settings";
 import { ErrorState } from "@/components/common/feedback";
 import { dashboardHref } from "@/components/shells/dashboard-nav";
 import { Badge } from "@/components/ui/badge";
@@ -34,7 +35,7 @@ export function MarketplaceSettings() {
       {settings.isError ? (
         <ErrorState error={settings.error} onRetry={() => settings.refetch()} />
       ) : settings.isPending ? (
-        <div className={settingsStack} aria-busy aria-label="Loading marketplace settings">
+        <div className={settingsStack} aria-busy aria-label={copy.loading}>
           <Skeleton className="h-52 rounded-2xl" />
           <Skeleton className="h-28 rounded-2xl" />
         </div>
@@ -57,11 +58,7 @@ function MarketplaceForm({ settings: s }: { settings: Settings }) {
     try {
       await update.mutateAsync({ listed, category: nextCategory });
       toast.success(
-        listed
-          ? s.listed
-            ? "Category saved"
-            : `${business.name} is on the marketplace`
-          : "Removed from the marketplace",
+        listed ? (s.listed ? copy.done.category : copy.done.listed(business.name)) : copy.done.removed,
       );
     } catch (err) {
       if (isApiError(err) && err.code === "PLAN_LIMIT_REACHED") setPlanLimit(err.message);
@@ -76,21 +73,12 @@ function MarketplaceForm({ settings: s }: { settings: Settings }) {
 
   return (
     <div className={settingsStack}>
-      <SettingGroup
-        title="Listing"
-        description="People searching by service, place and time can find you and book straight away."
-      >
+      <SettingGroup title={copy.listing.title} description={copy.listing.body}>
         {!eligible && <UpgradeNote message={planLimit} />}
-        <SettingFieldRow
-          fit
-          label="List on the bookanything marketplace"
-          help={
-            eligible ? "Commission-free: bookings from the marketplace cost you nothing extra." : undefined
-          }
-        >
+        <SettingFieldRow fit label={copy.listing.show} help={eligible ? copy.listing.showHelp : undefined}>
           <div className="flex items-center gap-2.5">
             <Badge tone={s.listed ? "success" : "neutral"} dot>
-              {s.listed ? "Listed" : "Not listed"}
+              {s.listed ? copy.listing.on : copy.listing.off}
             </Badge>
             <Switch
               checked={s.listed}
@@ -100,16 +88,12 @@ function MarketplaceForm({ settings: s }: { settings: Settings }) {
           </div>
         </SettingFieldRow>
         <SettingFieldRow
-          label="Category"
-          help={
-            eligible
-              ? "The main thing people book with you. It decides where you appear in search."
-              : "You can choose this once your plan includes the marketplace."
-          }
+          label={copy.listing.category}
+          help={eligible ? copy.listing.categoryHelp : copy.listing.categoryLocked}
         >
           <Select value={category} onValueChange={onCategory} disabled={!eligible || update.isPending}>
             <SelectTrigger>
-              <SelectValue placeholder="Choose a category" />
+              <SelectValue placeholder={copy.listing.categoryPlaceholder} />
             </SelectTrigger>
             <SelectContent>
               {s.categories.map((c) => (
@@ -123,13 +107,10 @@ function MarketplaceForm({ settings: s }: { settings: Settings }) {
         <SettingLink
           external
           href={s.listed ? `/explore?q=${encodeURIComponent(business.name)}` : "/explore"}
-          label={s.listed ? "Find yourself on the marketplace" : "Browse the marketplace"}
+          label={s.listed ? copy.listing.findMine : copy.listing.browse}
         />
       </SettingGroup>
-      <SettingGroup
-        title="Location"
-        description="Your address puts you on the map for “near me” and city searches."
-      >
+      <SettingGroup title={copy.place.title} description={copy.place.body}>
         <LocationStatus settings={s} slug={business.slug} />
       </SettingGroup>
     </div>
@@ -140,75 +121,49 @@ function UpgradeNote({ message }: { message: string | null }) {
   const { business } = useBusinessContext();
   return (
     <div role={message ? "alert" : undefined}>
-      <SettingRow
-        action
-        label="Included in the Growing and Busy plans"
-        help={message ?? "We don't take a cut of the bookings it brings in."}
-      >
+      <SettingRow action label={copy.upgrade.title} help={message ?? copy.upgrade.body}>
         <Button asChild variant="secondary" size="sm">
-          <Link href={dashboardHref(business.slug, "settings/billing")}>See plans</Link>
+          <Link href={dashboardHref(business.slug, "settings/billing")}>{copy.upgrade.action}</Link>
         </Button>
       </SettingRow>
     </div>
   );
 }
 
-const PRECISION: Record<string, string> = {
-  address: "to your street address",
-  postcode: "to your Eircode / postcode area",
-  city: "to your town or city",
-};
-
 function LocationStatus({ settings: s, slug }: { settings: Settings; slug: string }) {
   const general = (
     <Button asChild variant="secondary" size="sm">
       <Link href={dashboardHref(slug, "settings/general")}>
-        <MapPin /> Open General settings
+        <MapPin /> {copy.place.action}
       </Link>
     </Button>
   );
   switch (s.locationStatus) {
     case "located":
       return (
-        <SettingRow
-          action
-          label="You're on the map"
-          help={`We found your address and placed you ${PRECISION[s.location?.precision ?? ""] ?? "on the map"}.`}
-        >
+        <SettingRow action label={copy.place.found} help={copy.place.foundHelp(s.location?.precision)}>
           <Badge tone="success" dot>
-            Located
+            {copy.place.foundChip}
           </Badge>
         </SettingRow>
       );
     case "pending":
       return (
-        <SettingRow
-          action
-          label="We're locating your address"
-          help="This usually takes a minute or two. You can list now in the meantime."
-        >
+        <SettingRow action label={copy.place.checking} help={copy.place.checkingHelp}>
           <Badge tone="info" dot>
-            Checking
+            {copy.place.checkingChip}
           </Badge>
         </SettingRow>
       );
     case "not_found":
       return (
-        <SettingRow
-          action
-          label="We couldn't find your address"
-          help="Check it in General settings: a street and town (or Eircode) works best."
-        >
+        <SettingRow action label={copy.place.notFound} help={copy.place.notFoundHelp}>
           {general}
         </SettingRow>
       );
     case "missing_address":
       return (
-        <SettingRow
-          action
-          label="Add your address"
-          help="Without one you won't show up in location searches. Add it in General settings."
-        >
+        <SettingRow action label={copy.place.missing} help={copy.place.missingHelp}>
           {general}
         </SettingRow>
       );

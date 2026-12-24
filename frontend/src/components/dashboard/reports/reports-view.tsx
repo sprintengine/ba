@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useReportSummary } from "@/lib/api/hooks";
 import { useBusinessContext, usePermissions } from "@/lib/business/business-context";
+import { dashboardPage, reports as words } from "@/lib/copy/dashboard";
 import { parseReportParams } from "@/lib/dashboard/reports";
 import { diffPlainDates, todayInTz } from "@/lib/format/datetime";
 import { useUrlParams } from "@/lib/hooks/use-url-params";
@@ -33,10 +34,10 @@ export function ReportsView() {
   if (!perms.viewReports) {
     return (
       <NoAccess
-        title="Reports are for admins"
-        description="Ask an owner or admin for the numbers."
+        title={words.noAccess.title}
+        description={words.noAccess.body}
         backHref={dashboardHref(business.slug)}
-        backLabel="Back to Today"
+        backLabel={dashboardPage.backToToday}
       />
     );
   }
@@ -47,8 +48,12 @@ export function ReportsView() {
   return (
     <PageContainer size="wide">
       <PageHeader
-        title="Reports"
-        description={`${fmt.date(range.from, range.from.slice(0, 4) === range.to.slice(0, 4) ? "short" : "medium")} – ${fmt.date(range.to, "medium")} · ${days} days`}
+        title={words.title}
+        description={words.period(
+          fmt.date(range.from, range.from.slice(0, 4) === range.to.slice(0, 4) ? "short" : "medium"),
+          fmt.date(range.to, "medium"),
+          days,
+        )}
         actions={<ReportRangePicker preset={preset} range={range} setParams={setParams} />}
       />
       {report.isError ? (
@@ -66,8 +71,8 @@ export function ReportsView() {
           <div className="grid items-start gap-6 lg:grid-cols-2">
             <Card>
               <CardHeader>
-                <CardTitle>By service</CardTitle>
-                <CardDescription>{v("bookings", { title: true })} and revenue per service.</CardDescription>
+                <CardTitle>{words.byService.title}</CardTitle>
+                <CardDescription>{words.byService.body(v("bookings", { title: true }))}</CardDescription>
               </CardHeader>
               <CardContent>
                 {report.isPending || !data ? <Skeleton className="h-40" /> : <ServiceBars data={data} />}
@@ -75,8 +80,8 @@ export function ReportsView() {
             </Card>
             <Card>
               <CardHeader>
-                <CardTitle>Utilisation</CardTitle>
-                <CardDescription>Booked time as a share of open hours.</CardDescription>
+                <CardTitle>{words.howBusy.title(v("resource"))}</CardTitle>
+                <CardDescription>{words.howBusy.body}</CardDescription>
               </CardHeader>
               <CardContent>
                 {report.isPending || !data ? <Skeleton className="h-40" /> : <UtilisationBars data={data} />}

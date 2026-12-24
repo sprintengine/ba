@@ -1,10 +1,9 @@
 import type { SiteThemeDef } from "./types";
+import { websiteStyles } from "@/lib/copy/website";
 
 export const CALM: SiteThemeDef = {
   key: "calm",
-  name: "Calm",
-  description: "Warm sand, soft serif headlines and generous space.",
-  bestFor: "Physio, wellness, massage, yoga",
+  ...websiteStyles.calm,
   fonts: {
     heading: "--font-fraunces",
     body: "--font-dm-sans",

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ReleaseSchedule } from "@/lib/api/types";
+import { openingWords } from "@/lib/copy/settings";
 import { previewDays, releaseDate, sameRelease, scheduledAt, type ReleaseTiming } from "./calendar";
 import { defaultScheduleForm, formToInput, scheduleFormSchema, scheduleToForm } from "./schedule-form";
 import {
@@ -91,18 +92,20 @@ describe("release calendar (the backend's ReleaseCalendar)", () => {
 
 describe("release wording", () => {
   it("summarises a schedule in a sentence", () => {
-    expect(scheduleSummary(daily())).toBe("Each day opens the day before at 17:00.");
+    expect(scheduleSummary(daily())).toBe(openingWords.daily("17:00", openingWords.dayBefore));
     expect(scheduleSummary(daily(1, "17:00", true))).toBe(
-      "Each day opens the day before at 17:00. Monday opens on Friday.",
+      `${openingWords.daily("17:00", openingWords.dayBefore)} ${openingWords.weekendsDayBefore}`,
     );
     expect(scheduleSummary(daily(0, "08:00", true))).toBe(
-      "Each day opens the same day at 08:00. Releases that would fall at the weekend happen on the Friday before.",
+      `${openingWords.daily("08:00", openingWords.sameDay)} ${openingWords.weekends}`,
     );
-    expect(scheduleSummary(daily(3))).toBe("Each day opens 3 days before at 17:00.");
-    expect(scheduleSummary(weekly())).toBe("Every Friday at 22:00, next week (Mon–Sun) opens.");
-    expect(scheduleSummary(weekly(7, "18:00", 2))).toBe("Every Sunday at 18:00, the week after next opens.");
+    expect(scheduleSummary(daily(3))).toBe(openingWords.daily("17:00", openingWords.daysBefore(3)));
+    expect(scheduleSummary(weekly())).toBe(openingWords.weekly("Friday", "22:00", openingWords.nextWeek));
+    expect(scheduleSummary(weekly(7, "18:00", 2))).toBe(
+      openingWords.weekly("Sunday", "18:00", openingWords.weekAfterNext),
+    );
     expect(scheduleSummary(weekly(1, "09:00", 3))).toBe(
-      "Every Monday at 09:00, the week 3 weeks ahead opens.",
+      openingWords.weekly("Monday", "09:00", openingWords.weeksAway(3)),
     );
   });
 

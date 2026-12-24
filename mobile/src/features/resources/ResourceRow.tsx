@@ -42,7 +42,7 @@ export const ResourceRow = memo(function ResourceRow({
       testID={`resource-${r.id}`}
       accessibilityRole="button"
       accessibilityLabel={resourceA11yLabel(r, linkedTo)}
-      accessibilityHint="Opens its weekly hours and time off"
+      accessibilityHint="Opens the hours and time off"
       accessibilityState={{ selected }}
       onPress={() => onPress(r)}
       style={({ pressed }) => [

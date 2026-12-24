@@ -11,14 +11,14 @@ object SalonTemplate {
     private val STYLISTS = listOf("stylist-1", "stylist-2", "stylist-3")
 
     private val CONDITIONING = ServiceAddonInput(
-        name = "Deep conditioning treatment", description = "Intensive treatment to restore moisture and shine.",
+        name = "Deep conditioning treatment", description = "A treatment for dry hair, to make it soft and shiny.",
         extraMinutes = 15, priceCents = 1500, sortOrder = 0,
     )
 
     val template = Template(
         key = "salon",
         name = "Hair salon",
-        description = "Cuts, colour and blow-dries with a choice of stylist, priced by hair length, with a deposit for colour.",
+        description = "Cuts, colour and blow-dries. Customers choose a stylist, prices depend on hair length, and colour needs a deposit.",
         icon = "scissors",
         keywords = listOf(
             "salon", "hair", "hairdresser", "hairdressing", "stylist", "barber", "haircut", "blow-dry", "blow dry", "colour",
@@ -37,7 +37,7 @@ object SalonTemplate {
             resources = listOf(
                 SetupResource(
                     key = "stylist-1", kind = "person", name = "Casey Lane",
-                    description = "Senior stylist. Precision cuts and bridal styling.",
+                    description = "Senior stylist. Cuts and wedding hair.",
                     weeklyHours = T.hours(listOf(2, 3, 4, 5), "09:00", "18:00") + T.day(6, "09:00", "17:00"),
                 ),
                 SetupResource(
@@ -57,7 +57,7 @@ object SalonTemplate {
             services = listOf(
                 SetupService(
                     name = "Cut & finish", category = "Cuts", color = "#be185d",
-                    description = "Consultation, wash, cut and blow-dry finish.",
+                    description = "We talk about what you want, then wash, cut and blow-dry your hair.",
                     durationMinutes = 30, bufferAfterMinutes = 10, slotIntervalMinutes = 15, priceCents = 3500, paymentMode = "full",
                     options = listOf(
                         ServiceOptionInput(name = "Short hair", durationMinutes = 30, priceCents = 3500, sortOrder = 0),
@@ -72,7 +72,7 @@ object SalonTemplate {
                     description =
                     "Full head colour or highlights with a blow-dry finish. New colour clients need a patch test at least 48 hours " +
                         "before. " +
-                        "A deposit secures your appointment; the balance is paid in the salon.",
+                        "You pay a deposit now and the rest in the salon.",
                     durationMinutes = 120, bufferAfterMinutes = 10, slotIntervalMinutes = 15, priceCents = 9000,
                     paymentMode = "deposit", depositCents = 2500, requiresApproval = false,
                     options = listOf(
@@ -94,7 +94,7 @@ object SalonTemplate {
             questions = listOf(
                 SetupQuestion(
                     label = "Any allergies or sensitivities to hair products?", kind = "textarea", required = false, sensitive = true,
-                    helpText = "Let us know about any reactions to dyes, fragrances or other products.",
+                    helpText = "Tell us if dyes, perfumes or other products have ever caused a reaction.",
                 ),
             ),
         ),

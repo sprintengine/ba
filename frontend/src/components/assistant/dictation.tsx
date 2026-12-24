@@ -4,6 +4,7 @@ import { useState } from "react";
 import { CircleAlert, Mic, Square } from "lucide-react";
 import { DICTATION_ERROR_MESSAGE } from "@/lib/assistant/dictation";
 import type { Dictation } from "@/lib/assistant/use-dictation";
+import { dictation as words } from "@/lib/copy/account";
 import { IconButton } from "@/components/ui/icon-button";
 
 /** The composer's microphone: a toggle (aria-pressed) that turns into a stop square while listening. */
@@ -11,7 +12,7 @@ export function DictationButton({ dictation, disabled }: { dictation: Dictation;
   const { listening } = dictation;
   return (
     <IconButton
-      label="Dictate"
+      label={words.label}
       aria-pressed={listening}
       size="sm"
       className="aria-pressed:bg-brand-soft aria-pressed:text-brand-soft-foreground pointer-coarse:size-11"
@@ -36,7 +37,7 @@ export function DictationStatus({ dictation }: { dictation: Dictation }) {
   const { listening, error } = dictation;
   const [listened, setListened] = useState(false);
   if (listening && !listened) setListened(true);
-  const announcement = listening ? "Listening. Speak now." : listened ? "Stopped listening." : "";
+  const announcement = listening ? words.listeningSpoken : listened ? words.stoppedSpoken : "";
 
   return (
     <>
@@ -54,7 +55,7 @@ export function DictationStatus({ dictation }: { dictation: Dictation }) {
               />
             ))}
           </span>
-          Listening… nothing is sent until you press Send.
+          {words.hint}
         </p>
       )}
       {error && !listening && (

@@ -10,6 +10,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { slugProblem } from "@/lib/slug";
 import { useDebouncedValue } from "@/lib/hooks/use-debounced-value";
 import { publicHost } from "@/lib/oauth/app-url";
+import { webAddress } from "@/lib/copy/setup";
 
 /** The host booking page addresses are shown on. */
 export const PUBLIC_HOST = publicHost();
@@ -52,30 +53,28 @@ export function SlugField({
 }) {
   const trailing =
     check.status === "checking" ? (
-      <Spinner label="Checking availability" className="size-3.5 text-subtle-foreground" />
+      <Spinner label={webAddress.checking} className="size-3.5 text-subtle-foreground" />
     ) : check.status === "available" && !error ? (
       <Check aria-hidden className="size-4 text-success" />
     ) : check.status === "taken" ? (
       <CircleAlert aria-hidden className="size-4 text-danger" />
     ) : null;
 
-  const takenMessage = check.status === "taken" ? "That address is already taken" : undefined;
+  const takenMessage = check.status === "taken" ? webAddress.taken : undefined;
 
   const help =
     check.status === "available" ? (
-      <span className="text-success-soft-foreground">
-        Available. Your booking page will be at {PUBLIC_HOST}/{slug}
-      </span>
+      <span className="text-success-soft-foreground">{webAddress.free(`${PUBLIC_HOST}/${slug}`)}</span>
     ) : check.status === "unknown" ? (
-      "We couldn't check availability right now. We'll confirm when you create."
+      webAddress.cantCheck
     ) : (
-      `Your booking page will be at ${PUBLIC_HOST}/${slug || "…"}`
+      webAddress.willBe(`${PUBLIC_HOST}/${slug || "…"}`)
     );
 
   return (
     <div className="flex flex-col gap-2">
       <Field
-        label="Booking page address"
+        label={webAddress.label}
         required
         error={error ?? takenMessage}
         help={help}
@@ -83,7 +82,7 @@ export function SlugField({
           edited ? (
             <Button variant="link" size="xs" className="text-xs" onClick={onReset}>
               <RotateCcw className="size-3" />
-              Match business name
+              {webAddress.matchName}
             </Button>
           ) : null
         }
@@ -92,7 +91,7 @@ export function SlugField({
       </Field>
       {check.status === "taken" && check.suggestion && (
         <div className="flex animate-fade-in flex-wrap items-center gap-2 text-sm">
-          <span className="text-muted-foreground">Try</span>
+          <span className="text-muted-foreground">{webAddress.tryThis}</span>
           <Button size="xs" variant="soft" onClick={() => onChange(check.suggestion!)}>
             {PUBLIC_HOST}/{check.suggestion}
           </Button>

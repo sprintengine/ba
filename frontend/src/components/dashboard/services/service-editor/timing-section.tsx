@@ -1,6 +1,8 @@
 "use client";
 
 import { useFormContext, useWatch } from "react-hook-form";
+import { noticeLabel } from "@/lib/catalog/durations";
+import { serviceForm } from "@/lib/copy/services";
 import { formatDuration } from "@/lib/format";
 import type { ServiceFormValues as V } from "@/lib/services/service-form";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -12,17 +14,8 @@ import { SettingFieldRow, SettingFormRow } from "../../settings/setting-rows";
 import { Section } from "./section";
 
 const INTERVALS = [5, 10, 15, 20, 30, 45, 60, 90, 120];
-const NOTICE = [
-  { value: 0, label: "No notice needed" },
-  { value: 30, label: "30 minutes" },
-  { value: 60, label: "1 hour" },
-  { value: 120, label: "2 hours" },
-  { value: 240, label: "4 hours" },
-  { value: 720, label: "12 hours" },
-  { value: 1440, label: "1 day" },
-  { value: 2880, label: "2 days" },
-  { value: 10080, label: "1 week" },
-];
+const NOTICE = [0, 30, 60, 120, 240, 720, 1440, 2880, 10080];
+const copy = serviceForm.timing;
 
 function Minutes({
   name,
@@ -45,7 +38,7 @@ function Minutes({
           value={field.value}
           onValueChange={(n) => field.onChange(n ?? 0)}
           min={min}
-          unit="min"
+          unit={copy.minutes}
         />
       )}
     </SettingFormRow>
@@ -58,18 +51,14 @@ export function TimingSection({ serviceId = null }: { serviceId?: string | null 
   const form = useFormContext<V>();
   const capacity = useWatch({ control: form.control, name: "capacity" });
   return (
-    <Section
-      title="Timing"
-      description={`Buffers block time for setup or cleaning without showing it to the ${v("customer")}.`}
-      rows
-    >
-      <Minutes name="durationMinutes" label="Duration" min={5} required />
-      <Minutes name="bufferBeforeMinutes" label="Buffer before" />
-      <Minutes name="bufferAfterMinutes" label="Buffer after" />
+    <Section title={copy.title} description={copy.body(v("customer"))} rows>
+      <Minutes name="durationMinutes" label={copy.length} min={5} required />
+      <Minutes name="bufferBeforeMinutes" label={copy.gapBefore} />
+      <Minutes name="bufferAfterMinutes" label={copy.gapAfter} />
       <SettingFormRow<V, "slotIntervalMinutes">
         name="slotIntervalMinutes"
-        label="Start times every"
-        help="How often a slot can start."
+        label={copy.startEvery}
+        help={copy.startEveryHelp}
       >
         {(field) => (
           <Select
@@ -80,10 +69,10 @@ export function TimingSection({ serviceId = null }: { serviceId?: string | null 
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="auto">Same as duration</SelectItem>
+              <SelectItem value="auto">{copy.startAuto}</SelectItem>
               {INTERVALS.map((m) => (
                 <SelectItem key={m} value={String(m)}>
-                  {formatDuration(m)}
+                  {copy.startEachTime(formatDuration(m))}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -92,8 +81,8 @@ export function TimingSection({ serviceId = null }: { serviceId?: string | null 
       </SettingFormRow>
       <SettingFormRow<V, "minNoticeMinutes">
         name="minNoticeMinutes"
-        label="Minimum notice"
-        help="How late people can book online."
+        label={copy.notice}
+        help={copy.noticeHelp}
       >
         {(field) => (
           <Select
@@ -104,45 +93,37 @@ export function TimingSection({ serviceId = null }: { serviceId?: string | null 
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="default">Business default</SelectItem>
+              <SelectItem value="default">{copy.sameAsRules}</SelectItem>
               {NOTICE.map((n) => (
-                <SelectItem key={n.value} value={String(n.value)}>
-                  {n.label}
+                <SelectItem key={n} value={String(n)}>
+                  {noticeLabel(n)}
                 </SelectItem>
               ))}
             </SelectContent>
           </Select>
         )}
       </SettingFormRow>
-      <SettingFormRow<V, "maxAdvanceDays">
-        name="maxAdvanceDays"
-        label="Book up to"
-        help="How many days ahead people can book. Leave empty to use the business default."
-      >
+      <SettingFormRow<V, "maxAdvanceDays"> name="maxAdvanceDays" label={copy.ahead} help={copy.aheadHelp}>
         {(field) => (
           <NumberInput
             mode="decimal"
             value={field.value}
             onValueChange={field.onChange}
             min={1}
-            placeholder="Default"
-            unit="days"
+            placeholder={copy.aheadPlaceholder}
+            unit={copy.days}
           />
         )}
       </SettingFormRow>
       <ServiceReleaseNote serviceId={serviceId} />
-      <SettingFieldRow
-        fit
-        label="Group session"
-        help="Several people book the same time (a class, a tour). Each takes one seat."
-      >
+      <SettingFieldRow fit label={copy.group} help={copy.groupHelp}>
         <Switch
           checked={capacity > 1}
           onCheckedChange={(c) => form.setValue("capacity", c ? 8 : 1, { shouldDirty: true })}
         />
       </SettingFieldRow>
       {capacity > 1 && (
-        <SettingFormRow<V, "capacity"> name="capacity" label="Seats per session">
+        <SettingFormRow<V, "capacity"> name="capacity" label={copy.places}>
           {(field) => (
             <NumberInput
               mode="decimal"

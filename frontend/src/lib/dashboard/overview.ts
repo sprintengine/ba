@@ -1,5 +1,6 @@
 /** The overview page's pure parts: today's bookings, the "Today" hint and the setup checklist. */
 import type { Booking, ChecklistKey } from "@/lib/api/types";
+import { overview as copy } from "@/lib/copy/dashboard";
 import { isReleasedStatus } from "@/lib/status";
 import type { VocabularyKey } from "@/lib/vocabulary";
 
@@ -19,7 +20,7 @@ export function nextBooking(bookings: readonly Booking[], now: Date): Booking | 
 }
 
 /**
- * The "Today" card's hint: approvals first, then the next start time, then whether the day is done or quiet.
+ * The "Today" card's hint: approvals first, then the next start time, then whether the day is done or nothing is booked.
  * `formatTime` renders an ISO instant in the business timezone.
  */
 export function todayHint(
@@ -28,10 +29,10 @@ export function todayHint(
   formatTime: (iso: string) => string,
 ): string {
   const pending = bookings.filter((b) => b.status === "pending_approval").length;
-  if (pending > 0) return `${pending} need${pending === 1 ? "s" : ""} approval`;
+  if (pending > 0) return copy.stats.needApproval(pending);
   const next = nextBooking(bookings, now);
-  if (next) return `Next at ${formatTime(next.start)}`;
-  return bookings.length > 0 ? "All done for today" : "A quiet day";
+  if (next) return copy.stats.nextAt(formatTime(next.start));
+  return bookings.length > 0 ? copy.stats.allDone : copy.stats.nothingBooked;
 }
 
 /** The user's first name for the greeting, if they have one. */
@@ -50,30 +51,29 @@ export type ChecklistStep = {
 
 /** What each setup step says and where it goes, in the business's vocabulary. */
 export function checklistSteps(v: VFn): Record<ChecklistKey, ChecklistStep> {
+  const { setup } = copy;
   return {
     services: {
-      label: "Add your services",
-      hint: "What people can book, with prices and durations.",
+      ...setup.services,
       href: "services",
     },
     resources: {
-      label: `Add ${v("resources")}`,
-      hint: "The people, rooms or equipment you book.",
+      label: setup.resources.label(v("resources")),
+      hint: setup.resources.hint,
       href: "resources",
     },
     availability: {
-      label: "Set your hours",
-      hint: `When each ${v("resource")} can be booked.`,
+      label: setup.hours.label,
+      hint: setup.hours.hint(v("resource")),
       href: "resources",
     },
     payments: {
-      label: "Connect payments",
-      hint: "Take payment when people book. 0% platform fee (Stripe's card fees apply).",
+      ...setup.payments,
       href: "settings/payments",
       ownerOnly: true,
     },
-    branding: { label: "Make it yours", hint: "Colour, logo and cover image.", href: "settings/branding" },
-    publish: { label: "Publish your page", hint: "Go live and share your link.", href: "settings/general" },
+    branding: { ...setup.branding, href: "settings/branding" },
+    publish: { ...setup.publish, href: "settings/general" },
   };
 }
 

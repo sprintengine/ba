@@ -1,14 +1,16 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
+import { ctaBand, startForFree } from "@/lib/copy/marketing";
 import { Button } from "@/components/ui/button";
+import { FREE_BOOKINGS } from "./plans";
 import { Container } from "./section";
 
 /** Closing call to action used at the bottom of marketing pages. */
 export function CtaBand({
-  title = "Get your booking page set up today.",
-  description = "Free for 100 bookings a month, no card required. 0% platform fee on payments (Stripe's card fees apply).",
-  primary = { href: "/sign-up", label: "Start for free" },
-  secondary = { href: "/pricing", label: "See pricing" },
+  title = ctaBand.title,
+  description = ctaBand.body(FREE_BOOKINGS),
+  primary = { href: "/sign-up", label: startForFree },
+  secondary = { href: "/pricing", label: ctaBand.seePricing },
   variant = "brand",
 }: {
   title?: string;

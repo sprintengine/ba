@@ -180,11 +180,11 @@ class RefundSettlement(private val db: Db, private val payments: PaymentService,
         val whose = "${booking?.customer?.name ?: "a customer"}'s booking"
         val why = reason?.let { " (Stripe: ${it.replace('_', ' ')})" }.orEmpty()
         val (title, body) = if (certain) {
-            "A refund couldn't be made" to "$amount for $whose couldn't be refunded automatically$why. Please refund them " +
-                "another way, for example from your Stripe dashboard or by bank transfer."
+            "We couldn't make a refund" to "We couldn't refund $amount for $whose$why. Please refund them another way, " +
+                "for example in your Stripe dashboard or by bank transfer."
         } else {
-            "A refund needs checking" to "Stripe couldn't confirm the refund of $amount for $whose$why. Check the payment " +
-                "in your Stripe dashboard: if it wasn't refunded, refund it there or another way."
+            "Please check a refund" to "We don't know if the refund of $amount for $whose went through$why. Check the payment " +
+                "in your Stripe dashboard. If it wasn't refunded, refund it there or another way."
         }
         inbox.paymentsAlert(
             conn, business, title, body, "refund-failed:${refund.id}:${if (certain) "certain" else "unsure"}",

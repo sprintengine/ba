@@ -20,7 +20,7 @@ export function CopySheet({
   return (
     <Sheet visible={visible} onClose={onClose} title={`Copy ${label}`} testID="copy-sheet">
       <Text variant="callout" tone="muted">
-        Replaces the hours on those days with {label}&apos;s.
+        The days that you choose get the same hours as {label}.
       </Text>
       <Card padding={0}>
         {COPY_TARGETS.map((t, i) => (

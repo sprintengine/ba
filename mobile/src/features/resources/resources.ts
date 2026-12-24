@@ -1,4 +1,5 @@
 /** Pure helpers for the Resources screens (the website's resources-view.tsx and time-off.tsx rules). */
+import { servicesPage, staffPage, timeOff, weeklyHours } from "@shared/copy/services";
 import type { AvailabilityOverride, DayOfWeek, Resource, ResourceKind, TeamMember } from "@shared/api/types";
 import { RESOURCE_KIND_LABEL } from "@shared/catalog/resources";
 import { formatDate } from "@shared/format";
@@ -28,9 +29,11 @@ export function memberName(team: readonly TeamMember[] | undefined, id: string |
 
 /** The line under a resource's name: inactive, who a person is linked to, or a thing's kind and capacity. */
 export function resourceSubtitle(resource: Resource, linkedTo: string | null): string {
-  if (!resource.isActive) return "Inactive";
-  if (resource.kind === "person") return linkedTo ? `Linked to ${linkedTo}` : "Not linked";
-  return `${RESOURCE_KIND_LABEL[resource.kind]}${resource.capacity > 1 ? ` · ${resource.capacity} places` : ""}`;
+  if (!resource.isActive) return staffPage.note.off;
+  if (resource.kind === "person")
+    return linkedTo ? staffPage.note.signsInAs(linkedTo) : staffPage.note.noSignIn;
+  const kind = RESOURCE_KIND_LABEL[resource.kind];
+  return resource.capacity > 1 ? staffPage.note.places(kind, resource.capacity) : kind;
 }
 
 /** Overrides from `today` on, by date then start time. */
@@ -43,9 +46,9 @@ export function upcomingOverrides(
     .sort((a, b) => a.date.localeCompare(b.date) || (a.startTime ?? "").localeCompare(b.startTime ?? ""));
 }
 
-/** "09:00–13:00 · Course", "All day". */
+/** "09:00–13:00 · Course", or all day. */
 export function overrideDetail(o: Pick<AvailabilityOverride, "startTime" | "endTime" | "reason">): string {
-  return `${o.startTime && o.endTime ? `${o.startTime}–${o.endTime}` : "All day"}${o.reason ? ` · ${o.reason}` : ""}`;
+  return `${o.startTime && o.endTime ? `${o.startTime}–${o.endTime}` : timeOff.allDay}${o.reason ? ` · ${o.reason}` : ""}`;
 }
 
 /** A weekly-hours schedule's name in the "Which hours" picker (the website's `label`). */
@@ -54,10 +57,11 @@ export function scheduleLabel(
   timeZone: string,
   locale: string,
 ): string {
-  if (s.validFrom === null && s.validUntil === null) return "Regular hours";
-  const from = s.validFrom ? formatDate(s.validFrom, timeZone, "short", locale) : "Until";
-  const until = s.validUntil ? formatDate(s.validUntil, timeZone, "medium", locale) : "onwards";
-  return `${from}${s.validFrom && s.validUntil ? " – " : " "}${until}`;
+  if (s.validFrom === null && s.validUntil === null) return weeklyHours.title;
+  const from = s.validFrom ? formatDate(s.validFrom, timeZone, "short", locale) : null;
+  const until = s.validUntil ? formatDate(s.validUntil, timeZone, "medium", locale) : null;
+  if (from && until) return weeklyHours.season.between(from, until);
+  return from ? weeklyHours.season.onwards(from) : weeklyHours.season.untilDate(until ?? "");
 }
 
 /** The copy-to-other-days choices (the website's DayRow Copy menu). */
@@ -69,7 +73,7 @@ export const COPY_TARGETS: readonly { key: string; label: string; days: readonly
 
 /** A new seasonal period's problem (the website's AddPeriodDialog), or null. */
 export function periodError(from: string | null, until: string | null): string | null {
-  return from && until && until < from ? "The end is before the start" : null;
+  return from && until && until < from ? weeklyHours.season.endBeforeStart : null;
 }
 
 /** A row of the resources list: the active ones, then a heading and the inactive ones. */
@@ -90,7 +94,7 @@ export function resourceRows(sorted: readonly Resource[]): ResourceListRow[] {
   const active = sorted.filter((r) => r.isActive);
   const inactive = sorted.filter((r) => !r.isActive);
   const heading: ResourceListRow[] = inactive.length
-    ? [{ kind: "header", key: "inactive", title: "Inactive" }]
+    ? [{ kind: "header", key: "inactive", title: servicesPage.offTitle }]
     : [];
   return [...group(active), ...heading, ...group(inactive)];
 }

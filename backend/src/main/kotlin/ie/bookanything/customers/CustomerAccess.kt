@@ -9,8 +9,8 @@ import java.util.UUID
 
 /** A customer the member may see (staff: customers with bookings on their resources, or none yet); 404 otherwise. */
 fun visibleCustomer(conn: Connection, access: BusinessAccess, id: UUID): CustomerRow {
-    val c = CustomerRepository.get(conn, access.businessId, id)?.takeIf { it.erasedAt == null } ?: throw Errors.notFound("Customer")
-    if (access.isStaffOnly && !visibleToStaff(conn, access, id)) throw Errors.notFound("Customer")
+    val c = CustomerRepository.get(conn, access.businessId, id)?.takeIf { it.erasedAt == null } ?: throw Errors.notFound("customer")
+    if (access.isStaffOnly && !visibleToStaff(conn, access, id)) throw Errors.notFound("customer")
     return c
 }
 

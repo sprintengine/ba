@@ -25,10 +25,10 @@ name: Invite a team member
 - tapOn:
     id: "invite-send"
 - extendedWaitUntil:
-    visible: "Invite sent to ${output.email}"
+    visible: "We've sent an invite to ${output.email}"
     timeout: 20000
 - scrollUntilVisible:
     element:
       id: "member-${output.email}"
     direction: DOWN
-- assertVisible: "PENDING INVITATIONS"
+- assertVisible: "INVITED"

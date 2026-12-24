@@ -36,7 +36,7 @@ describe("resolveEnv", () => {
 
   it("flags store builds without an API or sign-in", () => {
     expect(configProblem(resolveEnv({ variant: "preview" }, null))).toMatch(/API/);
-    expect(configProblem(resolveEnv({ variant: "preview", apiUrl: "https://x" }, null))).toMatch(/sign-in/);
+    expect(configProblem(resolveEnv({ variant: "preview", apiUrl: "https://x" }, null))).toMatch(/sign in/);
     expect(configProblem(resolveEnv({}, null))).toBeNull();
   });
 

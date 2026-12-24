@@ -13,6 +13,7 @@ import {
 } from "react-hook-form";
 import { StyleSheet, View } from "react-native";
 import { Plus, Trash2 } from "lucide-react-native";
+import { offerForm as copy } from "@shared/copy/services";
 import type { Service } from "@shared/api/types";
 import { useBusinessContext } from "@shared/business/business-context";
 import { todayInTz } from "@shared/format";
@@ -43,14 +44,14 @@ type Props = { form: UseFormReturn<V> };
 export function BasicsSection({ form }: Props) {
   const { v } = useVocabulary();
   return (
-    <Section title="Basics">
+    <Section title="Name and description">
       <FormTextField
         control={form.control}
         name="name"
-        label="Name"
+        label={copy.basics.name}
         testID="offer-name"
-        placeholder="e.g. Off-peak afternoons"
-        hint={`${v("customers", { title: true })} see this name when they book.`}
+        placeholder={copy.basics.namePlaceholder}
+        hint={copy.basics.nameHelp(v("customers", { title: true }))}
         maxLength={80}
         autoComplete="off"
       />
@@ -58,7 +59,7 @@ export function BasicsSection({ form }: Props) {
         control={form.control}
         name="description"
         label="Description (optional)"
-        placeholder={`Anything ${v("customers")} should know`}
+        placeholder={copy.basics.descriptionPlaceholder(v("customers"))}
         maxLength={300}
         multiline
         numberOfLines={2}
@@ -74,14 +75,14 @@ export function ServicesSection({ form, services }: Props & { services: Service[
   const allOn = allIds.length > 0 && allIds.every((id) => selected.includes(id));
   return (
     <Section
-      title="Services"
-      description="The deal applies to these services, including their options and add-ons."
+      title={copy.services.title}
+      description={copy.services.body}
       action={
         services.length > 1 ? (
           <Button
             size="sm"
             variant="ghost"
-            label={allOn ? "Clear all" : "Select all"}
+            label={allOn ? copy.services.none : copy.services.all}
             testID="offer-services-all"
             onPress={() =>
               form.setValue("serviceIds", allOn ? [] : allIds, {
@@ -95,18 +96,18 @@ export function ServicesSection({ form, services }: Props & { services: Service[
     >
       {services.length === 0 ? (
         <Text variant="callout" tone="subtle">
-          Add a service first: deals discount services.
+          {copy.services.empty}
         </Text>
       ) : (
         <FormChipGroup
           control={form.control}
           name="serviceIds"
-          label="Applies to"
+          label={copy.services.legend}
           testID="offer-services"
           chips={services.map((s) => ({
             value: s.id,
-            label: s.isPublic ? s.name : `${s.name} (private)`,
-            accessibilityLabel: s.isPublic ? s.name : `${s.name}, private: not on your booking page`,
+            label: s.isPublic ? s.name : `${s.name} (team only)`,
+            accessibilityLabel: s.isPublic ? s.name : `${s.name}, not on your booking page`,
           }))}
         />
       )}
@@ -132,14 +133,14 @@ export function DiscountSection({ form }: Props) {
     });
   };
   return (
-    <Section title="Discount" description="Taken off the full price of the booking.">
+    <Section title={copy.discount.title} description={copy.discount.body}>
       <SegmentedControl<OfferFormDiscount["type"]>
-        accessibilityLabel="Discount type"
+        accessibilityLabel={copy.discount.kind}
         value={discount.type}
         onChange={setType}
         segments={[
-          { value: "percent", label: "Percentage" },
-          { value: "fixed", label: "Fixed amount" },
+          { value: "percent", label: copy.discount.percent },
+          { value: "fixed", label: copy.discount.fixed },
         ]}
       />
       {discount.type === "percent" ? (
@@ -147,7 +148,7 @@ export function DiscountSection({ form }: Props) {
           key="percent"
           control={form.control}
           name="discount.percent"
-          label="Percentage off"
+          label={copy.discount.percentOff}
           testID="offer-percent"
           unit="%"
           unitLabel="percent"
@@ -157,7 +158,7 @@ export function DiscountSection({ form }: Props) {
           key="fixed"
           control={form.control}
           name="discount.amountCents"
-          label="Amount off"
+          label={copy.discount.amountOff}
           testID="offer-amount"
           currency={business.currency}
           locale={business.locale}
@@ -169,7 +170,7 @@ export function DiscountSection({ form }: Props) {
 
 export function ScheduleSection({ form }: Props) {
   return (
-    <Section title="When it applies" description="A time gets the deal when every condition you set matches.">
+    <Section title={copy.when.title} description={copy.when.body}>
       <DaysField control={form.control} />
       <TimeWindowsField form={form} />
       <LastMinuteField control={form.control} />
@@ -184,12 +185,12 @@ function DaysField({ control }: { control: Control<V> }) {
   return (
     <View style={styles.group}>
       <ChipGroup
-        label="Days"
+        label={copy.when.days}
         testID="offer-days"
         chips={WEEKDAYS.map((d) => ({ value: String(d.value), label: d.short, accessibilityLabel: d.long }))}
         value={days.map(String)}
         onChange={(next) => set(next.map(Number))}
-        hint={days.length === 0 ? "No days picked: every day." : undefined}
+        hint={days.length === 0 ? copy.when.daysNone : undefined}
         error={fieldState.error?.message}
       />
       <View style={styles.presets}>
@@ -221,13 +222,13 @@ function TimeWindowsField({ form }: Props) {
     <View style={styles.group}>
       <View style={styles.groupHeader}>
         <Text variant="callout" weight="medium" style={styles.flex}>
-          Hours
+          {copy.when.hours}
         </Text>
         <Button
           size="sm"
           variant="secondary"
           icon={Plus}
-          label="Add hours"
+          label={copy.when.addHours}
           testID="offer-add-hours"
           disabled={full}
           onPress={() => append(nextTimeWindow(form.getValues("schedule.timeWindows")))}
@@ -239,13 +240,13 @@ function TimeWindowsField({ form }: Props) {
             <FormTimeField
               control={form.control}
               name={`schedule.timeWindows.${i}.start`}
-              label={`Window ${i + 1} from`}
+              label={copy.when.hoursFrom(i + 1)}
               testID={`offer-window-${i}-start`}
             />
             <FormTimeField
               control={form.control}
               name={`schedule.timeWindows.${i}.end`}
-              label={`Window ${i + 1} to`}
+              label={copy.when.hoursTo(i + 1)}
               testID={`offer-window-${i}-end`}
             />
           </View>
@@ -253,17 +254,14 @@ function TimeWindowsField({ form }: Props) {
             icon={Trash2}
             size={20}
             color="mutedForeground"
-            accessibilityLabel={`Remove window ${i + 1}`}
+            accessibilityLabel={copy.when.removeHours(i + 1)}
             testID={`offer-window-${i}-remove`}
             onPress={() => remove(i)}
           />
         </View>
       ))}
       <Text variant="footnote" tone={listError ? "danger" : "subtle"}>
-        {listError ??
-          (fields.length === 0
-            ? "No hours set: all day. Times match when they start inside a window."
-            : "Times match when they start inside a window.")}
+        {listError ?? (fields.length === 0 ? copy.when.hoursNone : copy.when.hoursHelp)}
       </Text>
     </View>
   );
@@ -276,18 +274,18 @@ function LastMinuteField({ control }: { control: Control<V> }) {
       <FormSwitch
         control={control}
         name="lastMinute"
-        label="Last-minute only"
+        label={copy.when.lastMinute}
         testID="offer-last-minute"
-        description="Only applies to times starting soon, to fill gaps that would otherwise go empty."
+        description={copy.when.lastMinuteHelp}
       />
       {lastMinute ? (
         <FormNumberField
           control={control}
           name="schedule.lastMinuteHours"
-          label="Starting within"
+          label={copy.when.within}
           testID="offer-last-minute-hours"
-          unit="hours"
-          hint={`Up to ${LAST_MINUTE_MAX_HOURS} hours (a week).`}
+          unit={copy.when.withinUnit}
+          hint={`You can go up to ${LAST_MINUTE_MAX_HOURS} hours (a week).`}
         />
       ) : null}
     </View>
@@ -300,13 +298,13 @@ export function LimitsSection({ form }: Props) {
   const validFrom = useWatch({ control: form.control, name: "validFrom" });
   const today = todayInTz(business.timezone);
   return (
-    <Section title="Dates and limits">
+    <Section title={copy.limits.title}>
       <FormDateField
         control={form.control}
         name="validFrom"
-        label="Starts"
+        label={copy.limits.starts}
         testID="offer-valid-from"
-        hint="Leave empty to start straight away."
+        hint="Leave this empty to start straight away."
         clearable
         defaultDate={today}
         locale={business.locale}
@@ -314,9 +312,9 @@ export function LimitsSection({ form }: Props) {
       <FormDateField
         control={form.control}
         name="validUntil"
-        label="Ends"
+        label={copy.limits.ends}
         testID="offer-valid-until"
-        hint="Leave empty for no end date."
+        hint="Leave this empty for no end date."
         clearable
         min={validFrom && validFrom > today ? validFrom : today}
         defaultDate={validFrom && validFrom > today ? validFrom : today}
@@ -327,16 +325,16 @@ export function LimitsSection({ form }: Props) {
         name="maxRedemptions"
         label="Limit (optional)"
         testID="offer-limit"
-        placeholder="Unlimited"
+        placeholder={copy.limits.noLimit}
         unit={v("bookings")}
-        hint={`The deal stops after this many ${v("bookings")}.`}
+        hint={copy.limits.limitHelp(v("bookings"))}
       />
       <FormSwitch
         control={form.control}
         name="active"
-        label="Active"
+        label={copy.limits.on}
         testID="offer-active"
-        description="Paused deals are kept but not applied to new bookings."
+        description={copy.limits.onHelp}
       />
     </Section>
   );

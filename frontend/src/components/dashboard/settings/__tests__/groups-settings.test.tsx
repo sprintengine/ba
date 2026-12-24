@@ -2,6 +2,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { CustomerGroup, CustomerGroupInput } from "@/lib/api/types";
+import { groupSettings } from "@/lib/copy/settings";
 import { must } from "@/test/must";
 import { expectNoAxeViolations } from "@/test/axe";
 import { json, mockApi, renderDashboard } from "../../test/render";
@@ -79,7 +80,7 @@ describe("GroupsSettings", () => {
     );
     renderDashboard(<GroupsSettings />);
     expect(screen.queryByRole("list")).not.toBeInTheDocument();
-    expect(screen.queryByText("Everyone books alike")).not.toBeInTheDocument();
+    expect(screen.queryByText(groupSettings.empty.title)).not.toBeInTheDocument();
     release(json([members]));
     expect(await screen.findByText("Members")).toBeInTheDocument();
   });
@@ -87,7 +88,7 @@ describe("GroupsSettings", () => {
   it("explains groups when there are none", async () => {
     fakeGroups([]);
     const { container } = renderDashboard(<GroupsSettings />);
-    expect(await screen.findByText("Everyone books alike")).toBeInTheDocument();
+    expect(await screen.findByText(groupSettings.empty.title)).toBeInTheDocument();
     expect(screen.getByText(/Add a group when some patients need their own/)).toBeInTheDocument();
     // The section is named in the business's words.
     expect(screen.getByRole("heading", { name: "Patient groups" })).toBeInTheDocument();
@@ -113,9 +114,9 @@ describe("GroupsSettings", () => {
     const { container } = renderDashboard(<GroupsSettings />);
     await screen.findByText("Members");
     expect(rows()).toEqual([
-      expect.stringMatching(/^Medical card holders\s*Restricted/),
+      expect.stringMatching(/^Medical card holders\s*Own hours only/),
       expect.stringMatching(/^MembersPaying members/),
-      expect.stringMatching(/^Legacy\s*Inactive/),
+      expect.stringMatching(/^Legacy\s*Off/),
     ]);
     expect(screen.getByRole("button", { name: "Edit Members" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Delete Legacy" })).toBeInTheDocument();
@@ -133,17 +134,17 @@ describe("GroupsSettings", () => {
       const dialog = await screen.findByRole("dialog", { name: "New group" });
       const name = within(dialog).getByRole("textbox", { name: "Name" });
       expect(name).toHaveFocus();
-      expect(within(dialog).queryByRole("switch", { name: "Active" })).not.toBeInTheDocument();
+      expect(within(dialog).queryByRole("switch", { name: groupSettings.form.on })).not.toBeInTheDocument();
       await expectNoAxeViolations(document.body);
 
       await user.click(within(dialog).getByRole("button", { name: "Add group" }));
-      expect(name).toHaveAccessibleDescription("Name the group");
+      expect(name).toHaveAccessibleDescription(groupSettings.form.nameMissing);
       expect(name).toHaveAttribute("aria-invalid", "true");
       expect(sent).toEqual([]);
 
       await user.type(name, "  Students ");
       await user.type(within(dialog).getByRole("textbox", { name: /description/i }), "Under 18s");
-      await user.click(within(dialog).getByRole("switch", { name: "Restricted" }));
+      await user.click(within(dialog).getByRole("switch", { name: groupSettings.form.ownHours }));
       await user.click(within(dialog).getByRole("button", { name: "Add group" }));
 
       await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
@@ -172,7 +173,7 @@ describe("GroupsSettings", () => {
       const dialog = await screen.findByRole("dialog", { name: "Edit Members" });
       expect(within(dialog).getByRole("textbox", { name: "Name" })).toHaveValue("Members");
       expect(within(dialog).getByRole("textbox", { name: /description/i })).toHaveValue("Paying members");
-      await user.click(within(dialog).getByRole("switch", { name: "Active" }));
+      await user.click(within(dialog).getByRole("switch", { name: groupSettings.form.on }));
       await user.click(within(dialog).getByRole("button", { name: "Save" }));
 
       await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
@@ -190,7 +191,7 @@ describe("GroupsSettings", () => {
         },
       ]);
       expect(toast.success).toHaveBeenCalledWith("Group saved");
-      expect(await screen.findByText("Inactive")).toBeInTheDocument();
+      expect(await screen.findByText(groupSettings.off)).toBeInTheDocument();
     });
 
     it("puts the server's field error under the field and stays open", async () => {
@@ -242,9 +243,9 @@ describe("GroupsSettings", () => {
       renderDashboard(<GroupsSettings />);
       await user.click(await screen.findByRole("button", { name: "Delete Members" }));
       const confirm = await screen.findByRole("alertdialog", { name: "Delete Members?" });
-      expect(confirm).toHaveAccessibleDescription(/hours, services or appointments it.s deactivated/);
+      expect(confirm).toHaveAccessibleDescription(groupSettings.remove.body("appointments"));
       await expectNoAxeViolations(document.body);
-      await user.click(within(confirm).getByRole("button", { name: "Delete" }));
+      await user.click(within(confirm).getByRole("button", { name: groupSettings.remove.confirm }));
       await waitFor(() => expect(screen.queryByText("Members")).not.toBeInTheDocument());
       expect(sent).toEqual([
         { method: "DELETE", path: "/v1/businesses/b1/customer-groups/g1", body: undefined },
@@ -257,7 +258,7 @@ describe("GroupsSettings", () => {
       const user = userEvent.setup();
       renderDashboard(<GroupsSettings />);
       await user.click(await screen.findByRole("button", { name: "Delete Members" }));
-      await user.click(await screen.findByRole("button", { name: "Delete" }));
+      await user.click(await screen.findByRole("button", { name: groupSettings.remove.confirm }));
       await waitFor(() => expect(toast.error).toHaveBeenCalledWith("That group is in use."));
     });
   });

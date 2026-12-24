@@ -1,6 +1,7 @@
 import { useCallback, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { CalendarClock, LockOpen, Plus } from "lucide-react-native";
+import { openingRules as copy } from "@shared/copy/settings";
 import type { ReleaseSchedule } from "@shared/api/types";
 import { useCustomerGroups } from "@shared/api/hooks/use-business";
 import { useReleaseSchedules } from "@shared/api/hooks/use-releases";
@@ -51,7 +52,7 @@ export function ReleaseSchedulesSettings() {
         <HeaderActions business={business.slug}>
           <IconButton
             icon={Plus}
-            accessibilityLabel="New schedule"
+            accessibilityLabel={copy.add}
             color={bookable.length === 0 ? "subtleForeground" : "brand"}
             disabled={bookable.length === 0}
             accessibilityState={{ disabled: bookable.length === 0 }}
@@ -61,13 +62,13 @@ export function ReleaseSchedulesSettings() {
         </HeaderActions>
       )}
     >
-      <Banner tone="info" icon={CalendarClock} title="How releases work">
-        {`A schedule keeps each day closed to online booking until it opens: the day before at 17:00, say, or a whole week every Friday night. Change one day's release here or from the calendar — open it now, move it, or hold it until you're ready. Your team can always book any free time, and ${v("customers")} see when a closed day opens.`}
+      <Banner tone="info" icon={CalendarClock} title={copy.list.exampleTitle}>
+        {`A rule keeps days closed for online booking until a time that you choose. ${copy.list.body} ${v("customers", { title: true })} can see when a closed day opens.`}
       </Banner>
       {schedules.isError && !schedules.data ? (
         <ErrorState error={schedules.error} onRetry={() => void schedules.refetch()} />
       ) : !schedules.data || services.isPending ? (
-        <View accessible accessibilityRole="progressbar" accessibilityLabel="Loading the release schedules">
+        <View accessible accessibilityRole="progressbar" accessibilityLabel="Loading your rules">
           <Skeleton height={160} radius="xl" />
         </View>
       ) : list.length === 0 ? (
@@ -75,12 +76,10 @@ export function ReleaseSchedulesSettings() {
           <EmptyState
             testID="release-empty"
             icon={CalendarClock}
-            title="No release schedules"
-            description="Every day can be booked as far ahead as your policies allow. Add a schedule to open days at a set time."
+            title={copy.empty.title}
+            description={copy.empty.body}
             action={
-              bookable.length > 0
-                ? { label: "New schedule", icon: Plus, onPress: () => open(null) }
-                : undefined
+              bookable.length > 0 ? { label: copy.add, icon: Plus, onPress: () => open(null) } : undefined
             }
           />
         </Card>

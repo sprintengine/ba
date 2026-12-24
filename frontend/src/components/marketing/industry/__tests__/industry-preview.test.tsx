@@ -3,8 +3,9 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { INDUSTRIES } from "@/components/shells/industries";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { industryPreview as words } from "@/lib/copy/industries";
 import { must } from "@/test/must";
-import { INDUSTRY_CONTENT } from "../../industry-content";
+import { INDUSTRY_CONTENT, previewContent } from "../../industry-content";
 import { IndustryPreview } from "../industry-preview";
 import {
   bookedSummary,
@@ -17,7 +18,7 @@ import {
 const renderPreview = (slug: (typeof INDUSTRIES)[number]["slug"]) =>
   render(
     <TooltipProvider>
-      <IndustryPreview slug={slug} />
+      <IndustryPreview content={previewContent(INDUSTRY_CONTENT[slug])} />
     </TooltipProvider>,
   );
 
@@ -25,19 +26,19 @@ describe("IndustryPreview", () => {
   it.each(INDUSTRIES.map((i) => i.slug))("renders the %s example business", (slug) => {
     renderPreview(slug);
     expect(screen.getByText(INDUSTRY_CONTENT[slug].business.name)).toBeInTheDocument();
-    expect(screen.getByRole("radiogroup", { name: "Service" })).toBeInTheDocument();
+    expect(screen.getByRole("radiogroup", { name: words.service })).toBeInTheDocument();
   });
 
   it("prices the chosen size and extras, then confirms", async () => {
     const user = userEvent.setup();
     renderPreview("car-wash");
     // Defaults: the second size with the first extra.
-    expect(screen.getByRole("button", { name: /^Pay €20 deposit$/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: words.button.deposit("€20") })).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: /^Small car/ }));
     expect(screen.getByRole("button", { name: /^Small car/ })).toHaveAttribute("aria-pressed", "true");
     await user.click(screen.getByRole("button", { name: /deposit/ }));
-    expect(screen.getByRole("status")).toHaveTextContent("Next: secure checkout");
-    await user.click(screen.getByRole("button", { name: /start over/i }));
+    expect(screen.getByRole("status")).toHaveTextContent(words.booked.payNext);
+    await user.click(screen.getByRole("button", { name: words.booked.startOver }));
     await waitFor(() => expect(screen.queryByRole("status")).not.toBeInTheDocument());
   });
 
@@ -72,11 +73,15 @@ describe("preview logic", () => {
 
   it("words the button by payment mode", () => {
     const base = must(INDUSTRY_CONTENT.physio.services[0], "physio service");
-    expect(previewCta({ ...base, paymentMode: "full" }, 7000, "Appointment")).toBe("Pay €70 and book");
-    expect(previewCta({ ...base, paymentMode: "deposit" }, 2000, "Appointment")).toBe("Pay €20 deposit");
-    expect(previewCta({ ...base, paymentMode: "at_venue" }, 0, "Appointment")).toBe("Book appointment");
+    expect(previewCta({ ...base, paymentMode: "full" }, 7000, "Appointment")).toBe(words.button.full("€70"));
+    expect(previewCta({ ...base, paymentMode: "deposit" }, 2000, "Appointment")).toBe(
+      words.button.deposit("€20"),
+    );
+    expect(previewCta({ ...base, paymentMode: "at_venue" }, 0, "Appointment")).toBe(
+      words.button.inPerson("appointment"),
+    );
     expect(previewCta({ ...base, name: "Trial lesson", paymentMode: "free" }, 0, "Lesson")).toBe(
-      "Book free trial lesson",
+      words.button.free("trial lesson"),
     );
   });
 
@@ -96,12 +101,12 @@ describe("preview logic", () => {
   it("summarises the booking for the confirmation", () => {
     const base = must(INDUSTRY_CONTENT.physio.services[0], "physio service");
     expect(bookedSummary({ ...base, paymentMode: "deposit" }, "2026-10-06", "10:30", "Appointment")).toEqual({
-      title: "Next: secure checkout",
-      detail: `${base.name} · Tuesday, 6 October at 10:30`,
+      title: words.booked.payNext,
+      detail: words.booked.detail(base.name, "Tuesday, 6 October", "10:30"),
     });
     expect(bookedSummary({ ...base, paymentMode: "at_venue" }, undefined, undefined, "Appointment")).toEqual({
-      title: "Appointment confirmed",
-      detail: `${base.name} at `,
+      title: words.booked.confirmed("Appointment"),
+      detail: words.booked.detail(base.name, null, ""),
     });
   });
 });

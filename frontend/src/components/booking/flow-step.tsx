@@ -11,6 +11,16 @@ import { servicesForGroup } from "@/lib/booking/services";
 import { isStepComplete, nextStep, previousStep } from "@/lib/booking/steps";
 import { formatDuration, toPlainDate, toTimeOfDay } from "@/lib/format";
 import { useVocabulary } from "@/lib/vocabulary";
+import {
+  bookingSteps,
+  detailsStep,
+  groupStep,
+  nextTime,
+  resourceStep,
+  reviewStep,
+  serviceStep,
+  timeStep,
+} from "@/lib/copy/booking";
 import { Button } from "@/components/ui/button";
 import { DETAILS_FORM_ID, DetailsStep } from "./details-step";
 import { ReviewStep } from "./review-step";
@@ -65,8 +75,8 @@ function stepView(flow: BookingFlowModel, v: Vocab): StepView {
   switch (flow.step) {
     case "group":
       return {
-        title: "Which best describes you?",
-        description: "We'll show you the options and times that apply.",
+        title: groupStep.title,
+        description: groupStep.body,
         content: (
           <GroupStep
             groups={business.customerGroups}
@@ -87,7 +97,7 @@ function stepView(flow: BookingFlowModel, v: Vocab): StepView {
 
 function serviceView(flow: BookingFlowModel): StepView {
   return {
-    title: "Choose a service",
+    title: serviceStep.title,
     content: (
       <ServiceStep
         services={servicesForGroup(flow.services, flow.sel.groupId)}
@@ -123,18 +133,18 @@ function chosenServiceView(flow: BookingFlowModel, service: PublicService, quote
       return resourceView(flow, service, v);
     case "time":
       return {
-        title: "Pick a time",
+        title: timeStep.title,
         description: `${service.name} · ${formatDuration(quote.durationMinutes)}`,
         content: <TimeStep flow={flow} />,
       };
     case "details":
       return {
-        title: "Your details",
+        title: detailsStep.title,
         content: <FlowDetailsStep flow={flow} />,
       };
     case "review":
       return {
-        title: service.requiresApproval ? "Review your request" : "Review and confirm",
+        title: service.requiresApproval ? reviewStep.titleRequest : reviewStep.title,
         content: (
           <ReviewStep
             business={business}
@@ -159,10 +169,10 @@ function resourceView(flow: BookingFlowModel, service: PublicService, v: Vocab):
   const requirement = service.selectableRequirement;
   const label = requirement?.label || v("resource", { title: true });
   return {
-    title: `Choose your ${label.toLowerCase()}`,
+    title: resourceStep.title(label.toLowerCase()),
     description: flow.business.policies.nextAvailableOnly
-      ? "Or choose “Any” for the earliest time with anyone."
-      : "Or choose “Any” to see every available time.",
+      ? resourceStep.anyForSoonest
+      : resourceStep.anyForAll,
     content: requirement && (
       <ResourceStep
         requirement={requirement}
@@ -194,7 +204,7 @@ function TimeStep({ flow }: { flow: BookingFlowModel }) {
         next={time.next}
         stepped={time.after.value !== null}
         selected={!!time.chosenSlot}
-        chooseLabel={time.chosenSlot ? "Continue with this time" : "Book this time"}
+        chooseLabel={time.chosenSlot ? nextTime.continue : nextTime.book}
         onChoose={(slot) => time.onSelectSlot(slot, toPlainDate(slot.start, tz), toTimeOfDay(slot.start, tz))}
         onLater={(slot) => {
           time.setConflict(null);
@@ -257,14 +267,14 @@ export function flowStepAction(flow: BookingFlowModel, v: Vocab): React.ReactNod
         disabled={!isStepComplete(step, flow.sel, flow.ctx)}
         onClick={() => flow.goTo(nextStep(step, steps))}
       >
-        Continue <ArrowRight />
+        {bookingSteps.continue} <ArrowRight />
       </Button>
     );
   }
   if (step === "details") {
     return (
       <Button variant="primary" size="lg" type="submit" form={DETAILS_FORM_ID}>
-        Review <ArrowRight />
+        {bookingSteps.review} <ArrowRight />
       </Button>
     );
   }
@@ -273,7 +283,7 @@ export function flowStepAction(flow: BookingFlowModel, v: Vocab): React.ReactNod
   if (step === "time" || !isStepComplete(step, flow.sel, flow.ctx)) return null;
   return (
     <Button variant="secondary" size="lg" onClick={() => flow.goTo(nextStep(step, steps))}>
-      Continue <ArrowRight />
+      {bookingSteps.continue} <ArrowRight />
     </Button>
   );
 }

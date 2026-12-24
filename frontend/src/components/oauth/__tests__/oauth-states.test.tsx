@@ -1,4 +1,7 @@
 /** OAuth screens: loading, error and returning states, keyboard use, and axe on each. */
+import { controls, errorState } from "@/lib/copy/shared";
+import { connectedApps, consent } from "@/lib/copy/account";
+import { containing } from "@/test/containing";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -24,7 +27,7 @@ const QUERY =
   "response_type=code&client_id=https%3A%2F%2Fchatgpt.com%2Fclient&redirect_uri=https%3A%2F%2Fchatgpt.com%2Fcb" +
   "&code_challenge=abc&code_challenge_method=S256&scope=bookings%3Aread+marketplace%3Aread+other%3Ascope&state=s";
 
-const consent: AuthorizeCheck = {
+const consentCheck: AuthorizeCheck = {
   type: "consent",
   client: {
     clientId: "https://chatgpt.com/client",
@@ -36,7 +39,7 @@ const consent: AuthorizeCheck = {
     localOnly: false,
   },
   scopes: [
-    { key: "bookings:read", label: "See your bookings", description: "Upcoming and past bookings." },
+    { key: "bookings:read", label: connectedApps.example.see, description: "Upcoming and past bookings." },
     { key: "marketplace:read", label: "Search businesses", description: "Find businesses to book." },
     { key: "other:scope", label: "Something new", description: "A permission this screen has no icon for." },
   ],
@@ -61,22 +64,22 @@ describe("Consent page states", () => {
   it("is a labelled, axe-clean placeholder while the request is checked", async () => {
     vi.stubGlobal("fetch", vi.fn(pending));
     const { container } = renderWithProviders(<AuthorizePage />);
-    expect(await screen.findByRole("status", { name: "Loading connection request" })).toBeInTheDocument();
+    expect(await screen.findByRole("status", { name: consent.loading })).toBeInTheDocument();
     await expectNoAxeViolations(container);
   });
 
   it("is axe-clean and fully usable from the keyboard", async () => {
     const user = userEvent.setup();
     const { assign } = stubLocation();
-    mockApi((method) => (method === "POST" ? { redirectTo: "https://chatgpt.com/cb?code=c" } : consent));
+    mockApi((method) => (method === "POST" ? { redirectTo: "https://chatgpt.com/cb?code=c" } : consentCheck));
     const { container } = renderWithProviders(<AuthorizePage />);
 
     expect(
-      await screen.findByRole("heading", { level: 1, name: /chatgpt wants to use/i }),
+      await screen.findByRole("heading", { level: 1, name: `ChatGPT ${consent.wantsAccount}` }),
     ).toBeInTheDocument();
-    expect(screen.getByText("You've connected this app before")).toBeInTheDocument();
+    expect(screen.getByText(consent.before)).toBeInTheDocument();
     expect(screen.getByText("rowan@example.test")).toBeInTheDocument();
-    const permissions = screen.getByRole("heading", { level: 2, name: "This will let ChatGPT:" });
+    const permissions = screen.getByRole("heading", { level: 2, name: consent.lets("ChatGPT") });
     expect(permissions).toBeInTheDocument();
     expect(screen.getByText("Something new")).toBeInTheDocument();
     await expectNoAxeViolations(container);
@@ -85,34 +88,37 @@ describe("Consent page states", () => {
     await user.tab();
     expect(screen.getByRole("link", { name: "chatgpt.com" })).toHaveFocus();
     await user.tab();
-    expect(screen.getByRole("button", { name: /switch account/i })).toHaveFocus();
+    expect(screen.getByRole("button", { name: containing(consent.switchAccount) })).toHaveFocus();
     await user.tab();
-    expect(screen.getByRole("link", { name: "Connected apps" })).toHaveFocus();
+    expect(screen.getByRole("link", { name: consent.connectedApps })).toHaveFocus();
     await user.tab();
-    expect(screen.getByRole("button", { name: "Cancel" })).toHaveFocus();
+    expect(screen.getByRole("button", { name: consent.cancel })).toHaveFocus();
     await user.tab();
-    expect(screen.getByRole("button", { name: "Allow" })).toHaveFocus();
+    expect(screen.getByRole("button", { name: consent.allow })).toHaveFocus();
     await user.keyboard("{Enter}");
     await waitFor(() => expect(assign).toHaveBeenCalledWith("https://chatgpt.com/cb?code=c"));
-    expect(screen.getByRole("button", { name: /^Allow/ })).toHaveAttribute("aria-busy", "true");
-    expect(screen.getByRole("button", { name: "Cancel" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: containing(consent.allow) })).toHaveAttribute(
+      "aria-busy",
+      "true",
+    );
+    expect(screen.getByRole("button", { name: consent.cancel })).toBeDisabled();
   });
 
   it("shows a retryable error when the check fails for another reason", async () => {
     const user = userEvent.setup();
     let fail = true;
     const api = mockApi(() =>
-      fail ? apiError(500, "INTERNAL_SERVER_ERROR", "The authorization server is unwell") : consent,
+      fail ? apiError(500, "INTERNAL_SERVER_ERROR", "The authorization server is unwell") : consentCheck,
     );
     const { container } = renderWithProviders(<AuthorizePage />);
 
-    expect(await screen.findByText("We couldn't load this request")).toBeInTheDocument();
+    expect(await screen.findByText(consent.loadFailed)).toBeInTheDocument();
     expect(screen.getByText("The authorization server is unwell")).toBeInTheDocument();
     await expectNoAxeViolations(container);
 
     fail = false;
-    await user.click(screen.getByRole("button", { name: /try again/i }));
-    expect(await screen.findByRole("button", { name: "Allow" })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: containing(errorState.tryAgain) }));
+    expect(await screen.findByRole("button", { name: consent.allow })).toBeInTheDocument();
     expect(calls(api).filter((c) => c === "GET /v1/oauth/authorize")).toHaveLength(2);
   });
 
@@ -120,7 +126,7 @@ describe("Consent page states", () => {
     const { replace } = stubLocation();
     mockApi(() => ({ type: "redirect", redirectTo: "https://chatgpt.com/cb?error=invalid_scope" }));
     renderWithProviders(<AuthorizePage />);
-    const returning = await screen.findByText(/Returning you to the app…/);
+    const returning = await screen.findByText(containing(consent.returning));
     expect(returning).toHaveAttribute("role", "status");
     expect(replace).toHaveBeenCalledWith("https://chatgpt.com/cb?error=invalid_scope");
   });
@@ -128,8 +134,8 @@ describe("Consent page states", () => {
   it("is axe-clean when the link is invalid", async () => {
     mockApi(() => apiError(400, "INVALID_REQUEST", "Unknown app."));
     const { container } = renderWithProviders(<AuthorizePage />);
-    expect(await screen.findByText("This connection link isn't valid")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Go to my bookings" })).toHaveAttribute("href", "/my/bookings");
+    expect(await screen.findByText(consent.badLink)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: consent.bookings })).toHaveAttribute("href", "/my/bookings");
     await expectNoAxeViolations(container);
   });
 });
@@ -138,7 +144,7 @@ describe("Connected apps states", () => {
   it("is a labelled placeholder while loading", async () => {
     vi.stubGlobal("fetch", vi.fn(pending));
     const { container } = renderWithProviders(<ConnectedAppsPage />);
-    expect(screen.getByRole("status", { name: "Loading connected apps" })).toBeInTheDocument();
+    expect(screen.getByRole("status", { name: connectedApps.loading })).toBeInTheDocument();
     await expectNoAxeViolations(container);
   });
 
@@ -146,13 +152,13 @@ describe("Connected apps states", () => {
     mockApi(() => [connectedApp()]);
     const { container, unmount } = renderWithProviders(<ConnectedAppsPage />);
     expect(await screen.findByRole("heading", { name: "Claude" })).toBeInTheDocument();
-    expect(screen.getByRole("list", { name: "Permissions" })).toBeInTheDocument();
+    expect(screen.getByRole("list", { name: connectedApps.can })).toBeInTheDocument();
     await expectNoAxeViolations(container);
     unmount();
 
     mockApi(() => []);
     const empty = renderWithProviders(<ConnectedAppsPage />);
-    expect(await screen.findByText("No connected apps")).toBeInTheDocument();
+    expect(await screen.findByText(connectedApps.emptyTitle)).toBeInTheDocument();
     await expectNoAxeViolations(empty.container);
   });
 
@@ -161,11 +167,11 @@ describe("Connected apps states", () => {
     const api = mockApi(() => [connectedApp()]);
     renderWithProviders(<ConnectedAppsPage />);
 
-    const trigger = await screen.findByRole("button", { name: "Disconnect Claude" });
+    const trigger = await screen.findByRole("button", { name: connectedApps.disconnectApp("Claude") });
     trigger.focus();
     await user.keyboard("{Enter}");
-    const dialog = await screen.findByRole("alertdialog", { name: "Disconnect Claude?" });
-    expect(dialog).toHaveAccessibleDescription(/lose access to your bookanything account straight away/);
+    const dialog = await screen.findByRole("alertdialog", { name: connectedApps.disconnectTitle("Claude") });
+    expect(dialog).toHaveAccessibleDescription(connectedApps.disconnectCustomer("Claude"));
     await expectNoAxeViolations(document.body);
 
     await user.keyboard("{Escape}");
@@ -180,14 +186,14 @@ describe("Connected apps states", () => {
       method === "DELETE" ? apiError(500, "INTERNAL_SERVER_ERROR", "Down") : [connectedApp()],
     );
     renderWithProviders(<ConnectedAppsPage />);
-    await user.click(await screen.findByRole("button", { name: "Disconnect Claude" }));
+    await user.click(await screen.findByRole("button", { name: connectedApps.disconnectApp("Claude") }));
     const dialog = await screen.findByRole("alertdialog");
-    await user.click(within(dialog).getByRole("button", { name: "Disconnect" }));
+    await user.click(within(dialog).getByRole("button", { name: connectedApps.disconnect }));
 
     // The dialog stays open to retry or cancel.
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith("Down"));
-    expect(within(dialog).getByRole("button", { name: "Disconnect" })).toBeEnabled();
-    await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    expect(within(dialog).getByRole("button", { name: connectedApps.disconnect })).toBeEnabled();
+    await user.click(within(dialog).getByRole("button", { name: controls.cancel }));
     expect(await screen.findByRole("heading", { name: "Claude" })).toBeInTheDocument();
   });
 });
@@ -206,7 +212,7 @@ describe("Server URL field", () => {
       configurable: true,
     });
     await user.click(screen.getByRole("button", { name: "Copy your server URL" }));
-    expect(toast.error).toHaveBeenCalledWith("Couldn't copy. Select the address and copy it yourself.");
+    expect(toast.error).toHaveBeenCalledWith(connectedApps.copyFailed);
     await expectNoAxeViolations(container);
     vi.unstubAllEnvs();
   });

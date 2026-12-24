@@ -2,6 +2,7 @@ import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import type { AiUsage } from "@/lib/api/types";
+import { aiCredits } from "@/lib/copy/settings";
 import { expectNoAxeViolations } from "@/test/axe";
 import { ASSISTANT_ON, json, mockApi, renderDashboard, SITES_ON } from "../test/render";
 import { AiUsageCard } from "./ai-usage-card";
@@ -51,16 +52,16 @@ describe("AI usage card", () => {
     expect(meter).toHaveAttribute("aria-valuetext", "27 credits left");
     expect(screen.getByText("152 / 180")).toBeInTheDocument();
     expect(screen.getByRole("status")).toHaveTextContent(
-      "Running low on AI credits: 27 left until Sun, 1 Nov.",
+      `${aiCredits.low} ${aiCredits.lowNext("27", "Sun, 1 Nov")}`,
     );
-    const features = within(screen.getByRole("list", { name: "Credits by feature" })).getAllByRole(
+    const features = within(screen.getByRole("list", { name: aiCredits.uses.label })).getAllByRole(
       "listitem",
     );
     expect(features.map((f) => f.textContent)).toEqual([
-      "Assistant112 credits · 41 requests",
-      "Site generation40 credits · 3 requests",
+      "Assistant112 credits · 41 times",
+      "Site generation40 credits · 3 times",
     ]);
-    expect(await screen.findByRole("img", { name: /AI credits used per day, 3 days/ })).toBeInTheDocument();
+    expect(await screen.findByRole("img", { name: aiCredits.daily.chartLabel(3) })).toBeInTheDocument();
     await user.click(screen.getByRole("radio", { name: "Table" }));
     const rows = within(screen.getByRole("table"))
       .getAllByRole("row")
@@ -92,14 +93,14 @@ describe("AI usage card", () => {
       }),
     );
     renderDashboard(<AiUsageCard />, "owner", ASSISTANT_ON);
-    expect(await screen.findByText("No AI used yet this month.")).toBeInTheDocument();
-    expect(screen.getByText(/No AI model is connected on this server/)).toBeInTheDocument();
+    expect(await screen.findByText(aiCredits.uses.none)).toBeInTheDocument();
+    expect(screen.getByText(aiCredits.noModel)).toBeInTheDocument();
     expect(screen.queryByRole("status")).not.toBeInTheDocument();
   });
 
   it("says what the credits are for: Bo and the site builder where they're offered", () => {
     mockApi(() => usage());
-    const description = /^One monthly allowance for (.+)\. Each AI request/;
+    const description = /^You get credits each month for (.+)\. Bigger jobs/;
     const uses = () => description.exec(screen.getByText(description).textContent)?.[1];
     const { unmount } = renderDashboard(<AiUsageCard />, "owner", { ...ASSISTANT_ON, ...SITES_ON });
     expect(uses()).toBe("Bo and the AI site builder");

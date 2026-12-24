@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Check, ChevronDown, Trash2, Users } from "lucide-react";
 import type { Resource } from "@/lib/api/types";
+import { calendar } from "@/lib/copy/dashboard";
 import {
   peopleFirst,
   resourceChoiceLabel,
@@ -17,6 +18,8 @@ import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { SearchInput } from "@/components/ui/search-input";
 import { ResourceKindIcon } from "../common";
+
+const words = calendar.picker;
 
 /** A saved set of resources, kept on this device. */
 type SavedGroup = { name: string; ids: string[] };
@@ -77,7 +80,7 @@ export function CalendarResourcePicker({
 
   const choose = (next: ResourceChoice) => onChoose(resourceChoiceParam(next));
   const toggle = (id: string) => {
-    // Starting from what is showing, so unticking one person from "All people" keeps the rest.
+    // Starting from what is showing, so unticking one person from "All staff" keeps the rest.
     const current = shown.map((r) => r.id);
     const ids = current.includes(id) ? current.filter((x) => x !== id) : [...current, id];
     choose({ type: "ids", ids });
@@ -101,7 +104,7 @@ export function CalendarResourcePicker({
         <Button
           variant="secondary"
           size="sm"
-          aria-label={`Filter by ${v("resource")}: ${label}`}
+          aria-label={words.labelWithChoice(v("resource"), label)}
           className="w-full min-w-0 justify-start max-sm:flex-1 @max-[62rem]/tools:[&>svg:first-child]:hidden"
         >
           <Users aria-hidden />
@@ -109,14 +112,14 @@ export function CalendarResourcePicker({
           <ChevronDown aria-hidden className="ml-auto text-subtle-foreground" />
         </Button>
       </PopoverTrigger>
-      <PopoverContent align="start" aria-label={`Filter by ${v("resource")}`} className="w-72 p-1.5">
+      <PopoverContent align="start" aria-label={words.label(v("resource"))} className="w-72 p-1.5">
         {resources.length >= SEARCH_FROM && (
           <div className="px-1 pt-1 pb-1.5">
             <SearchInput
               value={query}
               onValueChange={setQuery}
-              placeholder="Find by name"
-              aria-label="Find by name"
+              placeholder={words.find}
+              aria-label={words.find}
             />
           </div>
         )}
@@ -126,21 +129,21 @@ export function CalendarResourcePicker({
               {both ? (
                 <>
                   <Preset active={choice.type === "people"} onClick={() => choose({ type: "people" })}>
-                    All people
+                    {words.allStaff}
                   </Preset>
                   <Preset active={choice.type === "spaces"} onClick={() => choose({ type: "spaces" })}>
-                    All spaces
+                    {words.allRooms}
                   </Preset>
                   <Preset
                     active={choice.type === "everything"}
                     onClick={() => choose({ type: "everything" })}
                   >
-                    All people and spaces
+                    {words.allStaffAndRooms}
                   </Preset>
                 </>
               ) : (
                 <Preset active={choice.type !== "ids"} onClick={() => choose({ type: "people" })}>
-                  All {v("resources")}
+                  {words.all(v("resources"))}
                 </Preset>
               )}
               {groups.map((g) => {
@@ -155,7 +158,7 @@ export function CalendarResourcePicker({
                     </Preset>
                     <button
                       type="button"
-                      aria-label={`Delete group ${g.name}`}
+                      aria-label={words.deleteGroup(g.name)}
                       onClick={() => save(groups.filter((x) => x !== g))}
                       className="inline-flex size-8 shrink-0 items-center justify-center rounded-md text-subtle-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none pointer-coarse:size-11 [&_svg]:size-3.5"
                     >
@@ -186,9 +189,7 @@ export function CalendarResourcePicker({
               </label>
             );
           })}
-          {matches.length === 0 && (
-            <p className="px-2 py-3 text-sm text-muted-foreground">Nothing matches that name.</p>
-          )}
+          {matches.length === 0 && <p className="px-2 py-3 text-sm text-muted-foreground">{words.noMatch}</p>}
         </div>
         {custom &&
           (naming ? (
@@ -207,18 +208,18 @@ export function CalendarResourcePicker({
                 autoFocus
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="Group name"
-                aria-label="Group name"
+                placeholder={words.groupName}
+                aria-label={words.groupName}
                 wrapperClassName="min-w-0 flex-1"
               />
               <Button type="submit" size="sm" variant="secondary" disabled={name.trim() === ""}>
-                Save
+                {words.save}
               </Button>
             </form>
           ) : (
             <div className="border-t border-border-subtle px-1 pt-1.5">
               <Button size="sm" variant="ghost" className="w-full" onClick={() => setNaming(true)}>
-                Save as a group
+                {words.saveGroup}
               </Button>
             </div>
           ))}

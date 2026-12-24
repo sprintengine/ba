@@ -2,6 +2,7 @@ import { useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { signIn as copy, testSignIn } from "@shared/copy/account";
 import { DEMO_ACCOUNTS, devSubForEmail } from "@shared/auth/dev-token";
 import { env } from "~/config/env";
 import { BrandMark } from "~/shell/BrandMark";
@@ -30,7 +31,7 @@ export function SignInScreen() {
       >
         <BrandMark size={40} />
         <Text variant="body" tone="muted">
-          Book anything, and run your bookings, from your pocket.
+          Book appointments, and look after your own business's bookings.
         </Text>
         {env.authMode === "clerk" ? (
           <ClerkSignInLazy returnTo={returnTo} />
@@ -61,7 +62,7 @@ function DevSignIn({ returnTo }: { returnTo?: string }) {
   const submit = () => {
     const trimmed = email.trim().toLowerCase();
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(trimmed)) {
-      setError("Enter an email address like you@example.com.");
+      setError(copy.errors.email);
       return;
     }
     signIn({ sub: devSubForEmail(trimmed), email: trimmed, name: name.trim() });
@@ -69,7 +70,7 @@ function DevSignIn({ returnTo }: { returnTo?: string }) {
   return (
     <View style={styles.actions}>
       <Text variant="footnote" tone="subtle">
-        Development sign-in against {env.apiUrl}. The backend must run with AUTH_MODE=dev.
+        {testSignIn.body} It uses {env.apiUrl}.
       </Text>
       <Card padding={0}>
         {DEMO_ACCOUNTS.map((account, i) => (
@@ -85,10 +86,10 @@ function DevSignIn({ returnTo }: { returnTo?: string }) {
         ))}
       </Card>
       <Text variant="caption" tone="subtle">
-        OR ANY EMAIL
+        {testSignIn.orEmail}
       </Text>
       <TextField
-        label="Email"
+        label={copy.email}
         value={email}
         onChangeText={(text) => {
           setEmail(text);
@@ -108,7 +109,7 @@ function DevSignIn({ returnTo }: { returnTo?: string }) {
         autoComplete="name"
         testID="dev-name"
       />
-      <Button label="Sign in" fullWidth onPress={submit} testID="dev-sign-in-submit" />
+      <Button label={copy.signInAction} fullWidth onPress={submit} testID="dev-sign-in-submit" />
     </View>
   );
 }

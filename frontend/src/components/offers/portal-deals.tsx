@@ -4,6 +4,7 @@ import Link from "next/link";
 import { ArrowRight, Tag } from "lucide-react";
 import { usePublicOffers } from "@/lib/api/hooks";
 import type { PublicBusiness, PublicOffer, PublicService } from "@/lib/api/types";
+import { publicOffers as copy } from "@/lib/copy/services";
 import { formatDate } from "@/lib/format";
 import { touchHitArea } from "@/components/ui/touch";
 import { cn } from "@/lib/utils";
@@ -39,7 +40,7 @@ export function PortalDeals({
     <section aria-labelledby="portal-deals-heading" className={cn("flex flex-col gap-3", className)}>
       <h2 id="portal-deals-heading" className="flex items-center gap-2 text-sm font-semibold">
         <Tag className="size-4 text-brand" aria-hidden />
-        {list.length === 1 ? "Current deal" : "Current deals"}
+        {copy.title(list.length)}
       </h2>
       <ul className={cn("grid gap-3", list.length > 1 && "sm:grid-cols-2")}>
         {list.map((o) => {
@@ -48,7 +49,7 @@ export function PortalDeals({
           const details = [
             only,
             o.summary,
-            o.validUntil && `until ${formatDate(o.validUntil, business.timezone, "short", business.locale)}`,
+            o.validUntil && copy.until(formatDate(o.validUntil, business.timezone, "short", business.locale)),
           ].filter(Boolean);
           return (
             <li key={o.id} className="flex flex-col gap-2 rounded-xl border border-border bg-surface p-4">
@@ -66,8 +67,8 @@ export function PortalDeals({
                     touchHitArea,
                   )}
                 >
-                  Book {only ?? "now"}
-                  <span className="sr-only"> with {o.name}</span>
+                  {only ? copy.book(only) : copy.bookNow}
+                  <span className="sr-only">{copy.withOffer(o.name)}</span>
                   <ArrowRight className="size-4" aria-hidden />
                 </Link>
               )}

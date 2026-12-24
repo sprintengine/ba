@@ -5,6 +5,8 @@ import { formQuestion, resource, service } from "@shared/api/__tests__/fixtures/
 import { ids } from "@shared/api/__tests__/fixtures/ids";
 import { slotOffer } from "@shared/api/__tests__/fixtures/offers";
 import type { Availability, CreatedBooking, FormQuestion, Service, Slot } from "@shared/api/types";
+import * as bookingCopy from "@shared/copy/booking";
+import * as dashboardCopy from "@shared/copy/dashboard";
 import type { NewBookingPrefill } from "@shared/dashboard/new-booking";
 import { apiError, calls, json, mockApi, pending, type ApiRoute } from "~/test/api-mock";
 import { B, renderOpsScreen, testBusiness, type OpsScreenOptions } from "~/test/render-ops-screen";
@@ -225,8 +227,8 @@ describe("NewBookingSheet", () => {
     const fetch = api();
     await openSheet();
     expect(screen.getByText("New appointment", { exact: true })).toBeOnTheScreen();
-    expect(await screen.findByText("Times are in Europe/Dublin.")).toBeOnTheScreen();
-    expect(summary()).toHaveTextContent("Nothing selected yet");
+    expect(await screen.findByText("Times are in Dublin time.")).toBeOnTheScreen();
+    expect(summary()).toHaveTextContent("Nothing chosen yet");
     expect(screen.getByTestId("create-booking")).toBeDisabled();
     expect(screen.getByText("Choose a service to see free times.")).toBeOnTheScreen();
 
@@ -247,16 +249,19 @@ describe("NewBookingSheet", () => {
     expect(screen.getByTestId(`customer-${ids.customer}`)).toBeChecked();
 
     // Questions: theirs and everyone's, active ones only, in order; sensitive ones flagged.
-    expect(
-      screen.getByText("All optional when you book for someone. Fill in what you know."),
-    ).toBeOnTheScreen();
+    expect(screen.getByText(dashboardCopy.newBooking.questions.help)).toBeOnTheScreen();
     expect(screen.queryByText("Old question")).toBeNull();
-    expect(screen.getByText("Sensitive: never emailed or shared with AI")).toBeOnTheScreen();
+    expect(
+      screen.getByText(`${dashboardCopy.sensitive.label}. ${dashboardCopy.sensitive.help}`),
+    ).toBeOnTheScreen();
     fireEvent.press(screen.getByRole("radio", { name: "Left" }));
     fireEvent(screen.getByTestId("answer-q-consent"), "valueChange", true);
     fireEvent.changeText(screen.getByTestId("answer-q-history"), "  ");
 
-    fireEvent.changeText(screen.getByLabelText("Internal notes (optional)"), "  Bring shorts ");
+    fireEvent.changeText(
+      screen.getByLabelText(`${dashboardCopy.newBooking.notes.label} (optional)`),
+      "  Bring shorts ",
+    );
     create();
 
     await waitFor(() => expect(posts(fetch)).toHaveLength(1));
@@ -328,8 +333,10 @@ describe("NewBookingSheet", () => {
     expect(date.getByText("Friday, 20 November")).toBeOnTheScreen();
     expect(date.getByTestId("date-2026-11-20")).toBeChecked();
 
-    // "With": anyone who can do it (active ones), Alex by default "Any therapist".
-    expect(screen.getByRole("radio", { name: "Any therapist" })).toBeChecked();
+    // "With": anyone who can do it (active ones), Alex by default dashboardCopy.newBooking.when.anyone("therapist").
+    expect(
+      screen.getByRole("radio", { name: dashboardCopy.newBooking.when.anyone("therapist") }),
+    ).toBeChecked();
     expect(screen.queryByText("Old room")).toBeNull();
     fireEvent.press(screen.getByTestId(`with-${ids.resource2}`));
     expect(screen.getByTestId(`with-${ids.resource2}`)).toBeChecked();
@@ -343,8 +350,10 @@ describe("NewBookingSheet", () => {
         }),
       ).toBe(true),
     );
-    fireEvent.press(screen.getByRole("radio", { name: "Any therapist" }));
-    expect(screen.getByRole("radio", { name: "Any therapist" })).toBeChecked();
+    fireEvent.press(screen.getByRole("radio", { name: dashboardCopy.newBooking.when.anyone("therapist") }));
+    expect(
+      screen.getByRole("radio", { name: dashboardCopy.newBooking.when.anyone("therapist") }),
+    ).toBeChecked();
   });
 
   it("books an exact time typed any way, on the column it was opened from", async () => {
@@ -431,7 +440,7 @@ describe("NewBookingSheet", () => {
     // Uncategorised services are just "Services".
     expect(screen.getByText("Services")).toBeOnTheScreen();
     expect(screen.getByTestId(`service-${assessment.id}`)).toBeChecked();
-    expect(screen.getByTestId(`service-${checkIn.id}`)).toHaveTextContent(/15 min · private/);
+    expect(screen.getByTestId(`service-${checkIn.id}`)).toHaveTextContent(/15 min · Private/);
     await chooseService(checkIn.id);
     expect(screen.queryByTestId("service-chosen")).toHaveTextContent(/Free check-in/);
     // A free service: nothing to pay, no option, no add-ons, anyone; the time chosen before is gone.
@@ -440,7 +449,9 @@ describe("NewBookingSheet", () => {
     expect(screen.getByTestId("payment-collect_online")).toBeDisabled();
     expect(screen.queryByText("Option")).toBeNull();
     // It needs nobody in particular, so anyone can do it.
-    expect(screen.getByRole("radio", { name: "Any therapist" })).toBeChecked();
+    expect(
+      screen.getByRole("radio", { name: dashboardCopy.newBooking.when.anyone("therapist") }),
+    ).toBeChecked();
     expect(summary()).toHaveTextContent("No time yet · 15 min · Free");
     // The assessment's own question isn't asked for it.
     expect(screen.queryByText("Which knee?")).toBeNull();
@@ -484,7 +495,7 @@ describe("NewBookingSheet", () => {
     await chooseCustomer();
     fireEvent.changeText(screen.getByTestId(`answer-${ids.question2}`), "not-an-email");
     create();
-    expect(await screen.findByText("Enter a valid email address")).toBeOnTheScreen();
+    expect(await screen.findByText(bookingCopy.detailsStep.errors.emailWrong)).toBeOnTheScreen();
     expect(posts(fetch)).toHaveLength(0);
 
     // Choosing a select answer twice clears it.
@@ -508,7 +519,7 @@ describe("NewBookingSheet", () => {
     await pickTime("10:00");
 
     const search = screen.getByTestId("customer-search");
-    expect(screen.getByLabelText("Find a patient")).toBeOnTheScreen();
+    expect(screen.getByLabelText("Find patient")).toBeOnTheScreen();
     expect(await screen.findByTestId(`customer-${ids.customer}`)).toHaveTextContent(/rowan@example.test/);
     expect(screen.getByTestId("customer-cust-phone")).toHaveTextContent(/\+353 87 555 0100/);
     results = [];
@@ -527,8 +538,8 @@ describe("NewBookingSheet", () => {
     fireEvent.changeText(box.getByTestId("new-customer-phone"), "call me");
     create();
     expect(await screen.findByText("Enter a name")).toBeOnTheScreen();
-    expect(screen.getByText("Enter a valid email")).toBeOnTheScreen();
-    expect(screen.getByText("Enter a valid phone number")).toBeOnTheScreen();
+    expect(screen.getByText(dashboardCopy.customerForm.errors.email)).toBeOnTheScreen();
+    expect(screen.getByText(dashboardCopy.customerForm.errors.phone)).toBeOnTheScreen();
     expect(posts(fetch)).toHaveLength(0);
 
     fireEvent.changeText(box.getByTestId("new-customer-name"), " Casey Nobody ");
@@ -549,7 +560,9 @@ describe("NewBookingSheet", () => {
     fireEvent.press(await screen.findByRole("button", { name: "New patient: “sam@example.test”" }));
     expect(screen.getByTestId("new-customer-email")).toHaveDisplayValue("sam@example.test");
     expect(screen.getByTestId("new-customer-name")).toHaveDisplayValue("");
-    fireEvent.press(screen.getByRole("button", { name: "Search existing" }));
+    fireEvent.press(
+      screen.getByRole("button", { name: dashboardCopy.newBooking.customer.searchExisting("patients") }),
+    );
     expect(screen.getByTestId("customer-search")).toBeOnTheScreen();
     fireEvent.press(screen.getByTestId("new-customer-button"));
     expect(screen.getByTestId("new-customer")).toBeOnTheScreen();
@@ -585,7 +598,7 @@ describe("NewBookingSheet", () => {
     await openSheet();
     await chooseService();
     expect(await screen.findByTestId("no-free-times")).toBeOnTheScreen();
-    fireEvent.press(screen.getByRole("button", { name: "Next available: Fri, 16 Oct" }));
+    fireEvent.press(screen.getByRole("button", { name: dashboardCopy.timePicker.nextFree("Fri, 16 Oct") }));
     expect(screen.getByTestId(`date-${TOMORROW}`)).toBeChecked();
     await pickTime("09:00");
     await chooseCustomer();
@@ -660,17 +673,17 @@ describe("NewBookingSheet", () => {
       const share = jest.spyOn(Share, "share").mockResolvedValue({ action: "sharedAction" });
       const app = await bookOnline(held);
       const view = await screen.findByTestId("held-for-payment");
-      expect(screen.getByText("Appointment held for payment")).toBeOnTheScreen();
+      expect(screen.getByText(dashboardCopy.bookingToPay.title("Appointment"))).toBeOnTheScreen();
       expect(screen.queryByTestId("create-booking")).toBeNull();
       expect(view).toHaveTextContent(/Rowan Example · Initial assessment · Thu, 15 Oct, 10:00/);
       expect(
         screen.getByText(
-          "The time is held until 09:30. It's confirmed as soon as the patient pays the €20 deposit; after that the time is released.",
+          dashboardCopy.bookingToPay.body("09:30", "patient", dashboardCopy.bookingToPay.deposit("€20")),
         ),
       ).toBeOnTheScreen();
       expect(screen.getByText("https://checkout.stripe.test/c/pay_9")).toBeOnTheScreen();
       expect(
-        screen.getByText("We've emailed this link to rowan@example.test. You can also share it another way."),
+        screen.getByText("We've emailed this link to rowan@example.test. You can also share it yourself."),
       ).toBeOnTheScreen();
 
       fireEvent.press(screen.getByRole("button", { name: "Share payment link" }));
@@ -700,7 +713,7 @@ describe("NewBookingSheet", () => {
         }),
       );
       expect(await screen.findByText("Share the link with the patient by text or email.")).toBeOnTheScreen();
-      expect(screen.queryByText(/The time is held until/)).toBeNull();
+      expect(screen.queryByText(/We're keeping this time until/)).toBeNull();
       // A share sheet that fails is logged, and nothing else happens.
       fireEvent.press(screen.getByRole("button", { name: "Share payment link" }));
       await waitFor(() => expect(logged).toHaveBeenCalledWith("[bookanything]", failure, ""));
@@ -712,7 +725,9 @@ describe("NewBookingSheet", () => {
     it("says how long it's held when there's no link to show", async () => {
       await bookOnline(created({ status: "held", checkoutUrl: null }));
       expect(
-        await screen.findByText("Appointment created. Held for 30 min while the patient pays."),
+        await screen.findByText(
+          `Appointment created. ${dashboardCopy.newBooking.created.waiting(30, "patient")}`,
+        ),
       ).toBeOnTheScreen();
       await waitFor(() => expect(screen.queryByTestId("new-booking-sheet")).toBeNull());
     });
@@ -732,8 +747,8 @@ describe("NewBookingSheet", () => {
 
     it("asks for another time when it was just taken", async () => {
       await fillAndCreate(() => apiError(409, "SLOT_UNAVAILABLE", "Taken"));
-      expect(await screen.findByText("That time was just taken. Pick another one.")).toBeOnTheScreen();
-      expect(screen.getByText("That time is no longer free.")).toBeOnTheScreen();
+      expect(await screen.findByText(dashboardCopy.newBooking.errors.taken)).toBeOnTheScreen();
+      expect(screen.getByText(dashboardCopy.newBooking.errors.takenToast)).toBeOnTheScreen();
       expect(summary()).toHaveTextContent(/^No time yet/);
       expect(screen.getByTestId("new-booking-sheet")).toBeOnTheScreen();
     });
@@ -744,18 +759,17 @@ describe("NewBookingSheet", () => {
       );
       expect(
         await screen.findByText(
-          "You've reached your plan's 100 bookings. Upgrade in Settings → Billing to keep taking appointments.",
+          dashboardCopy.newBooking.errors.planLimit(
+            "You've reached your plan's 100 bookings.",
+            "appointments",
+          ),
         ),
       ).toBeOnTheScreen();
     });
 
     it("points at the payment choice when payments aren't connected", async () => {
       await fillAndCreate(() => apiError(409, "PAYMENTS_NOT_CONFIGURED", "No Stripe"));
-      expect(
-        await screen.findByText(
-          "Online payments aren't set up yet. Choose “At venue” or connect payments in Settings.",
-        ),
-      ).toBeOnTheScreen();
+      expect(await screen.findByText(dashboardCopy.newBooking.errors.paymentsNotConnected)).toBeOnTheScreen();
     });
 
     it("puts field errors on the form", async () => {

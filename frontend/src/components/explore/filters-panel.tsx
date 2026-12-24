@@ -6,6 +6,7 @@ import {
   type ExploreAvailability,
   type ExploreFilters,
 } from "@/lib/explore";
+import { exploreFilters as copy } from "@/lib/copy/explore";
 import { Field } from "@/components/ui/field";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -13,9 +14,9 @@ import { Switch } from "@/components/ui/switch";
 import { PriceRange } from "./price-range";
 
 const AVAILABILITY: { value: ExploreAvailability; label: string }[] = [
-  { value: "any", label: "Any time" },
-  { value: "today", label: "Today" },
-  { value: "week", label: "This week" },
+  { value: "any", label: copy.anyTime },
+  { value: "today", label: copy.today },
+  { value: "week", label: copy.thisWeek },
 ];
 
 /** Marketplace prices are in euro. */
@@ -36,10 +37,10 @@ export function FiltersPanel({
     <div className={bar ? "flex flex-wrap items-start gap-x-6 gap-y-3" : "flex flex-col gap-6"}>
       <div className="flex flex-col gap-1.5">
         <p aria-hidden className="text-sm leading-5 font-medium">
-          Free times
+          {copy.times}
         </p>
         <SegmentedControl
-          aria-label="Free times"
+          aria-label={copy.times}
           value={filters.available}
           onValueChange={(available) => onChange({ available })}
           options={AVAILABILITY}
@@ -57,15 +58,15 @@ export function FiltersPanel({
       </div>
 
       <Field
-        label="Has deals"
-        help={bar ? undefined : "Off-peak and last-minute discounts."}
+        label={copy.deals}
+        help={bar ? undefined : copy.dealsHelp}
         orientation={bar ? "vertical" : "horizontal"}
       >
         <Switch checked={filters.deals} onCheckedChange={(deals) => onChange({ deals })} />
       </Field>
 
       {radius !== null && (
-        <Field label="Distance" className={bar ? "w-40" : undefined}>
+        <Field label={copy.distance} className={bar ? "w-40" : undefined}>
           <Select value={String(radius)} onValueChange={(v) => onChange({ radiusKm: Number(v) })}>
             <SelectTrigger>
               <SelectValue />
@@ -73,7 +74,7 @@ export function FiltersPanel({
             <SelectContent>
               {radiusOptions(filters.location).map((km) => (
                 <SelectItem key={km} value={String(km)}>
-                  Within {km} km
+                  {copy.within(km)}
                 </SelectItem>
               ))}
             </SelectContent>

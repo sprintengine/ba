@@ -4,41 +4,30 @@
  * selects and copy.
  */
 import type { BookingStatus, PaymentStatus } from "@/lib/api/types";
+import { bookingStatus, paymentStatus } from "@/lib/copy/dashboard";
 
 export type Tone = "neutral" | "brand" | "success" | "warning" | "danger" | "info";
 
 type StatusMeta = { label: string; tone: Tone; description: string };
 
 export const BOOKING_STATUS: Record<BookingStatus, StatusMeta> = {
-  held: { label: "Awaiting payment", tone: "warning", description: "Slot is held while the customer pays." },
-  pending_approval: {
-    label: "Needs approval",
-    tone: "warning",
-    description: "Waiting for the business to approve.",
-  },
-  confirmed: { label: "Confirmed", tone: "success", description: "Booked and confirmed." },
-  completed: { label: "Completed", tone: "neutral", description: "The appointment took place." },
-  cancelled: { label: "Cancelled", tone: "danger", description: "Cancelled; the slot was released." },
-  no_show: { label: "No-show", tone: "danger", description: "The customer did not attend." },
-  expired: { label: "Expired", tone: "neutral", description: "Payment was not completed in time." },
+  held: { ...bookingStatus.held, tone: "warning" },
+  pending_approval: { ...bookingStatus.pendingApproval, tone: "warning" },
+  confirmed: { ...bookingStatus.confirmed, tone: "success" },
+  completed: { ...bookingStatus.completed, tone: "neutral" },
+  cancelled: { ...bookingStatus.cancelled, tone: "danger" },
+  no_show: { ...bookingStatus.noShow, tone: "danger" },
+  expired: { ...bookingStatus.expired, tone: "neutral" },
 };
 
 export const PAYMENT_STATUS: Record<PaymentStatus, StatusMeta> = {
-  not_required: { label: "Free", tone: "neutral", description: "Nothing to pay." },
-  pending: { label: "Payment pending", tone: "warning", description: "Waiting for the customer to pay." },
-  paid: { label: "Paid", tone: "success", description: "Paid in full." },
-  partially_refunded: {
-    label: "Partly refunded",
-    tone: "info",
-    description: "Part of the payment was refunded.",
-  },
-  refunded: { label: "Refunded", tone: "neutral", description: "The payment was refunded." },
-  failed: { label: "Payment failed", tone: "danger", description: "The payment did not go through." },
-  pay_at_venue: {
-    label: "Pay at venue",
-    tone: "neutral",
-    description: "To be paid in person at the appointment.",
-  },
+  not_required: { ...paymentStatus.notRequired, tone: "neutral" },
+  pending: { ...paymentStatus.pending, tone: "warning" },
+  paid: { ...paymentStatus.paid, tone: "success" },
+  partially_refunded: { ...paymentStatus.partiallyRefunded, tone: "info" },
+  refunded: { ...paymentStatus.refunded, tone: "neutral" },
+  failed: { ...paymentStatus.failed, tone: "danger" },
+  pay_at_venue: { ...paymentStatus.payAtVenue, tone: "neutral" },
 };
 
 /** Statuses that occupy the calendar (allocations active): the booking is still to happen or be decided. */

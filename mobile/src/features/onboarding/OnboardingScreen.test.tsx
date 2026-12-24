@@ -3,6 +3,8 @@ import { router, Stack } from "expo-router";
 import { renderRouter } from "expo-router/testing-library";
 import type { ReactElement } from "react";
 import { Alert, Share, type AlertButton } from "react-native";
+import { discardChanges } from "@shared/copy/shared";
+import { describeStep, doneStep, fillingIn, checkStep, startStep, webAddress } from "@shared/copy/setup";
 import { business as businessFixture, me as meFixture } from "@shared/api/__tests__/fixtures/business";
 import type { BusinessSetup, Me, TemplateSummary } from "@shared/api/types";
 import { createDraft } from "@shared/onboarding/draft";
@@ -117,7 +119,7 @@ describe("OnboardingScreen", () => {
   it("drafts with AI, reviews, creates the business and opens its dashboard", async () => {
     const mock = api();
     const app = await openOnboarding();
-    expect(await screen.findByText("Welcome, Avery")).toBeOnTheScreen();
+    expect(await screen.findByText(startStep.welcomeName("Avery"))).toBeOnTheScreen();
     expect(await screen.findByTestId("onboarding-template-car_wash")).toBeOnTheScreen();
 
     await describeAndDraft("Shine Bros");
@@ -134,16 +136,16 @@ describe("OnboardingScreen", () => {
     expect(screen.getByText("Exterior wash")).toBeOnTheScreen();
     expect(screen.getByText("Bay 1")).toBeOnTheScreen();
     expect(screen.getByTestId("onboarding-also-included")).toHaveTextContent(
-      "Also included: 2 booking questions and 1 customer group. Change them in Settings after you create your business.",
+      "Your setup also has 2 questions and 1 customer group. You can change them in Settings after you create your business.",
     );
     // The draft is kept on the phone while it's reviewed.
     expect(loadDraft(USER)?.draft.setup.name).toBe("Shine Bros");
 
-    await waitFor(() => expect(screen.getByText("Booking page address · available")).toBeOnTheScreen());
-    expect(screen.getByText("Ready to create")).toBeOnTheScreen();
+    await waitFor(() => expect(screen.getByText(`${webAddress.label} · not taken`)).toBeOnTheScreen());
+    expect(screen.getByText(checkStep.ready)).toBeOnTheScreen();
     fireEvent.press(screen.getByTestId("onboarding-create"));
 
-    expect(await screen.findByText("Shine Bros is ready")).toBeOnTheScreen();
+    expect(await screen.findByText(doneStep.title("Shine Bros"))).toBeOnTheScreen();
     const created = mock.mock.calls.find(
       ([input, init]) =>
         String(input).endsWith("/v1/businesses") && (init as RequestInit | undefined)?.method === "POST",
@@ -176,7 +178,7 @@ describe("OnboardingScreen", () => {
     await openOnboarding();
     await describeAndDraft();
     expect(screen.getByTestId("onboarding-source-template")).toHaveTextContent(
-      /Started from the Car wash template\. AI isn't available right now/,
+      /AI isn't available right now, so we started you from the Car wash example/,
     );
     // No name typed: the draft's own name and address.
     expect(screen.getByText("Gleam Car Wash")).toBeOnTheScreen();
@@ -214,7 +216,7 @@ describe("OnboardingScreen", () => {
     await openOnboarding();
     fireEvent.changeText(screen.getByTestId("onboarding-description"), DESCRIPTION);
     fireEvent.press(screen.getByTestId("onboarding-draft"));
-    expect(await screen.findByText(/You've drafted a lot in a short time/)).toBeOnTheScreen();
+    expect(await screen.findByText(describeStep.errors.tooMany)).toBeOnTheScreen();
   });
 
   it("shows the steps while the draft is being written", async () => {
@@ -225,10 +227,10 @@ describe("OnboardingScreen", () => {
       fireEvent.changeText(screen.getByTestId("onboarding-description"), DESCRIPTION);
       fireEvent.press(screen.getByTestId("onboarding-draft"));
       expect(await screen.findByTestId("onboarding-drafting")).toBeOnTheScreen();
-      expect(screen.getByLabelText("Reading your description, in progress")).toBeOnTheScreen();
+      expect(screen.getByLabelText(`${fillingIn.steps[0]}, happening now`)).toBeOnTheScreen();
       act(() => jest.advanceTimersByTime(1400 * 5));
-      expect(screen.getByLabelText("Reading your description, done")).toBeOnTheScreen();
-      expect(screen.getByLabelText("Writing booking questions, in progress")).toBeOnTheScreen();
+      expect(screen.getByLabelText(`${fillingIn.steps[0]}, done`)).toBeOnTheScreen();
+      expect(screen.getByLabelText(`${fillingIn.steps[3]}, happening now`)).toBeOnTheScreen();
       app.unmount();
       act(() => jest.runOnlyPendingTimers());
     } finally {
@@ -242,8 +244,8 @@ describe("OnboardingScreen", () => {
     fireEvent.changeText(screen.getByTestId("onboarding-description"), "Car wash");
     fireEvent.changeText(screen.getByTestId("onboarding-website"), "not a url");
     fireEvent.press(screen.getByTestId("onboarding-draft"));
-    expect(await screen.findByText(/Tell us a little more/)).toBeOnTheScreen();
-    expect(screen.getByText("Enter a web address like example.ie")).toBeOnTheScreen();
+    expect(await screen.findByText(describeStep.errors.tooShort)).toBeOnTheScreen();
+    expect(screen.getByText(describeStep.errors.website)).toBeOnTheScreen();
     expect(calls(mock)).not.toContain("POST /v1/ai/business-draft");
 
     // An example fills the description.
@@ -258,7 +260,7 @@ describe("OnboardingScreen", () => {
     fireEvent.press(await screen.findByTestId("onboarding-template-car_wash"));
     expect(await screen.findByTestId("onboarding-review")).toBeOnTheScreen();
     expect(screen.getByTestId("onboarding-source-template")).toHaveTextContent(
-      /Started from the Car wash template\.$/,
+      /You started from the Car wash example\.$/,
     );
     expect(screen.getByText("Suds & Co")).toBeOnTheScreen();
     expect(screen.getByText(/\/suds-and-co$/)).toBeOnTheScreen();
@@ -287,7 +289,7 @@ describe("OnboardingScreen", () => {
     );
     await openOnboarding();
     fireEvent.press(await screen.findByTestId("onboarding-template-physio"));
-    expect(await screen.findByText(/We couldn't find the "physio" template/)).toBeOnTheScreen();
+    expect(await screen.findByText(/We couldn't find/)).toBeOnTheScreen();
     fireEvent.press(screen.getByTestId("onboarding-template-back"));
     expect(screen.getByTestId("onboarding-describe")).toBeOnTheScreen();
   });
@@ -300,7 +302,7 @@ describe("OnboardingScreen", () => {
         : undefined,
     );
     await openOnboarding();
-    expect(await screen.findByText(/Down You can still describe your business above/)).toBeOnTheScreen();
+    expect(await screen.findByText(`Down ${startStep.templatesErrorHelp}`)).toBeOnTheScreen();
     fail = false;
     fireEvent.press(screen.getByTestId("onboarding-templates-retry"));
     expect(await screen.findByTestId("onboarding-template-car_wash")).toBeOnTheScreen();
@@ -322,12 +324,12 @@ describe("OnboardingScreen", () => {
     const app = await openOnboarding();
     fireEvent.changeText(screen.getByTestId("onboarding-description"), "Something");
 
-    let alert = answerAlert("Keep editing");
+    let alert = answerAlert(discardChanges.stay);
     fireEvent.press(screen.getByTestId("onboarding-cancel"));
     await waitFor(() =>
       expect(alert).toHaveBeenCalledWith(
-        "Discard this business?",
-        "What you've entered so far will be lost.",
+        "Leave setup?",
+        "You'll lose what you've entered so far.",
         expect.anything(),
         expect.anything(),
       ),
@@ -335,7 +337,7 @@ describe("OnboardingScreen", () => {
     expect(app.getPathname()).toBe("/onboarding");
 
     alert.mockRestore();
-    alert = answerAlert("Discard");
+    alert = answerAlert(discardChanges.leave);
     fireEvent.press(screen.getByTestId("onboarding-cancel"));
     expect(await screen.findByTestId("home")).toBeOnTheScreen();
   });
@@ -355,9 +357,9 @@ describe("OnboardingScreen", () => {
     act(() => router.push("/onboarding"));
     expect(await screen.findByTestId("onboarding-review")).toBeOnTheScreen();
     expect(screen.getByText("Shine Bros")).toBeOnTheScreen();
-    expect(await screen.findByText("Picked up your draft where you left off")).toBeOnTheScreen();
+    expect(await screen.findByText("We kept your setup from last time")).toBeOnTheScreen();
 
-    answerAlert("Discard draft");
+    answerAlert("Delete it");
     fireEvent.press(screen.getByTestId("onboarding-cancel"));
     expect(await screen.findByTestId("home")).toBeOnTheScreen();
     expect(app.getPathname()).toBe("/");
@@ -368,7 +370,7 @@ describe("OnboardingScreen", () => {
     api();
     await openOnboarding();
     await describeAndDraft();
-    answerAlert("Discard draft");
+    answerAlert(checkStep.startOverConfirm);
     fireEvent.press(screen.getByTestId("onboarding-start-over"));
     expect(await screen.findByTestId("onboarding-describe")).toBeOnTheScreen();
     expect(loadDraft(USER)).toBeNull();
@@ -387,9 +389,9 @@ describe("OnboardingScreen", () => {
     api(undefined, { loseCreate: true });
     await openOnboarding();
     await describeAndDraft("Shine Bros");
-    await waitFor(() => expect(screen.getByText("Ready to create")).toBeOnTheScreen());
+    await waitFor(() => expect(screen.getByText(checkStep.ready)).toBeOnTheScreen());
     fireEvent.press(screen.getByTestId("onboarding-create"));
-    expect(await screen.findByText("Shine Bros is ready")).toBeOnTheScreen();
+    expect(await screen.findByText(doneStep.title("Shine Bros"))).toBeOnTheScreen();
   });
 
   it("says why a create failed", async () => {
@@ -400,7 +402,7 @@ describe("OnboardingScreen", () => {
     );
     await openOnboarding();
     await describeAndDraft("Shine Bros");
-    await waitFor(() => expect(screen.getByText("Ready to create")).toBeOnTheScreen());
+    await waitFor(() => expect(screen.getByText(checkStep.ready)).toBeOnTheScreen());
     fireEvent.press(screen.getByTestId("onboarding-create"));
     expect(await screen.findByTestId("onboarding-create-error")).toHaveTextContent("Check the services");
     expect(screen.getByTestId("onboarding-review")).toBeOnTheScreen();

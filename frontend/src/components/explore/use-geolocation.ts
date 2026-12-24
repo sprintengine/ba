@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { exploreLocation } from "@/lib/copy/explore";
 
 export type GeolocationState =
   | { status: "idle" }
@@ -9,13 +10,7 @@ export type GeolocationState =
 
 export type Coordinates = { latitude: number; longitude: number };
 
-const MESSAGES = {
-  denied:
-    "Location access is turned off for this site. Allow it in your browser settings, or pick a city instead.",
-  unavailable: "We couldn't work out where you are. Pick a city instead.",
-  timeout: "Finding your location took too long. Try again, or pick a city instead.",
-  unsupported: "Your browser can't share your location. Pick a city instead.",
-} as const;
+const MESSAGES = exploreLocation.errors;
 
 function reasonFor(code: number): keyof typeof MESSAGES {
   if (code === 1) return "denied";

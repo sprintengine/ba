@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import type { ErrorBoundaryProps } from "expo-router";
 import { Bug } from "lucide-react-native";
+import { brokenPage } from "@shared/copy/shared";
 import { logError } from "~/lib/logger";
 import { EmptyState, Screen } from "~/ui";
 
@@ -14,9 +15,9 @@ export function RootErrorBoundary({ error, retry }: ErrorBoundaryProps) {
     <Screen testID="route-error">
       <EmptyState
         icon={Bug}
-        title="This screen hit a problem"
-        description="It has been reported. Try again, and if it keeps happening, restart the app."
-        action={{ label: "Try again", onPress: () => void retry() }}
+        title={brokenPage.title}
+        description="Something went wrong on our side. Try again. If it keeps happening, close the app and open it again."
+        action={{ label: brokenPage.tryAgain, onPress: () => void retry() }}
       />
     </Screen>
   );

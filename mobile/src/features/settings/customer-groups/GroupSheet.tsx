@@ -2,6 +2,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { StyleSheet, View } from "react-native";
 import { Trash2 } from "lucide-react-native";
+import { groupSettings as copy } from "@shared/copy/settings";
 import type { CustomerGroup } from "@shared/api/types";
 import {
   useCreateCustomerGroup,
@@ -65,7 +66,7 @@ export function GroupSheet({
     try {
       if (group) await update.mutateAsync({ id: group.id, input });
       else await create.mutateAsync(input);
-      feedback.saved(group ? "Group saved" : "Group added");
+      feedback.saved(group ? copy.form.saved : copy.form.created);
       leave(onClose);
     } catch (err) {
       applyApiErrors(form, err);
@@ -75,38 +76,38 @@ export function GroupSheet({
   const deleteGroup = async () => {
     if (!group) return;
     const ok = await confirmAction({
-      title: `Delete ${group.name}?`,
-      message: `If it's used by hours, services or ${v("bookings")} it's deactivated instead.`,
-      confirmLabel: "Delete",
+      title: copy.remove.title(group.name),
+      message: copy.remove.body(v("bookings")),
+      confirmLabel: copy.remove.confirm,
       destructive: true,
     });
     if (!ok) return;
-    if (await feedback.run(() => remove.mutateAsync(group.id), "Group removed")) leave(onClose);
+    if (await feedback.run(() => remove.mutateAsync(group.id), copy.remove.done)) leave(onClose);
   };
 
   return (
     <Sheet
       visible
       onClose={() => void close()}
-      title={group ? `Edit ${group.name}` : "New group"}
+      title={group ? copy.form.editTitle(group.name) : copy.form.newTitle}
       testID="group-sheet"
       footer={
         <Button
           testID="group-save"
-          label={group ? "Save" : "Add group"}
+          label={group ? copy.form.save : copy.form.create}
           fullWidth
           loading={isSubmitting}
           onPress={() => void submit()}
         />
       }
     >
-      <Text tone="muted">Give some {v("customers")} their own hours or services.</Text>
+      <Text tone="muted">{copy.form.body(v("customers"))}</Text>
       <FormTextField
         control={form.control}
         name="name"
-        label="Name"
+        label={copy.form.name}
         testID="group-name"
-        placeholder="e.g. Members"
+        placeholder={copy.form.namePlaceholder}
         autoFocus={!group}
         returnKeyType="next"
         onSubmitEditing={() => form.setFocus("description")}
@@ -114,9 +115,9 @@ export function GroupSheet({
       <FormTextField
         control={form.control}
         name="description"
-        label="Description (optional)"
+        label={`${copy.form.description} (optional)`}
         testID="group-description"
-        hint="Shown when people choose their group while booking."
+        hint={copy.form.descriptionHelp}
         multiline
         numberOfLines={2}
         textAlignVertical="top"
@@ -124,12 +125,12 @@ export function GroupSheet({
       <FormSwitch
         control={form.control}
         name="restricted"
-        label="Restricted"
-        description="Only sees hours that list this group. People can't pick it themselves, so you assign it."
+        label={copy.form.ownHours}
+        description={copy.form.ownHoursHelp}
         testID="group-restricted"
       />
       {group ? (
-        <FormSwitch control={form.control} name="isActive" label="Active" testID="group-active" />
+        <FormSwitch control={form.control} name="isActive" label={copy.form.on} testID="group-active" />
       ) : null}
       <FormRootError control={form.control} />
       {group ? (
@@ -138,12 +139,12 @@ export function GroupSheet({
             testID="group-delete"
             variant="destructive"
             icon={Trash2}
-            label="Delete group"
+            label={copy.remove.confirm}
             loading={remove.isPending}
             onPress={() => void deleteGroup()}
           />
           <Text variant="footnote" tone="subtle">
-            If it&apos;s used by hours, services or {v("bookings")} it&apos;s deactivated instead.
+            {copy.remove.body(v("bookings"))}
           </Text>
         </View>
       ) : null}

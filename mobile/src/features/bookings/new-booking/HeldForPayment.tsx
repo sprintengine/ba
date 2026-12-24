@@ -1,6 +1,7 @@
 import { Share, StyleSheet, View } from "react-native";
 import { Link2, Share2, Timer } from "lucide-react-native";
 import type { CreatedBooking } from "@shared/api/types";
+import { bookingDetail, bookingToPay as copy } from "@shared/copy/dashboard";
 import { useVocabulary } from "@shared/vocabulary";
 import { Button, Icon, Text } from "~/ui";
 import { space } from "~/ui/tokens";
@@ -25,8 +26,8 @@ export function HeldForPayment({
   const { v } = useVocabulary();
   const fmt = useFmt();
   const amount = booking.depositCents
-    ? ` the ${fmt.money(booking.depositCents, { currency: booking.currency })} deposit`
-    : ` ${fmt.money(booking.priceCents, { currency: booking.currency })}`;
+    ? copy.deposit(fmt.money(booking.depositCents, { currency: booking.currency }))
+    : fmt.money(booking.priceCents, { currency: booking.currency });
   return (
     <View style={styles.root} testID="held-for-payment">
       <Text variant="callout" tone="muted">
@@ -35,19 +36,19 @@ export function HeldForPayment({
       </Text>
       {booking.holdExpiresAt ? (
         <Callout tone="warning" icon={Timer}>
-          {`The time is held until ${fmt.time(booking.holdExpiresAt)}. It's confirmed as soon as the ${v("customer")} pays${amount}; after that the time is released.`}
+          {copy.body(fmt.time(booking.holdExpiresAt), v("customer"), amount)}
         </Callout>
       ) : null}
       <View style={styles.row}>
         <Icon icon={Link2} size={18} color="subtleForeground" />
-        <Text weight="medium">Payment link</Text>
+        <Text weight="medium">{bookingDetail.paymentLink.title}</Text>
       </View>
       <Text variant="footnote" tone="muted" selectable numberOfLines={2}>
         {checkoutUrl}
       </Text>
       <Text variant="callout" tone="muted">
         {emailed
-          ? `We've emailed this link to ${booking.customer.email}. You can also share it another way.`
+          ? `We've emailed this link to ${booking.customer.email}. You can also share it yourself.`
           : `Share the link with the ${v("customer")} by text or email.`}
       </Text>
       <Button
@@ -59,8 +60,8 @@ export function HeldForPayment({
         }
       />
       <View style={styles.actions}>
-        <Button label={`View ${v("booking")}`} variant="secondary" onPress={onView} />
-        <Button label="Done" onPress={onDone} />
+        <Button label={copy.view(v("booking"))} variant="secondary" onPress={onView} />
+        <Button label={copy.done} onPress={onDone} />
       </View>
     </View>
   );

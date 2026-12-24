@@ -1,5 +1,6 @@
 import { StyleSheet, View } from "react-native";
 import { CircleCheck } from "lucide-react-native";
+import { billingSettings as copy } from "@shared/copy/settings";
 import type { BillingInfo } from "@shared/api/types";
 import { useBilling } from "@shared/api/hooks/use-billing";
 import { useBusinessContext, usePermissions } from "@shared/business/business-context";
@@ -34,13 +35,9 @@ export function BillingSettings() {
     // The website's message for non-owners.
     return (
       <SettingsPage segment="billing">
-        <Section
-          title="Only owners manage billing"
-          description="Ask an owner of this business to change the plan or see invoices."
-          testID="billing-owners-only"
-        >
+        <Section title={copy.ownerOnly.label} testID="billing-owners-only">
           <Text variant="callout" tone="muted">
-            You&apos;re an admin, so you can manage everything else in Settings.
+            {copy.ownerOnly.help}
           </Text>
         </Section>
       </SettingsPage>
@@ -72,24 +69,22 @@ function PlanCard({ billing: b }: { billing: BillingInfo }) {
   const status = planStatus(b.status);
   const { bookingsThisMonth: used, limit, extraBookings } = b.usage;
   const pct = Math.min(100, Math.round((used / Math.max(1, limit)) * 100));
-  const label = `${v("bookings", { title: true })} this month`;
+  const label = copy.usage.label(v("bookings", { title: true }));
   // Free refuses bookings past its limit; a paid plan takes them and bills them (docs/specs/pricing.md P6, P7).
   const note =
     b.plan === "free"
       ? pct >= 100
-        ? `Limit reached — new online ${v("bookings")} are paused until next month.`
+        ? "You've reached your limit. People can't book online until next month."
         : pct >= 70
-          ? "You're getting close to the free limit."
+          ? copy.usage.freeClose
           : null
       : extraBookings > 0
-        ? `${extraBookings} ${v("booking", { count: extraBookings })} over your plan this month, added to your next invoice.`
+        ? `You're ${extraBookings} ${v("booking", { count: extraBookings })} over your plan this month. We'll add the cost to your next invoice.`
         : null;
   return (
     <Section
-      title={`Current plan: ${plan.name}`}
-      description={
-        b.plan === "free" ? "Free forever for small businesses." : "Thanks for supporting bookanything."
-      }
+      title={copy.current(plan.name)}
+      description={b.plan === "free" ? copy.freeHelp : copy.paidHelp}
       action={<Badge label={status.label} tone={status.tone} />}
       testID="billing-plan"
     >
@@ -131,7 +126,7 @@ function PlanCard({ billing: b }: { billing: BillingInfo }) {
       ) : null}
 
       <Text variant="footnote" tone="subtle" testID="billing-no-changes">
-        Plan changes aren&apos;t available in the app.
+        You can&apos;t change your plan in the app.
       </Text>
     </Section>
   );

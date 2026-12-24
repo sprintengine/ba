@@ -2,6 +2,7 @@
 
 import { Lock } from "lucide-react";
 import { priceLabel } from "@/lib/booking/quote";
+import { industryPreview } from "@/lib/copy/industries";
 import { formatDate, formatDuration, formatMoney, type PlainDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { Avatar } from "@/components/ui/avatar";
@@ -37,9 +38,9 @@ export function ServicePicker({
   onChange: (index: number) => void;
 }) {
   return (
-    <PickerBlock label="Service">
+    <PickerBlock label={industryPreview.service}>
       <RadioCards
-        aria-label="Service"
+        aria-label={industryPreview.service}
         value={String(value)}
         onValueChange={(v) => onChange(Number(v))}
         className="gap-2"
@@ -157,7 +158,7 @@ export function AddonPicker({
 }) {
   if (!addons?.length) return null;
   return (
-    <PickerBlock label="Extras">
+    <PickerBlock label={industryPreview.extras}>
       <div className="grid gap-3 rounded-xl border border-border-subtle p-3.5">
         {addons.map((a, i) => (
           <CheckboxItem
@@ -206,7 +207,7 @@ export function ResourcePicker({
         className="w-full [&>*]:min-w-0 [&>*]:flex-1"
         options={choices.map((r, i) => ({
           value: r,
-          label: i === 0 ? "Any" : r,
+          label: i === 0 ? industryPreview.any : r,
           icon: i === 0 ? undefined : <Avatar name={r.replace(/^Dr /, "")} size="xs" />,
         }))}
       />
@@ -234,7 +235,7 @@ export function DateTimePicker({
 }) {
   return (
     <PickerBlock label={label}>
-      <div className="grid grid-cols-5 gap-1.5" role="group" aria-label="Date">
+      <div className="grid grid-cols-5 gap-1.5" role="group" aria-label={industryPreview.date}>
         {days.length
           ? days.map((d, i) => (
               <button
@@ -257,7 +258,7 @@ export function DateTimePicker({
             ))
           : Array.from({ length: 5 }, (_, i) => <Skeleton key={i} className="h-12 rounded-lg" />)}
       </div>
-      <div className="grid grid-cols-3 gap-1.5" role="group" aria-label="Time">
+      <div className="grid grid-cols-3 gap-1.5" role="group" aria-label={industryPreview.time}>
         {slots.map((t) => (
           <button
             key={t}
@@ -293,7 +294,7 @@ export function PreviewQuestions({ questions }: { questions: PreviewQuestion[] }
           labelAction={
             q.sensitive ? (
               <Badge tone="warning" className="h-5 gap-1 px-1.5 text-2xs">
-                <Lock /> Private
+                <Lock /> {industryPreview.privateAnswer}
               </Badge>
             ) : undefined
           }

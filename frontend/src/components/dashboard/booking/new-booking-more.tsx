@@ -4,6 +4,7 @@ import { useState } from "react";
 import { ChevronDown } from "lucide-react";
 import { useFormContext, useFormState, useWatch } from "react-hook-form";
 import type { FormQuestion, Service } from "@/lib/api/types";
+import { newBooking as words } from "@/lib/copy/dashboard";
 import type { NewBookingValues as Values } from "@/lib/dashboard/new-booking";
 import { cn } from "@/lib/utils";
 import { FormField } from "@/components/ui/form";
@@ -12,9 +13,9 @@ import { PaymentFields } from "./new-booking-payment";
 import { QuestionFields } from "./new-booking-questions";
 
 const PAYMENT_WORDS: Record<Values["paymentMode"], string> = {
-  collect_online: "Online",
-  at_venue: "At venue",
-  none: "Free",
+  collect_online: words.payment.online.title,
+  at_venue: words.payment.inPerson.title,
+  none: words.payment.free.title,
 };
 
 /** A line that says what is set, and opens to change it. It opens by itself when something in it needs attention. */
@@ -66,29 +67,31 @@ export function NewBookingMore({
     name: ["paymentMode", "notifyCustomer", "internalNotes", "answers"],
   });
   const answered = questions.filter((q) => (answers[q.id] ?? "") !== "").length;
-  const email = notify ? "Confirmation email" : "No email";
+  const email = notify ? words.payment.emailOn : words.payment.emailOff;
 
   return (
     <div className="flex flex-col border-b border-border-subtle">
       {questions.length > 0 && (
         <MoreRow
-          label="Questions"
-          summary={answered > 0 ? `${answered} of ${questions.length} answered` : "All optional"}
+          label={words.questions.title}
+          summary={
+            answered > 0 ? words.questions.answered(answered, questions.length) : words.questions.optional
+          }
           attention={!!errors.answers}
         >
           <QuestionFields questions={questions} />
         </MoreRow>
       )}
       <MoreRow
-        label="Payment and email"
-        summary={`${PAYMENT_WORDS[paymentMode]} · ${email}`}
+        label={words.payment.title}
+        summary={words.payment.summary(PAYMENT_WORDS[paymentMode], email)}
         attention={!!errors.paymentMode}
       >
         <PaymentFields service={service} />
       </MoreRow>
-      <MoreRow label="Notes" summary={notes.trim() || "Only your team sees these"}>
-        <FormField<Values, "internalNotes"> name="internalNotes" label="Internal notes" optional>
-          {(field) => <Textarea {...field} rows={2} placeholder="Add a note" />}
+      <MoreRow label={words.notes.title} summary={notes.trim() || words.notes.onlyTeam}>
+        <FormField<Values, "internalNotes"> name="internalNotes" label={words.notes.label} optional>
+          {(field) => <Textarea {...field} rows={2} placeholder={words.notes.placeholder} />}
         </FormField>
       </MoreRow>
     </div>

@@ -1,4 +1,7 @@
 /** Bo's panel: axe on home, chat and memory; memory entries edited and forgotten (keyboard included). */
+import { errorState } from "@/lib/copy/shared";
+import { assistant, assistantNotes } from "@/lib/copy/account";
+import { containing } from "@/test/containing";
 import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -42,15 +45,15 @@ async function openBo(role: "owner" | "staff" = "owner") {
     </AssistantProvider>,
     role,
   );
-  await user.click(await screen.findByRole("button", { name: /^Open Bo/ }));
+  await user.click(await screen.findByRole("button", { name: new RegExp(`^${assistant.open("Bo")}`) }));
   const dialog = await screen.findByRole("dialog");
   return { user, dialog };
 }
 
 async function openMemory() {
   const opened = await openBo();
-  await opened.user.click(within(opened.dialog).getByRole("button", { name: "Memory" }));
-  const list = await screen.findByRole("list", { name: "What Bo remembers" });
+  await opened.user.click(within(opened.dialog).getByRole("button", { name: assistant.memory }));
+  const list = await screen.findByRole("list", { name: assistantNotes.list("Bo") });
   return { ...opened, list };
 }
 
@@ -62,7 +65,10 @@ describe("Bo's panel is axe-clean", () => {
       credits: credits({ used: 1300, remaining: 200, runningLow: true }),
     };
     const { dialog } = await openBo();
-    expect(within(dialog).getByRole("button", { name: "Home" })).toHaveAttribute("aria-pressed", "true");
+    expect(within(dialog).getByRole("button", { name: assistant.home })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
     await expectNoAxeViolations(document.body);
   });
 
@@ -70,7 +76,10 @@ describe("Bo's panel is axe-clean", () => {
     const turn = new Turn();
     api.next = turn;
     const { user } = await openBo();
-    await user.type(screen.getByRole("textbox", { name: "Message Bo" }), "Book Robin in tomorrow{Enter}");
+    await user.type(
+      screen.getByRole("textbox", { name: assistant.messageLabel("Bo") }),
+      "Book Robin in tomorrow{Enter}",
+    );
     act(() =>
       turn.end(
         { type: "proposal", action: proposal() },
@@ -102,9 +111,9 @@ describe("Bo's panel is axe-clean", () => {
         : json(api.state),
     );
     const { user, dialog } = await openBo();
-    await user.click(within(dialog).getByRole("button", { name: "Memory" }));
+    await user.click(within(dialog).getByRole("button", { name: assistant.memory }));
     expect(await within(dialog).findByText("Memory is unavailable")).toBeInTheDocument();
-    expect(within(dialog).getByRole("button", { name: /try again/i })).toBeInTheDocument();
+    expect(within(dialog).getByRole("button", { name: containing(errorState.tryAgain) })).toBeInTheDocument();
     await expectNoAxeViolations(document.body);
   });
 });
@@ -114,12 +123,14 @@ describe("Memory entries", () => {
     api.memory = [memory("m1", "We close early on Fridays"), memory("m2", "Parking at the back")];
     const { user, list } = await openMemory();
 
-    await user.click(within(list).getByRole("button", { name: "Edit: We close early on Fridays" }));
-    const box = within(list).getByRole("textbox", { name: "Edit memory" });
+    await user.click(
+      within(list).getByRole("button", { name: assistantNotes.edit("We close early on Fridays") }),
+    );
+    const box = within(list).getByRole("textbox", { name: assistantNotes.editLabel });
     expect(box).toHaveFocus();
     expect(box).toHaveAttribute("maxLength", "280");
     await user.clear(box);
-    expect(within(list).getByRole("button", { name: "Save" })).toBeDisabled();
+    expect(within(list).getByRole("button", { name: assistantNotes.save })).toBeDisabled();
     await user.type(box, "We close at 4 on Fridays{Enter}");
 
     expect(await within(list).findByText("We close at 4 on Fridays")).toBeInTheDocument();
@@ -127,19 +138,25 @@ describe("Memory entries", () => {
       expect.objectContaining({ method: "PATCH", body: { text: "We close at 4 on Fridays" } }),
     );
     await waitFor(() =>
-      expect(within(list).getByRole("button", { name: "Edit: We close at 4 on Fridays" })).toHaveFocus(),
+      expect(
+        within(list).getByRole("button", { name: assistantNotes.edit("We close at 4 on Fridays") }),
+      ).toHaveFocus(),
     );
   });
 
   it("cancels an edit without saving", async () => {
     api.memory = [memory("m1", "We close early on Fridays")];
     const { user, list } = await openMemory();
-    await user.click(within(list).getByRole("button", { name: "Edit: We close early on Fridays" }));
-    await user.type(within(list).getByRole("textbox", { name: "Edit memory" }), " and Saturdays");
-    await user.click(within(list).getByRole("button", { name: "Cancel" }));
+    await user.click(
+      within(list).getByRole("button", { name: assistantNotes.edit("We close early on Fridays") }),
+    );
+    await user.type(within(list).getByRole("textbox", { name: assistantNotes.editLabel }), " and Saturdays");
+    await user.click(within(list).getByRole("button", { name: assistantNotes.cancel }));
 
     expect(within(list).getByText("We close early on Fridays")).toBeInTheDocument();
-    expect(within(list).getByRole("button", { name: "Edit: We close early on Fridays" })).toHaveFocus();
+    expect(
+      within(list).getByRole("button", { name: assistantNotes.edit("We close early on Fridays") }),
+    ).toHaveFocus();
     expect(api.calls.some((c) => c.method === "PATCH")).toBe(false);
   });
 
@@ -150,17 +167,21 @@ describe("Memory entries", () => {
       { error: { code: "INVALID_REQUEST", message: "Contains invalid characters", fields: {} } },
       400,
     );
-    await user.click(within(list).getByRole("button", { name: "Edit: We close early on Fridays" }));
-    await user.click(within(list).getByRole("button", { name: "Save" }));
+    await user.click(
+      within(list).getByRole("button", { name: assistantNotes.edit("We close early on Fridays") }),
+    );
+    await user.click(within(list).getByRole("button", { name: assistantNotes.save }));
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith("Contains invalid characters"));
-    expect(within(list).getByRole("textbox", { name: "Edit memory" })).toBeInTheDocument();
+    expect(within(list).getByRole("textbox", { name: assistantNotes.editLabel })).toBeInTheDocument();
   });
 
   it("forgets an entry, and says so when that fails", async () => {
     api.memory = [memory("m1", "We close early on Fridays"), memory("m2", "Parking at the back")];
     const { user, list } = await openMemory();
 
-    await user.click(within(list).getByRole("button", { name: "Forget: Parking at the back" }));
+    await user.click(
+      within(list).getByRole("button", { name: assistantNotes.remove("Parking at the back") }),
+    );
     await waitFor(() => expect(within(list).queryByText("Parking at the back")).not.toBeInTheDocument());
     expect(api.calls).toContainEqual(expect.objectContaining({ method: "DELETE" }));
 
@@ -168,7 +189,9 @@ describe("Memory entries", () => {
       { error: { code: "FORBIDDEN", message: "Only admins can do that" } },
       403,
     );
-    await user.click(within(list).getByRole("button", { name: "Forget: We close early on Fridays" }));
+    await user.click(
+      within(list).getByRole("button", { name: assistantNotes.remove("We close early on Fridays") }),
+    );
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith("Only admins can do that"));
     expect(within(list).getByText("We close early on Fridays")).toBeInTheDocument();
   });
@@ -176,8 +199,8 @@ describe("Memory entries", () => {
   it("explains to staff that owners and admins edit", async () => {
     api.memory = [memory("m1", "We close early on Fridays")];
     const { user, dialog } = await openBo("staff");
-    await user.click(within(dialog).getByRole("button", { name: "Memory" }));
-    expect(await within(dialog).findByText(/Owners and admins can change them/)).toBeInTheDocument();
+    await user.click(within(dialog).getByRole("button", { name: assistant.memory }));
+    expect(await within(dialog).findByText(containing(assistantNotes.readOnly))).toBeInTheDocument();
     await expectNoAxeViolations(document.body);
   });
 });

@@ -1,6 +1,7 @@
 "use client";
 
 import { ChevronDown } from "lucide-react";
+import { siteHints } from "@/lib/copy/booking";
 import { cn } from "@/lib/utils";
 import { EmptyHint, SectionIntro, SectionShell, SiteContainer } from "../primitives";
 import { useSiteRender } from "../site-render-context";
@@ -17,7 +18,7 @@ export function FaqSection({ section, anchor }: SectionProps<"faq">) {
       <SiteContainer className="grid gap-10 @4xl:grid-cols-[0.8fr_1.2fr] @4xl:gap-16">
         <SectionIntro heading={section.content.heading} className="@4xl:sticky @4xl:top-28 @4xl:self-start" />
         {items.length === 0 ? (
-          <EmptyHint title="No questions yet">Add the questions customers ask you most.</EmptyHint>
+          <EmptyHint title={siteHints.faq.title}>{siteHints.faq.body}</EmptyHint>
         ) : (
           <div className={cn("flex flex-col", separate ? "gap-3" : "border-b border-border")}>
             {items.map((item, i) => (

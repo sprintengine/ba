@@ -6,6 +6,7 @@ import { Lock } from "lucide-react";
 import type { CustomerGroup } from "@/lib/api/types";
 import { useCustomerGroups } from "@/lib/api/hooks";
 import { useCurrentBusiness } from "@/lib/business/business-context";
+import { serviceForm } from "@/lib/copy/services";
 import type { ServiceFormValues as V } from "@/lib/services/service-form";
 import { useVocabulary } from "@/lib/vocabulary";
 import { Badge } from "@/components/ui/badge";
@@ -15,6 +16,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Switch } from "@/components/ui/switch";
 import { SettingFieldRow, SettingFormRow } from "../../settings/setting-rows";
 import { Section } from "./section";
+
+const copy = serviceForm.rules;
 
 export function RulesSection() {
   const business = useCurrentBusiness();
@@ -28,41 +31,31 @@ export function RulesSection() {
     (g) => g.isActive || allowed.includes(g.id) || saved.includes(g.id),
   );
   return (
-    <Section title="Booking rules" rows>
+    <Section title={copy.title} rows>
       <SettingFormRow<V, "requiresApproval">
         name="requiresApproval"
         fit
-        label="Approve each request"
-        help={`${v("bookings", { title: true })} stay pending until you accept them.`}
+        label={copy.approve}
+        help={copy.approveHelp(v("bookings", { title: true }))}
       >
         {(field) => <Switch checked={field.value} onCheckedChange={field.onChange} />}
       </SettingFormRow>
-      <SettingFormRow<V, "isPublic">
-        name="isPublic"
-        fit
-        label="Show on your booking page"
-        help="Private services can still be booked by your team."
-      >
+      <SettingFormRow<V, "isPublic"> name="isPublic" fit label={copy.show} help={copy.showHelp}>
         {(field) => <Switch checked={field.value} onCheckedChange={field.onChange} />}
       </SettingFormRow>
-      <SettingFormRow<V, "isActive">
-        name="isActive"
-        fit
-        label="Active"
-        help="Inactive services can't be booked by anyone."
-      >
+      <SettingFormRow<V, "isActive"> name="isActive" fit label={copy.on} help={copy.onHelp}>
         {(field) => <Switch checked={field.value} onCheckedChange={field.onChange} />}
       </SettingFormRow>
-      <SettingFormRow<V, "locationType"> name="locationType" label="Where it happens">
+      <SettingFormRow<V, "locationType"> name="locationType" label={copy.place}>
         {(field) => (
           <Select value={field.value} onValueChange={field.onChange}>
             <SelectTrigger>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="business">At your address</SelectItem>
-              <SelectItem value="customer">At the {v("customer")}&apos;s address</SelectItem>
-              <SelectItem value="online">Online</SelectItem>
+              <SelectItem value="business">{copy.placeBusiness}</SelectItem>
+              <SelectItem value="customer">{copy.placeCustomer(v("customer"))}</SelectItem>
+              <SelectItem value="online">{copy.placeOnline}</SelectItem>
             </SelectContent>
           </Select>
         )}
@@ -70,12 +63,8 @@ export function RulesSection() {
       {shown.length > 0 && (
         <SettingFieldRow
           stacked
-          label="Who can book"
-          help={
-            allowed.length === 0
-              ? "Everyone (except restricted groups on hours they aren't listed for)."
-              : "Only these groups."
-          }
+          label={copy.who}
+          help={allowed.length === 0 ? copy.whoEveryone : copy.whoSome}
         >
           <AllowedGroups
             groups={shown}
@@ -121,10 +110,10 @@ function AllowedGroups({
           {g.name}
           {g.restricted && (
             <Badge tone="warning" className="h-5">
-              <Lock /> Restricted
+              <Lock /> {copy.ownHours}
             </Badge>
           )}
-          {!g.isActive && <Badge className="h-5">Inactive</Badge>}
+          {!g.isActive && <Badge className="h-5">{copy.groupOff}</Badge>}
         </label>
       ))}
     </div>

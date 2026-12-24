@@ -35,12 +35,12 @@ export function PushPermissionCard({ always = false }: { always?: boolean }) {
         <Icon icon={BellRing} size={20} color="brandSoftForeground" />
         <View style={styles.flex}>
           <Text variant="callout" weight="semibold">
-            {denied ? "Notifications are off" : "Get notified on this device"}
+            {denied ? "Notifications are off" : "Get notifications on this device"}
           </Text>
           <Text variant="callout" tone="muted">
             {denied
-              ? "Turn them on for bookanything in Settings to hear when something needs you, like a change your AI assistant wants you to approve."
-              : "Know straight away when something needs you: a change your AI assistant wants you to approve, and for your business, new bookings, cancellations and moves."}
+              ? "Turn them on for bookanything in Settings. We'll tell you when something needs you, like a change that your AI app wants to make."
+              : "We'll tell you straight away when something needs you, like a change that your AI app wants to make. If you run a business, we'll also tell you about new, moved and cancelled bookings."}
           </Text>
         </View>
       </View>

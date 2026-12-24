@@ -1,39 +1,11 @@
 import Link from "next/link";
 import { ArrowRight, Check } from "lucide-react";
+import { ai } from "@/lib/copy/marketing";
 import { BUSINESS_AI_HELP_PATH } from "@/lib/oauth/app-url";
 import { PrismHeading } from "../heading";
 import { AiScene } from "./ai-scene";
 
 type Point = { title: string; body: string };
-
-const OWNER: Point[] = [
-  {
-    title: "Run the whole business by asking",
-    body: "Move bookings, change your hours, add a service, see who hasn’t paid. If you can do it in the app, your assistant can do it for you.",
-  },
-  {
-    title: "Connect your own assistant, included",
-    body: "It takes a few clicks, and it’s included on every plan. No assistant yet? Ours runs on paid monthly credits.",
-  },
-  {
-    title: "You stay in charge",
-    body: "Your assistant asks before it changes anything, until you tell it not to.",
-  },
-];
-const CUSTOMER: Point[] = [
-  {
-    title: "Their AI can book and pay too",
-    body: "Clients ask their own assistant for a time with you, and it books it.",
-  },
-  {
-    title: "Same times and prices as your booking page",
-    body: "Their assistant only sees what your booking page shows.",
-  },
-  {
-    title: "Booked and paid in the chat",
-    body: "They confirm and pay in the chat, and it lands on your calendar like any other booking.",
-  },
-];
 
 /** One step of a client's own assistant booking. */
 function Moment({ label, children }: { label: string; children: React.ReactNode }) {
@@ -49,35 +21,33 @@ function Moment({ label, children }: { label: string; children: React.ReactNode 
 function ClientsAssistant() {
   return (
     <aside
-      aria-label="A client's own assistant booking"
+      aria-label={ai.steps.label}
       className="mx-auto mt-10 grid w-[calc(100%-2.5rem)] max-w-[70rem] items-start gap-4 rounded-2xl border border-border bg-surface p-5 shadow-xs sm:p-6 md:grid-cols-[minmax(0,1.1fr)_auto_minmax(0,1fr)_auto_minmax(0,1fr)]"
     >
-      <Moment label="They ask their own assistant">
+      <Moment label={ai.steps.ask}>
         <p className="w-fit rounded-2xl rounded-br-md bg-primary px-3.5 py-2.5 text-primary-foreground">
           Book me a follow-up with Sam on Friday and pay for it.
         </p>
       </Moment>
       <ArrowRight className="mt-9 size-5 text-subtle-foreground max-md:mt-0 max-md:rotate-90" aria-hidden />
-      <Moment label="They pay in the chat">
+      <Moment label={ai.steps.pay}>
         <div className="rounded-xl border border-border px-3.5 py-2.5">
           <p className="tnum flex justify-between gap-3 font-semibold">
             Follow-up, Fri 15:30 <span>€60</span>
           </p>
           <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
-            <Check className="size-3.5 text-success" aria-hidden /> Paid to your account
+            <Check className="size-3.5 text-success" aria-hidden /> {ai.steps.paid}
           </p>
         </div>
       </Moment>
       <ArrowRight className="mt-9 size-5 text-subtle-foreground max-md:mt-0 max-md:rotate-90" aria-hidden />
-      <Moment label="It lands on your calendar">
+      <Moment label={ai.steps.lands}>
         <div className="rounded-xl bg-[color-mix(in_oklab,#0ea5e9_14%,var(--surface))] px-3.5 py-2.5">
           <p className="font-semibold">Rory Kane</p>
-          <p className="tnum text-sm text-muted-foreground">15:30 · Paid €60, through their AI</p>
+          <p className="tnum text-sm text-muted-foreground">{ai.steps.landsDetail("15:30", "€60")}</p>
         </div>
       </Moment>
-      <p className="text-sm text-muted-foreground md:col-span-full">
-        Their assistant sees only what your booking page shows: the same times, the same prices.
-      </p>
+      <p className="text-sm text-muted-foreground md:col-span-full">{ai.steps.note}</p>
     </aside>
   );
 }
@@ -103,11 +73,11 @@ export function AiSection() {
         heading={
           <PrismHeading
             id="ai-title"
-            label="AI"
-            title="Use the AI you already have."
-            lit="Ask it to run your business"
+            label={ai.label}
+            title={ai.title}
+            lit={ai.titleEnd}
             dot
-            lead="It works with ChatGPT, Claude, Grok or any other assistant. Chase payments, move bookings and change your hours by asking."
+            lead={ai.body}
           />
         }
         footer={
@@ -115,12 +85,12 @@ export function AiSection() {
             href={BUSINESS_AI_HELP_PATH}
             className="focus-ring group inline-flex min-h-11 items-center gap-1.5 rounded-md text-sm font-semibold"
           >
-            How to connect your assistant
+            {ai.howToConnect}
             <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" />
           </Link>
         }
       >
-        {{ owner: <Points points={OWNER} />, customer: <Points points={CUSTOMER} /> }}
+        {{ owner: <Points points={ai.owner} />, customer: <Points points={ai.customer} /> }}
       </AiScene>
       <ClientsAssistant />
     </section>

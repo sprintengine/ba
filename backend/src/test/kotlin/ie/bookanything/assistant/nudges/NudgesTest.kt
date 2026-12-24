@@ -79,25 +79,25 @@ class NudgesTest {
 
         val low = calm().copy(credits = credits(used = 85))
         assertEquals(
-            listOf("ai_credits_low:2026-10-01", "Running low on AI credits", "15 credits left until 2026-11-01."),
+            listOf("ai_credits_low:2026-10-01", "Your AI credits are running low", "You have 15 left until 2026-11-01."),
             NudgeRules.evaluate(low).single().let { listOf(it.key, it.title, it.body) },
         )
         val out = low.copy(credits = credits(used = 100))
         assertEquals(
-            listOf("AI credits used up", "warning"),
+            listOf("You've used all your AI credits", "warning"),
             NudgeRules.evaluate(out).single().let { listOf(it.title, it.severity.name.lowercase()) },
         )
         // With overage billing, AI keeps working past the allowance: an informational nudge, not "paused".
         val billed = NudgeRules.evaluate(out.copy(overage = true)).single()
         assertEquals(
-            listOf("ai_credits_low:2026-10-01:overage", "Monthly AI credits used", "info"),
+            listOf("ai_credits_low:2026-10-01:overage", "You've used this month's AI credits", "info"),
             listOf(billed.key, billed.title, billed.severity.name.lowercase()),
         )
-        assertTrue("paused" !in billed.body, billed.body)
+        assertTrue("will be back" !in billed.body, billed.body)
         assertEquals(
-            listOf("Bo and the AI site builder are paused until 2026-11-01.", "Bo is paused until 2026-11-01."),
+            listOf("Bo and the website builder will be back on 2026-11-01.", "Bo will be back on 2026-11-01."),
             listOf(out, out.copy(sitesEnabled = false)).map { NudgeRules.evaluate(it).single().body },
-            "the site builder is only mentioned where it exists",
+            "the website builder is only mentioned where it exists",
         )
         assertEquals(emptyList(), kinds(low.copy(modelConfigured = false)), "no model, nothing to spend credits on")
     }

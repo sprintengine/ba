@@ -5,6 +5,7 @@ import { MapPin } from "lucide-react";
 import { usePublicBusiness, usePublicServices } from "@/lib/api/hooks";
 import type { PublicBusiness, PublicOffer, PublicService } from "@/lib/api/types";
 import { shortAddress } from "@/lib/booking/booking";
+import { bookingPage } from "@/lib/copy/booking";
 import { ErrorState } from "@/components/common/feedback";
 import { PublicBookingShell } from "@/components/shells/public-booking-shell";
 import { Skeleton, SkeletonText } from "@/components/ui/skeleton";
@@ -61,7 +62,7 @@ export function PublicBookingPage({
           className="py-24"
           error={services.error}
           onRetry={() => services.refetch()}
-          title="We couldn't load the services"
+          title={bookingPage.servicesFailed}
           headingLevel={1}
         />
       ) : !services.data ? (
@@ -117,7 +118,7 @@ function BusinessIntro({ business: b, children }: { business: PublicBusiness; ch
 
 function FlowSkeleton({ withIntro = true }: { withIntro?: boolean }) {
   return (
-    <div className="@container flex flex-col gap-8" role="status" aria-busy aria-label="Loading">
+    <div className="@container flex flex-col gap-8" role="status" aria-busy aria-label={bookingPage.loading}>
       {withIntro && (
         <div className="flex flex-col gap-3">
           <Skeleton className="h-8 w-2/3 max-w-sm" />

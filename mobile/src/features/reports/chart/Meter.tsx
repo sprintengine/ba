@@ -15,7 +15,7 @@ export type MeterProps = {
   percent: number;
   tone?: MeterTone;
   /**
-   * What the meter measures, for screen readers ("Alex Morgan utilisation"). Without it the bar is decorative (the
+   * What the meter measures, for screen readers ("How busy Alex Morgan is"). Without it the bar is decorative (the
    * numbers beside it say everything).
    */
   accessibilityLabel?: string;

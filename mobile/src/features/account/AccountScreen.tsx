@@ -13,6 +13,9 @@ import {
   ShieldCheck,
   Trash2,
 } from "lucide-react-native";
+import { accountMenu, businessMenu, siteFooter } from "@shared/copy/shared";
+import { customerAiHelp } from "@shared/copy/help";
+import { approvals, connectedApps, notifications } from "@shared/copy/account";
 import { errorMessage } from "@shared/api/client";
 import { useNotificationSettings, useUpdateNotificationSettings } from "@shared/api/hooks/use-notifications";
 import type { Me, NotificationKind, NotificationSetting } from "@shared/api/types";
@@ -37,8 +40,6 @@ import {
 import { space } from "~/ui/tokens";
 import { AgentSettings } from "~/features/connected-apps/AgentSettings";
 import { DeleteAccountSheet } from "./DeleteAccountSheet";
-
-const ROLE_LABEL = { owner: "Owner", admin: "Admin", staff: "Staff" } as const;
 
 /** Where people ask for their account and data to be erased when the app can't (the privacy notice's contact). */
 export const PRIVACY_EMAIL = "hello@bookanything.ie";
@@ -69,14 +70,14 @@ export function AccountScreen() {
       <Stack.Screen options={{ title: "Account", headerLargeTitle: true }} />
       <ScreenScroll testID="account">
         <Card testID="account-profile">
-          <Text variant="title3">{me.data?.user.name ?? user?.name ?? "Signed in"}</Text>
+          <Text variant="title3">{me.data?.user.name ?? user?.name ?? accountMenu.noName}</Text>
           <Text variant="callout" tone="muted">
             {me.data?.user.email ?? user?.email}
           </Text>
         </Card>
 
         {memberships.length > 0 ? (
-          <Section title="YOUR BUSINESSES">
+          <Section title={businessMenu.title}>
             <Card padding={0}>
               {memberships.map((m, i) => (
                 <View key={m.businessId}>
@@ -91,7 +92,7 @@ export function AccountScreen() {
                       />
                     }
                     title={m.name}
-                    subtitle={ROLE_LABEL[m.role]}
+                    subtitle={businessMenu.roles[m.role]}
                     onPress={() => {
                       rememberVisit("business", m.slug);
                       router.navigate(`/dashboard/${m.slug}`);
@@ -103,22 +104,30 @@ export function AccountScreen() {
           </Section>
         ) : null}
 
-        <Section title="SETTINGS">
+        <Section title="Settings">
           <Card padding={0}>
-            <ListRow icon={Bell} title="Notifications" onPress={() => router.push("/my/notifications")} />
+            <ListRow
+              icon={Bell}
+              title={notifications.title}
+              onPress={() => router.push("/my/notifications")}
+            />
             <Divider inset={space[12]} />
             <ListRow
               icon={CircleCheckBig}
-              title="Approvals"
+              title={approvals.title}
               subtitle="What your AI apps asked to do"
               onPress={() => router.navigate("/my/approvals")}
             />
             <Divider inset={space[12]} />
-            <ListRow icon={Plug} title="Connected apps" onPress={() => router.push("/my/connected-apps")} />
+            <ListRow
+              icon={Plug}
+              title={connectedApps.title}
+              onPress={() => router.push("/my/connected-apps")}
+            />
             <Divider inset={space[12]} />
             <ListRow
               icon={Bot}
-              title="Use bookanything in ChatGPT or Claude"
+              title={customerAiHelp.title}
               onPress={() => router.push({ pathname: "/connect-ai", params: { server: "customer" } })}
             />
           </Card>
@@ -128,13 +137,17 @@ export function AccountScreen() {
 
         <AgentSettings />
 
-        <Section title="ABOUT">
+        <Section title="About">
           <Card padding={0}>
-            <ListRow icon={FileText} title="Terms" onPress={() => void openWebsite("/legal/terms")} />
+            <ListRow
+              icon={FileText}
+              title={siteFooter.company.terms}
+              onPress={() => void openWebsite("/legal/terms")}
+            />
             <Divider inset={space[12]} />
             <ListRow
               icon={ShieldCheck}
-              title="Privacy notice"
+              title={siteFooter.company.privacy}
               onPress={() => void openWebsite("/legal/privacy")}
             />
           </Card>
@@ -176,8 +189,8 @@ function DeleteAccount({ email, memberships }: { email: string | null; membershi
       </Text>
       <Text variant="callout" tone="muted" style={styles.gap}>
         {deletion.available
-          ? "Permanently delete your account and what we hold about you, and sign out. The businesses you booked with keep their own booking records."
-          : `${deletion.reason} Email us from ${email ?? "your account's email"} and we'll delete your account and what we hold about you.`}
+          ? "You can delete your account and what we keep about you. You can't undo this. The businesses that you booked with keep their own records of your bookings."
+          : `${deletion.reason} Email us from ${email ?? "the email address of your account"}. We'll then delete your account and what we keep about you.`}
       </Text>
       <View style={styles.gap}>
         {deletion.available ? (
@@ -237,17 +250,17 @@ function EmailSettings({ isMember, email }: { isMember: boolean; email: string |
     update.mutate(
       { [kind]: on },
       {
-        onSuccess: () => toast.show(on ? "You'll get these by email" : "No more emails for these"),
+        onSuccess: () => toast.show(on ? notifications.email.on : notifications.email.off),
         onError: (err) => toast.show(errorMessage(err), "danger"),
       },
     );
   return (
     <Card testID="email-settings">
       <Text variant="headline" accessibilityRole="header">
-        Email me about
+        {notifications.email.title}
       </Text>
       <Text variant="callout" tone="muted" style={styles.description}>
-        Sent to {email ?? "your account email"}, a minute later, unless you've opened it in the app by then.
+        {notifications.email.help(email ?? notifications.email.yourEmail)}
       </Text>
       <View style={styles.list}>
         {settings.isError && !settings.data ? (

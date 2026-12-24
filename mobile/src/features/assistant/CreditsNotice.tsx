@@ -1,5 +1,7 @@
 import { StyleSheet, View } from "react-native";
 import { PlugZap, Sparkles } from "lucide-react-native";
+import { aiCredits } from "@shared/copy/settings";
+import { assistant } from "@shared/copy/account";
 import { creditsTone, formatCredits } from "@shared/ai/credits";
 import type { AiCredits } from "@shared/api/types";
 import { ASSISTANT_NAME } from "@shared/assistant/constants";
@@ -37,15 +39,15 @@ export function CreditsNotice({
         <Icon icon={Sparkles} size={16} color={out ? "dangerSoftForeground" : "warningSoftForeground"} />
         <Text variant="callout" tone={out ? "danger" : "warning"} style={styles.flex}>
           {out
-            ? `This month's AI credits are used up. They reset on ${resets}.`
-            : `Running low on AI credits: ${formatCredits(credits.remaining, business.locale)} left until ${resets}.`}
+            ? `${aiCredits.usedUp} ${aiCredits.usedUpNext(resets)}`
+            : `${aiCredits.low} ${aiCredits.lowNext(formatCredits(credits.remaining, business.locale), resets)}`}
         </Text>
       </View>
       {manageBilling ? (
         <Button
           size="sm"
           variant="ghost"
-          label={out ? "See plans" : "See usage"}
+          label={out ? aiCredits.seePlans : aiCredits.seeUsage}
           onPress={() => onNavigate(dashboardHref(business.slug, "settings/billing"))}
         />
       ) : null}
@@ -62,11 +64,10 @@ export function NotConfigured() {
         <Icon icon={PlugZap} size={16} color="subtleForeground" />
         <View style={styles.flex}>
           <Text variant="callout" weight="medium">
-            AI isn&apos;t configured on this server
+            {assistant.off.title}
           </Text>
           <Text variant="callout" tone="muted">
-            {ASSISTANT_NAME} can&apos;t answer questions until an AI model is connected. Your nudges and
-            shortcuts still work.
+            {assistant.off.body(ASSISTANT_NAME)}
           </Text>
         </View>
       </View>

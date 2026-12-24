@@ -3,6 +3,7 @@
 import { useRef } from "react";
 import { AlertDialog as AD } from "radix-ui";
 import { cn } from "@/lib/utils";
+import { controls } from "@/lib/copy/shared";
 import { Button } from "./button";
 import { overlayStyles } from "./dialog";
 
@@ -35,8 +36,8 @@ export function ConfirmDialog({
   title,
   description,
   children,
-  confirmLabel = "Confirm",
-  cancelLabel = "Cancel",
+  confirmLabel = controls.confirm,
+  cancelLabel = controls.cancel,
   destructive,
   loading,
   onConfirm,

@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { X } from "lucide-react-native";
+import { controls } from "@shared/copy/shared";
 import { IconButton } from "./IconButton";
 import { Text } from "./Text";
 import { useTheme } from "./theme";
@@ -40,7 +41,7 @@ export function Sheet({ visible, onClose, title, children, footer, testID }: She
         <Text variant="title3" style={styles.title}>
           {title}
         </Text>
-        <IconButton icon={X} accessibilityLabel="Close" onPress={onClose} />
+        <IconButton icon={X} accessibilityLabel={controls.close} onPress={onClose} />
       </View>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         {children}
@@ -65,7 +66,7 @@ export function Sheet({ visible, onClose, title, children, footer, testID }: She
           <Pressable
             style={styles.fill}
             onPress={onClose}
-            accessibilityLabel="Close"
+            accessibilityLabel={controls.close}
             accessibilityRole="button"
           />
           {body}

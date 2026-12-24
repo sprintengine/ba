@@ -1,5 +1,11 @@
 import { expect, type Page } from "@playwright/test";
 import { CUSTOMER, OWNER, signInAs } from "./dashboard-helpers";
+import { myBookings, serviceStep } from "@/lib/copy/booking";
+import { calendar } from "@/lib/copy/dashboard";
+import { servicesPage } from "@/lib/copy/services";
+import { settingsFrame } from "@/lib/copy/settings";
+import { timeWords } from "@/lib/copy/shared";
+import { starts } from "./words";
 
 /**
  * The main pages, as the people who see them, for page-wide checks (layout on phones, dark mode, accessibility).
@@ -37,32 +43,34 @@ export const PUBLIC_PAGES: MainPage[] = [
     name: "booking flow",
     path: `/${SLUG}/book`,
     ready: async (page) => {
-      await expect(page.getByRole("heading", { name: "Choose a service" })).toBeVisible({ timeout: 20_000 });
+      await expect(page.getByRole("heading", { name: serviceStep.title })).toBeVisible({ timeout: 20_000 });
     },
   },
 ];
 
 export const SIGNED_IN_PAGES: MainPage[] = [
-  dashboard("overview", "", /^Good (morning|afternoon|evening)/),
+  dashboard("overview", "", starts(timeWords.morning, timeWords.afternoon, timeWords.evening)),
   dashboard("bookings", "/bookings", /Bookings|Appointments/),
   {
-    ...dashboard("calendar", "/calendar", /Calendar/),
+    ...dashboard("calendar", "/calendar", calendar.title),
     ready: async (page) => {
-      await expect(page.getByRole("radiogroup", { name: "Calendar view" })).toBeVisible({ timeout: 20_000 });
+      await expect(page.getByRole("radiogroup", { name: calendar.toolbar.view })).toBeVisible({
+        timeout: 20_000,
+      });
     },
   },
   dashboard("customers", "/customers", /Customers|Patients|Clients/),
-  dashboard("services", "/services", /Services/),
+  dashboard("services", "/services", servicesPage.title),
   // Who can sign in is part of the staff page now; the old address lands there.
   dashboard("team", "/team", /Staff|Therapists|Team/),
-  dashboard("settings", "/settings/general", /Settings|General/),
-  dashboard("release schedules", "/settings/release-schedules", /Settings/),
+  dashboard("settings", "/settings/general", settingsFrame.title),
+  dashboard("release schedules", "/settings/release-schedules", settingsFrame.title),
   {
     name: "my bookings",
     path: "/my/bookings",
     as: CUSTOMER,
     ready: async (page) => {
-      await expect(page.getByRole("tablist", { name: "Bookings" })).toBeVisible({ timeout: 20_000 });
+      await expect(page.getByRole("tablist", { name: myBookings.tabs })).toBeVisible({ timeout: 20_000 });
     },
   },
 ];

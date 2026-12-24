@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { AvailabilityOverride, AvailabilityRule } from "@/lib/api/types";
+import { weeklyHours } from "@/lib/copy/services";
 import {
   blockedIntervalsForDate,
   mergeIntervals,
@@ -122,10 +123,10 @@ describe("rangeError", () => {
   });
 
   it("refuses ends before the start and at midnight", () => {
-    expect(rangeError("17:00", "09:00")).toBe("Ends before it starts");
-    expect(rangeError("09:00", "09:00")).toBe("Ends before it starts");
-    expect(rangeError("18:00", "00:00")).toBe("Ends at midnight: use 23:59");
-    expect(rangeError("18:00", "24:00")).toBe("Ends at midnight: use 23:59");
+    expect(rangeError("17:00", "09:00")).toBe(weeklyHours.errors.backwards);
+    expect(rangeError("09:00", "09:00")).toBe(weeklyHours.errors.backwards);
+    expect(rangeError("18:00", "00:00")).toBe(weeklyHours.errors.midnight("23:59"));
+    expect(rangeError("18:00", "24:00")).toBe(weeklyHours.errors.midnight("23:59"));
   });
 });
 

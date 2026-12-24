@@ -4,6 +4,7 @@ import { MapPin } from "lucide-react";
 import type { SiteSectionOf } from "@/lib/api/types";
 import { sectionAnchor } from "@/lib/site/plan";
 import { cn } from "@/lib/utils";
+import { businessSite } from "@/lib/copy/booking";
 import { BookButton, Eyebrow, SiteContainer } from "../primitives";
 import { SiteImageFill, SiteMedia } from "../site-media";
 import { useSiteRender } from "../site-render-context";
@@ -34,7 +35,7 @@ function HeroActions({
   return (
     <div className={cn("flex flex-wrap items-center gap-3", center && "justify-center")}>
       <BookButton size="xl" arrow className={cn(onDark && "shadow-lg")}>
-        {section.content.ctaLabel || "Book now"}
+        {section.content.ctaLabel || businessSite.bookNow}
       </BookButton>
       {servicesAnchor && (
         <a
@@ -44,7 +45,7 @@ function HeroActions({
             onDark ? "text-white hover:bg-white/10" : "text-foreground hover:bg-accent",
           )}
         >
-          View services
+          {businessSite.viewServices}
         </a>
       )}
     </div>

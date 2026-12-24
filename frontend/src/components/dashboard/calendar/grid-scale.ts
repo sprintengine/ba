@@ -1,12 +1,13 @@
+import { calendar } from "@/lib/copy/dashboard";
 import type { CalendarMode } from "@/lib/dashboard/calendar";
 
 /** How tall an hour is drawn. Time is always to scale; this only chooses the scale. */
 export type CalendarZoom = "comfortable" | "compact" | "fit";
 
 export const CALENDAR_ZOOMS: { value: CalendarZoom; label: string; hint: string }[] = [
-  { value: "comfortable", label: "Comfortable", hint: "Room for every detail" },
-  { value: "compact", label: "Compact", hint: "About twice as many hours" },
-  { value: "fit", label: "Fit the day", hint: "The working day in this window" },
+  { value: "comfortable", ...calendar.size.comfortable },
+  { value: "compact", ...calendar.size.compact },
+  { value: "fit", ...calendar.size.fit },
 ];
 
 /**

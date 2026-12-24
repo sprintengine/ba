@@ -4,6 +4,7 @@ import { createContext, useContext, useState } from "react";
 import { Dialog as DialogPrimitive } from "radix-ui";
 import { X } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { controls } from "@/lib/copy/shared";
 
 /** What had focus when a controlled dialog opened (null when uncontrolled, or when nothing in particular had it). */
 const ReturnFocusContext = createContext<HTMLElement | null>(null);
@@ -90,7 +91,7 @@ export function DialogContent({
         {!hideClose && (
           <DialogPrimitive.Close
             className="absolute top-3.5 right-3.5 inline-flex size-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none pointer-coarse:top-2 pointer-coarse:right-2 pointer-coarse:size-11"
-            aria-label="Close"
+            aria-label={controls.close}
           >
             <X className="size-4" />
           </DialogPrimitive.Close>

@@ -5,6 +5,7 @@ import { service } from "@shared/api/__tests__/fixtures/catalog";
 import { ids } from "@shared/api/__tests__/fixtures/ids";
 import { slotOffer } from "@shared/api/__tests__/fixtures/offers";
 import type { Availability, Slot } from "@shared/api/types";
+import * as dashboardCopy from "@shared/copy/dashboard";
 import { apiError, mockApi, pending } from "~/test/api-mock";
 import { B, renderOpsScreen } from "~/test/render-ops-screen";
 import { SlotPicker } from "./SlotPicker";
@@ -121,7 +122,7 @@ describe("SlotPicker", () => {
     );
     renderOpsScreen(<Picker />);
     expect(await screen.findByTestId("no-free-times")).toHaveTextContent(/No free times on Thu, 15 Oct/);
-    fireEvent.press(screen.getByRole("button", { name: "Next available: Sat, 17 Oct" }));
+    fireEvent.press(screen.getByRole("button", { name: dashboardCopy.timePicker.nextFree("Sat, 17 Oct") }));
     expect(screen.getByTestId("date")).toHaveTextContent("2026-10-17");
     // The week already loaded has the 17th's times: shown, but not choosable until that day's own answer.
     const stale = await screen.findByTestId("slot-11:00");
@@ -133,9 +134,7 @@ describe("SlotPicker", () => {
   it("says when nothing is free in the following week either", async () => {
     availabilityApi(() => week({ "2026-10-15": [], "2026-10-16": [] }));
     renderOpsScreen(<Picker />);
-    expect(
-      await screen.findByText("Nothing in the following week either. Try another date or set an exact time."),
-    ).toBeOnTheScreen();
+    expect(await screen.findByText(dashboardCopy.timePicker.noneThisWeek)).toBeOnTheScreen();
   });
 
   it("shows why the times didn't load, and tries again", async () => {
@@ -145,7 +144,7 @@ describe("SlotPicker", () => {
     );
     renderOpsScreen(<Picker />);
     expect(await screen.findByText("Availability is down")).toBeOnTheScreen();
-    fireEvent.press(screen.getByRole("button", { name: "Retry" }));
+    fireEvent.press(screen.getByRole("button", { name: "Try again" }));
     expect(await screen.findByTestId("slot-09:00")).toBeOnTheScreen();
   });
 });

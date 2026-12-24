@@ -1,4 +1,5 @@
 import { fireEvent, screen, waitFor } from "@testing-library/react-native";
+import { invitation as copy } from "@shared/copy/account";
 import { acceptedInvitation, me } from "@shared/api/__tests__/fixtures/business";
 import { apiError, calls, mockApi } from "~/test/api-mock";
 import { renderScreen } from "~/test/render";
@@ -31,8 +32,8 @@ describe("InvitationScreen", () => {
   it("accepts once after /me, says so, then opens the business", async () => {
     const api = setup(() => acceptedInvitation);
     const app = renderScreen(<InvitationScreen />, { routes });
-    expect(screen.getByText("Joining the team…")).toBeOnTheScreen();
-    expect(await screen.findByText(`You've joined ${me.memberships[0]!.name}`)).toBeOnTheScreen();
+    expect(screen.getByText(copy.joining)).toBeOnTheScreen();
+    expect(await screen.findByText(copy.joined(me.memberships[0]!.name))).toBeOnTheScreen();
     await waitFor(() => expect(app.getPathname()).toBe(`/dashboard/${slug}`), { timeout: 3000 });
     expect(calls(api)).toEqual(["GET /v1/me", `POST ${ACCEPT}`]);
   });
@@ -47,14 +48,14 @@ describe("InvitationScreen", () => {
   it("explains an invitation that isn't valid any more", async () => {
     setup(() => apiError(404, "NOT_FOUND", "Invitation not found."));
     renderScreen(<InvitationScreen />, { routes });
-    expect(await screen.findByText("This invitation isn't valid anymore")).toBeOnTheScreen();
-    expect(screen.getByRole("button", { name: "Go to dashboard" })).toBeOnTheScreen();
+    expect(await screen.findByText(copy.notWorking)).toBeOnTheScreen();
+    expect(screen.getByRole("button", { name: copy.dashboard })).toBeOnTheScreen();
   });
 
   it("explains when you're already on the team", async () => {
     setup(() => apiError(409, "CONFLICT", "Already a member."));
     renderScreen(<InvitationScreen />, { routes });
-    expect(await screen.findByText("You're already on the team")).toBeOnTheScreen();
+    expect(await screen.findByText(copy.already)).toBeOnTheScreen();
   });
 });
 
@@ -64,7 +65,7 @@ describe("invitation wording", () => {
     expect(joinedHref("lumen")).toBe("/dashboard/lumen");
     const view = invitationErrorView(new Error("Boom"), { hasAccess: false, email: "a@b.c" });
     expect(view).toMatchObject({
-      title: "We couldn't accept this invitation",
+      title: copy.failed,
       next: "bookings",
       offerOtherAccount: true,
     });

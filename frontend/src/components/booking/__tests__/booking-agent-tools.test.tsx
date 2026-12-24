@@ -4,6 +4,7 @@
  */
 import { screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { detailsStep, reviewStep, timeStep } from "@/lib/copy/booking";
 import { assessment, business, consult, massage } from "@/lib/booking/__tests__/fixtures";
 import { fakeModelContext, removeModelContext } from "@/test/model-context";
 import { BookingFlow } from "../booking-flow";
@@ -97,7 +98,7 @@ describe("booking agent tools", () => {
       date: "2026-10-02",
       time: "10:00",
     });
-    expect(await screen.findByRole("heading", { name: "Your details" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: detailsStep.title })).toBeInTheDocument();
 
     expect(await agent.call("confirm_booking")).toMatchObject({
       error: expect.stringMatching(/details step/),
@@ -105,13 +106,13 @@ describe("booking agent tools", () => {
 
     expect(await agent.call("fill_booking_details", { name: "Alex Morgan", email: "alex@" })).toEqual({
       complete: false,
-      problems: ["Email: Enter a valid email address"],
+      problems: [`Email: ${detailsStep.errors.emailWrong}`],
     });
     expect(screen.getByLabelText(/Full name/)).toHaveValue("Alex Morgan");
     expect(await agent.call("fill_booking_details", { email: "alex.morgan@example.com" })).toMatchObject({
       complete: true,
     });
-    expect(await screen.findByRole("heading", { name: "Review and confirm" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: reviewStep.title })).toBeInTheDocument();
     expect(await agent.call("get_booking_status")).toMatchObject({
       step: "review",
       details: { name: "Alex Morgan", email: "alex.morgan@example.com", problems: [] },
@@ -156,7 +157,7 @@ describe("booking agent tools", () => {
       step: "time",
       price: { total: "€80", payNow: "€15", payAtVenue: "€65" },
     });
-    expect(await screen.findByRole("heading", { name: "Pick a time" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: timeStep.title })).toBeInTheDocument();
   });
 
   it("unregisters the tools when the flow goes away", async () => {

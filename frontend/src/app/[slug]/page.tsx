@@ -4,6 +4,7 @@ import { getPublicBusiness, loadPublicBusinessPage } from "@/lib/api/server";
 import { bookingPortalPath } from "@/lib/booking/url";
 import { isReservedSlug } from "@/lib/reserved-slugs";
 import { siteSeo } from "@/lib/site/seo";
+import { bookingPage } from "@/lib/copy/booking";
 import { PublicSitePage } from "@/components/public/public-site-page";
 
 type Props = {
@@ -15,7 +16,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   if (isReservedSlug(slug)) return {};
   const result = await getPublicBusiness(slug);
-  if (result.status !== "ok") return { title: "Book online" };
+  if (result.status !== "ok") return { title: bookingPage.pageTitleUnknown };
   const b = result.data;
   const { title, description, image } = siteSeo(b);
   const images = image ? [{ url: image }] : undefined;

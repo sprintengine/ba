@@ -1,6 +1,7 @@
 import { useHostedAuth } from "@clerk/expo/hosted-auth";
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
+import { signIn } from "@shared/copy/account";
 import { errorMessage } from "@shared/api/client";
 import { Button, Text } from "~/ui";
 import { space } from "~/ui/tokens";
@@ -21,7 +22,7 @@ export function ClerkSignIn({ returnTo }: { returnTo?: string }) {
       const result = await startHostedAuth({ mode });
       if (result.createdSessionId) afterSignIn(returnTo);
     } catch (e) {
-      setError(errorMessage(e, "Sign-in didn't finish. Please try again."));
+      setError(errorMessage(e, "We couldn't sign you in. Try again."));
     } finally {
       setBusy(null);
     }
@@ -29,14 +30,14 @@ export function ClerkSignIn({ returnTo }: { returnTo?: string }) {
   return (
     <View style={styles.actions}>
       <Button
-        label="Sign in"
+        label={signIn.signInAction}
         size="lg"
         fullWidth
         loading={busy === "sign-in"}
         onPress={() => void start("sign-in")}
       />
       <Button
-        label="Create an account"
+        label={signIn.signUpAction}
         variant="secondary"
         size="lg"
         fullWidth

@@ -1,6 +1,7 @@
 import type { QuestionAction, SetupHandlers } from "../actions";
 import type { SetupDraft, SetupQuestion } from "../types";
 import { mapAt, withSetup, without } from "./edit";
+import { questionsPart } from "@/lib/copy/setup";
 
 const NEW_QUESTION: SetupQuestion = {
   label: "",
@@ -12,7 +13,7 @@ const NEW_QUESTION: SetupQuestion = {
   serviceName: null,
 };
 /** Choices a question gets when it becomes a dropdown without any. */
-const STARTER_OPTIONS = ["Option 1", "Option 2"];
+const STARTER_OPTIONS = questionsPart.starterChoices;
 
 function mapQuestion(draft: SetupDraft, index: number, fn: (q: SetupQuestion) => SetupQuestion): SetupDraft {
   return withSetup(draft, (s) => ({ ...s, questions: mapAt(s.questions, index, fn) }));

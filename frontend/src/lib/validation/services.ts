@@ -4,15 +4,16 @@
  * deposit above zero and at most the service's own price (its base price, whatever its options cost); in other modes
  * no negative deposit.
  */
+import { formErrors } from "@/lib/copy/shared";
 export function depositProblem(s: {
   paymentMode: string;
   priceCents: number;
   depositCents: number | null;
 }): string | null {
   if (s.paymentMode !== "deposit") {
-    return s.depositCents !== null && s.depositCents < 0 ? "Must not be negative" : null;
+    return s.depositCents !== null && s.depositCents < 0 ? formErrors.deposit.negative : null;
   }
-  if (s.depositCents === null || s.depositCents <= 0) return "Enter the deposit amount";
-  if (s.depositCents > s.priceCents) return "The deposit can't be more than the price";
+  if (s.depositCents === null || s.depositCents <= 0) return formErrors.deposit.missing;
+  if (s.depositCents > s.priceCents) return formErrors.deposit.tooHigh;
   return null;
 }

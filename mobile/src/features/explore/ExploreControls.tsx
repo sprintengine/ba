@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { Linking, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { Check, LayoutGrid, LocateFixed, MapPin, SlidersHorizontal, X } from "lucide-react-native";
 import type { MarketplaceCategory, MarketplaceCity, MarketplaceMeta } from "@shared/api/types";
+import { exploreFilters as copy, exploreLocation, exploreSearch } from "@shared/copy/explore";
 import {
   effectiveRadiusKm,
   radiusOptions,
@@ -45,8 +46,8 @@ export function SearchField({ value, onCommit }: { value: string; onCommit: (q: 
   return (
     <TextField
       testID="explore-search"
-      label="Search businesses and services"
-      placeholder="Physio, haircut, car wash…"
+      label={exploreSearch.label}
+      placeholder={exploreSearch.example}
       value={text}
       onChangeText={setText}
       returnKeyType="search"
@@ -86,7 +87,7 @@ export function LocationControls({
             icon={MapPin}
             label={locationLabel(filters, meta)}
             accessibilityLabel={`Location: ${locationLabel(filters, meta)}`}
-            accessibilityHint="Choose a city"
+            accessibilityHint={exploreLocation.choose}
             disabled={!meta}
             fullWidth
             onPress={() => setOpen(true)}
@@ -96,7 +97,7 @@ export function LocationControls({
           testID="explore-near-me"
           variant={near ? "brand" : "secondary"}
           icon={LocateFixed}
-          label="Near me"
+          label={exploreLocation.nearMe}
           accessibilityState={{ selected: near, busy: nearMe.status === "locating" }}
           loading={nearMe.status === "locating"}
           onPress={onNearMe}
@@ -117,7 +118,13 @@ export function LocationControls({
                   onPress={() => void Linking.openSettings()}
                 />
               ) : null}
-              <Button variant="ghost" size="sm" icon={X} label="Dismiss" onPress={onDismiss} />
+              <Button
+                variant="ghost"
+                size="sm"
+                icon={X}
+                label={exploreLocation.dismiss}
+                onPress={onDismiss}
+              />
             </>
           }
         >
@@ -162,7 +169,7 @@ function CitySheet({
   const q = query.trim().toLowerCase();
   const shown = q ? cities.filter((c) => `${c.name} ${c.county}`.toLowerCase().includes(q)) : cities;
   return (
-    <Sheet visible={visible} onClose={onClose} title="Choose a city" testID="city-sheet">
+    <Sheet visible={visible} onClose={onClose} title={exploreLocation.choose} testID="city-sheet">
       <TextField
         label="Search cities"
         value={query}
@@ -173,7 +180,7 @@ function CitySheet({
       <ListRow
         testID="city-anywhere"
         icon={MapPin}
-        title="All of Ireland"
+        title={exploreLocation.everywhere}
         chevron={false}
         selected={current === ""}
         trailing={current === "" ? <Icon icon={Check} color="brand" /> : undefined}
@@ -193,7 +200,7 @@ function CitySheet({
       ))}
       {shown.length === 0 ? (
         <Text variant="callout" tone="muted" align="center">
-          No city by that name yet.
+          {exploreLocation.noMatch}
         </Text>
       ) : null}
     </Sheet>
@@ -227,11 +234,11 @@ export function CategoryChips({
       horizontal
       showsHorizontalScrollIndicator={false}
       contentContainerStyle={styles.chips}
-      accessibilityLabel="Categories"
+      accessibilityLabel={exploreSearch.categories}
       testID="explore-categories"
     >
       <Chip
-        label="All"
+        label={exploreSearch.allCategories}
         icon={LayoutGrid}
         active={value === null}
         onPress={() => onChange(null)}
@@ -289,9 +296,9 @@ function Chip({
 }
 
 const AVAILABILITY: { value: ExploreAvailability; label: string }[] = [
-  { value: "any", label: "Any time" },
-  { value: "today", label: "Today" },
-  { value: "week", label: "This week" },
+  { value: "any", label: copy.anyTime },
+  { value: "today", label: copy.today },
+  { value: "week", label: copy.thisWeek },
 ];
 
 /** The filters button (with how many are set) and its sheet: free times, price, deals, distance. Applied together. */
@@ -314,7 +321,7 @@ export function FiltersButton({
         variant={activeCount > 0 ? "brand" : "ghost"}
         size="sm"
         icon={SlidersHorizontal}
-        label={activeCount > 0 ? `Filters · ${activeCount}` : "Filters"}
+        label={activeCount > 0 ? `${copy.title} · ${activeCount}` : copy.title}
         onPress={() => setOpen(true)}
       />
       {open ? (
@@ -354,18 +361,18 @@ function FiltersSheet({
   const [radiusKm, setRadiusKm] = useState(radius);
   const minCents = parseEuro(min);
   const maxCents = parseEuro(max);
-  const minError = minCents === undefined ? "Enter an amount in euro, like 25 or 12.50" : null;
+  const minError = minCents === undefined ? "Enter a price, like 25 or 12.50" : null;
   const maxError =
     maxCents === undefined
-      ? "Enter an amount in euro, like 25 or 12.50"
+      ? "Enter a price, like 25 or 12.50"
       : maxCents !== null && typeof minCents === "number" && maxCents < minCents
-        ? "Must be at least the min"
+        ? copy.maxTooLow
         : null;
   return (
     <Sheet
       visible
       onClose={onClose}
-      title="Filters"
+      title={copy.title}
       testID="filters-sheet"
       footer={
         <View style={styles.footer}>
@@ -374,7 +381,7 @@ function FiltersSheet({
             variant="primary"
             size="lg"
             fullWidth
-            label="Show results"
+            label={copy.showResults}
             disabled={!!minError || !!maxError}
             onPress={() =>
               onApply({
@@ -386,16 +393,16 @@ function FiltersSheet({
               })
             }
           />
-          <Button variant="ghost" fullWidth label="Clear filters" onPress={onClear} />
+          <Button variant="ghost" fullWidth label={copy.clearAll} onPress={onClear} />
         </View>
       }
     >
       <View style={styles.field}>
         <Text variant="callout" weight="medium">
-          Free times
+          {copy.times}
         </Text>
         <SegmentedControl
-          accessibilityLabel="Free times"
+          accessibilityLabel={copy.times}
           segments={AVAILABILITY}
           value={available}
           onChange={setAvailable}
@@ -405,40 +412,40 @@ function FiltersSheet({
         <View style={styles.flex}>
           <TextField
             testID="filters-min"
-            label="Min price (€)"
+            label={`${copy.minPrice} (€)`}
             value={min}
             onChangeText={setMin}
             keyboardType="decimal-pad"
-            placeholder="Any"
+            placeholder={copy.anyPrice}
             error={minError}
           />
         </View>
         <View style={styles.flex}>
           <TextField
             testID="filters-max"
-            label="Max price (€)"
+            label={`${copy.maxPrice} (€)`}
             value={max}
             onChangeText={setMax}
             keyboardType="decimal-pad"
-            placeholder="Any"
+            placeholder={copy.anyPrice}
             error={maxError}
           />
         </View>
       </View>
       <Switch
         testID="filters-deals"
-        label="Has deals"
-        description="Off-peak and last-minute discounts."
+        label={copy.deals}
+        description={copy.dealsHelp}
         value={deals}
         onValueChange={setDeals}
       />
       {radius !== null ? (
         <Select
-          label="Distance"
+          label={copy.distance}
           value={String(radiusKm ?? radius)}
           options={radiusOptions(filters.location).map((km) => ({
             value: String(km),
-            label: `Within ${km} km`,
+            label: copy.within(km),
           }))}
           onChange={(v) => setRadiusKm(Number(v))}
         />

@@ -4,6 +4,7 @@ import { errorMessage } from "@shared/api/client";
 import { useEraseCustomer } from "@shared/api/hooks/use-customers";
 import type { Customer } from "@shared/api/types";
 import { useCurrentBusiness } from "@shared/business/business-context";
+import { eraseCustomer as copy } from "@shared/copy/dashboard";
 import { useVocabulary } from "@shared/vocabulary";
 import { Button, Sheet, Text, TextField, useToast } from "~/ui";
 import { space } from "~/ui/tokens";
@@ -37,7 +38,7 @@ export function EraseSheet({
     try {
       await erase.mutateAsync(customer.id);
       haptics.warning();
-      toast.show("Personal data erased", "success");
+      toast.show(copy.done, "success");
       setTyped("");
       onErased();
     } catch (err) {
@@ -50,14 +51,14 @@ export function EraseSheet({
     <Sheet
       visible={visible}
       onClose={close}
-      title={`Erase ${customer.name}?`}
+      title={copy.title(customer.name)}
       testID="erase-sheet"
       footer={
         <View style={styles.actions}>
-          <Button label="Keep" variant="secondary" onPress={close} />
+          <Button label={copy.keep(v("customer"))} variant="secondary" onPress={close} />
           <Button
             testID="confirm-erase"
-            label="Erase permanently"
+            label={copy.confirm}
             variant="destructive"
             disabled={!match}
             loading={erase.isPending}
@@ -66,12 +67,10 @@ export function EraseSheet({
         </View>
       }
     >
-      <Text tone="muted">
-        {`Their name, email, phone, notes and answers are anonymised on every ${v("booking")}. ${v("bookings", { title: true })} stay in your reports without personal data. This can't be undone.`}
-      </Text>
+      <Text tone="muted">{copy.body(v("booking"), v("bookings"))}</Text>
       <TextField
         testID="erase-confirm-name"
-        label={`Type ${customer.name} to confirm`}
+        label={copy.typeName(customer.name)}
         value={typed}
         onChangeText={setTyped}
         autoCapitalize="none"

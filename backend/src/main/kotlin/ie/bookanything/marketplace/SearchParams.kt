@@ -32,14 +32,14 @@ object SearchFilters {
         val v = Validator()
         val text = v.requireText(p.q, "q", MAX_TEXT_LENGTH, required = false)?.takeIf { it.length >= MIN_TEXT_LENGTH }
         val category = p.category?.trim()?.takeIf { it.isNotEmpty() }?.let { key ->
-            MarketplaceCategories.byKey(key) ?: null.also { v.error("category", "Unknown category") }
+            MarketplaceCategories.byKey(key) ?: null.also { v.error("category", "Choose a category from the list") }
         }
         val near = near(p, v)
         val availability = availability(p, v)
         v.range(p.minPriceCents, "minPrice", 0, MAX_PRICE_CENTS)
         v.range(p.maxPriceCents, "maxPrice", 0, MAX_PRICE_CENTS)
         if (p.minPriceCents != null && p.maxPriceCents != null && p.maxPriceCents < p.minPriceCents) {
-            v.error("maxPrice", "Must be at least the minimum price")
+            v.error("maxPrice", "The highest price can't be below the lowest price")
         }
         val limit = p.limit ?: DEFAULT_LIMIT
         v.range(limit, "limit", 1, MAX_LIMIT)
@@ -55,7 +55,7 @@ object SearchFilters {
     private fun near(p: SearchParams, v: Validator): NearFilter? {
         val radius = p.radiusKm ?: MarketplaceSearch.DEFAULT_RADIUS_KM
         if (radius.isNaN() || radius < 1.0 || radius > MarketplaceSearch.MAX_RADIUS_KM) {
-            v.error("radiusKm", "Must be between 1 and ${MarketplaceSearch.MAX_RADIUS_KM.toInt()}")
+            v.error("radiusKm", "Enter a number from 1 to ${MarketplaceSearch.MAX_RADIUS_KM.toInt()}")
         }
         return when {
             p.lat != null || p.lng != null -> nearPoint(p.lat, p.lng, radius, v)
@@ -75,7 +75,7 @@ object SearchFilters {
     private fun nearCity(city: String, radiusKm: Double?, v: Validator): NearFilter? {
         val place = IrishPlaces.city(city) ?: IrishPlaces.cityByName(city)
         return place?.let { NearFilter(it.point, radiusKm ?: MarketplaceSearch.CITY_RADIUS_KM, it.name) }
-            ?: null.also { v.error("city", "Unknown city") }
+            ?: null.also { v.error("city", "Choose a city from the list") }
     }
 
     /** "Has free time": on a date, today or this week; null for any. */
@@ -84,7 +84,7 @@ object SearchFilters {
         p.available == null || p.available == "any" -> null
         p.available == "today" -> AvailabilityFilter.Today
         p.available == "week" -> AvailabilityFilter.ThisWeek
-        else -> null.also { v.error("available", "Must be today or week") }
+        else -> null.also { v.error("available", "Choose today or week") }
     }
 }
 

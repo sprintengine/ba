@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { ArrowRight } from "lucide-react";
+import { examples, otherBusiness } from "@/lib/copy/marketing";
 import { touchHitArea } from "@/components/ui/touch";
 import { cn } from "@/lib/utils";
 import { EXAMPLE_CARDS, photoSrc, type ExampleCard } from "./cards";
@@ -67,7 +68,7 @@ export function BusinessExamples() {
     <div ref={root}>
       <div
         role="group"
-        aria-label="Kinds of business"
+        aria-label={examples.tabsLabel}
         className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0"
       >
         {EXAMPLE_CARDS.map((c) => (
@@ -78,7 +79,7 @@ export function BusinessExamples() {
         {near && <ExampleStage card={card} />}
       </div>
       <p className="mt-4 text-sm text-muted-foreground">
-        Yours isn’t here? If you work by appointment, it fits.{" "}
+        {otherBusiness.short}{" "}
         <Link
           href="/sign-up"
           className={cn(
@@ -86,7 +87,7 @@ export function BusinessExamples() {
             touchHitArea,
           )}
         >
-          Describe your business
+          {otherBusiness.action}
           <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5" />
         </Link>
       </p>

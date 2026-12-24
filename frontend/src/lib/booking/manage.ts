@@ -1,6 +1,7 @@
 /** What the guest "manage your booking" page says, from the booking's status and how the visitor arrived. */
 import type { ManagedBooking } from "@/lib/api/types";
 import { formatMoney } from "@/lib/format";
+import { manageBooking as copy } from "@/lib/copy/booking";
 import { seeYouWhen } from "./copy";
 
 /** How the visitor reached the page: straight after booking, back from checkout, or neither. */
@@ -50,24 +51,24 @@ export function manageHero(
     case "pending_approval":
       return {
         kind: "pending_approval",
-        title: context === "paid" ? "Payment received and request sent" : "Request received",
+        title: context === "paid" ? copy.requestedAndPaid : copy.requested,
         tone: "info",
       };
     case "held":
       return heldHero(context, holdRemainingMs, confirmingTooLong);
     case "cancelled":
-      return { kind: "cancelled", title: "Cancelled", tone: "neutral" };
+      return { kind: "cancelled", title: copy.cancelled, tone: "neutral" };
     case "expired":
-      return { kind: "expired", title: "This hold expired", tone: "neutral" };
+      return { kind: "expired", title: copy.notPaidInTime, tone: "neutral" };
     case "completed":
     case "no_show":
-      return { kind: "past", title: "This has passed", tone: "neutral" };
+      return { kind: "past", title: copy.past, tone: "neutral" };
   }
 }
 
 function confirmedHero(context: ManageContext): ManageHero {
-  if (context === "booked") return { kind: "confirmed", title: "You're booked", tone: "success" };
-  if (context === "paid") return { kind: "confirmed", title: "You're booked and paid", tone: "success" };
+  if (context === "booked") return { kind: "confirmed", title: copy.booked, tone: "success" };
+  if (context === "paid") return { kind: "confirmed", title: copy.bookedAndPaid, tone: "success" };
   return { kind: "none" };
 }
 
@@ -77,13 +78,12 @@ function heldHero(
   confirmingTooLong: boolean,
 ): ManageHero {
   if (context === "paid" && confirmingTooLong)
-    return { kind: "still_confirming", title: "Still confirming your payment", tone: "info" };
-  if (context === "paid")
-    return { kind: "confirming_payment", title: "Confirming your payment…", tone: "info" };
-  if (holdRemainingMs === 0) return { kind: "expired", title: "Your hold has run out", tone: "neutral" };
+    return { kind: "still_confirming", title: copy.stillChecking, tone: "info" };
+  if (context === "paid") return { kind: "confirming_payment", title: copy.checkingPayment, tone: "info" };
+  if (holdRemainingMs === 0) return { kind: "expired", title: copy.timeToPayOver, tone: "neutral" };
   return {
     kind: "awaiting_payment",
-    title: context === "payment_cancelled" ? "Payment not completed" : "Complete your payment",
+    title: context === "payment_cancelled" ? copy.notPaid : copy.payToFinish,
     tone: "warning",
   };
 }
@@ -103,25 +103,22 @@ export function manageHeroText(
   const email = b.customer.email;
   switch (kind) {
     case "confirmed":
-      return [
-        email ? `We've emailed the details to ${email}.` : null,
-        `See you ${seeYouWhen(b.start, b.timezone)}.`,
-      ]
+      return [email ? copy.bookedBody(email) : null, copy.seeYou(seeYouWhen(b.start, b.timezone))]
         .filter(Boolean)
         .join(" ");
     case "pending_approval":
-      return `${b.business.name} reviews each request. We'll email ${email ?? "you"} as soon as it's confirmed, and your time is held until then.`;
+      return copy.requestedBody(b.business.name, email ?? copy.you);
     case "confirming_payment":
-      return "This usually takes a few seconds. You can safely stay on this page.";
+      return copy.checkingPaymentBody;
     case "still_confirming":
-      return `This is taking longer than usual. There's no need to pay again: we'll email ${email ?? "you"} as soon as it's confirmed.`;
+      return copy.stillCheckingBody(email ?? copy.you);
     case "cancelled":
       return b.amountRefundedCents > 0
-        ? `${formatMoney(b.amountRefundedCents, b.currency)} is on its way back to your card. Refunds usually arrive within 5–10 working days.`
-        : `This ${opts.noun} was cancelled and the time released.`;
+        ? copy.refunded(formatMoney(b.amountRefundedCents, b.currency))
+        : copy.cancelledBody(opts.noun);
     case "expired":
-      return "Payment wasn't completed in time, so the slot was released. Nothing was charged.";
+      return copy.notPaidInTimeBody;
     case "past":
-      return opts.knowsBusiness ? `Thanks for booking with ${b.business.name}.` : null;
+      return opts.knowsBusiness ? copy.pastBody(b.business.name) : null;
   }
 }

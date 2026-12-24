@@ -3,6 +3,7 @@
 import { useId, useState } from "react";
 import { Check, ChevronsUpDown } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { controls } from "@/lib/copy/shared";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "./command";
 import { useFieldControlProps } from "./field";
 import { controlSizes, controlStyles } from "./input";
@@ -26,9 +27,9 @@ export function Combobox({
   options,
   value,
   onValueChange,
-  placeholder = "Select…",
-  searchPlaceholder = "Search…",
-  emptyText = "No results.",
+  placeholder = controls.choose,
+  searchPlaceholder = controls.search,
+  emptyText = controls.noResults,
   onSearchChange,
   shouldFilter = true,
   footer,

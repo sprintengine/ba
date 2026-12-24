@@ -1,20 +1,23 @@
 "use client";
 
+import { bookingsList } from "@/lib/copy/dashboard";
 import type { BookingFilters } from "@/lib/dashboard/booking-filters";
 import type { UrlParamsPatch } from "@/lib/hooks/use-url-params";
 import { cn } from "@/lib/utils";
 
+const words = bookingsList.tabs;
+
 type View = { key: string; label: string; patch: UrlParamsPatch };
 
 const VIEWS: View[] = [
-  { key: "upcoming", label: "Upcoming", patch: { range: null, status: null, from: null, to: null } },
+  { key: "upcoming", label: words.upcoming, patch: { range: null, status: null, from: null, to: null } },
   {
     key: "needs",
-    label: "Needs you",
+    label: words.toApprove,
     patch: { range: null, status: "pending_approval", from: null, to: null },
   },
-  { key: "today", label: "Today", patch: { range: "today", status: null, from: null, to: null } },
-  { key: "past", label: "Past", patch: { range: "past30", status: null, from: null, to: null } },
+  { key: "today", label: words.today, patch: { range: "today", status: null, from: null, to: null } },
+  { key: "past", label: words.past, patch: { range: "past30", status: null, from: null, to: null } },
 ];
 
 /** Which view the filters amount to, if any: picking a filter by hand can leave them all unlit. */
@@ -40,7 +43,7 @@ export function BookingViews({
 }) {
   const active = current(filters);
   return (
-    <div role="group" aria-label="Views" className="flex flex-wrap gap-1">
+    <div role="group" aria-label={words.label} className="flex flex-wrap gap-1">
       {VIEWS.map((view) => (
         <button
           key={view.key}

@@ -2,6 +2,7 @@
  * Date-range presets for dashboard filters (the bookings list and reports), relative to `today` in the business
  * timezone. Ranges are inclusive plain dates; an absent bound is open-ended.
  */
+import { bookingsList, reports } from "@/lib/copy/dashboard";
 import { addDaysToPlainDate, type PlainDate } from "@/lib/format/datetime";
 
 export type DateRange = { from?: PlainDate; to?: PlainDate };
@@ -18,14 +19,7 @@ const monthStartOf = (date: PlainDate): PlainDate => `${date.slice(0, 7)}-01`;
 
 export type BookingRange = "upcoming" | "today" | "next7" | "past30" | "all" | "custom";
 
-export const BOOKING_RANGE_LABEL: Record<BookingRange, string> = {
-  upcoming: "From today",
-  today: "Today",
-  next7: "Next 7 days",
-  past30: "Past 30 days",
-  all: "All time",
-  custom: "Custom range",
-};
+export const BOOKING_RANGE_LABEL: Record<BookingRange, string> = bookingsList.ranges;
 
 export const BOOKING_RANGES = Object.keys(BOOKING_RANGE_LABEL) as BookingRange[];
 
@@ -59,13 +53,13 @@ export function bookingRangeDates(
 export type ReportRange = "7d" | "30d" | "90d" | "month" | "lastMonth" | "year" | "custom";
 
 export const REPORT_RANGE_LABEL: Record<ReportRange, string> = {
-  "7d": "Last 7 days",
-  "30d": "Last 30 days",
-  "90d": "Last 90 days",
-  month: "This month",
-  lastMonth: "Last month",
-  year: "This year",
-  custom: "Custom",
+  "7d": reports.ranges.last7,
+  "30d": reports.ranges.last30,
+  "90d": reports.ranges.last90,
+  month: reports.ranges.thisMonth,
+  lastMonth: reports.ranges.lastMonth,
+  year: reports.ranges.thisYear,
+  custom: reports.ranges.custom,
 };
 
 export const REPORT_RANGES = Object.keys(REPORT_RANGE_LABEL) as ReportRange[];

@@ -1,6 +1,7 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import * as copy from "@/lib/copy/dashboard";
 import { expectNoAxeViolations } from "@/test/axe";
 import { must } from "@/test/must";
 import { BookingActionsBar } from "../booking/booking-actions-bar";
@@ -61,7 +62,7 @@ describe("BookingActionsBar", () => {
     renderDashboard(<BookingActionsBar booking={booking({ status: "pending_approval" })} onDone={onDone} />);
     await userEvent.click(screen.getByRole("button", { name: /^decline$/i }));
     const dialog = await screen.findByRole("alertdialog", { name: /decline this appointment/i });
-    expect(dialog).toHaveTextContent(/€45 they paid online is refunded in full/);
+    expect(dialog).toHaveTextContent(copy.declineBooking.refund("€45").trim());
     await expectNoAxeViolations(document.body);
     await userEvent.type(screen.getByRole("textbox", { name: /reason/i }), "Fully booked that week");
     await userEvent.click(lastButton(/^decline$/i));
@@ -78,18 +79,18 @@ describe("BookingActionsBar", () => {
     );
     await userEvent.click(screen.getByRole("button", { name: /^decline$/i }));
     const dialog = await screen.findByRole("alertdialog", { name: /decline this appointment/i });
-    expect(dialog).not.toHaveTextContent(/refunded/);
+    expect(dialog).not.toHaveTextContent(/refund/);
     await userEvent.click(lastButton(/^decline$/i));
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith("Already cancelled"));
     expect(screen.getByRole("alertdialog")).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "Keep request" }));
+    await userEvent.click(screen.getByRole("button", { name: copy.declineBooking.keep }));
     await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
   });
 
   it("offers reschedule and cancel (not completed) before a confirmed booking starts", () => {
     mockApi(() => ({}));
     renderDashboard(<BookingActionsBar booking={booking()} />);
-    expect(screen.getByRole("button", { name: /reschedule/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: copy.bookingActions.move })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /cancel appointment/i })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /completed/i })).not.toBeInTheDocument();
   });
@@ -161,7 +162,7 @@ describe("BookingActionsBar", () => {
       within(menu)
         .getAllByRole("menuitem")
         .map((i) => i.textContent.trim()),
-    ).toEqual(["Reschedule", "Cancel appointment"]);
+    ).toEqual([copy.bookingActions.move, copy.bookingActions.cancel("appointment")]);
     await user.keyboard("{ArrowDown}{Enter}");
     expect(await screen.findByRole("dialog", { name: /cancel this appointment/i })).toBeInTheDocument();
   });
@@ -171,8 +172,8 @@ describe("BookingActionsBar", () => {
     const user = userEvent.setup();
     renderDashboard(<BookingActionsBar booking={booking(started)} />);
     await user.click(screen.getByRole("button", { name: "More actions" }));
-    await user.click(await screen.findByRole("menuitem", { name: "Reschedule" }));
-    expect(await screen.findByRole("dialog", { name: "Reschedule" })).toBeInTheDocument();
+    await user.click(await screen.findByRole("menuitem", { name: copy.bookingActions.move }));
+    expect(await screen.findByRole("dialog", { name: copy.moveBooking.title })).toBeInTheDocument();
   });
 
   it("cancels with the chosen refund and notification settings", async () => {
@@ -182,14 +183,14 @@ describe("BookingActionsBar", () => {
     const dialog = await screen.findByRole("dialog", { name: /cancel this appointment/i });
     expect(dialog).toHaveTextContent("€45");
     await expectNoAxeViolations(document.body);
-    await userEvent.click(screen.getByRole("radio", { name: /full refund/i }));
-    expect(dialog).toHaveTextContent(/€45 will be refunded in full/);
+    await userEvent.click(screen.getByRole("radio", { name: /^full refund/i }));
+    expect(dialog).toHaveTextContent(copy.refunds.full("€45"));
     await userEvent.click(screen.getByRole("radio", { name: /no refund/i }));
-    expect(dialog).toHaveTextContent(/No refund. The €45 already paid online is kept/);
+    expect(dialog).toHaveTextContent(copy.refunds.none("€45"));
     const notify = screen.getByRole("switch", { name: /email the patient/i });
-    expect(within(dialog).getByText(/Included in the email/)).toBeInTheDocument();
+    expect(within(dialog).getByText(copy.cancelBooking.reasonHelp("patient"))).toBeInTheDocument();
     await userEvent.click(notify);
-    expect(within(dialog).getByText("Kept in the history.")).toBeInTheDocument();
+    expect(within(dialog).getByText(copy.cancelBooking.reasonHelpNoEmail)).toBeInTheDocument();
     await userEvent.type(screen.getByRole("textbox", { name: /reason/i }), "Closed for training");
     await userEvent.click(lastButton(/^cancel appointment$/i));
     await waitFor(() => expect(requests(api)).toContain("POST /v1/businesses/b1/bookings/bk1/cancel"));
@@ -212,7 +213,7 @@ describe("BookingActionsBar", () => {
     );
     await waitFor(() =>
       expect(toast.success).toHaveBeenCalledWith("Appointment cancelled", {
-        description: "€45 refund on its way.",
+        description: copy.cancelBooking.refundOnItsWay("€45"),
       }),
     );
   });
@@ -225,14 +226,14 @@ describe("BookingActionsBar", () => {
     await userEvent.click(screen.getByRole("button", { name: /cancel appointment/i }));
     const dialog = await screen.findByRole("dialog", { name: /cancel this appointment/i });
     expect(within(dialog).queryByRole("radio")).not.toBeInTheDocument();
-    expect(dialog).toHaveTextContent("Nothing has been paid online");
+    expect(dialog).toHaveTextContent(copy.refunds.nothingPaid);
     await userEvent.click(lastButton(/^cancel appointment$/i));
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith("Already started"));
     expect(requestBody(api, "/cancel")).toMatchObject({ refund: "none" });
     expect(screen.getByRole("dialog")).toBeInTheDocument();
   });
 
-  it("offers no online refund for money taken in person, and says to return it at the venue", async () => {
+  it("offers no online refund for money taken in person, and says to give it back in person", async () => {
     const api = mockApi((method, path) => (path.endsWith("/cancel") ? booking({ status: "cancelled" }) : {}));
     renderDashboard(
       <BookingActionsBar
@@ -242,9 +243,7 @@ describe("BookingActionsBar", () => {
     await userEvent.click(screen.getByRole("button", { name: /cancel appointment/i }));
     const dialog = await screen.findByRole("dialog", { name: /cancel this appointment/i });
     expect(within(dialog).queryByRole("radio")).not.toBeInTheDocument();
-    expect(dialog).toHaveTextContent(
-      "Nothing has been paid online, so there's nothing to refund. €45 paid in person isn't refunded online — return it at the venue.",
-    );
+    expect(dialog).toHaveTextContent(`${copy.refunds.nothingPaid} ${copy.refunds.paidInPerson("€45")}`);
     await userEvent.click(lastButton(/^cancel appointment$/i));
     await waitFor(() => expect(requestBody(api, "/cancel")).toMatchObject({ refund: "none" }));
     await waitFor(() => expect(toast.success).toHaveBeenCalledWith("Appointment cancelled", undefined));
@@ -277,6 +276,6 @@ describe("BookingActionsBar", () => {
   it("says there is nothing to do yet for an outcome recorded before the start", () => {
     mockApi(() => ({}));
     renderDashboard(<BookingActionsBar booking={booking({ status: "completed" })} />);
-    expect(screen.getByText("No actions available yet.")).toBeInTheDocument();
+    expect(screen.getByText(copy.bookingActions.nothingYet)).toBeInTheDocument();
   });
 });
