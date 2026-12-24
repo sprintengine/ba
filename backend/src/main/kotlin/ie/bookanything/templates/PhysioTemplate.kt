@@ -21,7 +21,7 @@ object PhysioTemplate {
         setup = BusinessSetup(
             name = "Riverside Physiotherapy",
             industry = "physio",
-            description = "Physiotherapy for sports injuries, back and neck pain, and recovery after surgery.",
+            description = "We help people with sports injuries, back and neck pain, and getting strong again after surgery.",
             vocabulary = Vocabulary("Therapist", "Therapists", "Client", "Clients", "Appointment", "Appointments"),
             branding = Branding(primaryColor = "#0f766e"),
             policies = Policies(
