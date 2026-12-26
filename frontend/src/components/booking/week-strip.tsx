@@ -158,7 +158,6 @@ export function WeekStrip({
                 type="button"
                 disabled={disabled}
                 aria-pressed={selected}
-                aria-label={locked ? calendarPicker.lockedDay(day) : day}
                 onClick={() => onDateChange(d)}
                 className={cn(
                   "relative flex h-[4.25rem] flex-col items-center justify-center gap-1 rounded-xl border text-center transition-[background-color,border-color,color] duration-150 outline-none",
@@ -170,10 +169,16 @@ export function WeekStrip({
                       : "border-border bg-surface shadow-xs active:scale-95 dark:bg-surface-raised",
                 )}
               >
-                <span className={cn("text-2xs font-medium uppercase", !selected && "text-subtle-foreground")}>
+                <span className="sr-only">{locked ? calendarPicker.lockedDay(day) : day}</span>
+                <span
+                  aria-hidden
+                  className={cn("text-2xs font-medium uppercase", !selected && "text-subtle-foreground")}
+                >
                   {formatDate(d, "UTC", "weekday", locale)}
                 </span>
-                <span className="tnum text-base leading-none font-semibold">{Number(d.slice(8))}</span>
+                <span aria-hidden className="tnum text-base leading-none font-semibold">
+                  {Number(d.slice(8))}
+                </span>
                 {locked ? (
                   <Lock
                     aria-hidden

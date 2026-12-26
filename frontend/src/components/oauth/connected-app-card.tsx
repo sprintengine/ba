@@ -34,8 +34,8 @@ export function ConnectedAppCard({ app, timeZone }: { app: ConnectedApp; timeZon
       <Avatar name={app.name} size="lg" shape="square" />
       <div className="flex min-w-0 flex-1 flex-col gap-3">
         <div className="flex flex-col gap-1">
-          <div className="flex min-w-0 items-center gap-2">
-            <h2 className="truncate text-base font-semibold tracking-tight">{app.name}</h2>
+          <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+            <h2 className="min-w-0 text-base font-semibold tracking-tight break-words">{app.name}</h2>
             <Badge tone={app.audience === "business" ? "brand" : "neutral"} className="shrink-0">
               {app.audience === "business" ? connectedApps.forBusinesses : connectedApps.forBookings}
             </Badge>
@@ -47,9 +47,9 @@ export function ConnectedAppCard({ app, timeZone }: { app: ConnectedApp; timeZon
                 {website}
               </span>
             )}
-            <span className="inline-flex min-w-0 items-center gap-1.5">
-              <CornerDownLeft className="size-3.5 shrink-0" aria-hidden />
-              <span className="truncate">{connectedApps.returnsTo(app.redirectHost)}</span>
+            <span className="inline-flex min-w-0 items-start gap-1.5">
+              <CornerDownLeft className="mt-px size-3.5 shrink-0" aria-hidden />
+              <span className="min-w-0 break-words">{connectedApps.returnsTo(app.redirectHost)}</span>
             </span>
           </div>
         </div>

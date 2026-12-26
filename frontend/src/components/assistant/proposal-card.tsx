@@ -7,9 +7,11 @@ import { errorMessage } from "@/lib/api/client";
 import { useConfirmAction, useRejectAction } from "@/lib/api/hooks";
 import type { AssistantAction, AssistantActionStatus } from "@/lib/api/types";
 import { useCurrentBusiness } from "@/lib/business/business-context";
-import { formatTime } from "@/lib/format";
+import { formatRelativeDay, formatTime } from "@/lib/format";
+import { todayInTz, toPlainDate } from "@/lib/format/datetime";
 import { cn } from "@/lib/utils";
 import { changeCard } from "@/lib/copy/account";
+import { timeWords } from "@/lib/copy/shared";
 import { dashboardHref } from "@/components/shells/dashboard-nav";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -71,6 +73,16 @@ export function dashboardWhere(business: { slug: string; timezone: string; local
   };
 }
 
+/** When a proposal lapses, with the day unless it's today. */
+function untilWhen(expiresAt: string, { timezone, locale }: ProposalWhere) {
+  const today = toPlainDate(expiresAt, timezone) === todayInTz(timezone);
+  const day = formatRelativeDay(expiresAt, timezone, locale);
+  return changeCard.until(
+    formatTime(expiresAt, timezone, locale),
+    today ? null : day === timeWords.tomorrow ? day.toLowerCase() : day,
+  );
+}
+
 /** What deciding a proposal takes: a confirm and a decline mutation keyed by the action id (Bo's, or an AI app's). */
 type Decide = {
   mutate: (id: string, options: { onError: (err: unknown) => void }) => void;
@@ -106,6 +118,8 @@ export function ProposalView({
   const p = action.proposal;
   const pending = action.status === "pending";
   const titleId = `proposal-${action.id}`;
+  // A change to one booking sums itself up with that booking, which is listed below with its details.
+  const onlyItem = p.items.length === 1 && p.items.every((item) => p.summary.includes(item.title));
 
   const run = (m: Decide) => {
     setError(null);
@@ -125,7 +139,7 @@ export function ProposalView({
           <Heading id={titleId} className="text-sm font-semibold">
             {p.title}
           </Heading>
-          <p className="mt-0.5 text-sm text-muted-foreground">{p.summary}</p>
+          {!onlyItem && <p className="mt-0.5 text-sm text-muted-foreground">{p.summary}</p>}
         </div>
         <Badge tone={STATUS[action.status].tone} className="shrink-0">
           {STATUS[action.status].label}
@@ -200,8 +214,7 @@ export function ProposalView({
             {changeCard.decline}
           </Button>
           <span className="ml-auto flex items-center gap-1 text-xs text-subtle-foreground">
-            <Clock className="size-3" aria-hidden />{" "}
-            {changeCard.until(formatTime(action.expiresAt, where.timezone, where.locale))}
+            <Clock className="size-3" aria-hidden /> {untilWhen(action.expiresAt, where)}
           </span>
         </div>
       )}

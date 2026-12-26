@@ -16,11 +16,6 @@ export function creditsTone(c: AiCredits): CreditsTone {
   return c.runningLow ? "low" : "ok";
 }
 
-/** Share of the allowance used, 0–100 (capped; overage shows as 100). */
-export function creditsPercent(c: AiCredits): number {
-  return c.limit <= 0 ? 100 : Math.min(100, Math.round((c.used / c.limit) * 100));
-}
-
 /** Whether an AI request can start (the server enforces this too). */
 export function canUseCredits(c: AiCredits): boolean {
   return !c.limitReached;

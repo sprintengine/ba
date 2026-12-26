@@ -8,6 +8,7 @@ import type { Booking } from "@/lib/api/types";
 import { useBookings } from "@/lib/api/hooks";
 import { overview } from "@/lib/copy/dashboard";
 import { groupSessions } from "@/lib/dashboard/calendar-layout";
+import { todaysBookings } from "@/lib/dashboard/overview";
 import { addDaysToPlainDate } from "@/lib/format";
 import { todayInTz, toPlainDate } from "@/lib/format/datetime";
 import { cn } from "@/lib/utils";
@@ -127,8 +128,9 @@ function DayAfter({
   const fmt = useFmt();
   const business = useCurrentBusiness();
   const tomorrow = addDaysToPlainDate(todayInTz(business.timezone, now), 1);
-  const later = useBookings(business.id, { from: tomorrow, limit: 12 });
-  const items = later.data?.items ?? [];
+  const later = useBookings(business.id, { from: tomorrow, limit: 30 });
+  // Only what still stands: a cancelled booking is no reason to be in at 9.
+  const items = todaysBookings(later.data?.items ?? []);
   const day = items[0] && toPlainDate(items[0].start, business.timezone);
   const onDay = items.filter((b) => toPlainDate(b.start, business.timezone) === day);
   const sessions = groupSessions(onDay).slice(0, NEXT_DAY_ROWS);
@@ -219,7 +221,7 @@ function OrderRow({
             {b.resources.length ? ` · ${b.resources.map((r) => r.name).join(", ")}` : ""}
           </span>
         </span>
-        <span className="hidden shrink-0 items-center gap-1.5 sm:flex">
+        <span className="flex shrink-0 items-center gap-1.5">
           <BookingExceptions status={b.status} />
         </span>
       </span>

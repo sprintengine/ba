@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils";
 import { checkStep, pagePreview } from "@/lib/copy/setup";
 import { BusinessTile } from "@/components/shells/business-tile";
 import { Button } from "@/components/ui/button";
+import { Notice } from "@/components/ui/notice";
 import { PUBLIC_HOST } from "./slug-field";
 
 type ReadyPanelProps = {
@@ -179,12 +180,9 @@ function ProblemsCard({
         </div>
       )}
       {rootError && (
-        <p
-          role="alert"
-          className="rounded-lg border border-danger-border bg-danger-soft px-3 py-2 text-xs text-danger-soft-foreground"
-        >
+        <Notice role="alert" tone="danger">
           {rootError}
-        </p>
+        </Notice>
       )}
       <Button
         variant="primary"

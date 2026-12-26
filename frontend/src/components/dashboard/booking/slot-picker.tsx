@@ -14,6 +14,7 @@ import { cn } from "@/lib/utils";
 import { errorMessage } from "@/lib/api/client";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Notice } from "@/components/ui/notice";
 import { useFmt } from "../common";
 
 /**
@@ -83,15 +84,17 @@ export function SlotPicker({
   }
   if (availability.isError) {
     return (
-      <div
+      <Notice
         role="alert"
-        className="flex items-center justify-between gap-3 rounded-lg border border-danger-border bg-danger-soft px-3 py-2.5 text-sm text-danger-soft-foreground"
+        tone="danger"
+        action={
+          <Button size="xs" variant="secondary" onClick={() => availability.refetch()}>
+            <RotateCw /> {errorState.tryAgain}
+          </Button>
+        }
       >
-        <span>{errorMessage(availability.error)}</span>
-        <Button size="xs" variant="secondary" onClick={() => availability.refetch()}>
-          <RotateCw /> {errorState.tryAgain}
-        </Button>
-      </div>
+        {errorMessage(availability.error)}
+      </Notice>
     );
   }
   if (daySlots.length === 0) {

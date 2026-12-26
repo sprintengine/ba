@@ -108,7 +108,7 @@ export function TogglePill({
       aria-label={label}
       onClick={() => onPressedChange(!pressed)}
       className={cn(
-        "inline-flex h-9 min-w-11 items-center justify-center rounded-lg border px-2.5 text-sm font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring",
+        "inline-flex h-9 min-w-11 items-center justify-center rounded-lg border px-2.5 text-sm font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:h-11",
         pressed
           ? "border-primary bg-primary text-primary-foreground shadow-button"
           : "border-border bg-surface text-muted-foreground hover:border-border-strong hover:text-foreground dark:bg-surface-raised",

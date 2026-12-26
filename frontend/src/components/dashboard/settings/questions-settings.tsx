@@ -180,7 +180,7 @@ export function QuestionsSettings() {
                     </>
                   }
                   meta={
-                    <span className="truncate text-[0.8125rem] leading-5 text-muted-foreground">
+                    <span className="text-[0.8125rem] leading-5 text-muted-foreground">
                       {KIND_LABEL[q.kind]}
                       {q.kind === "select" ? `: ${q.options.join(", ")}` : ""} · {serviceName(q.serviceId)}
                     </span>

@@ -8,7 +8,7 @@ import { useVocabulary } from "@/lib/vocabulary";
 import { Drawer, DrawerContent, DrawerTitle, DrawerTrigger } from "@/components/ui/drawer";
 import { shellThemeProps } from "@/components/shells/public-booking-shell";
 import { cancellationSummary, paymentModeCopy } from "@/lib/booking/copy";
-import type { Quote } from "@/lib/booking/quote";
+import { priceLabel, type Quote } from "@/lib/booking/quote";
 import { chosenExtras, resourceChoiceName, type Selection } from "@/lib/booking/selection";
 import type { StepId } from "@/lib/booking/steps";
 import { bookingSummary, serviceStep } from "@/lib/copy/booking";
@@ -73,11 +73,16 @@ export function BookingPromises({ business, takesOnlinePayment }: SummaryProps) 
   );
 }
 
+/** Whether the service has options and none is chosen yet. */
+const optionToChoose = ({ service, selection }: SummaryProps) =>
+  !!service && service.options.length > 0 && selection.optionId === null;
+
 /** Desktop sticky summary. */
 export function BookingSummaryCard(props: SummaryProps) {
   const { business, service, selection, quote, onEdit, steps } = props;
   const { v } = useVocabulary();
   const rows = useRows(props);
+  const optionLeft = optionToChoose(props);
   const locale = business.locale;
   const cur = business.currency;
   return (
@@ -118,11 +123,12 @@ export function BookingSummaryCard(props: SummaryProps) {
         {/* The one thing left to choose, so the receipt reads as filling in. */}
         {service && !selection.time && (
           <li className="mx-3 mt-1 border-t border-dashed border-border pt-2.5 text-sm text-subtle-foreground">
-            {bookingSummary.chooseTime}
+            {optionLeft ? bookingSummary.chooseOption : bookingSummary.chooseTime}
           </li>
         )}
       </ul>
-      {quote && service && (
+      {/* Before an option is chosen the quote is only the cheapest one, not what this will cost. */}
+      {quote && service && !optionLeft && (
         <div className="flex flex-col gap-3 border-t border-border-subtle pt-3">
           <QuoteBreakdown quote={quote} currency={cur} locale={locale} variant="summary" />
           {paymentModeCopy(quote, cur, locale) && (
@@ -177,12 +183,17 @@ export function MobileSummaryBar({
               <button
                 type="button"
                 className="flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-lg py-1 text-left focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-                aria-label={bookingSummary.show(v("booking"))}
               >
+                <span className="sr-only">{bookingSummary.show(v("booking"))}</span>
                 <span className="flex min-w-0 flex-col">
                   <span className="truncate text-sm font-medium">{service.name}</span>
                   <span className="tnum truncate text-xs text-muted-foreground">
-                    {[when, formatPrice(quote.totalCents, business.currency, { locale: business.locale })]
+                    {[
+                      when,
+                      optionToChoose(props)
+                        ? priceLabel(service, business.currency, { locale: business.locale })
+                        : formatPrice(quote.totalCents, business.currency, { locale: business.locale }),
+                    ]
                       .filter(Boolean)
                       .join(" · ")}
                   </span>

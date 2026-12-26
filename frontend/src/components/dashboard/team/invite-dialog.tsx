@@ -18,6 +18,7 @@ import { Input } from "@/components/ui/input";
 import { RadioCard, RadioCards } from "@/components/ui/radio-group";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "@/components/ui/toast";
+import { Notice } from "@/components/ui/notice";
 
 const inviteSchema = z.object({
   email: z.email(copy.emailMissing),
@@ -118,10 +119,7 @@ export function InviteDialog({
         </FormField>
       )}
       {limit && (
-        <div
-          role="alert"
-          className="rounded-lg border border-warning-border bg-warning-soft px-3 py-2.5 text-sm text-warning-soft-foreground"
-        >
+        <Notice role="alert">
           {limit}{" "}
           {perms.manageBilling && (
             <Link
@@ -131,7 +129,7 @@ export function InviteDialog({
               {copy.seePlans}
             </Link>
           )}
-        </div>
+        </Notice>
       )}
       <FormRootError />
     </FormDialog>

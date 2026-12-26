@@ -20,7 +20,7 @@ export type Measure = "bookings" | "revenue";
 type Row = { date: string; value: number };
 
 /** Room one date label ("14 Sept") needs on the x-axis, so they never run into each other on a phone. */
-const TICK_SLOT_PX = 52;
+const TICK_SLOT_PX = 56;
 
 /**
  * Bookings or revenue per day as a bar chart. Recharts is heavy, so the reports page loads this file on demand
@@ -71,7 +71,7 @@ export function DayChart({ data, measure }: { data: ReportSummary; measure: Meas
             axisLine={{ stroke: "var(--chart-axis)" }}
             ticks={ticks}
             interval={0}
-            tick={{ fill: "var(--subtle-foreground)", fontSize: 11 }}
+            tick={{ fill: "var(--subtle-foreground)", fontSize: 12 }}
             tickFormatter={(d: string) => fmt.date(d, "short")}
           />
           <YAxis
@@ -79,7 +79,7 @@ export function DayChart({ data, measure }: { data: ReportSummary; measure: Meas
             axisLine={false}
             width={yAxisWidth}
             allowDecimals={false}
-            tick={{ fill: "var(--subtle-foreground)", fontSize: 11 }}
+            tick={{ fill: "var(--subtle-foreground)", fontSize: 12 }}
             tickFormatter={tick}
           />
           <ChartTooltip

@@ -115,6 +115,7 @@ test("the AI credits meter is in Settings → Billing", async ({ page, request }
   await expect(meter).toBeVisible({ timeout: 30_000 });
   // Nothing used yet, whatever the Free plan's configured allowance is.
   await expect(meter).toHaveAttribute("aria-valuenow", "0");
-  await page.getByRole("radio", { name: aiCredits.daily.table }).click();
-  await expect(page.getByRole("table")).toBeVisible();
+  // With nothing to draw it says so, instead of an empty chart.
+  await expect(page.getByText(aiCredits.uses.none)).toBeVisible();
+  await expect(page.getByRole("heading", { name: aiCredits.daily.title })).toHaveCount(0);
 });

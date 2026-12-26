@@ -96,9 +96,15 @@ export function OfferEditor({
           <LimitsFields />
           <FormRootError />
         </div>
-        <aside className="border-t border-border-subtle bg-surface-sunken/60 px-5 py-6 lg:overflow-y-auto lg:border-t-0 lg:border-l">
+        <div
+          // It scrolls on its own beside the form, so the keyboard can reach it.
+          role="region"
+          tabIndex={0}
+          aria-labelledby="affected-times"
+          className="focus-ring border-t border-border-subtle bg-surface-sunken/60 px-5 py-6 lg:overflow-y-auto lg:border-t-0 lg:border-l"
+        >
           <AffectedSlotsPreview delay={previewDelay} />
-        </aside>
+        </div>
       </div>
     </FormSheet>
   );

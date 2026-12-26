@@ -94,6 +94,7 @@ describe("AI usage card", () => {
     );
     renderDashboard(<AiUsageCard />, "owner", ASSISTANT_ON);
     expect(await screen.findByText(aiCredits.uses.none)).toBeInTheDocument();
+    expect(screen.queryByText(aiCredits.daily.title)).not.toBeInTheDocument();
     expect(screen.getByText(aiCredits.noModel)).toBeInTheDocument();
     expect(screen.queryByRole("status")).not.toBeInTheDocument();
   });

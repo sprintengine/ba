@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ArrowLeftRight, CircleCheck, CornerDownLeft, Globe, Store, TriangleAlert } from "lucide-react";
+import { ArrowLeftRight, CircleCheck, CornerDownLeft, Globe, Store } from "lucide-react";
 import { errorMessage } from "@/lib/api/client";
 import { useAuthorizeDecision } from "@/lib/api/hooks";
 import type { AuthorizeCheck, AuthorizeRequest, ConsentBusiness } from "@/lib/api/types";
@@ -16,6 +16,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardFooter } from "@/components/ui/card";
 import { toast } from "@/components/ui/toast";
+import { Notice } from "@/components/ui/notice";
+import { textLink } from "@/components/ui/text-link";
 import { ScopeList } from "./scope-list";
 
 export type Consent = Extract<AuthorizeCheck, { type: "consent" }>;
@@ -103,12 +105,7 @@ export function ConsentCard({
 
         <p className="text-xs text-subtle-foreground">
           {consentCopy.stop}{" "}
-          <a
-            href={CONNECTED_APPS_PATH}
-            target="_blank"
-            rel="noopener"
-            className="text-brand underline-offset-4 hover:underline"
-          >
+          <a href={CONNECTED_APPS_PATH} target="_blank" rel="noopener" className={textLink}>
             {consentCopy.connectedApps}
           </a>
         </p>
@@ -210,15 +207,9 @@ function RedirectNotice({ host }: { host: string }) {
 
 function LocalOnlyWarning() {
   return (
-    <div
-      role="note"
-      className="flex gap-3 rounded-xl border border-warning-border bg-warning-soft px-4 py-3 text-sm text-warning-soft-foreground"
-    >
-      <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
-      <p>
-        <RichText text={consentCopy.onDevice} />
-      </p>
-    </div>
+    <Notice role="note">
+      <RichText text={consentCopy.onDevice} />
+    </Notice>
   );
 }
 

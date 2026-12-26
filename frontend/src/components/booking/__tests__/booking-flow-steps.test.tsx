@@ -3,6 +3,7 @@
  * deals, pay at venue), submitting (payment redirect, approval requests, errors) and accessibility per step.
  * The basic walk, retries and the time step's windows are in booking-flow.test.tsx.
  */
+import { containing } from "@/test/containing";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -526,8 +527,8 @@ describe("mobile summary", () => {
     renderFlow();
     await u.click(screen.getByRole("button", { name: /Sports massage/ }));
     await u.click(await screen.findByRole("radio", { name: /30 minutes/ }));
-    const bar = screen.getByRole("button", { name: bookingSummary.show("appointment") });
-    expect(bar).toHaveTextContent("Sports massage€40");
+    const bar = screen.getByRole("button", { name: containing(bookingSummary.show("appointment")) });
+    expect(bar).toHaveTextContent(/Sports massage\s*€40$/);
     await u.click(bar);
     const drawer = await screen.findByRole("dialog", { name: "Your appointment" });
     expect(within(drawer).getByText("Sports massage")).toBeInTheDocument();

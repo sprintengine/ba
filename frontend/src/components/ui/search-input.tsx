@@ -6,6 +6,7 @@ import { useDebouncedValue } from "@/lib/hooks/use-debounced-value";
 import { cn } from "@/lib/utils";
 import { controls } from "@/lib/copy/shared";
 import { Input, type InputProps } from "./input";
+import { touchHitArea } from "./touch";
 
 /**
  * A search box: the search icon, and a "Clear search" button once there is text. Controlled by the raw text;
@@ -36,7 +37,10 @@ export function SearchInput({
               type="button"
               aria-label={controls.clearSearch}
               onClick={() => onValueChange("")}
-              className="rounded p-0.5 hover:text-foreground"
+              className={cn(
+                "-mr-1 inline-flex size-6 items-center justify-center rounded-md hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+                touchHitArea,
+              )}
             >
               <X />
             </button>

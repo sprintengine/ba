@@ -1,8 +1,9 @@
 import Link from "next/link";
-import { ChevronDown, TriangleAlert } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 import { legalPage, type LegalBlock, type LegalCopy } from "@/lib/copy/legal";
 import { cn } from "@/lib/utils";
 import { RichText } from "@/components/common/rich-text";
+import { Notice } from "@/components/ui/notice";
 import { Container, Eyebrow } from "../section";
 import { LegalToc } from "./legal-toc";
 
@@ -42,7 +43,13 @@ function Block({ block }: { block: LegalBlock }) {
       </ul>
     );
   return (
-    <div className="mt-5 overflow-x-auto rounded-xl border border-border">
+    <div
+      // Wider than a phone, so it can be focused and scrolled with the keyboard.
+      tabIndex={0}
+      role="region"
+      aria-label={block.table.columns.join(", ")}
+      className="focus-ring mt-5 overflow-x-auto rounded-xl border border-border"
+    >
       <table className="w-full min-w-[32rem] border-collapse text-sm">
         <thead className="bg-surface-sunken text-left text-xs text-subtle-foreground">
           <tr>
@@ -89,16 +96,13 @@ export function LegalDocument({
         <p className="mt-3 text-base text-muted-foreground">{summary}</p>
       </header>
 
-      <div
+      <Notice
         role="note"
         aria-label={legalPage.draftLabel}
-        className="mt-6 flex max-w-3xl gap-3 rounded-lg bg-warning-soft px-4 py-3 text-sm leading-6 text-warning-soft-foreground"
+        className="mt-6 max-w-3xl leading-6 [&_strong]:font-semibold"
       >
-        <TriangleAlert className="mt-1 size-4 shrink-0" aria-hidden />
-        <p className="[&_strong]:font-semibold">
-          <RichText text={legalPage.draft} />
-        </p>
-      </div>
+        <RichText text={legalPage.draft} />
+      </Notice>
 
       <div className="mt-10 grid gap-12 lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-16">
         <aside className="hidden lg:block">
@@ -137,7 +141,7 @@ export function LegalDocument({
             </ol>
           </details>
 
-          <article className="max-w-[68ch] text-[0.9375rem] leading-7 text-foreground/90 [&_a]:text-brand [&_a]:underline-offset-4 [&_a:hover]:underline [&_h3]:mt-8 [&_h3]:text-base [&_h3]:font-semibold [&_h3]:text-foreground [&_li]:mt-2 [&_li]:pl-1 [&_ol]:mt-4 [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:mt-4 [&_strong]:font-semibold [&_strong]:text-foreground [&_ul]:mt-4 [&_ul]:list-disc [&_ul]:pl-5 [&_ul]:marker:text-subtle-foreground">
+          <article className="max-w-[68ch] text-[0.9375rem] leading-7 text-foreground/90 [&_a]:text-brand [&_a]:underline [&_a]:decoration-current/40 [&_a]:underline-offset-4 [&_a:hover]:decoration-current [&_h3]:mt-8 [&_h3]:text-base [&_h3]:font-semibold [&_h3]:text-foreground [&_li]:mt-2 [&_li]:pl-1 [&_ol]:mt-4 [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:mt-4 [&_strong]:font-semibold [&_strong]:text-foreground [&_ul]:mt-4 [&_ul]:list-disc [&_ul]:pl-5 [&_ul]:marker:text-subtle-foreground">
             {sections.map((s, i) => (
               <section
                 key={s.id}

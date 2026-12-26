@@ -26,12 +26,12 @@ import {
   type SubmitHandler,
   type UseFormReturn,
 } from "react-hook-form";
-import { CircleAlert } from "lucide-react";
 import { isApiError } from "@/lib/api/client";
 import { cn } from "@/lib/utils";
 import { requestErrors } from "@/lib/copy/shared";
 import { Button, type ButtonProps } from "./button";
 import { Field, type FieldProps } from "./field";
+import { Notice } from "./notice";
 
 type FormProps<T extends FieldValues> = Omit<React.ComponentProps<"form">, "onSubmit"> & {
   form: UseFormReturn<T>;
@@ -84,16 +84,9 @@ export function FormRootError({ className }: { className?: string }) {
   const message = errors.root?.message;
   if (!message) return null;
   return (
-    <div
-      role="alert"
-      className={cn(
-        "flex animate-fade-in items-start gap-2 rounded-lg border border-danger-border bg-danger-soft px-3 py-2.5 text-sm text-danger-soft-foreground",
-        className,
-      )}
-    >
-      <CircleAlert className="mt-0.5 size-4 shrink-0" />
-      <span>{message}</span>
-    </div>
+    <Notice role="alert" tone="danger" className={className}>
+      {message}
+    </Notice>
   );
 }
 

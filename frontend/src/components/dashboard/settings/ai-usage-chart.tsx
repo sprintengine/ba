@@ -17,7 +17,7 @@ import { aiCredits } from "@/lib/copy/settings";
 import { useFmt } from "../common";
 
 /** Room one date label ("14 Oct") needs on the x-axis, so they never run into each other on a phone. */
-const TICK_SLOT_PX = 52;
+const TICK_SLOT_PX = 56;
 const Y_AXIS_WIDTH = 40;
 
 /**
@@ -41,14 +41,14 @@ export function DailyChart({ usage }: { usage: AiUsage }) {
             tickLine={false}
             axisLine={{ stroke: "var(--chart-axis)" }}
             interval={interval}
-            tick={{ fill: "var(--subtle-foreground)", fontSize: 11 }}
+            tick={{ fill: "var(--subtle-foreground)", fontSize: 12 }}
             tickFormatter={(d: string) => fmt.date(d, "short")}
           />
           <YAxis
             tickLine={false}
             axisLine={false}
             width={Y_AXIS_WIDTH}
-            tick={{ fill: "var(--subtle-foreground)", fontSize: 11 }}
+            tick={{ fill: "var(--subtle-foreground)", fontSize: 12 }}
           />
           <ChartTooltip
             cursor={{ fill: "var(--accent)", opacity: 0.6 }}

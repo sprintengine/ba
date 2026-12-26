@@ -8,6 +8,7 @@ import { openingWords } from "@/lib/copy/settings";
 import { DEFAULT_LOCALE } from "@/lib/format/locale";
 import { scheduleSummary, whoLabel } from "@/lib/releases/text";
 import { dashboardHref } from "@/components/shells/dashboard-nav";
+import { textLink } from "@/components/ui/text-link";
 
 /**
  * In the service editor: the active release schedules that decide when this service's days open (§21), so the "Book
@@ -34,10 +35,7 @@ export function ServiceReleaseNote({ serviceId }: { serviceId: string | null }) 
             {scheduleSummary(s, locale)}
           </p>
         ))}
-        <Link
-          href={dashboardHref(business.slug, "settings/release-schedules")}
-          className="font-medium text-brand underline-offset-4 hover:underline"
-        >
+        <Link href={dashboardHref(business.slug, "settings/release-schedules")} className={textLink}>
           {openingWords.settingsLink}
         </Link>
       </div>

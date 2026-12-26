@@ -11,6 +11,7 @@ import { Textarea } from "@/components/ui/textarea";
 import type { DetailsValues, Question } from "@/lib/booking/details-schema";
 import { detailsStep } from "@/lib/copy/booking";
 import { questionAnswerInput } from "@/components/common/question-answer-input";
+import { textLink } from "@/components/ui/text-link";
 
 export const DETAILS_FORM_ID = "booking-details";
 
@@ -42,10 +43,7 @@ export function DetailsStep({
     >
       {!signedInAs && (
         <p className="text-sm text-muted-foreground">
-          <RichText
-            text={detailsStep.signIn(signInHref)}
-            linkClassName="font-medium text-brand underline-offset-4 hover:underline"
-          />
+          <RichText text={detailsStep.signIn(signInHref)} linkClassName={textLink} />
         </p>
       )}
 

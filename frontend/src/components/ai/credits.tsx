@@ -4,13 +4,15 @@ import Link from "next/link";
 import { aiCredits as copy } from "@/lib/copy/settings";
 import { AiIcon } from "@/components/brand/logo";
 import type { AiCredits } from "@/lib/api/types";
-import { creditsPercent, creditsTone, formatCredits } from "@/lib/ai/credits";
+import { creditsTone, formatCredits } from "@/lib/ai/credits";
 import { useCurrentBusiness, usePermissions } from "@/lib/business/business-context";
 import { formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { dashboardHref } from "@/components/shells/dashboard-nav";
+import { Notice } from "@/components/ui/notice";
+import { Meter } from "@/components/ui/meter";
 
-const TONE_BAR = { ok: "bg-brand", low: "bg-warning", out: "bg-danger" } as const;
+const METER_TONE = { ok: "brand", low: "warning", out: "danger" } as const;
 
 /** The credits bar: "42 of 200 used" with a meter (tone follows how much is left). */
 export function CreditsMeter({
@@ -23,8 +25,6 @@ export function CreditsMeter({
   className?: string;
 }) {
   const business = useCurrentBusiness();
-  const tone = creditsTone(credits);
-  const pct = creditsPercent(credits);
   return (
     <div className={cn("flex flex-col gap-2", className)}>
       <div className="flex items-baseline justify-between gap-3 text-sm">
@@ -33,20 +33,13 @@ export function CreditsMeter({
           {formatCredits(credits.used, business.locale)} / {formatCredits(credits.limit, business.locale)}
         </span>
       </div>
-      <div
-        className="h-2 overflow-hidden rounded-full bg-muted"
-        role="meter"
-        aria-label={label}
-        aria-valuemin={0}
-        aria-valuemax={credits.limit}
-        aria-valuenow={Math.min(credits.used, credits.limit)}
-        aria-valuetext={copy.left(formatCredits(credits.remaining, business.locale))}
-      >
-        <div
-          className={cn("h-full rounded-full transition-[width] duration-500", TONE_BAR[tone])}
-          style={{ width: `${pct}%` }}
-        />
-      </div>
+      <Meter
+        label={label}
+        value={credits.used}
+        max={credits.limit}
+        valueText={copy.left(formatCredits(credits.remaining, business.locale))}
+        tone={METER_TONE[creditsTone(credits)]}
+      />
       <p className="text-xs text-muted-foreground">
         {copy.resets(
           formatCredits(credits.remaining, business.locale),
@@ -69,18 +62,13 @@ export function CreditsNotice({ credits, className }: { credits: AiCredits; clas
   if (tone === "ok") return null;
   const resets = formatDate(credits.resetsOn, business.timezone, "dayMonth", business.locale);
   return (
-    <div
+    <Notice
       role="status"
-      className={cn(
-        "flex items-start gap-2.5 rounded-xl border px-3 py-2.5 text-sm",
-        tone === "out"
-          ? "border-danger-border bg-danger-soft text-danger-soft-foreground"
-          : "border-warning-border bg-warning-soft text-warning-soft-foreground",
-        className,
-      )}
+      tone={tone === "out" ? "danger" : "warning"}
+      icon={<AiIcon />}
+      className={className}
     >
-      <AiIcon className="mt-1 shrink-0" />
-      <p className="flex-1">
+      <p>
         {tone === "out" ? (
           <>
             <strong className="font-medium">{copy.usedUp}</strong> {copy.usedUpNext(resets)}
@@ -100,6 +88,6 @@ export function CreditsNotice({ credits, className }: { credits: AiCredits; clas
           </Link>
         )}
       </p>
-    </div>
+    </Notice>
   );
 }

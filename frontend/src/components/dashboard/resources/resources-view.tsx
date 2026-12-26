@@ -283,7 +283,7 @@ function ResourcePanel({
                 · <Link2 className="size-3.5" /> {linkedTo}
               </span>
             )}
-            {resource.description && <span className="basis-full truncate">{resource.description}</span>}
+            {resource.description && <span className="max-w-prose basis-full">{resource.description}</span>}
           </p>
         </div>
         {canEditDetails && (

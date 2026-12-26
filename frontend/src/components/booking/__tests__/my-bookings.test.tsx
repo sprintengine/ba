@@ -207,6 +207,12 @@ describe("a booking card", () => {
     expect(screen.getAllByRole("button", { name: "Cancel" })).toHaveLength(2);
   });
 
+  it("names a timezone once over the list, or on each booking when they differ", async () => {
+    renderPage({ upcoming: [customerBooking({ id: "a", timezone: "Pacific/Honolulu" })] });
+    expect(await screen.findByText(/Times are in Honolulu time/)).toBeInTheDocument();
+    expect(screen.queryByText("Honolulu time")).not.toBeInTheDocument();
+  });
+
   it("makes one day of two timezones' Today", async () => {
     // Both of these are on "today" here, on different calendar dates.
     vi.useFakeTimers({ toFake: ["Date"] });
@@ -226,7 +232,9 @@ describe("a booking card", () => {
       ],
     });
     await screen.findAllByRole("article");
-    expect(screen.getAllByRole("heading", { level: 2, name: "Today" })).toHaveLength(1);
+    expect(screen.getAllByRole("heading", { level: 2, name: "Later · Today" })).toHaveLength(1);
+    expect(screen.getAllByText("Honolulu time").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Kiritimati time")).toHaveLength(1);
     vi.useRealTimers();
   });
 

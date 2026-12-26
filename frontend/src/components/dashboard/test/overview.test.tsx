@@ -130,7 +130,7 @@ describe("OverviewView", () => {
     expect(await screen.findByRole("dialog", { name: "Alex Morgan" }, LOAD)).toBeInTheDocument();
   });
 
-  it("keeps the service's colour off a cancelled booking, where its badge has to be read", async () => {
+  it("leaves a cancelled booking out of the next day, its count and its first time", async () => {
     const at = (hour: string) => ({
       start: `2099-10-02T${hour}:00:00+01:00`,
       end: `2099-10-02T${hour}:45:00+01:00`,
@@ -139,16 +139,17 @@ describe("OverviewView", () => {
     api({
       data: { ...overview, today: [] },
       pending: [
-        booking({ id: "on", customer: name("Sky Stands"), ...at("09") }),
-        booking({ id: "off", status: "cancelled", customer: name("Cass Gone"), ...at("10") }),
+        booking({ id: "off", status: "cancelled", customer: name("Cass Gone"), ...at("09") }),
+        booking({ id: "on", customer: name("Sky Stands"), ...at("10") }),
       ],
     });
     renderOverview();
     const later = await card("Today's appointments");
-    const row = async (who: string) =>
-      must((await later.findByText(who)).closest("button")).querySelector<HTMLElement>("[style]");
-    expect(await row("Sky Stands")).not.toBeNull();
-    expect(await row("Cass Gone")).toBeNull();
+    expect(await later.findByText("Sky Stands")).toBeInTheDocument();
+    expect(later.queryByText("Cass Gone")).not.toBeInTheDocument();
+    expect(
+      later.getByText(copy.overview.today.nextDay(copy.overview.today.tomorrow, 1, "appointment", "10:00")),
+    ).toBeInTheDocument();
   });
 
   it("says when nothing is booked today and offers to add a booking", async () => {

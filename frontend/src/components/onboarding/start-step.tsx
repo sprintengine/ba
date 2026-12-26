@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
+import { Notice } from "@/components/ui/notice";
 import { cn } from "@/lib/utils";
 import { startStep } from "@/lib/copy/setup";
 import { templateIcon } from "./template-icon";
@@ -78,14 +79,7 @@ export function StartStep({
           <span aria-hidden className="h-px flex-1 bg-border" />
         </div>
 
-        {templateError && (
-          <p
-            role="alert"
-            className="rounded-lg border border-warning-border bg-warning-soft px-3 py-2.5 text-sm text-warning-soft-foreground"
-          >
-            {templateError}
-          </p>
-        )}
+        {templateError && <Notice role="alert">{templateError}</Notice>}
 
         {templates.isPending ? (
           <div

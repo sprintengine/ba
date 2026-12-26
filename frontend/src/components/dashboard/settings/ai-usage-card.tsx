@@ -12,6 +12,7 @@ import { ErrorState } from "@/components/common/feedback";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Meter } from "@/components/ui/meter";
 import { useFmt } from "../common";
 import { SettingGroup, SettingRow } from "./settings-common";
 
@@ -36,6 +37,8 @@ function AiUsageDetails({ uses }: { uses: string }) {
   const usage = useAiUsage(business.id);
   const [asTable, setAsTable] = useState(false);
   const u = usage.data;
+  // Before the first use the breakdown says so: a chart would only show an empty scale.
+  const used = u?.byFeature.some((f) => f.requests > 0);
   return (
     <SettingGroup title={copy.title} description={copy.body(uses)}>
       {usage.isError ? (
@@ -56,22 +59,24 @@ function AiUsageDetails({ uses }: { uses: string }) {
           <SettingRow stacked>
             <FeatureBreakdown usage={u} />
           </SettingRow>
-          <SettingRow stacked>
-            <div className="flex items-center justify-between gap-3">
-              <h4 className="text-sm font-medium">{copy.daily.title}</h4>
-              <SegmentedControl
-                size="sm"
-                aria-label={copy.daily.view}
-                value={asTable ? "table" : "chart"}
-                onValueChange={(x) => setAsTable(x === "table")}
-                options={[
-                  { value: "chart", label: copy.daily.chart },
-                  { value: "table", label: copy.daily.table },
-                ]}
-              />
-            </div>
-            {asTable ? <DailyTable usage={u} /> : <DailyChart usage={u} />}
-          </SettingRow>
+          {used && (
+            <SettingRow stacked>
+              <div className="flex items-center justify-between gap-3">
+                <h4 className="text-sm font-medium">{copy.daily.title}</h4>
+                <SegmentedControl
+                  size="sm"
+                  aria-label={copy.daily.view}
+                  value={asTable ? "table" : "chart"}
+                  onValueChange={(x) => setAsTable(x === "table")}
+                  options={[
+                    { value: "chart", label: copy.daily.chart },
+                    { value: "table", label: copy.daily.table },
+                  ]}
+                />
+              </div>
+              {asTable ? <DailyTable usage={u} /> : <DailyChart usage={u} />}
+            </SettingRow>
+          )}
         </>
       )}
     </SettingGroup>
@@ -94,12 +99,7 @@ function FeatureBreakdown({ usage }: { usage: AiUsage }) {
               {copy.uses.credits} · {copy.uses.requests(r.requests)}
             </span>
           </div>
-          <div className="h-2 overflow-hidden rounded-full bg-muted" aria-hidden>
-            <div
-              className="h-full rounded-full bg-chart-1"
-              style={{ width: `${(r.credits / max) * 100}%` }}
-            />
-          </div>
+          <Meter label={null} value={r.credits} max={max} tone="chart" />
         </li>
       ))}
     </ul>

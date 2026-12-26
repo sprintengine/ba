@@ -126,6 +126,7 @@ export function BookingsResults({
                         <BookingRow
                           key={key}
                           booking={bookings[0]}
+                          selected={bookings[0].id === inspecting}
                           onOpen={() => openBooking(bookings[0].id)}
                         />
                       ) : (
@@ -133,7 +134,13 @@ export function BookingsResults({
                           <ClassRow bookings={bookings} open={opened.has(key)} onToggle={() => toggle(key)} />
                           {opened.has(key) &&
                             bookings.map((b) => (
-                              <BookingRow key={b.id} nested booking={b} onOpen={() => openBooking(b.id)} />
+                              <BookingRow
+                                key={b.id}
+                                nested
+                                booking={b}
+                                selected={b.id === inspecting}
+                                onOpen={() => openBooking(b.id)}
+                              />
                             ))}
                         </Fragment>
                       ),

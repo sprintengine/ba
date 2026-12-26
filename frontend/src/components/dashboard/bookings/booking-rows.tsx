@@ -75,16 +75,19 @@ function ServiceCell({ booking: b }: { booking: Booking }) {
 export function BookingRow({
   booking: b,
   onOpen,
+  selected,
   nested,
 }: {
   booking: Booking;
   onOpen: () => void;
+  /** Its details are open beside the table. */
+  selected?: boolean;
   /** One person in a class that's open: the class's row already says when and what. */
   nested?: boolean;
 }) {
   const fmt = useFmt();
   return (
-    <TableRow data-booking-row="" onActivate={onOpen}>
+    <TableRow data-booking-row="" data-state={selected ? "selected" : undefined} onActivate={onOpen}>
       <TableCell className="tnum whitespace-nowrap">{nested ? null : fmt.range(b.start, b.end)}</TableCell>
       <TableCell>
         <div className={cn("flex min-w-0 items-center gap-2.5", nested && "pl-6")}>
@@ -197,7 +200,7 @@ export function MobileRow({
             <span className="tnum shrink-0 text-sm">{fmt.price(b.priceCents, b.currency)}</span>
           </span>
           <span className="flex items-center justify-between gap-2">
-            <span className="truncate text-xs text-muted-foreground">
+            <span className="line-clamp-2 text-xs text-muted-foreground">
               {[b.service.name, withWhom(b)].filter(Boolean).join(" · ")}
             </span>
             <span className="flex shrink-0 items-center gap-1.5">

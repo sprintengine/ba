@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { useSearchParams } from "next/navigation";
-import { ArrowRight, CircleAlert, Lock } from "lucide-react";
+import { ArrowRight, Lock } from "lucide-react";
 import type { PublicService } from "@/lib/api/types";
 import { signInUrl } from "@/lib/auth/components";
 import { extrasStepDescription, submitLabel } from "@/lib/booking/copy";
@@ -22,6 +22,7 @@ import {
   timeStep,
 } from "@/lib/copy/booking";
 import { Button } from "@/components/ui/button";
+import { Notice } from "@/components/ui/notice";
 import { DETAILS_FORM_ID, DetailsStep } from "./details-step";
 import { ReviewStep } from "./review-step";
 import { NextSlotPicker } from "./next-slot-picker";
@@ -185,15 +186,7 @@ function resourceView(flow: BookingFlowModel, service: PublicService, v: Vocab):
 
 function TimeStep({ flow }: { flow: BookingFlowModel }) {
   const { business, time } = flow;
-  const notice = time.conflict && (
-    <div
-      role="alert"
-      className="flex animate-rise gap-3 rounded-xl border border-warning-border bg-warning-soft p-4 text-sm text-warning-soft-foreground"
-    >
-      <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
-      <p>{time.conflict}</p>
-    </div>
-  );
+  const notice = time.conflict && <Notice role="alert">{time.conflict}</Notice>;
   if (time.nextOnly) {
     const tz = business.timezone;
     return (

@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { toast } from "@/components/ui/toast";
+import { Notice } from "@/components/ui/notice";
 import { useFmt } from "../common";
 
 const link = bookingDetail.paymentLink;
@@ -44,8 +45,7 @@ export function HeldForPayment({
       </SheetHeader>
       <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-5 py-5">
         {booking.holdExpiresAt && (
-          <p className="flex items-start gap-2.5 rounded-lg border border-warning-border bg-warning-soft px-3 py-2.5 text-sm text-warning-soft-foreground">
-            <Timer className="mt-0.5 size-4 shrink-0" aria-hidden />
+          <Notice icon={<Timer />}>
             {words.body(
               fmt.time(booking.holdExpiresAt),
               v("customer"),
@@ -53,7 +53,7 @@ export function HeldForPayment({
                 ? words.deposit(fmt.money(booking.depositCents, { currency: booking.currency }))
                 : fmt.money(booking.priceCents, { currency: booking.currency }),
             )}
-          </p>
+          </Notice>
         )}
         <div className="flex flex-col gap-2.5">
           <span className="flex items-center gap-2 text-sm font-medium">

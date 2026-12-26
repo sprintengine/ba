@@ -278,7 +278,7 @@ export function NotificationList({
                   <button
                     type="button"
                     onClick={() => setOpened((was) => new Set(was).add(entry.key))}
-                    className="w-full py-1.5 pr-3 pl-7.5 text-left text-xs font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset"
+                    className="w-full py-1.5 pr-3 pl-7.5 text-left text-xs font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset pointer-coarse:min-h-11"
                   >
                     {notifications.more(entry.more)}
                   </button>

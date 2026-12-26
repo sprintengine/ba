@@ -75,7 +75,7 @@ export function Tooltip({
       <TooltipContent side={side} align={align}>
         <span className="flex items-center gap-2">
           {content}
-          {shortcut && <span className="text-gray-400 dark:text-gray-500">{shortcut}</span>}
+          {shortcut && <span className="opacity-75">{shortcut}</span>}
         </span>
       </TooltipContent>
     </TooltipRoot>

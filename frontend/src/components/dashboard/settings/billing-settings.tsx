@@ -1,20 +1,20 @@
 "use client";
 
 import { useState } from "react";
-import { CircleAlert } from "lucide-react";
 import type { BillingInfo, BillingPrice, Plan } from "@/lib/api/types";
 import { errorMessage, isApiError } from "@/lib/api/client";
 import { useBilling, useBillingCheckout, useBillingPortal } from "@/lib/api/hooks";
 import { useBusinessContext, usePermissions } from "@/lib/business/business-context";
 import { billingSettings as copy } from "@/lib/copy/settings";
 import { formatMoney } from "@/lib/format";
-import { cn } from "@/lib/utils";
 import { useVocabulary } from "@/lib/vocabulary";
 import { ErrorState } from "@/components/common/feedback";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "@/components/ui/toast";
+import { Notice } from "@/components/ui/notice";
+import { Meter } from "@/components/ui/meter";
 import { AiUsageCard } from "./ai-usage-card";
 import { TextRemindersCard } from "./text-reminders-card";
 import { currentPageUrl, SettingGroup, SettingRow, SettingsHeader, settingsStack } from "./settings-common";
@@ -140,15 +140,9 @@ export function BillingSettings() {
           <TextRemindersCard businessId={business.id} />
 
           {notConfigured && (
-            <div
-              role="alert"
-              className="flex items-start gap-2.5 rounded-2xl border border-warning-border bg-warning-soft px-4.5 py-3 text-sm text-warning-soft-foreground"
-            >
-              <CircleAlert className="mt-0.5 size-4 shrink-0" />
-              <span>
-                <strong className="font-medium">{copy.notReady}</strong> {notConfigured}
-              </span>
-            </div>
+            <Notice role="alert" title={copy.notReady}>
+              {notConfigured}
+            </Notice>
           )}
 
           {/* The plan you're on is the group above; these are the ones to move to. */}
@@ -237,7 +231,6 @@ function UsageMeter({
   label: string;
   note: string | null;
 }) {
-  const pct = Math.min(100, Math.round((used / Math.max(1, limit)) * 100));
   return (
     <div className="flex flex-col gap-2">
       <div className="flex items-baseline justify-between text-sm">
@@ -246,19 +239,7 @@ function UsageMeter({
           {used.toLocaleString("en-IE")} / {limit.toLocaleString("en-IE")}
         </span>
       </div>
-      <div
-        className="h-2 overflow-hidden rounded-full bg-muted"
-        role="meter"
-        aria-valuenow={used}
-        aria-valuemin={0}
-        aria-valuemax={limit}
-        aria-label={label}
-      >
-        <div
-          className={cn("h-full rounded-full transition-[width]", pct >= 70 ? "bg-warning" : "bg-brand")}
-          style={{ width: `${pct}%` }}
-        />
-      </div>
+      <Meter label={label} value={used} max={limit} tone={used >= limit * 0.7 ? "warning" : "brand"} />
       {note && <p className="text-xs text-muted-foreground">{note}</p>}
     </div>
   );

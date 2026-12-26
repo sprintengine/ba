@@ -38,7 +38,7 @@ describe("groupBookings", () => {
     expect(day?.slots).toHaveLength(4);
   });
 
-  it("gives each day its own heading, and leaves cancelled money out of the total", () => {
+  it("gives each day its own heading, and leaves cancelled bookings out of its count and total", () => {
     const days = groupBookings(
       [
         booking("a"),
@@ -48,7 +48,7 @@ describe("groupBookings", () => {
       dayOf,
     );
     expect(days.map((d) => [d.key, d.count, d.cents])).toEqual([
-      ["2026-11-05", 2, 1500],
+      ["2026-11-05", 1, 1500],
       ["2026-11-06", 1, 1500],
     ]);
   });
