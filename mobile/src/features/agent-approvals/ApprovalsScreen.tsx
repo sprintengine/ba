@@ -15,6 +15,7 @@ import {
 } from "@shared/api/hooks/use-assistant";
 import { qk } from "@shared/api/query-keys";
 import type { AgentRequest } from "@shared/api/types";
+import { untilWhen } from "@shared/assistant/proposal-expiry";
 import { useCurrentBusiness } from "@shared/business/business-context";
 import { usePullToRefresh, useRefetchOnFocus } from "~/api/use-refresh";
 import { EmptyState, ErrorState, Icon, ScreenScroll, Skeleton, Text, useLayout, useToast } from "~/ui";
@@ -73,7 +74,7 @@ export function AgentRequestCard({ request }: { request: AgentRequest }) {
         reject={decline}
         canDecide={!request.appDisconnected}
         retryHint={changeCard.askAppAgain(app)}
-        formatTime={fmt.time}
+        until={(iso) => untilWhen(iso, business.timezone, business.locale)}
         onLink={openLink}
         onDecided={(outcome) => {
           if (outcome === "approved") haptics.success();

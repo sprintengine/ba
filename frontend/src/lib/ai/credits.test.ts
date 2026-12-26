@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { AiCredits } from "@/lib/api/types";
-import { aiCreditUses, canUseCredits, creditsTone, formatCredits } from "./credits";
+import { aiCreditUses, canUseCredits, creditsPercent, creditsTone, formatCredits } from "./credits";
 
 const credits = (patch: Partial<AiCredits> = {}): AiCredits => ({
   limit: 100,
@@ -26,6 +26,9 @@ describe("AI credits", () => {
     expect(creditsTone(credits())).toBe("ok");
     expect(creditsTone(credits({ runningLow: true }))).toBe("low");
     expect(creditsTone(credits({ runningLow: true, limitReached: true }))).toBe("out");
+    expect(creditsPercent(credits())).toBe(25);
+    expect(creditsPercent(credits({ used: 130 }))).toBe(100);
+    expect(creditsPercent(credits({ limit: 0 }))).toBe(100);
     expect(canUseCredits(credits({ limitReached: true }))).toBe(false);
   });
 });

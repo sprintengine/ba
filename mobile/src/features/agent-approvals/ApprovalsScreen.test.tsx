@@ -78,7 +78,7 @@ describe("ApprovalsScreen", () => {
     expect(within(pending).getByText("Physio, 45 min")).toBeOnTheScreen();
     expect(within(pending).getByText("Rowan is told by email.")).toBeOnTheScreen();
     expect(within(pending).getByText(/^From Claude · /)).toBeOnTheScreen();
-    expect(within(pending).getByText("until 11:15")).toBeOnTheScreen();
+    expect(within(pending).getByText(/^until (.+, )?11:15$/)).toBeOnTheScreen();
     const decided = screen.getByTestId("approvals-decided");
     expect(within(decided).getByText(changeCard.status.confirmed)).toBeOnTheScreen();
     expect(within(decided).getByText("Moved.")).toBeOnTheScreen();

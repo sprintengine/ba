@@ -6,12 +6,10 @@ import { ArrowRight, CircleAlert, CircleCheck, CircleSlash, Clock, TriangleAlert
 import { errorMessage } from "@/lib/api/client";
 import { useConfirmAction, useRejectAction } from "@/lib/api/hooks";
 import type { AssistantAction, AssistantActionStatus } from "@/lib/api/types";
+import { untilWhen } from "@/lib/assistant/proposal-expiry";
 import { useCurrentBusiness } from "@/lib/business/business-context";
-import { formatRelativeDay, formatTime } from "@/lib/format";
-import { todayInTz, toPlainDate } from "@/lib/format/datetime";
 import { cn } from "@/lib/utils";
 import { changeCard } from "@/lib/copy/account";
-import { timeWords } from "@/lib/copy/shared";
 import { dashboardHref } from "@/components/shells/dashboard-nav";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -71,16 +69,6 @@ export function dashboardWhere(business: { slug: string; timezone: string; local
     locale: business.locale,
     href: (path) => dashboardHref(business.slug, path),
   };
-}
-
-/** When a proposal lapses, with the day unless it's today. */
-function untilWhen(expiresAt: string, { timezone, locale }: ProposalWhere) {
-  const today = toPlainDate(expiresAt, timezone) === todayInTz(timezone);
-  const day = formatRelativeDay(expiresAt, timezone, locale);
-  return changeCard.until(
-    formatTime(expiresAt, timezone, locale),
-    today ? null : day === timeWords.tomorrow ? day.toLowerCase() : day,
-  );
 }
 
 /** What deciding a proposal takes: a confirm and a decline mutation keyed by the action id (Bo's, or an AI app's). */
@@ -214,7 +202,8 @@ export function ProposalView({
             {changeCard.decline}
           </Button>
           <span className="ml-auto flex items-center gap-1 text-xs text-subtle-foreground">
-            <Clock className="size-3" aria-hidden /> {untilWhen(action.expiresAt, where)}
+            <Clock className="size-3" aria-hidden />{" "}
+            {untilWhen(action.expiresAt, where.timezone, where.locale)}
           </span>
         </div>
       )}
