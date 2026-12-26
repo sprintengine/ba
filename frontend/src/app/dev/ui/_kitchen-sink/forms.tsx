@@ -111,9 +111,9 @@ export function FormsSection() {
                   onValueChange={setCustomer}
                   placeholder="Select customer"
                   options={[
-                    { value: "c1", label: "Alex Morgan", hint: "aoife@example.ie" },
-                    { value: "c2", label: "Jordan Casey", hint: "ciaran@example.ie" },
-                    { value: "c3", label: "Sam Taylor", hint: "niamh@example.ie" },
+                    { value: "c1", label: "Alex Morgan", hint: "aoife@example.test" },
+                    { value: "c2", label: "Jordan Casey", hint: "ciaran@example.test" },
+                    { value: "c3", label: "Sam Taylor", hint: "niamh@example.test" },
                   ]}
                 />
               </Field>
