@@ -23,7 +23,7 @@ import {
   TableRow,
   type SortDirection,
 } from "@/components/ui/table";
-import { Section, TZ } from "./section";
+import { Section, Specimen, TZ } from "./section";
 
 const ROWS = [
   {
@@ -85,59 +85,64 @@ export function TableSection() {
       title="Table"
       description="Sortable headers, right-aligned numbers, interactive rows."
     >
-      <TableContainer>
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Reference</TableHead>
-              <TableHead sort={sort.key === "customer" ? sort.dir : false} onSort={() => toggle("customer")}>
-                Customer
-              </TableHead>
-              <TableHead>Service</TableHead>
-              <TableHead>Time</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead>Payment</TableHead>
-              <TableHead
-                align="right"
-                sort={sort.key === "price" ? sort.dir : false}
-                onSort={() => toggle("price")}
-              >
-                Price
-              </TableHead>
-              <TableHead className="w-10">
-                <span className="sr-only">Actions</span>
-              </TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {rows.map((r) => (
-              <TableRow key={r.ref} interactive>
-                <TableCell className="font-mono text-xs text-muted-foreground">{r.ref}</TableCell>
-                <TableCell>
-                  <span className="flex items-center gap-2.5">
-                    <Avatar name={r.customer} size="sm" />
-                    <span className="font-medium">{r.customer}</span>
-                  </span>
-                </TableCell>
-                <TableCell className="text-muted-foreground">{r.service}</TableCell>
-                <TableCell className="tnum whitespace-nowrap">
-                  {formatTimeRange(r.start, r.end, TZ)}
-                </TableCell>
-                <TableCell>
-                  <BookingStatusBadge status={r.status} />
-                </TableCell>
-                <TableCell>
-                  <PaymentStatusBadge status={r.pay} />
-                </TableCell>
-                <TableCell align="right">{formatMoney(r.price, "EUR", { exact: true })}</TableCell>
-                <TableCell>
-                  <RowMenu />
-                </TableCell>
+      <Specimen component="table">
+        <TableContainer>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Reference</TableHead>
+                <TableHead
+                  sort={sort.key === "customer" ? sort.dir : false}
+                  onSort={() => toggle("customer")}
+                >
+                  Customer
+                </TableHead>
+                <TableHead>Service</TableHead>
+                <TableHead>Time</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead>Payment</TableHead>
+                <TableHead
+                  align="right"
+                  sort={sort.key === "price" ? sort.dir : false}
+                  onSort={() => toggle("price")}
+                >
+                  Price
+                </TableHead>
+                <TableHead className="w-10">
+                  <span className="sr-only">Actions</span>
+                </TableHead>
               </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </TableContainer>
+            </TableHeader>
+            <TableBody>
+              {rows.map((r) => (
+                <TableRow key={r.ref} interactive>
+                  <TableCell className="font-mono text-xs text-muted-foreground">{r.ref}</TableCell>
+                  <TableCell>
+                    <span className="flex items-center gap-2.5">
+                      <Avatar name={r.customer} size="sm" />
+                      <span className="font-medium">{r.customer}</span>
+                    </span>
+                  </TableCell>
+                  <TableCell className="text-muted-foreground">{r.service}</TableCell>
+                  <TableCell className="tnum whitespace-nowrap">
+                    {formatTimeRange(r.start, r.end, TZ)}
+                  </TableCell>
+                  <TableCell>
+                    <BookingStatusBadge status={r.status} />
+                  </TableCell>
+                  <TableCell>
+                    <PaymentStatusBadge status={r.pay} />
+                  </TableCell>
+                  <TableCell align="right">{formatMoney(r.price, "EUR", { exact: true })}</TableCell>
+                  <TableCell>
+                    <RowMenu />
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </TableContainer>
+      </Specimen>
     </Section>
   );
 }

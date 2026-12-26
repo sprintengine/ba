@@ -26,17 +26,25 @@ export function Section({
   );
 }
 
+/** Marks one component's examples, so the UI audit (tests/ui-audit) can find, capture and measure it. */
+export function Specimen({ component, ...props }: React.ComponentProps<"div"> & { component: string }) {
+  return <div data-component={component} {...props} />;
+}
+
 export function Demo({
   label,
+  component,
   className,
   children,
 }: {
   label?: string;
+  /** The component shown (see Specimen). */
+  component?: string;
   className?: string;
   children: React.ReactNode;
 }) {
   return (
-    <div className="flex flex-col gap-2">
+    <div data-component={component} className="flex flex-col gap-2">
       {label && <span className="text-xs font-medium text-subtle-foreground">{label}</span>}
       <div className={cn("flex flex-wrap items-center gap-3", className)}>{children}</div>
     </div>
