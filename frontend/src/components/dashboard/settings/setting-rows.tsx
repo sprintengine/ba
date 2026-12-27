@@ -7,9 +7,8 @@ import { Field, type FieldParts, type FieldProps } from "@/components/ui/field";
 import { FormField } from "@/components/ui/form";
 import { cn } from "@/lib/utils";
 
-/** Inside a card, fields are sunk into it rather than outlined: a page of them stays calm. Errors and focus still show. */
-const softFields =
-  "[&_:where(input,textarea,[role=combobox])]:shadow-none [&_:where(input,textarea,[role=combobox]):not([aria-invalid=true],:focus-visible)]:border-border-strong";
+/** Inside a card, fields lie flat: a page of them stays calm. Their outline stays, so they still read as fields. */
+const softFields = "[&_:where(input,textarea,[role=combobox])]:shadow-none";
 
 /**
  * The titled card every setting lives in: a short title above it, the rows inside, a hairline between them. `action`

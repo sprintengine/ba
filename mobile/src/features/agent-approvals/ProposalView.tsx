@@ -35,7 +35,7 @@ export function ProposalView({
   confirm,
   reject,
   retryHint,
-  formatTime,
+  until,
   onLink,
   canDecide = true,
   onDecided,
@@ -45,8 +45,8 @@ export function ProposalView({
   reject: Decide;
   /** After a failure: who to ask to try again. */
   retryHint: string;
-  /** A time in the business's timezone ("until 10:15"). */
-  formatTime: (iso: string) => string;
+  /** When it runs out, in the business's timezone ("until tomorrow, 10:15"). */
+  until: (iso: string) => string;
   /** Opens a result link (`calendar?date=…`, or a full URL). */
   onLink: (path: string) => void;
   /** False shows it without the buttons (it can no longer go ahead). */
@@ -183,7 +183,7 @@ export function ProposalView({
             <View style={styles.until}>
               <Icon icon={Clock} size={12} color="subtleForeground" />
               <Text variant="footnote" tone="subtle" numeric>
-                {changeCard.until(formatTime(action.expiresAt))}
+                {until(action.expiresAt)}
               </Text>
             </View>
           </View>

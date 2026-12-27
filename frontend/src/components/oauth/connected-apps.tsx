@@ -15,6 +15,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { ExamplePreview } from "@/components/ui/example-preview";
 import { PageHeader } from "@/components/ui/page-header";
 import { Skeleton } from "@/components/ui/skeleton";
+import { textLink } from "@/components/ui/text-link";
 import { AgentSettingsCard } from "./agent-settings-card";
 import { ConnectedAppCard } from "./connected-app-card";
 
@@ -88,7 +89,7 @@ export function ConnectedAppsPage() {
           </div>
           <p className="mt-6 text-sm text-muted-foreground">
             {connectedApps.another}{" "}
-            <Link href={AI_HELP_PATH} className="text-brand underline-offset-4 hover:underline">
+            <Link href={AI_HELP_PATH} className={textLink}>
               {connectedApps.how}
             </Link>
           </p>

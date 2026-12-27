@@ -11,9 +11,9 @@ import { changeCard } from "@shared/copy/account";
 import { errorMessage } from "@shared/api/client";
 import { useConfirmAction, useRejectAction } from "@shared/api/hooks/use-assistant";
 import type { AssistantAction, AssistantActionStatus } from "@shared/api/types";
+import { untilWhen } from "@shared/assistant/proposal-expiry";
 import { useCurrentBusiness } from "@shared/business/business-context";
 import { dashboardHref } from "@shared/dashboard/nav";
-import { formatTime } from "@shared/format";
 import type { Tone } from "@shared/status";
 import { Badge, Button, Icon, Text, useTheme } from "~/ui";
 import { radius, space } from "~/ui/tokens";
@@ -222,7 +222,7 @@ export function ProposalView({
           <View style={[styles.row, styles.expiry]}>
             <Icon icon={Clock} size={12} color="subtleForeground" />
             <Text variant="footnote" tone="subtle" numeric>
-              {changeCard.until(formatTime(action.expiresAt, timezone, locale))}
+              {untilWhen(action.expiresAt, timezone, locale)}
             </Text>
           </View>
         </View>

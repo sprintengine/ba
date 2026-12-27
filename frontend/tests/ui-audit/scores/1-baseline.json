@@ -1,0 +1,1822 @@
+{
+  "screens": {
+    "home": {
+      "judged": {
+        "purpose": 92,
+        "layout": 88,
+        "consistency": 88,
+        "words": 90,
+        "feedback": 88,
+        "polish": 92
+      },
+      "note": "Slot buttons in the demo are small on a phone.",
+      "measured": {
+        "accessibility": 100,
+        "fit": 71
+      }
+    },
+    "pricing": {
+      "judged": {
+        "purpose": 92,
+        "layout": 90,
+        "consistency": 90,
+        "words": 90,
+        "feedback": 88,
+        "polish": 90
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "industry": {
+      "judged": {
+        "purpose": 90,
+        "layout": 88,
+        "consistency": 86,
+        "words": 88,
+        "feedback": 88,
+        "polish": 86
+      },
+      "note": "Therapist initials are 9px and a line in the demo is too faint to read.",
+      "measured": {
+        "accessibility": 82,
+        "fit": 74
+      }
+    },
+    "explore": {
+      "judged": {
+        "purpose": 88,
+        "layout": 86,
+        "consistency": 86,
+        "words": 86,
+        "feedback": 86,
+        "polish": 84
+      },
+      "note": "Business descriptions are cut on a phone.",
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "explore-city": {
+      "judged": {
+        "purpose": 88,
+        "layout": 86,
+        "consistency": 86,
+        "words": 86,
+        "feedback": 86,
+        "polish": 84
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "explore-category": {
+      "judged": {
+        "purpose": 88,
+        "layout": 85,
+        "consistency": 86,
+        "words": 86,
+        "feedback": 86,
+        "polish": 84
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "help-ai": {
+      "judged": {
+        "purpose": 90,
+        "layout": 86,
+        "consistency": 80,
+        "words": 88,
+        "feedback": 86,
+        "polish": 84
+      },
+      "note": "Links in the text are told apart by colour only.",
+      "measured": {
+        "accessibility": 78,
+        "fit": 100
+      }
+    },
+    "help-agents": {
+      "judged": {
+        "purpose": 90,
+        "layout": 86,
+        "consistency": 80,
+        "words": 88,
+        "feedback": 86,
+        "polish": 84
+      },
+      "note": "Links in the text are told apart by colour only.",
+      "measured": {
+        "accessibility": 79,
+        "fit": 100
+      }
+    },
+    "privacy": {
+      "judged": {
+        "purpose": 86,
+        "layout": 88,
+        "consistency": 82,
+        "words": 84,
+        "feedback": 84,
+        "polish": 84
+      },
+      "note": "Links by colour only. The contents list can't be scrolled with a keyboard. Text still to be confirmed.",
+      "measured": {
+        "accessibility": 64,
+        "fit": 100
+      }
+    },
+    "terms": {
+      "judged": {
+        "purpose": 86,
+        "layout": 88,
+        "consistency": 82,
+        "words": 84,
+        "feedback": 84,
+        "polish": 84
+      },
+      "note": "Links by colour only. Text still to be confirmed.",
+      "measured": {
+        "accessibility": 79,
+        "fit": 100
+      }
+    },
+    "not-found": {
+      "judged": {
+        "purpose": 90,
+        "layout": 88,
+        "consistency": 90,
+        "words": 90,
+        "feedback": 88,
+        "polish": 86
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "sign-in": {
+      "judged": {
+        "purpose": 90,
+        "layout": 86,
+        "consistency": 90,
+        "words": 88,
+        "feedback": 88,
+        "polish": 86
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "sign-up": {
+      "judged": {
+        "purpose": 90,
+        "layout": 86,
+        "consistency": 90,
+        "words": 88,
+        "feedback": 88,
+        "polish": 86
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "book-service": {
+      "judged": {
+        "purpose": 92,
+        "layout": 90,
+        "consistency": 90,
+        "words": 88,
+        "feedback": 86,
+        "polish": 90
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "book-group": {
+      "judged": {
+        "purpose": 90,
+        "layout": 88,
+        "consistency": 90,
+        "words": 88,
+        "feedback": 86,
+        "polish": 86
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "book-options": {
+      "judged": {
+        "purpose": 82,
+        "layout": 88,
+        "consistency": 88,
+        "words": 84,
+        "feedback": 84,
+        "polish": 88
+      },
+      "note": "The summary shows a total before an option is chosen. No main heading on a phone.",
+      "measured": {
+        "accessibility": 87,
+        "fit": 100
+      }
+    },
+    "book-time": {
+      "judged": {
+        "purpose": 90,
+        "layout": 88,
+        "consistency": 86,
+        "words": 88,
+        "feedback": 88,
+        "polish": 88
+      },
+      "note": "Screen readers hear a different date from the one on the button. No main heading on a phone.",
+      "measured": {
+        "accessibility": 83,
+        "fit": 100
+      }
+    },
+    "book-details": {
+      "judged": {
+        "purpose": 90,
+        "layout": 88,
+        "consistency": 90,
+        "words": 90,
+        "feedback": 88,
+        "polish": 88
+      },
+      "note": "No main heading on a phone.",
+      "measured": {
+        "accessibility": 87,
+        "fit": 100
+      }
+    },
+    "book-review": {
+      "judged": {
+        "purpose": 92,
+        "layout": 90,
+        "consistency": 90,
+        "words": 90,
+        "feedback": 88,
+        "polish": 90
+      },
+      "note": "No main heading on a phone.",
+      "measured": {
+        "accessibility": 92,
+        "fit": 100
+      }
+    },
+    "manage": {
+      "judged": {
+        "purpose": 92,
+        "layout": 90,
+        "consistency": 90,
+        "words": 90,
+        "feedback": 88,
+        "polish": 90
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "manage-to-pay": {
+      "judged": {
+        "purpose": 92,
+        "layout": 86,
+        "consistency": 88,
+        "words": 90,
+        "feedback": 90,
+        "polish": 86
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "checkout": {
+      "judged": {
+        "purpose": 88,
+        "layout": 86,
+        "consistency": 86,
+        "words": 88,
+        "feedback": 86,
+        "polish": 84
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "manage-unknown": {
+      "judged": {
+        "purpose": 88,
+        "layout": 88,
+        "consistency": 90,
+        "words": 90,
+        "feedback": 88,
+        "polish": 86
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "business-unknown": {
+      "judged": {
+        "purpose": 86,
+        "layout": 88,
+        "consistency": 90,
+        "words": 86,
+        "feedback": 88,
+        "polish": 86
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "short-link-unknown": {
+      "judged": {
+        "purpose": 86,
+        "layout": 88,
+        "consistency": 90,
+        "words": 90,
+        "feedback": 88,
+        "polish": 84
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "my-bookings": {
+      "judged": {
+        "purpose": 78,
+        "layout": 76,
+        "consistency": 80,
+        "words": 72,
+        "feedback": 84,
+        "polish": 74
+      },
+      "note": "\"Next, tue, 29 dec\" in lower case, the same day headed twice, \"Dublin time\" on every row and broken over three lines.",
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "my-bookings-past": {
+      "judged": {
+        "purpose": 80,
+        "layout": 78,
+        "consistency": 80,
+        "words": 76,
+        "feedback": 82,
+        "polish": 76
+      },
+      "note": "\"Dublin time\" repeated on every row and broken over three lines.",
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "my-bookings-empty": {
+      "judged": {
+        "purpose": 88,
+        "layout": 86,
+        "consistency": 90,
+        "words": 88,
+        "feedback": 86,
+        "polish": 84
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "my-reschedule": {
+      "judged": {
+        "purpose": 88,
+        "layout": 86,
+        "consistency": 88,
+        "words": 88,
+        "feedback": 86,
+        "polish": 86
+      },
+      "note": "Screen readers hear a different date from the one on the button.",
+      "measured": {
+        "accessibility": 91,
+        "fit": 92
+      }
+    },
+    "my-approvals": {
+      "judged": {
+        "purpose": 80,
+        "layout": 80,
+        "consistency": 84,
+        "words": 76,
+        "feedback": 82,
+        "polish": 82
+      },
+      "note": "\"Until 22:48\" doesn't say which day.",
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "my-approval": {
+      "judged": {
+        "purpose": 82,
+        "layout": 82,
+        "consistency": 84,
+        "words": 76,
+        "feedback": 84,
+        "polish": 82
+      },
+      "note": "\"Until 22:48\" doesn't say which day.",
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "my-notifications": {
+      "judged": {
+        "purpose": 88,
+        "layout": 84,
+        "consistency": 86,
+        "words": 84,
+        "feedback": 86,
+        "polish": 84
+      },
+      "note": "\"4 more like this\" is a small target on a phone.",
+      "measured": {
+        "accessibility": 100,
+        "fit": 96
+      }
+    },
+    "my-apps": {
+      "judged": {
+        "purpose": 80,
+        "layout": 78,
+        "consistency": 84,
+        "words": 84,
+        "feedback": 84,
+        "polish": 76
+      },
+      "note": "The app's name is cut on a phone, so apps can't be told apart.",
+      "measured": {
+        "accessibility": 100,
+        "fit": 94
+      }
+    },
+    "consent": {
+      "judged": {
+        "purpose": 90,
+        "layout": 86,
+        "consistency": 78,
+        "words": 88,
+        "feedback": 88,
+        "polish": 86
+      },
+      "note": "The warning is made by hand. A link is told apart by colour only.",
+      "measured": {
+        "accessibility": 82,
+        "fit": 100
+      }
+    },
+    "consent-business": {
+      "judged": {
+        "purpose": 88,
+        "layout": 82,
+        "consistency": 78,
+        "words": 82,
+        "feedback": 88,
+        "polish": 84
+      },
+      "note": "The warning is made by hand. A link is told apart by colour only. A long paragraph.",
+      "measured": {
+        "accessibility": 82,
+        "fit": 100
+      }
+    },
+    "invitation-invalid": {
+      "judged": {
+        "purpose": 88,
+        "layout": 88,
+        "consistency": 90,
+        "words": 88,
+        "feedback": 88,
+        "polish": 84
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "setup-start": {
+      "judged": {
+        "purpose": 92,
+        "layout": 88,
+        "consistency": 84,
+        "words": 90,
+        "feedback": 88,
+        "polish": 88
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "setup-describe": {
+      "judged": {
+        "purpose": 92,
+        "layout": 88,
+        "consistency": 90,
+        "words": 90,
+        "feedback": 88,
+        "polish": 86
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "setup-review": {
+      "judged": {
+        "purpose": 88,
+        "layout": 84,
+        "consistency": 86,
+        "words": 86,
+        "feedback": 86,
+        "polish": 84
+      },
+      "note": "Text is cut on a phone, where one field is small.",
+      "measured": {
+        "accessibility": 100,
+        "fit": 90
+      }
+    },
+    "today": {
+      "judged": {
+        "purpose": 74,
+        "layout": 84,
+        "consistency": 82,
+        "words": 72,
+        "feedback": 84,
+        "polish": 82
+      },
+      "note": "\"3 appointments, first at 11:45\" counts two cancelled ones. On a phone nothing says that they're cancelled.",
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "today-staff": {
+      "judged": {
+        "purpose": 86,
+        "layout": 84,
+        "consistency": 84,
+        "words": 86,
+        "feedback": 86,
+        "polish": 84
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "calendar-day": {
+      "judged": {
+        "purpose": 88,
+        "layout": 86,
+        "consistency": 88,
+        "words": 88,
+        "feedback": 86,
+        "polish": 88
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "calendar-week": {
+      "judged": {
+        "purpose": 88,
+        "layout": 86,
+        "consistency": 88,
+        "words": 88,
+        "feedback": 86,
+        "polish": 86
+      },
+      "note": "Text is cut in narrow days on a phone.",
+      "measured": {
+        "accessibility": 100,
+        "fit": 91
+      }
+    },
+    "bookings": {
+      "judged": {
+        "purpose": 82,
+        "layout": 86,
+        "consistency": 86,
+        "words": 78,
+        "feedback": 86,
+        "polish": 84
+      },
+      "note": "The day's count includes cancelled appointments but its total doesn't. Initials are 10px.",
+      "measured": {
+        "accessibility": 100,
+        "fit": 85
+      }
+    },
+    "bookings-empty": {
+      "judged": {
+        "purpose": 88,
+        "layout": 86,
+        "consistency": 88,
+        "words": 88,
+        "feedback": 86,
+        "polish": 84
+      },
+      "note": "The button that clears the search is 20px.",
+      "measured": {
+        "accessibility": 100,
+        "fit": 96
+      }
+    },
+    "booking-detail": {
+      "judged": {
+        "purpose": 84,
+        "layout": 84,
+        "consistency": 82,
+        "words": 88,
+        "feedback": 78,
+        "polish": 82
+      },
+      "note": "Nothing marks the appointment that is open. Badges wrap and widen the rows.",
+      "measured": {
+        "accessibility": 81,
+        "fit": 76
+      }
+    },
+    "booking-new": {
+      "judged": {
+        "purpose": 86,
+        "layout": 80,
+        "consistency": 82,
+        "words": 88,
+        "feedback": 76,
+        "polish": 74
+      },
+      "note": "The focus ring is cut off at the sides, and on a phone the focus starts on Cancel.",
+      "measured": {
+        "accessibility": 100,
+        "fit": 91
+      }
+    },
+    "customers": {
+      "judged": {
+        "purpose": 90,
+        "layout": 88,
+        "consistency": 88,
+        "words": 88,
+        "feedback": 86,
+        "polish": 86
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 97
+      }
+    },
+    "customer": {
+      "judged": {
+        "purpose": 88,
+        "layout": 84,
+        "consistency": 86,
+        "words": 86,
+        "feedback": 86,
+        "polish": 82
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "customer-new": {
+      "judged": {
+        "purpose": 92,
+        "layout": 90,
+        "consistency": 90,
+        "words": 90,
+        "feedback": 88,
+        "polish": 88
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 97
+      }
+    },
+    "services": {
+      "judged": {
+        "purpose": 86,
+        "layout": 82,
+        "consistency": 86,
+        "words": 86,
+        "feedback": 84,
+        "polish": 78
+      },
+      "note": "\"30 min to 1 h\" breaks over two lines.",
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "service-edit": {
+      "judged": {
+        "purpose": 88,
+        "layout": 86,
+        "consistency": 82,
+        "words": 88,
+        "feedback": 88,
+        "polish": 84
+      },
+      "note": "Fields have a paler outline than elsewhere.",
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "offers": {
+      "judged": {
+        "purpose": 88,
+        "layout": 86,
+        "consistency": 88,
+        "words": 88,
+        "feedback": 86,
+        "polish": 84
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "offer-new": {
+      "judged": {
+        "purpose": 88,
+        "layout": 82,
+        "consistency": 80,
+        "words": 88,
+        "feedback": 86,
+        "polish": 84
+      },
+      "note": "The error and the bar are made by hand. The list of times can't be scrolled with a keyboard. Small day buttons on a phone.",
+      "measured": {
+        "accessibility": 82,
+        "fit": 80
+      }
+    },
+    "staff": {
+      "judged": {
+        "purpose": 86,
+        "layout": 84,
+        "consistency": 86,
+        "words": 86,
+        "feedback": 86,
+        "polish": 82
+      },
+      "note": "The hours' buttons say one thing and show another. The description is cut on a phone.",
+      "measured": {
+        "accessibility": 91,
+        "fit": 77
+      }
+    },
+    "staff-new": {
+      "judged": {
+        "purpose": 90,
+        "layout": 88,
+        "consistency": 88,
+        "words": 90,
+        "feedback": 88,
+        "polish": 86
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 77
+      }
+    },
+    "sign-ins": {
+      "judged": {
+        "purpose": 88,
+        "layout": 86,
+        "consistency": 88,
+        "words": 88,
+        "feedback": 86,
+        "polish": 84
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "invite": {
+      "judged": {
+        "purpose": 90,
+        "layout": 88,
+        "consistency": 84,
+        "words": 90,
+        "feedback": 88,
+        "polish": 88
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "reports": {
+      "judged": {
+        "purpose": 88,
+        "layout": 86,
+        "consistency": 80,
+        "words": 86,
+        "feedback": 86,
+        "polish": 86
+      },
+      "note": "The bars are made by hand. Chart dates are 11px.",
+      "measured": {
+        "accessibility": 100,
+        "fit": 85
+      }
+    },
+    "agent-requests": {
+      "judged": {
+        "purpose": 80,
+        "layout": 78,
+        "consistency": 84,
+        "words": 74,
+        "feedback": 82,
+        "polish": 80
+      },
+      "note": "\"Until 22:48\" doesn't say which day, and each request says the same thing twice.",
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "agent-request": {
+      "judged": {
+        "purpose": 80,
+        "layout": 80,
+        "consistency": 84,
+        "words": 74,
+        "feedback": 84,
+        "polish": 80
+      },
+      "note": "\"Until 22:48\" doesn't say which day, and the request says the same thing twice.",
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "notifications": {
+      "judged": {
+        "purpose": 88,
+        "layout": 84,
+        "consistency": 88,
+        "words": 86,
+        "feedback": 86,
+        "polish": 84
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "dashboard-not-found": {
+      "judged": {
+        "purpose": 88,
+        "layout": 88,
+        "consistency": 90,
+        "words": 90,
+        "feedback": 88,
+        "polish": 86
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "command-menu": {
+      "judged": {
+        "purpose": 92,
+        "layout": 88,
+        "consistency": 90,
+        "words": 90,
+        "feedback": 88,
+        "polish": 88
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "assistant": {
+      "judged": {
+        "purpose": 88,
+        "layout": 86,
+        "consistency": 86,
+        "words": 88,
+        "feedback": 86,
+        "polish": 88
+      },
+      "note": "Shortcut keys are 11px.",
+      "measured": {
+        "accessibility": 100,
+        "fit": 94
+      }
+    },
+    "account-menu": {
+      "judged": {
+        "purpose": 90,
+        "layout": 88,
+        "consistency": 90,
+        "words": 88,
+        "feedback": 86,
+        "polish": 88
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "settings-general": {
+      "judged": {
+        "purpose": 88,
+        "layout": 86,
+        "consistency": 82,
+        "words": 88,
+        "feedback": 88,
+        "polish": 84
+      },
+      "note": "Fields have a paler outline than elsewhere.",
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "settings-branding": {
+      "judged": {
+        "purpose": 90,
+        "layout": 84,
+        "consistency": 84,
+        "words": 88,
+        "feedback": 90,
+        "polish": 86
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 94
+      }
+    },
+    "settings-policies": {
+      "judged": {
+        "purpose": 90,
+        "layout": 86,
+        "consistency": 82,
+        "words": 90,
+        "feedback": 88,
+        "polish": 84
+      },
+      "note": "Fields have a paler outline than elsewhere.",
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "settings-release-schedules": {
+      "judged": {
+        "purpose": 88,
+        "layout": 86,
+        "consistency": 88,
+        "words": 88,
+        "feedback": 86,
+        "polish": 84
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "settings-customer-groups": {
+      "judged": {
+        "purpose": 88,
+        "layout": 86,
+        "consistency": 88,
+        "words": 88,
+        "feedback": 86,
+        "polish": 84
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "settings-questions": {
+      "judged": {
+        "purpose": 80,
+        "layout": 82,
+        "consistency": 86,
+        "words": 84,
+        "feedback": 84,
+        "polish": 78
+      },
+      "note": "The options are cut off, so the question can't be checked without opening it.",
+      "measured": {
+        "accessibility": 100,
+        "fit": 94
+      }
+    },
+    "settings-marketplace": {
+      "judged": {
+        "purpose": 88,
+        "layout": 86,
+        "consistency": 86,
+        "words": 88,
+        "feedback": 86,
+        "polish": 84
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "settings-ai-agents": {
+      "judged": {
+        "purpose": 86,
+        "layout": 84,
+        "consistency": 88,
+        "words": 86,
+        "feedback": 86,
+        "polish": 84
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "settings-payments": {
+      "judged": {
+        "purpose": 88,
+        "layout": 86,
+        "consistency": 88,
+        "words": 90,
+        "feedback": 86,
+        "polish": 84
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "settings-billing": {
+      "judged": {
+        "purpose": 78,
+        "layout": 78,
+        "consistency": 78,
+        "words": 86,
+        "feedback": 74,
+        "polish": 78
+      },
+      "note": "An empty chart with a scale of 0 to 4 when nothing has been used. The notice and bars are made by hand.",
+      "measured": {
+        "accessibility": 100,
+        "fit": 85
+      }
+    }
+  },
+  "components": {
+    "action-button": {
+      "judged": {
+        "purpose": 90,
+        "layout": 88,
+        "consistency": 90,
+        "words": 88,
+        "feedback": 90,
+        "polish": 88
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "avatar": {
+      "judged": {
+        "purpose": 78,
+        "layout": 76,
+        "consistency": 84,
+        "words": 86,
+        "feedback": 84,
+        "polish": 68
+      },
+      "note": "Initials are 9px and 10px, and cut off where faces overlap.",
+      "measured": {
+        "accessibility": 100,
+        "fit": 85
+      }
+    },
+    "badge": {
+      "judged": {
+        "purpose": 90,
+        "layout": 90,
+        "consistency": 92,
+        "words": 88,
+        "feedback": 86,
+        "polish": 90
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "booking-status-badge": {
+      "judged": {
+        "purpose": 90,
+        "layout": 90,
+        "consistency": 90,
+        "words": 90,
+        "feedback": 88,
+        "polish": 90
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "button": {
+      "judged": {
+        "purpose": 92,
+        "layout": 92,
+        "consistency": 94,
+        "words": 90,
+        "feedback": 92,
+        "polish": 92
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "calendar": {
+      "judged": {
+        "purpose": 92,
+        "layout": 90,
+        "consistency": 92,
+        "words": 88,
+        "feedback": 90,
+        "polish": 90
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "card": {
+      "judged": {
+        "purpose": 90,
+        "layout": 90,
+        "consistency": 88,
+        "words": 88,
+        "feedback": 86,
+        "polish": 88
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 91
+      }
+    },
+    "checkbox": {
+      "judged": {
+        "purpose": 90,
+        "layout": 88,
+        "consistency": 90,
+        "words": 88,
+        "feedback": 88,
+        "polish": 88
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "color-picker": {
+      "judged": {
+        "purpose": 88,
+        "layout": 86,
+        "consistency": 90,
+        "words": 86,
+        "feedback": 88,
+        "polish": 87
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "combobox": {
+      "judged": {
+        "purpose": 90,
+        "layout": 88,
+        "consistency": 90,
+        "words": 86,
+        "feedback": 88,
+        "polish": 88
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "command": {
+      "judged": {
+        "purpose": 92,
+        "layout": 90,
+        "consistency": 90,
+        "words": 88,
+        "feedback": 90,
+        "polish": 90
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "confirm-dialog": {
+      "judged": {
+        "purpose": 92,
+        "layout": 92,
+        "consistency": 92,
+        "words": 92,
+        "feedback": 90,
+        "polish": 90
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "date-picker": {
+      "judged": {
+        "purpose": 90,
+        "layout": 88,
+        "consistency": 90,
+        "words": 88,
+        "feedback": 88,
+        "polish": 88
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "dialog": {
+      "judged": {
+        "purpose": 92,
+        "layout": 90,
+        "consistency": 92,
+        "words": 90,
+        "feedback": 90,
+        "polish": 90
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "drawer": {
+      "judged": {
+        "purpose": 90,
+        "layout": 90,
+        "consistency": 90,
+        "words": 88,
+        "feedback": 88,
+        "polish": 88
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "dropdown-menu": {
+      "judged": {
+        "purpose": 90,
+        "layout": 90,
+        "consistency": 92,
+        "words": 88,
+        "feedback": 90,
+        "polish": 90
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "empty-state": {
+      "judged": {
+        "purpose": 90,
+        "layout": 90,
+        "consistency": 92,
+        "words": 90,
+        "feedback": 86,
+        "polish": 88
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "error-state": {
+      "judged": {
+        "purpose": 90,
+        "layout": 88,
+        "consistency": 90,
+        "words": 90,
+        "feedback": 90,
+        "polish": 86
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "example-preview": {
+      "judged": {
+        "purpose": 86,
+        "layout": 86,
+        "consistency": 88,
+        "words": 86,
+        "feedback": 84,
+        "polish": 84
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "field": {
+      "judged": {
+        "purpose": 90,
+        "layout": 90,
+        "consistency": 92,
+        "words": 90,
+        "feedback": 90,
+        "polish": 88
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "form": {
+      "judged": {
+        "purpose": 92,
+        "layout": 90,
+        "consistency": 90,
+        "words": 90,
+        "feedback": 90,
+        "polish": 88
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "form-dialog": {
+      "judged": {
+        "purpose": 90,
+        "layout": 90,
+        "consistency": 92,
+        "words": 90,
+        "feedback": 90,
+        "polish": 88
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "icon-button": {
+      "judged": {
+        "purpose": 90,
+        "layout": 90,
+        "consistency": 92,
+        "words": 90,
+        "feedback": 90,
+        "polish": 90
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "infinite-footer": {
+      "judged": {
+        "purpose": 88,
+        "layout": 84,
+        "consistency": 88,
+        "words": 88,
+        "feedback": 88,
+        "polish": 84
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "input": {
+      "judged": {
+        "purpose": 90,
+        "layout": 90,
+        "consistency": 90,
+        "words": 88,
+        "feedback": 88,
+        "polish": 88
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 97
+      }
+    },
+    "kbd": {
+      "judged": {
+        "purpose": 84,
+        "layout": 84,
+        "consistency": 88,
+        "words": 86,
+        "feedback": 84,
+        "polish": 80
+      },
+      "note": "The text is 11px.",
+      "measured": {
+        "accessibility": 100,
+        "fit": 88
+      }
+    },
+    "meter": {
+      "judged": {
+        "purpose": 80,
+        "layout": 78,
+        "consistency": 60,
+        "words": 80,
+        "feedback": 74,
+        "polish": 74
+      },
+      "note": "Not shared: seven copies, two heights, and some don't move or say what they measure."
+    },
+    "money-input": {
+      "judged": {
+        "purpose": 90,
+        "layout": 88,
+        "consistency": 90,
+        "words": 88,
+        "feedback": 88,
+        "polish": 88
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "notice": {
+      "judged": {
+        "purpose": 80,
+        "layout": 74,
+        "consistency": 52,
+        "words": 86,
+        "feedback": 78,
+        "polish": 72
+      },
+      "note": "Not shared: about twenty copies with four corner sizes, five paddings, and an icon or not."
+    },
+    "number-input": {
+      "judged": {
+        "purpose": 90,
+        "layout": 88,
+        "consistency": 90,
+        "words": 88,
+        "feedback": 88,
+        "polish": 88
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "page-header": {
+      "judged": {
+        "purpose": 90,
+        "layout": 88,
+        "consistency": 92,
+        "words": 88,
+        "feedback": 86,
+        "polish": 88
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "payment-status-badge": {
+      "judged": {
+        "purpose": 90,
+        "layout": 90,
+        "consistency": 90,
+        "words": 90,
+        "feedback": 88,
+        "polish": 90
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "popover": {
+      "judged": {
+        "purpose": 88,
+        "layout": 88,
+        "consistency": 90,
+        "words": 86,
+        "feedback": 88,
+        "polish": 88
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "property-list": {
+      "judged": {
+        "purpose": 88,
+        "layout": 88,
+        "consistency": 90,
+        "words": 88,
+        "feedback": 84,
+        "polish": 86
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "radio-cards": {
+      "judged": {
+        "purpose": 92,
+        "layout": 90,
+        "consistency": 90,
+        "words": 90,
+        "feedback": 90,
+        "polish": 90
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "radio-group": {
+      "judged": {
+        "purpose": 90,
+        "layout": 88,
+        "consistency": 90,
+        "words": 90,
+        "feedback": 88,
+        "polish": 88
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "responsive-panel": {
+      "judged": {
+        "purpose": 90,
+        "layout": 90,
+        "consistency": 90,
+        "words": 88,
+        "feedback": 88,
+        "polish": 88
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "scroll-area": {
+      "judged": {
+        "purpose": 78,
+        "layout": 86,
+        "consistency": 88,
+        "words": 86,
+        "feedback": 78,
+        "polish": 86
+      },
+      "note": "It can't be scrolled with a keyboard.",
+      "measured": {
+        "accessibility": 82,
+        "fit": 100
+      }
+    },
+    "search-input": {
+      "judged": {
+        "purpose": 88,
+        "layout": 88,
+        "consistency": 88,
+        "words": 90,
+        "feedback": 82,
+        "polish": 82
+      },
+      "note": "The button that clears it is 20px.",
+      "measured": {
+        "accessibility": 100,
+        "fit": 96
+      }
+    },
+    "segmented-control": {
+      "judged": {
+        "purpose": 90,
+        "layout": 90,
+        "consistency": 90,
+        "words": 88,
+        "feedback": 90,
+        "polish": 92
+      },
+      "measured": {
+        "accessibility": 82,
+        "fit": 100
+      }
+    },
+    "select": {
+      "judged": {
+        "purpose": 90,
+        "layout": 88,
+        "consistency": 90,
+        "words": 88,
+        "feedback": 88,
+        "polish": 88
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "sheet": {
+      "judged": {
+        "purpose": 92,
+        "layout": 90,
+        "consistency": 92,
+        "words": 88,
+        "feedback": 90,
+        "polish": 90
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "skeleton": {
+      "judged": {
+        "purpose": 90,
+        "layout": 90,
+        "consistency": 90,
+        "words": 86,
+        "feedback": 90,
+        "polish": 88
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "stat-card": {
+      "judged": {
+        "purpose": 90,
+        "layout": 88,
+        "consistency": 88,
+        "words": 88,
+        "feedback": 88,
+        "polish": 86
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "swatch-group": {
+      "judged": {
+        "purpose": 86,
+        "layout": 88,
+        "consistency": 90,
+        "words": 86,
+        "feedback": 88,
+        "polish": 87
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "switch": {
+      "judged": {
+        "purpose": 90,
+        "layout": 88,
+        "consistency": 90,
+        "words": 88,
+        "feedback": 90,
+        "polish": 90
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "table": {
+      "judged": {
+        "purpose": 92,
+        "layout": 90,
+        "consistency": 90,
+        "words": 88,
+        "feedback": 88,
+        "polish": 86
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 88
+      }
+    },
+    "tabs": {
+      "judged": {
+        "purpose": 90,
+        "layout": 90,
+        "consistency": 90,
+        "words": 88,
+        "feedback": 90,
+        "polish": 90
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "time-input": {
+      "judged": {
+        "purpose": 90,
+        "layout": 88,
+        "consistency": 90,
+        "words": 90,
+        "feedback": 88,
+        "polish": 88
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "toast": {
+      "judged": {
+        "purpose": 90,
+        "layout": 90,
+        "consistency": 90,
+        "words": 90,
+        "feedback": 92,
+        "polish": 88
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "tooltip": {
+      "judged": {
+        "purpose": 88,
+        "layout": 88,
+        "consistency": 88,
+        "words": 88,
+        "feedback": 88,
+        "polish": 88
+      },
+      "note": "The shortcut is hard to read in the dark theme.",
+      "measured": {
+        "accessibility": 82,
+        "fit": 100
+      }
+    }
+  }
+}

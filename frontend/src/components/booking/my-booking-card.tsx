@@ -53,6 +53,7 @@ export function MyBookingCard({
   booking: b,
   past,
   featured = false,
+  showZone,
   agentAction = null,
   onAgentActionDone,
 }: {
@@ -60,6 +61,8 @@ export function MyBookingCard({
   past: boolean;
   /** The next visit: a ticket with its actions out. Other rows keep theirs behind Manage. */
   featured?: boolean;
+  /** Names the timezone under the time, in a list that mixes several. */
+  showZone: boolean;
   agentAction?: "cancel" | "reschedule" | null;
   onAgentActionDone?: () => void;
 }) {
@@ -86,7 +89,7 @@ export function MyBookingCard({
           featured ? "rounded-2xl border border-border bg-surface p-5 shadow-xs" : "py-3.5",
         )}
       >
-        <CardTime booking={b} />
+        <CardTime booking={b} showZone={showZone} />
         <div className="flex min-w-0 flex-1 flex-col gap-1">
           <CardHeading booking={b} inactive={inactive} />
           <CardFacts booking={b} inactive={inactive} />
@@ -149,17 +152,12 @@ export function MyBookingCard({
   );
 }
 
-/** The time, the first thing looked for: in the business's zone, and named when that isn't the visitor's own. */
-function CardTime({ booking: b }: { booking: CustomerBooking }) {
-  const [elsewhere, setElsewhere] = useState(false);
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- browser-only check after hydration
-    setElsewhere(Intl.DateTimeFormat().resolvedOptions().timeZone !== b.timezone);
-  }, [b.timezone]);
+/** The time, the first thing looked for: in the business's zone. */
+function CardTime({ booking: b, showZone }: { booking: CustomerBooking; showZone: boolean }) {
   return (
     <div className="tnum flex w-14 shrink-0 flex-col sm:w-16">
       <span className="text-base font-semibold tracking-tight">{formatTime(b.start, b.timezone)}</span>
-      {elsewhere && <span className="text-xs text-muted-foreground">{cityTime(b.timezone)}</span>}
+      {showZone && <span className="text-xs text-muted-foreground">{cityTime(b.timezone)}</span>}
       <span className="text-xs text-muted-foreground">{formatDuration(bookingMinutes(b))}</span>
     </div>
   );
@@ -210,18 +208,19 @@ function CardFacts({ booking: b, inactive }: { booking: CustomerBooking; inactiv
         </Link>
       </li>
       {people && (
-        <li className="flex items-center gap-1.5">
-          <WithIcon className="size-3.5" aria-hidden /> {people}
+        <li className="flex items-start gap-1.5">
+          <WithIcon className="mt-[0.1875rem] size-3.5 shrink-0" aria-hidden /> {people}
         </li>
       )}
       {place && (
-        <li className="flex items-center gap-1.5">
-          <MapPin className="size-3.5" aria-hidden /> {place}
+        <li className="flex items-start gap-1.5">
+          <MapPin className="mt-[0.1875rem] size-3.5 shrink-0" aria-hidden /> {place}
         </li>
       )}
       {balance !== null && (
-        <li className="tnum flex items-center gap-1.5">
-          <CreditCard className="size-3.5" aria-hidden /> {copy.leftToPay(formatMoney(balance, b.currency))}
+        <li className="tnum flex items-start gap-1.5">
+          <CreditCard className="mt-[0.1875rem] size-3.5 shrink-0" aria-hidden />{" "}
+          {copy.leftToPay(formatMoney(balance, b.currency))}
         </li>
       )}
     </ul>

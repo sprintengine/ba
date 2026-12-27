@@ -6,7 +6,7 @@ import type { VocabularyKey } from "@/lib/vocabulary";
 
 type VFn = (key: VocabularyKey) => string;
 
-/** Today's bookings that still stand (not cancelled or expired), in start order. */
+/** A day's bookings that still stand (not cancelled or expired), in start order. */
 export function todaysBookings(bookings: readonly Booking[]): Booking[] {
   // By instant: starts carry the business's offset, which changes when the clocks go back.
   return bookings

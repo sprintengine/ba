@@ -211,7 +211,7 @@ function ServiceRow({
             {extras.length > 0 && <span className="max-sm:before:content-['_·_']">{extras.join(" · ")}</span>}
           </span>
         </span>
-        <span className="tnum hidden w-16 shrink-0 text-right text-sm text-muted-foreground sm:block">
+        <span className="tnum hidden w-28 shrink-0 text-right text-sm whitespace-nowrap text-muted-foreground sm:block">
           {durText}
         </span>
         <span className="hidden w-32 shrink-0 truncate text-sm text-muted-foreground lg:block">

@@ -4,7 +4,7 @@ import { offerForm } from "@/lib/copy/services";
 import { DEFAULT_LOCALE } from "@/lib/format/locale";
 import { useMemo } from "react";
 import { useWatch } from "react-hook-form";
-import { CalendarSearch, CircleAlert, RotateCw } from "lucide-react";
+import { CalendarSearch, RotateCw } from "lucide-react";
 import type { OfferPreview, OfferPreviewInput } from "@/lib/api/types";
 import { errorMessage } from "@/lib/api/client";
 import { useOfferPreview } from "@/lib/api/hooks";
@@ -14,6 +14,8 @@ import { previewInput, PREVIEW_DAYS, type OfferFormValues } from "@/lib/offers/o
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useFmt } from "@/components/dashboard/common";
+import { Notice } from "@/components/ui/notice";
+import { Meter } from "@/components/ui/meter";
 import { DealPrice } from "./deal-price";
 
 const copy = offerForm.preview;
@@ -42,7 +44,7 @@ export function AffectedSlotsPreview({ delay = 400 }: { delay?: number }) {
   const settling = key !== debouncedKey || preview.isFetching;
 
   return (
-    <section aria-labelledby="affected-times" className="flex flex-col gap-4">
+    <div className="flex flex-col gap-4">
       <div className="flex items-center justify-between gap-3">
         <h3 id="affected-times" className="text-sm font-medium text-muted-foreground">
           {copy.title}
@@ -56,20 +58,18 @@ export function AffectedSlotsPreview({ delay = 400 }: { delay?: number }) {
       {!key ? (
         <Hint title={copy.notReady} text={copy.notReadyBody} />
       ) : preview.isError && !preview.data ? (
-        <div
+        <Notice
           role="alert"
-          className="flex flex-col items-start gap-3 rounded-xl border border-danger-border bg-danger-soft p-4 text-sm text-danger-soft-foreground"
+          tone="danger"
+          title={copy.error}
+          action={
+            <Button size="sm" variant="secondary" onClick={() => preview.refetch()}>
+              <RotateCw /> {copy.tryAgain}
+            </Button>
+          }
         >
-          <p className="flex gap-2">
-            <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
-            <span>
-              <strong className="font-medium">{copy.error}</strong> {errorMessage(preview.error)}
-            </span>
-          </p>
-          <Button size="sm" variant="secondary" onClick={() => preview.refetch()}>
-            <RotateCw /> {copy.tryAgain}
-          </Button>
-        </div>
+          {errorMessage(preview.error)}
+        </Notice>
       ) : !preview.data ? (
         <div className="flex flex-col gap-3" role="status" aria-busy aria-label={copy.loading}>
           <Skeleton className="h-16 rounded-xl" />
@@ -79,7 +79,7 @@ export function AffectedSlotsPreview({ delay = 400 }: { delay?: number }) {
       ) : (
         <PreviewResult preview={preview.data} />
       )}
-    </section>
+    </div>
   );
 }
 
@@ -97,16 +97,7 @@ function PreviewResult({ preview }: { preview: OfferPreview }) {
           </strong>{" "}
           {copy.ofTotal(total.toLocaleString(DEFAULT_LOCALE), PREVIEW_DAYS)}
         </p>
-        <div
-          className="h-1.5 overflow-hidden rounded-full bg-muted"
-          role="meter"
-          aria-label={copy.share}
-          aria-valuemin={0}
-          aria-valuemax={100}
-          aria-valuenow={pct}
-        >
-          <div className="h-full rounded-full bg-brand transition-[width]" style={{ width: `${pct}%` }} />
-        </div>
+        <Meter label={copy.share} value={pct} />
       </div>
       {total === 0 ? (
         <Hint title={copy.noTimes} text={copy.noTimesBody} />

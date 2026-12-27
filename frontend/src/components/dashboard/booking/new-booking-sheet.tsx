@@ -107,7 +107,15 @@ export function NewBookingSheet({
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent className="sm:max-w-[30rem]" aria-describedby={undefined}>
+      <SheetContent
+        className="sm:max-w-[30rem]"
+        aria-describedby={undefined}
+        // The sheet itself, not its first button: while the services load, that is Cancel.
+        onOpenAutoFocus={(e) => {
+          e.preventDefault();
+          (e.currentTarget as HTMLElement).focus();
+        }}
+      >
         <Form form={form} onSubmit={submit} className="flex min-h-0 flex-1 flex-col gap-0">
           <SheetHeader>
             <SheetTitle>{words.title(v("booking"))}</SheetTitle>

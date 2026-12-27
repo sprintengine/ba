@@ -18,6 +18,7 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { Notice } from "@/components/ui/notice";
 import { AiReviewCard } from "./ai-review-card";
 import { PanelSection } from "./panel-section";
 import { SITE_AI_MUTATION, useEditor } from "./use-site-editor";
@@ -98,18 +99,20 @@ function AiError({ error }: { error: unknown }) {
   const { manageBilling } = usePermissions();
   const limit = isApiError(error) && error.code === "AI_LIMIT_REACHED";
   return (
-    <div
+    <Notice
       role="alert"
-      className="flex flex-col gap-2 rounded-xl border border-warning-border bg-warning-soft p-4 text-sm text-warning-soft-foreground"
+      title={limit ? aiTab.outOfCredits : aiTab.failed}
+      action={
+        limit &&
+        manageBilling && (
+          <Button asChild size="sm" variant="secondary">
+            <Link href={dashboardHref(business.slug, "settings/billing")}>{aiTab.seePlans}</Link>
+          </Button>
+        )
+      }
     >
-      <p className="font-medium">{limit ? aiTab.outOfCredits : aiTab.failed}</p>
-      <p>{errorMessage(error)}</p>
-      {limit && manageBilling && (
-        <Button asChild size="sm" variant="secondary" className="self-start">
-          <Link href={dashboardHref(business.slug, "settings/billing")}>{aiTab.seePlans}</Link>
-        </Button>
-      )}
-    </div>
+      {errorMessage(error)}
+    </Notice>
   );
 }
 

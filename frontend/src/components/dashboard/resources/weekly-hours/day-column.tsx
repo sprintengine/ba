@@ -109,14 +109,9 @@ export function DayColumn({
         {editable ? (
           <Popover open={open} onOpenChange={setOpen}>
             <PopoverTrigger asChild>
-              <Button
-                size="xs"
-                variant="ghost"
-                aria-label={copy.edit(label, summary(ranges))}
-                className="h-auto min-h-7 w-full px-1 py-0.5 text-foreground"
-              >
+              <Button size="xs" variant="ghost" className="h-auto min-h-7 w-full px-1 py-0.5 text-foreground">
+                <span className="sr-only">{copy.edit(label, summary(ranges))}</span>
                 {heading}
-                <span className="sr-only">{summary(ranges)}</span>
               </Button>
             </PopoverTrigger>
             <PopoverContent
@@ -236,9 +231,9 @@ function Track({
         const px = ((end - start) / 60) * HOUR_PX;
         const body = (
           <>
-            {px >= ONE_TIME_PX && <span>{r.startTime}</span>}
+            {px >= ONE_TIME_PX && <span aria-hidden={editable}>{r.startTime}</span>}
             {restricted && <Users aria-hidden className="size-3 shrink-0" />}
-            {px >= BOTH_TIMES_PX && <span>{r.endTime}</span>}
+            {px >= BOTH_TIMES_PX && <span aria-hidden={editable}>{r.endTime}</span>}
           </>
         );
         const look = cn(
@@ -263,7 +258,6 @@ function Track({
               <>
                 <button
                   type="button"
-                  aria-label={copy.editTimes(label, time)}
                   onClick={onOpen}
                   style={fill}
                   className={cn(
@@ -271,6 +265,7 @@ function Track({
                     "tnum cursor-pointer transition-colors outline-none hover:border-brand focus-visible:ring-2 focus-visible:ring-ring",
                   )}
                 >
+                  <span className="sr-only">{copy.editTimes(label, time)}</span>
                   {body}
                 </button>
                 <EdgeHandle

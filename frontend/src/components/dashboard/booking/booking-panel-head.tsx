@@ -38,8 +38,9 @@ export function BookingPanelWhen({ booking: b }: { booking: Booking }) {
 export function BookingPanelBadges({ booking: b }: { booking: Booking }) {
   return (
     <div className="flex flex-wrap items-center gap-1.5 pt-2">
-      <BookingStatusBadge status={b.status} />
-      <BookingPaymentBadge booking={b} />
+      {/* A dark theme's badges are see-through, and the service's colour behind them leaves the words too faint. */}
+      <BookingStatusBadge status={b.status} className="dark:bg-surface" />
+      <BookingPaymentBadge booking={b} className="dark:bg-surface" />
       <ReferenceChip reference={b.reference} />
     </div>
   );

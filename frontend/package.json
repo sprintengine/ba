@@ -22,6 +22,8 @@
     "perf:bundle": "node scripts/check-bundle-budget.ts",
     "perf:vitals": "playwright test --project=performance --workers=1",
     "perf:compare": "node scripts/compare-perf-reports.ts",
+    "ui:audit": "playwright test --config tests/ui-audit/playwright.config.ts",
+    "ui:score": "node scripts/ui-score.ts",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
   },

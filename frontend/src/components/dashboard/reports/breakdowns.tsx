@@ -5,6 +5,7 @@ import { reports } from "@/lib/copy/dashboard";
 import { rankResources, rankServices } from "@/lib/dashboard/reports";
 import { useVocabulary } from "@/lib/vocabulary";
 import { useFmt } from "../common";
+import { Meter } from "@/components/ui/meter";
 
 /** Bookings and revenue per service, with a bar relative to the busiest. */
 export function ServiceBars({ data }: { data: ReportSummary }) {
@@ -24,12 +25,7 @@ export function ServiceBars({ data }: { data: ReportSummary }) {
               {r.bookings} · {fmt.money(r.revenueCents)}
             </span>
           </div>
-          <div aria-hidden className="h-1.5 overflow-hidden rounded-full bg-muted">
-            <div
-              className="h-full rounded-full bg-chart-1"
-              style={{ width: `${(r.bookings / max) * 100}%` }}
-            />
-          </div>
+          <Meter label={null} value={r.bookings} max={max} tone="chart" />
         </li>
       ))}
     </ul>
@@ -57,16 +53,7 @@ export function UtilisationBars({ data }: { data: ReportSummary }) {
                 )}
               </span>
             </div>
-            <div
-              className="h-1.5 overflow-hidden rounded-full bg-muted"
-              role="meter"
-              aria-valuenow={pct}
-              aria-valuemin={0}
-              aria-valuemax={100}
-              aria-label={reports.howBusy.meterLabel(r.name)}
-            >
-              <div className="h-full rounded-full bg-chart-1" style={{ width: `${Math.min(100, pct)}%` }} />
-            </div>
+            <Meter label={reports.howBusy.meterLabel(r.name)} value={pct} tone="chart" />
           </li>
         );
       })}

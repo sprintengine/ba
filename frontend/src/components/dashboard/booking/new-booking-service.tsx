@@ -95,7 +95,7 @@ export function ServiceFields({ services, service }: { services: Service[]; serv
                         // The row goes; focus moves to the line that replaces it.
                         requestAnimationFrame(() => trigger.current?.focus());
                       }}
-                      className="focus-ring flex min-h-10 w-full items-center gap-2.5 px-3 py-2 text-left text-sm transition-colors hover:bg-accent/60 pointer-coarse:min-h-11"
+                      className="flex min-h-10 w-full items-center gap-2.5 px-3 py-2 text-left text-sm transition-colors outline-none hover:bg-accent/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset pointer-coarse:min-h-11"
                     >
                       <ColorDot color={s.color} />
                       <span className="min-w-0 flex-1 truncate font-medium">{s.name}</span>

@@ -233,6 +233,7 @@ export const reviewStep = {
 export const bookingSummary = {
   title: (booking: string) => `Your ${booking}`,
   start: "Choose a service to start",
+  chooseOption: "Choose an option",
   chooseTime: "Choose a time",
   change: "Change",
   show: (booking: string) => `Show your ${booking}`,
@@ -439,7 +440,8 @@ export const myBookings = {
   },
   nonePast: "No past bookings yet",
   nextLabel: "Your next booking",
-  next: (day: string) => `Next, ${day}`,
+  next: (day: string) => `Next · ${day}`,
+  laterThatDay: (day: string) => `Later · ${day}`,
   showMore: (left: number) => `Show more (${left} left)`,
   bookAgain: "Book again",
   manage: "Manage",

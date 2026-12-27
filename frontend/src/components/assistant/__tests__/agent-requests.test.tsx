@@ -73,6 +73,19 @@ describe("AgentRequestPage", () => {
     expect(calls).toContain(`POST /v1/businesses/b1/agent-requests/${ID}/approve`);
   });
 
+  it("says which day it runs out, and doesn't say one booking's details twice", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-10-01T12:00:00+01:00"));
+    const one = request();
+    one.action.proposal.summary = "Cancel BA-1 · Rowan Hale";
+    one.action.proposal.items = [{ title: "BA-1 · Rowan Hale", detail: "€15 refund" }];
+    mockApi((_method, path) => (path.endsWith(ID) ? one : {}));
+    renderDashboard(<AgentRequestPage id={ID} />);
+    expect(await screen.findByText(changeCard.until("10:00", "tomorrow"))).toBeInTheDocument();
+    expect(screen.getAllByText(/BA-1 · Rowan Hale/)).toHaveLength(1);
+    vi.useRealTimers();
+  });
+
   it("declines, so nothing happens", async () => {
     let current = request();
     mockApi((method, path) => {

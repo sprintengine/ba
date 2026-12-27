@@ -7,10 +7,10 @@ import type { AssistantNotice, ChatMessage } from "@/lib/api/types";
 import { ASSISTANT_NAME } from "@/lib/assistant/constants";
 import type { ChatError } from "@/lib/assistant/chat-state";
 import { useCurrentBusiness, usePermissions } from "@/lib/business/business-context";
-import { cn } from "@/lib/utils";
 import { assistant } from "@/lib/copy/account";
 import { dashboardHref } from "@/components/shells/dashboard-nav";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Notice } from "@/components/ui/notice";
 import { useAssistant } from "./assistant-context";
 import { BoCharacter } from "./bo-character";
 import { ProposalCard } from "./proposal-card";
@@ -20,19 +20,12 @@ import { ToolActivityList } from "./tool-activity";
 
 const NOTICE_ICON = { refusal: ShieldAlert, truncated: Scissors, error: CircleAlert } as const;
 
-function Notice({ notice }: { notice: AssistantNotice }) {
+function TurnNotice({ notice }: { notice: AssistantNotice }) {
   const Icon = NOTICE_ICON[notice.kind];
   return (
-    <p
-      className={cn(
-        "flex gap-2 rounded-lg px-3 py-2 text-sm",
-        notice.kind === "refusal"
-          ? "bg-muted text-muted-foreground"
-          : "bg-warning-soft text-warning-soft-foreground",
-      )}
-    >
-      <Icon className="mt-0.5 size-4 shrink-0" aria-hidden /> {notice.message}
-    </p>
+    <Notice tone={notice.kind === "refusal" ? "neutral" : "warning"} icon={<Icon />}>
+      {notice.message}
+    </Notice>
   );
 }
 
@@ -68,7 +61,7 @@ function Bubble({
       {message.actions.map((a) => (
         <ProposalCard key={a.id} action={a} onUpdated={chat.actionUpdated} onNavigate={onNavigate} />
       ))}
-      {message.notice && <Notice notice={message.notice} />}
+      {message.notice && <TurnNotice notice={message.notice} />}
     </li>
   );
 }
@@ -79,17 +72,16 @@ function TurnError({ error }: { error: ChatError }) {
   const { manageBilling } = usePermissions();
   const limit = error.code === "AI_LIMIT_REACHED";
   return (
-    <div
+    <Notice
       role="alert"
-      className="flex flex-col gap-1.5 rounded-xl border border-warning-border bg-warning-soft px-3.5 py-3 text-sm text-warning-soft-foreground"
-    >
-      <p className="font-medium">
-        {limit
+      title={
+        limit
           ? assistant.outOfCredits
           : error.code === "AI_NOT_CONFIGURED"
             ? assistant.off.title
-            : assistant.failed}
-      </p>
+            : assistant.failed
+      }
+    >
       <p>{error.message}</p>
       {limit && manageBilling && (
         <Link
@@ -99,7 +91,7 @@ function TurnError({ error }: { error: ChatError }) {
           {assistant.seePlans}
         </Link>
       )}
-    </div>
+    </Notice>
   );
 }
 

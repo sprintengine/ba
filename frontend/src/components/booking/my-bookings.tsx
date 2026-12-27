@@ -19,6 +19,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { InvitationBanner } from "./invitation-banner";
 import { MyBookingCard } from "./my-booking-card";
+import { TimezoneNote } from "./timezone-note";
 import type { MyBookingsAgentRequest } from "./my-bookings-agent-tools";
 import { useMyBookingsAgentTools } from "./use-my-bookings-agent-tools";
 
@@ -189,15 +190,20 @@ function BookingList({
   // The one that matters most, on its own; everything after it is a quiet list.
   const next = tab === "upcoming" ? shown[0] : undefined;
   const rest = next ? shown.slice(1) : shown;
+  // Said once over the list, unless its businesses are in different timezones: then each card names its own.
+  const [zone, ...otherZones] = new Set(shown.map((b) => b.timezone));
+  const oneZone = otherZones.length === 0;
   return (
     <div className="flex flex-col gap-8">
+      {zone && oneZone && <TimezoneNote timeZone={zone} onlyWhenDifferent className="-mb-3" />}
       {next && (
         <section aria-label={copy.nextLabel}>
-          <h2 className="pb-2 text-sm font-semibold">{copy.next(relativeDay(next).toLowerCase())}</h2>
+          <h2 className="pb-2 text-sm font-semibold">{copy.next(relativeDay(next))}</h2>
           <MyBookingCard
             booking={next}
             past={false}
             featured
+            showZone={!oneZone}
             agentAction={agentRequest?.bookingId === next.id ? agentRequest.action : null}
             onAgentActionDone={() => agentRequest && onAgentRequestDone(agentRequest)}
           />
@@ -205,13 +211,16 @@ function BookingList({
       )}
       {byDay(rest).map(({ day, bookings }) => (
         <section key={day}>
-          <h2 className="pb-2 text-sm font-semibold">{day}</h2>
+          <h2 className="pb-2 text-sm font-semibold">
+            {next && day === relativeDay(next) ? copy.laterThatDay(day) : day}
+          </h2>
           <ul className="flex flex-col divide-y divide-border-subtle border-y border-border">
             {bookings.map((b) => (
               <li key={b.id}>
                 <MyBookingCard
                   booking={b}
                   past={tab === "past"}
+                  showZone={!oneZone}
                   agentAction={agentRequest?.bookingId === b.id ? agentRequest.action : null}
                   onAgentActionDone={() => agentRequest && onAgentRequestDone(agentRequest)}
                 />

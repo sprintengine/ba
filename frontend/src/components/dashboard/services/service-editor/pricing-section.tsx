@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useFormContext, useWatch } from "react-hook-form";
-import { AlertTriangle, Banknote, CreditCard, Gift, HandCoins } from "lucide-react";
+import { Banknote, CreditCard, Gift, HandCoins } from "lucide-react";
 import { useCurrentBusiness } from "@/lib/business/business-context";
 import { paymentChoices, serviceForm } from "@/lib/copy/services";
 import { PAYMENT_MODE_LABEL, type ServiceFormValues as V } from "@/lib/services/service-form";
@@ -10,6 +10,7 @@ import { dashboardHref } from "@/components/shells/dashboard-nav";
 import { MoneyInput } from "@/components/ui/money-input";
 import { RadioCard, RadioCards } from "@/components/ui/radio-group";
 import { Switch } from "@/components/ui/switch";
+import { Notice } from "@/components/ui/notice";
 import { SettingFormRow } from "../../settings/setting-rows";
 import { Section } from "./section";
 
@@ -90,8 +91,7 @@ export function PricingSection() {
         </SettingFormRow>
       )}
       {online && !business.paymentsEnabled && (
-        <p className="flex items-start gap-2 bg-warning-soft px-4.5 py-3 text-sm text-warning-soft-foreground">
-          <AlertTriangle className="mt-0.5 size-4 shrink-0" />
+        <Notice className="m-3">
           {copy.notConnected}{" "}
           <Link
             href={dashboardHref(business.slug, "settings/payments")}
@@ -99,7 +99,7 @@ export function PricingSection() {
           >
             {copy.connect}
           </Link>
-        </p>
+        </Notice>
       )}
     </Section>
   );

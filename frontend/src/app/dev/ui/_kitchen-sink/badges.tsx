@@ -15,7 +15,7 @@ export function BadgesSection() {
       description="Badge tones; StatusBadge maps booking/payment statuses (src/lib/status.ts)."
     >
       <div className="flex flex-col gap-5">
-        <Demo label="Tones">
+        <Demo component="badge" label="Tones">
           <Badge>Neutral</Badge>
           <Badge tone="brand">Brand</Badge>
           <Badge tone="success" dot>
@@ -27,17 +27,17 @@ export function BadgesSection() {
           <Badge tone="outline">Outline</Badge>
           <Badge tone="solid">Pro</Badge>
         </Demo>
-        <Demo label="Booking status">
+        <Demo component="booking-status-badge" label="Booking status">
           {(Object.keys(BOOKING_STATUS) as BookingStatus[]).map((s) => (
             <BookingStatusBadge key={s} status={s} />
           ))}
         </Demo>
-        <Demo label="Payment status">
+        <Demo component="payment-status-badge" label="Payment status">
           {(Object.keys(PAYMENT_STATUS) as PaymentStatus[]).map((s) => (
             <PaymentStatusBadge key={s} status={s} />
           ))}
         </Demo>
-        <Demo label="Kbd">
+        <Demo component="kbd" label="Kbd">
           <span className="flex gap-1">
             <Kbd>⌘</Kbd>
             <Kbd>K</Kbd>

@@ -14,10 +14,10 @@ import { useVocabulary } from "@/lib/vocabulary";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/icon-button";
+import { Notice } from "@/components/ui/notice";
 import { ColorDot, PanelSection, ResourceKindIcon, SensitiveMark, useFmt } from "../common";
 import { BookingHistory } from "./booking-history";
 import { PaymentSection } from "./booking-payment";
-import { Callout } from "./callout";
 import { InternalNotes } from "./internal-notes";
 import { PaymentLink } from "./payment-link";
 
@@ -25,7 +25,7 @@ import { PaymentLink } from "./payment-link";
 export function BookingDetailBody({ booking: b }: { booking: BookingDetail }) {
   return (
     <div className="flex flex-col gap-6">
-      <StatusCallouts booking={b} />
+      <StatusNotices booking={b} />
       <Summary booking={b} />
       <PaymentSection booking={b} />
       {b.answers.length > 0 && (
@@ -45,32 +45,25 @@ export function BookingDetailBody({ booking: b }: { booking: BookingDetail }) {
 }
 
 /** Held for payment (with its link), needs approval, or cancelled (by whom, when, why). */
-function StatusCallouts({ booking: b }: { booking: BookingDetail }) {
+function StatusNotices({ booking: b }: { booking: BookingDetail }) {
   const fmt = useFmt();
   const { v } = useVocabulary();
   return (
     <>
       {b.status === "held" && b.holdExpiresAt && (
-        <Callout tone="warning" icon={<Timer />}>
-          {words.waitingForPayment(fmt.time(b.holdExpiresAt))}
-        </Callout>
+        <Notice icon={<Timer />}>{words.waitingForPayment(fmt.time(b.holdExpiresAt))}</Notice>
       )}
       {b.status === "held" && b.checkoutUrl && <PaymentLink booking={b} checkoutUrl={b.checkoutUrl} />}
       {b.status === "pending_approval" && (
-        <Callout tone="warning" icon={<CalendarClock />}>
-          {words.waitingForApproval(v("customer"))}
-        </Callout>
+        <Notice icon={<CalendarClock />}>{words.waitingForApproval(v("customer"))}</Notice>
       )}
       {b.status === "cancelled" && (
-        <Callout tone="danger" icon={<X />}>
+        <Notice tone="danger" icon={<X />}>
           {b.cancelledAt
             ? words.cancelled.on(cancelledBy(b.cancelledBy, v("customer")), fmt.dateTime(b.cancelledAt))
             : cancelledBy(b.cancelledBy, v("customer"))}
-          .
-          {b.cancellationReason ? (
-            <span className="mt-1 block text-foreground/80">“{b.cancellationReason}”</span>
-          ) : null}
-        </Callout>
+          .{b.cancellationReason ? <span className="mt-1 block">“{b.cancellationReason}”</span> : null}
+        </Notice>
       )}
     </>
   );

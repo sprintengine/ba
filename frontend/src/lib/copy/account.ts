@@ -237,7 +237,8 @@ export const changeCard = {
   to: "to",
   affected: "What this changes",
   decline: "Decline",
-  until: (time: string) => `until ${time}`,
+  /** "until 22:48", or "until tomorrow, 22:48" when that isn't today. */
+  until: (time: string, day: string | null) => (day ? `until ${day}, ${time}` : `until ${time}`),
   failed: "We couldn't do this.",
   askBoAgain: "Ask Bo to try again.",
   askAppAgain: (app: string) => `Ask ${app} to try again.`,

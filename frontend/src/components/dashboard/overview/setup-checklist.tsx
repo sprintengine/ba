@@ -12,6 +12,7 @@ import { LogoMark } from "@/components/brand/logo";
 import { dashboardHref } from "@/components/shells/dashboard-nav";
 import { AppLink } from "@/components/ui/app-link";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Meter } from "@/components/ui/meter";
 
 const words = overview.setup;
 
@@ -34,19 +35,7 @@ export function SetupChecklist({ items }: { items: { key: ChecklistKey; done: bo
       </CardHeader>
       <CardContent className="-mx-2 flex flex-col gap-3 pb-3">
         {left > 1 && (
-          <div
-            className="mx-2 h-1.5 overflow-hidden rounded-full bg-muted"
-            role="progressbar"
-            aria-valuenow={progress.percent}
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-label={words.progressLabel}
-          >
-            <div
-              className="h-full rounded-full bg-brand transition-[width] duration-500"
-              style={{ width: `${progress.percent}%` }}
-            />
-          </div>
+          <Meter kind="progress" label={words.progressLabel} value={progress.percent} className="mx-2" />
         )}
         <ul className="flex flex-col">
           {/* The bar and the count already say what's done: the list is what's left. */}

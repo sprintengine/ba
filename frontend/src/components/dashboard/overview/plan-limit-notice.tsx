@@ -8,6 +8,7 @@ import { formatMoney } from "@/lib/format";
 import { useVocabulary } from "@/lib/vocabulary";
 import { dashboardHref } from "@/components/shells/dashboard-nav";
 import { Button } from "@/components/ui/button";
+import { Notice } from "@/components/ui/notice";
 
 const words = overview.planLimit;
 
@@ -34,7 +35,13 @@ export function PlanLimitNotice() {
   const extra = paid ? billing.usage.extraBookings : 0;
   if (limit === null && extra === 0) return null;
   return (
-    <div className="flex items-center justify-between gap-x-4 gap-y-2 rounded-lg bg-warning-soft px-4 py-3 text-sm text-warning-soft-foreground">
+    <Notice
+      action={
+        <Button asChild size="sm" variant="secondary" className="dark:bg-surface-raised dark:text-foreground">
+          <Link href={dashboardHref(business.slug, "settings/billing")}>{words.seePlans}</Link>
+        </Button>
+      }
+    >
       {limit !== null ? (
         <p>
           <span className="font-medium">{words.reached(limit, v("bookings"))}</span> {words.reachedNext}
@@ -47,9 +54,6 @@ export function PlanLimitNotice() {
           {words.overCost(formatMoney(billing?.usage.extraCents ?? 0, "EUR"))}
         </p>
       )}
-      <Button asChild size="sm" variant="secondary" className="dark:bg-surface-raised dark:text-foreground">
-        <Link href={dashboardHref(business.slug, "settings/billing")}>{words.seePlans}</Link>
-      </Button>
-    </div>
+    </Notice>
   );
 }

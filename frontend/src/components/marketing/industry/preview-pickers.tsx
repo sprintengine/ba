@@ -250,7 +250,7 @@ export function DateTimePicker({
                     : "border-border bg-surface hover:border-brand dark:bg-surface-raised",
                 )}
               >
-                <span className={cn("text-2xs", i === dayIndex ? "opacity-80" : "text-muted-foreground")}>
+                <span className={cn("text-2xs", i !== dayIndex && "text-muted-foreground")}>
                   {formatDate(d, "UTC", "weekday")}
                 </span>
                 <span className="tnum text-sm font-semibold">{Number(d.slice(8))}</span>
@@ -266,7 +266,7 @@ export function DateTimePicker({
             aria-pressed={t === slot}
             onClick={() => onSlotChange(t)}
             className={cn(
-              "tnum focus-ring h-9 rounded-lg border text-sm font-medium transition-colors",
+              "tnum focus-ring h-9 rounded-lg border text-sm font-medium transition-colors pointer-coarse:h-11",
               t === slot
                 ? "border-primary bg-brand-soft text-brand-soft-foreground shadow-[0_0_0_1px_var(--primary)]"
                 : "border-border bg-surface hover:border-brand hover:text-brand dark:bg-surface-raised",

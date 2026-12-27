@@ -6,8 +6,8 @@ import { ArrowRight, CircleAlert, CircleCheck, CircleSlash, Clock, TriangleAlert
 import { errorMessage } from "@/lib/api/client";
 import { useConfirmAction, useRejectAction } from "@/lib/api/hooks";
 import type { AssistantAction, AssistantActionStatus } from "@/lib/api/types";
+import { untilWhen } from "@/lib/assistant/proposal-expiry";
 import { useCurrentBusiness } from "@/lib/business/business-context";
-import { formatTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { changeCard } from "@/lib/copy/account";
 import { dashboardHref } from "@/components/shells/dashboard-nav";
@@ -106,6 +106,8 @@ export function ProposalView({
   const p = action.proposal;
   const pending = action.status === "pending";
   const titleId = `proposal-${action.id}`;
+  // A change to one booking sums itself up with that booking, which is listed below with its details.
+  const onlyItem = p.items.length === 1 && p.items.every((item) => p.summary.includes(item.title));
 
   const run = (m: Decide) => {
     setError(null);
@@ -125,7 +127,7 @@ export function ProposalView({
           <Heading id={titleId} className="text-sm font-semibold">
             {p.title}
           </Heading>
-          <p className="mt-0.5 text-sm text-muted-foreground">{p.summary}</p>
+          {!onlyItem && <p className="mt-0.5 text-sm text-muted-foreground">{p.summary}</p>}
         </div>
         <Badge tone={STATUS[action.status].tone} className="shrink-0">
           {STATUS[action.status].label}
@@ -201,7 +203,7 @@ export function ProposalView({
           </Button>
           <span className="ml-auto flex items-center gap-1 text-xs text-subtle-foreground">
             <Clock className="size-3" aria-hidden />{" "}
-            {changeCard.until(formatTime(action.expiresAt, where.timezone, where.locale))}
+            {untilWhen(action.expiresAt, where.timezone, where.locale)}
           </span>
         </div>
       )}

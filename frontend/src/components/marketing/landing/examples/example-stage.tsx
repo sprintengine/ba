@@ -72,7 +72,7 @@ function Choices({
                 aria-pressed={view.type === t.id}
                 onClick={() => onType(t.id)}
                 className={cn(
-                  "focus-ring flex w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-left text-sm transition-[background-color,opacity] max-lg:whitespace-nowrap max-lg:ring-1 max-lg:ring-border",
+                  "focus-ring flex w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-left text-sm transition-[background-color,opacity] max-lg:whitespace-nowrap max-lg:ring-1 max-lg:ring-border pointer-coarse:min-h-11",
                   view.type === t.id ? "bg-accent font-medium" : "hover:bg-accent/60",
                   !typeOn(t.id) && "opacity-40",
                 )}
@@ -104,7 +104,7 @@ function Choices({
                 aria-pressed={view.person === p.id}
                 onClick={() => onPerson(p.id)}
                 className={cn(
-                  "focus-ring flex w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-left text-sm transition-[background-color,opacity] max-lg:whitespace-nowrap max-lg:ring-1 max-lg:ring-border",
+                  "focus-ring flex w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-left text-sm transition-[background-color,opacity] max-lg:whitespace-nowrap max-lg:ring-1 max-lg:ring-border pointer-coarse:min-h-11",
                   view.person === p.id ? "bg-accent font-medium" : "hover:bg-accent/60",
                   !personOn(p.id) && "opacity-40",
                 )}

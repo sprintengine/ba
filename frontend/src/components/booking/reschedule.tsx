@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { CircleAlert } from "lucide-react";
 import { errorMessage } from "@/lib/api/client";
 import type { AvailabilityWindows, NextSlot } from "@/lib/api/hooks";
 import type { CustomerBooking } from "@/lib/api/types";
@@ -22,6 +21,7 @@ import { cn } from "@/lib/utils";
 import { changeTime, nextTime } from "@/lib/copy/booking";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/toast";
+import { Notice } from "@/components/ui/notice";
 import { NextSlotPicker } from "./next-slot-picker";
 import { SlotPicker } from "./slot-picker";
 
@@ -118,15 +118,7 @@ export function ReschedulePanel({
           {changeTime.current(formatDate(current, tz, "long"), formatTime(booking.start, tz))}
         </p>
       )}
-      {error && (
-        <div
-          role="alert"
-          className="flex gap-3 rounded-xl border border-warning-border bg-warning-soft p-4 text-sm text-warning-soft-foreground"
-        >
-          <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
-          <p>{error}</p>
-        </div>
-      )}
+      {error && <Notice role="alert">{error}</Notice>}
       {availability.nextAvailableOnly ? (
         <NextSlotPicker
           timeZone={tz}

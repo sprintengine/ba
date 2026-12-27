@@ -15,7 +15,14 @@ export function ScrollArea({
 }) {
   return (
     <ScrollPrimitive.Root className={cn("relative overflow-hidden", className)} {...props}>
-      <ScrollPrimitive.Viewport className={cn("size-full rounded-[inherit]", viewportClassName)}>
+      <ScrollPrimitive.Viewport
+        // So that it can be scrolled with the keyboard too.
+        tabIndex={0}
+        className={cn(
+          "size-full rounded-[inherit] outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
+          viewportClassName,
+        )}
+      >
         {children}
       </ScrollPrimitive.Viewport>
       {(orientation === "vertical" || orientation === "both") && <ScrollBar orientation="vertical" />}

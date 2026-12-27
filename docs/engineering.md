@@ -356,6 +356,9 @@ exactly one winner; waits poll with a timeout. Frontend tests that depend on "no
 `fetch`. E2E specs that book create a throwaway business (`createBusiness(request, "car_wash")` in
 `tests/e2e/journey-helpers.ts`, owned by a fresh dev user) instead of competing for slots on the demo businesses.
 
+**Looking at the UI.** `npm run ui:audit` photographs and measures every screen and shared component on that stack, and
+`npm run ui:score` keeps their scores ([ui-quality.md](ui-quality.md)).
+
 **Running e2e.** `scripts/e2e-stack.sh up` starts an isolated stack next to your own servers (fresh database, backend
 from its own distribution on :8095, production frontend build with the `/dev` routes on :3002), `test` runs Playwright
 against it, `frontend` rebuilds just the frontend, `down` stops it and drops the database. The stack's backend sets

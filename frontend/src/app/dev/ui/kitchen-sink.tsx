@@ -18,6 +18,7 @@ import { NavigationSection } from "./_kitchen-sink/navigation";
 import { TableSection } from "./_kitchen-sink/table";
 import { OverlaysSection } from "./_kitchen-sink/overlays";
 import { FeedbackSection } from "./_kitchen-sink/feedback";
+import { PatternsSection } from "./_kitchen-sink/patterns";
 import { ThemingSection } from "./_kitchen-sink/theming";
 
 const SECTIONS = [
@@ -33,6 +34,7 @@ const SECTIONS = [
   "table",
   "overlays",
   "feedback",
+  "patterns",
   "theming",
 ] as const;
 
@@ -87,6 +89,7 @@ export function KitchenSink() {
         <TableSection />
         <OverlaysSection />
         <FeedbackSection />
+        <PatternsSection />
         <ThemingSection />
       </div>
     </div>

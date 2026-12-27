@@ -10,6 +10,7 @@ npm install
 cp .env.example .env.local        # leave Clerk vars empty for dev auth
 npm run dev                       # http://localhost:3000  — /dev/ui is the component kitchen sink
 npm run typecheck && npm run lint && npm test && npm run build
+npm run ui:audit                  # screenshots and measurements of every screen (docs/ui-quality.md)
 npm run test:e2e                  # Playwright (starts `npm run dev` unless E2E_BASE_URL is set)
 ```
 
@@ -216,6 +217,9 @@ All are accessible (Radix under the hood), themeable, dark-mode ready, and take 
 | `Sheet*` (side panel, left/right, sizes) · `Drawer*` (vaul bottom sheet for mobile) | booking detail → Sheet on desktop, Drawer on mobile. |
 | `Tabs` (`TabsList variant="underline" \| "pill"`) · `SegmentedControl` | segmented has a sliding indicator. |
 | `TableContainer`, `Table*`, `TableHead sort/onSort/align`, `TableCell align="right"`, `TableRow interactive` | right-aligned cells get `tnum`. |
+| `Notice` | a tinted message in the page: `tone` neutral info success warning danger, `title`, `action`, `icon`. `role="alert"` when it answers what the user just did. |
+| `Meter` | a bar for an amount of a whole: `value`, `max`, `tone`, `label` (null when the text beside it says it). `kind="progress"` for steps being worked through. |
+| `textLink` (`ui/text-link`) | the class for a link inside a sentence, always underlined. A link on its own is a `Button variant="link"`. |
 | `Skeleton`, `SkeletonText`, `Spinner`, `EmptyState` | skeletons should match the real layout. |
 | `toast` (sonner) | `toast.success/error/warning/promise`. `<Toaster/>` is global. |
 | `Calendar` | month grid on **plain dates**; `min/max`, `isDateDisabled`, `hasMarker` (dot), `timeZone` (for "today"), `size="lg"` for public booking. Full keyboard support. |

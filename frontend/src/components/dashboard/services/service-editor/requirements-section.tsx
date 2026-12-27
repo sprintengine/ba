@@ -1,7 +1,7 @@
 "use client";
 
 import { useFieldArray, useFormContext, useWatch } from "react-hook-form";
-import { AlertTriangle, Plus, Trash2 } from "lucide-react";
+import { Plus, Trash2 } from "lucide-react";
 import type { Resource } from "@/lib/api/types";
 import { useResources } from "@/lib/api/hooks";
 import { useCurrentBusiness } from "@/lib/business/business-context";
@@ -18,6 +18,7 @@ import { IconButton } from "@/components/ui/icon-button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { NumberInput } from "@/components/ui/number-input";
+import { Notice } from "@/components/ui/notice";
 import { ResourceKindIcon } from "../../common";
 import { Section } from "./section";
 
@@ -47,11 +48,7 @@ export function RequirementsSection() {
         </Button>
       }
     >
-      {fields.length === 0 && (
-        <p className="flex items-start gap-2 rounded-lg border border-warning-border bg-warning-soft px-3 py-2 text-sm text-warning-soft-foreground">
-          <AlertTriangle className="mt-0.5 size-4 shrink-0" /> {copy.none}
-        </p>
-      )}
+      {fields.length === 0 && <Notice>{copy.none}</Notice>}
       {fields.map((f, i) => {
         const r = values[i];
         return (

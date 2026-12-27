@@ -1,0 +1,510 @@
+{
+  "home": {
+    "area": "Website",
+    "title": "Home page"
+  },
+  "pricing": {
+    "area": "Website",
+    "title": "Pricing"
+  },
+  "industry": {
+    "area": "Website",
+    "title": "Industry page"
+  },
+  "explore": {
+    "area": "Website",
+    "title": "Explore"
+  },
+  "explore-city": {
+    "area": "Website",
+    "title": "Explore a city"
+  },
+  "explore-category": {
+    "area": "Website",
+    "title": "Explore a category"
+  },
+  "help-ai": {
+    "area": "Website",
+    "title": "Help: AI assistant"
+  },
+  "help-agents": {
+    "area": "Website",
+    "title": "Help: AI agents for business"
+  },
+  "privacy": {
+    "area": "Website",
+    "title": "Privacy"
+  },
+  "terms": {
+    "area": "Website",
+    "title": "Terms"
+  },
+  "not-found": {
+    "area": "Website",
+    "title": "Page not found"
+  },
+  "sign-in": {
+    "area": "Website",
+    "title": "Sign in"
+  },
+  "sign-up": {
+    "area": "Website",
+    "title": "Sign up"
+  },
+  "book-service": {
+    "area": "Booking",
+    "title": "Choose a service"
+  },
+  "book-group": {
+    "area": "Booking",
+    "title": "Choose a customer group"
+  },
+  "book-options": {
+    "area": "Booking",
+    "title": "Choose options and extras"
+  },
+  "book-time": {
+    "area": "Booking",
+    "title": "Choose a time"
+  },
+  "book-details": {
+    "area": "Booking",
+    "title": "Your details"
+  },
+  "book-review": {
+    "area": "Booking",
+    "title": "Check and book"
+  },
+  "manage": {
+    "area": "Booking",
+    "title": "Your booking"
+  },
+  "manage-to-pay": {
+    "area": "Booking",
+    "title": "Your booking, to pay"
+  },
+  "checkout": {
+    "area": "Booking",
+    "title": "Test checkout"
+  },
+  "manage-unknown": {
+    "area": "Booking",
+    "title": "Booking link that doesn't work"
+  },
+  "business-unknown": {
+    "area": "Booking",
+    "title": "Business that doesn't exist"
+  },
+  "short-link-unknown": {
+    "area": "Booking",
+    "title": "Text link that doesn't work"
+  },
+  "my-bookings": {
+    "area": "Account",
+    "title": "My bookings"
+  },
+  "my-bookings-past": {
+    "area": "Account",
+    "title": "My past bookings"
+  },
+  "my-bookings-empty": {
+    "area": "Account",
+    "title": "My bookings, none yet"
+  },
+  "my-reschedule": {
+    "area": "Account",
+    "title": "Change a booking's time"
+  },
+  "my-approvals": {
+    "area": "Account",
+    "title": "Requests from my AI apps"
+  },
+  "my-approval": {
+    "area": "Account",
+    "title": "One request"
+  },
+  "my-notifications": {
+    "area": "Account",
+    "title": "My notifications"
+  },
+  "my-apps": {
+    "area": "Account",
+    "title": "Connected apps"
+  },
+  "consent": {
+    "area": "Account",
+    "title": "Allow an AI app"
+  },
+  "consent-business": {
+    "area": "Account",
+    "title": "Allow an AI app for a business"
+  },
+  "invitation-invalid": {
+    "area": "Account",
+    "title": "Invitation that doesn't work"
+  },
+  "setup-start": {
+    "area": "Setup",
+    "title": "Set up: start"
+  },
+  "setup-describe": {
+    "area": "Setup",
+    "title": "Set up: describe your business"
+  },
+  "setup-review": {
+    "area": "Setup",
+    "title": "Set up: check your business"
+  },
+  "today": {
+    "area": "Dashboard",
+    "title": "Today"
+  },
+  "today-staff": {
+    "area": "Dashboard",
+    "title": "Today, as staff"
+  },
+  "calendar-day": {
+    "area": "Dashboard",
+    "title": "Calendar, day"
+  },
+  "calendar-week": {
+    "area": "Dashboard",
+    "title": "Calendar, week"
+  },
+  "bookings": {
+    "area": "Dashboard",
+    "title": "Bookings"
+  },
+  "bookings-empty": {
+    "area": "Dashboard",
+    "title": "Bookings, nothing found"
+  },
+  "booking-detail": {
+    "area": "Dashboard",
+    "title": "A booking"
+  },
+  "booking-new": {
+    "area": "Dashboard",
+    "title": "New booking"
+  },
+  "customers": {
+    "area": "Dashboard",
+    "title": "Customers"
+  },
+  "customer": {
+    "area": "Dashboard",
+    "title": "A customer"
+  },
+  "customer-new": {
+    "area": "Dashboard",
+    "title": "Add a customer"
+  },
+  "services": {
+    "area": "Dashboard",
+    "title": "Services"
+  },
+  "service-edit": {
+    "area": "Dashboard",
+    "title": "Edit a service"
+  },
+  "offers": {
+    "area": "Dashboard",
+    "title": "Offers"
+  },
+  "offer-new": {
+    "area": "Dashboard",
+    "title": "New offer"
+  },
+  "staff": {
+    "area": "Dashboard",
+    "title": "Staff and hours"
+  },
+  "staff-new": {
+    "area": "Dashboard",
+    "title": "Add staff"
+  },
+  "sign-ins": {
+    "area": "Dashboard",
+    "title": "Who can sign in"
+  },
+  "invite": {
+    "area": "Dashboard",
+    "title": "Invite someone"
+  },
+  "reports": {
+    "area": "Dashboard",
+    "title": "Reports"
+  },
+  "agent-requests": {
+    "area": "Dashboard",
+    "title": "Requests from AI apps"
+  },
+  "agent-request": {
+    "area": "Dashboard",
+    "title": "One AI request"
+  },
+  "notifications": {
+    "area": "Dashboard",
+    "title": "Notifications"
+  },
+  "dashboard-not-found": {
+    "area": "Dashboard",
+    "title": "Dashboard page not found"
+  },
+  "command-menu": {
+    "area": "Dashboard",
+    "title": "Search and commands"
+  },
+  "assistant": {
+    "area": "Dashboard",
+    "title": "The assistant"
+  },
+  "account-menu": {
+    "area": "Dashboard",
+    "title": "Account menu"
+  },
+  "settings-general": {
+    "area": "Settings",
+    "title": "General"
+  },
+  "settings-branding": {
+    "area": "Settings",
+    "title": "Look of the booking page"
+  },
+  "settings-policies": {
+    "area": "Settings",
+    "title": "Booking rules"
+  },
+  "settings-release-schedules": {
+    "area": "Settings",
+    "title": "When bookings open"
+  },
+  "settings-customer-groups": {
+    "area": "Settings",
+    "title": "Customer groups"
+  },
+  "settings-questions": {
+    "area": "Settings",
+    "title": "Questions"
+  },
+  "settings-marketplace": {
+    "area": "Settings",
+    "title": "Explore listing"
+  },
+  "settings-ai-agents": {
+    "area": "Settings",
+    "title": "AI agents"
+  },
+  "settings-payments": {
+    "area": "Settings",
+    "title": "Payments"
+  },
+  "settings-billing": {
+    "area": "Settings",
+    "title": "Plan and billing"
+  },
+  "action-button": {
+    "area": "Component",
+    "title": "action-button"
+  },
+  "avatar": {
+    "area": "Component",
+    "title": "avatar"
+  },
+  "badge": {
+    "area": "Component",
+    "title": "badge"
+  },
+  "booking-status-badge": {
+    "area": "Component",
+    "title": "booking-status-badge"
+  },
+  "button": {
+    "area": "Component",
+    "title": "button"
+  },
+  "calendar": {
+    "area": "Component",
+    "title": "calendar"
+  },
+  "card": {
+    "area": "Component",
+    "title": "card"
+  },
+  "checkbox": {
+    "area": "Component",
+    "title": "checkbox"
+  },
+  "color-picker": {
+    "area": "Component",
+    "title": "color-picker"
+  },
+  "combobox": {
+    "area": "Component",
+    "title": "combobox"
+  },
+  "command": {
+    "area": "Component",
+    "title": "command"
+  },
+  "confirm-dialog": {
+    "area": "Component",
+    "title": "confirm-dialog"
+  },
+  "date-picker": {
+    "area": "Component",
+    "title": "date-picker"
+  },
+  "dialog": {
+    "area": "Component",
+    "title": "dialog"
+  },
+  "drawer": {
+    "area": "Component",
+    "title": "drawer"
+  },
+  "dropdown-menu": {
+    "area": "Component",
+    "title": "dropdown-menu"
+  },
+  "empty-state": {
+    "area": "Component",
+    "title": "empty-state"
+  },
+  "error-state": {
+    "area": "Component",
+    "title": "error-state"
+  },
+  "example-preview": {
+    "area": "Component",
+    "title": "example-preview"
+  },
+  "field": {
+    "area": "Component",
+    "title": "field"
+  },
+  "form": {
+    "area": "Component",
+    "title": "form"
+  },
+  "form-dialog": {
+    "area": "Component",
+    "title": "form-dialog"
+  },
+  "icon-button": {
+    "area": "Component",
+    "title": "icon-button"
+  },
+  "infinite-footer": {
+    "area": "Component",
+    "title": "infinite-footer"
+  },
+  "input": {
+    "area": "Component",
+    "title": "input"
+  },
+  "kbd": {
+    "area": "Component",
+    "title": "kbd"
+  },
+  "money-input": {
+    "area": "Component",
+    "title": "money-input"
+  },
+  "number-input": {
+    "area": "Component",
+    "title": "number-input"
+  },
+  "page-header": {
+    "area": "Component",
+    "title": "page-header"
+  },
+  "payment-status-badge": {
+    "area": "Component",
+    "title": "payment-status-badge"
+  },
+  "popover": {
+    "area": "Component",
+    "title": "popover"
+  },
+  "property-list": {
+    "area": "Component",
+    "title": "property-list"
+  },
+  "radio-cards": {
+    "area": "Component",
+    "title": "radio-cards"
+  },
+  "radio-group": {
+    "area": "Component",
+    "title": "radio-group"
+  },
+  "responsive-panel": {
+    "area": "Component",
+    "title": "responsive-panel"
+  },
+  "scroll-area": {
+    "area": "Component",
+    "title": "scroll-area"
+  },
+  "search-input": {
+    "area": "Component",
+    "title": "search-input"
+  },
+  "segmented-control": {
+    "area": "Component",
+    "title": "segmented-control"
+  },
+  "select": {
+    "area": "Component",
+    "title": "select"
+  },
+  "sheet": {
+    "area": "Component",
+    "title": "sheet"
+  },
+  "skeleton": {
+    "area": "Component",
+    "title": "skeleton"
+  },
+  "stat-card": {
+    "area": "Component",
+    "title": "stat-card"
+  },
+  "swatch-group": {
+    "area": "Component",
+    "title": "swatch-group"
+  },
+  "switch": {
+    "area": "Component",
+    "title": "switch"
+  },
+  "table": {
+    "area": "Component",
+    "title": "table"
+  },
+  "tabs": {
+    "area": "Component",
+    "title": "tabs"
+  },
+  "time-input": {
+    "area": "Component",
+    "title": "time-input"
+  },
+  "toast": {
+    "area": "Component",
+    "title": "toast"
+  },
+  "tooltip": {
+    "area": "Component",
+    "title": "tooltip"
+  },
+  "meter": {
+    "area": "Component",
+    "title": "meter"
+  },
+  "notice": {
+    "area": "Component",
+    "title": "notice"
+  }
+}

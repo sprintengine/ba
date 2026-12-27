@@ -16,6 +16,7 @@ import { detailsStep, reviewStep as copy } from "@/lib/copy/booking";
 import { RichText } from "@/components/common/rich-text";
 import { Badge } from "@/components/ui/badge";
 import { RadioCard, RadioCards } from "@/components/ui/radio-group";
+import { Notice } from "@/components/ui/notice";
 import { QuoteBreakdown } from "./quote-breakdown";
 import type { PaymentChoice } from "./use-booking-flow";
 
@@ -69,20 +70,9 @@ export function ReviewStep({
 
 function AlertBanner({ alert }: { alert: BookingAlert }) {
   return (
-    <div
-      role="alert"
-      className={
-        alert.tone === "danger"
-          ? "flex animate-rise gap-3 rounded-xl border border-danger-border bg-danger-soft p-4 text-danger-soft-foreground"
-          : "flex animate-rise gap-3 rounded-xl border border-warning-border bg-warning-soft p-4 text-warning-soft-foreground"
-      }
-    >
-      <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
-      <div className="flex flex-col gap-1 text-sm">
-        <p className="font-medium">{alert.title}</p>
-        <div className="opacity-90">{alert.body}</div>
-      </div>
-    </div>
+    <Notice role="alert" tone={alert.tone} title={alert.title}>
+      {alert.body}
+    </Notice>
   );
 }
 

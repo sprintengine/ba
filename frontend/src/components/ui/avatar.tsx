@@ -4,8 +4,8 @@ import { Avatar as AvatarPrimitive } from "radix-ui";
 import { cn, initials } from "@/lib/utils";
 
 const sizes = {
-  xs: "size-5 text-[0.5625rem]",
-  sm: "size-6 text-[0.625rem]",
+  xs: "size-5 text-2xs",
+  sm: "size-7 text-2xs tracking-tight",
   md: "size-8 text-xs",
   lg: "size-10 text-sm",
   xl: "size-14 text-lg",
@@ -65,7 +65,8 @@ export function Avatar({
           shape === "circle" ? "bg-muted text-muted-foreground" : tintFor(name ?? "?"),
         )}
       >
-        {initials(name)}
+        {/* Two letters don't fit the smallest at a size anyone can read. */}
+        {size === "xs" ? initials(name).slice(0, 1) : initials(name)}
       </AvatarPrimitive.Fallback>
     </AvatarPrimitive.Root>
   );
@@ -84,7 +85,7 @@ export function AvatarGroup({
   const shown = people.slice(0, max);
   const extra = people.length - shown.length;
   return (
-    <div className="flex -space-x-1.5">
+    <div className="flex -space-x-0.5">
       {shown.map((p, i) => (
         <Avatar key={i} name={p.name} src={p.src} size={size} className="ring-2 ring-surface" />
       ))}

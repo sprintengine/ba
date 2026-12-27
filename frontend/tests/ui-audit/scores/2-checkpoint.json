@@ -1,0 +1,1795 @@
+{
+  "screens": {
+    "home": {
+      "judged": {
+        "purpose": 92,
+        "layout": 88,
+        "consistency": 88,
+        "words": 90,
+        "feedback": 88,
+        "polish": 92
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 91
+      },
+      "note": "Text in the calendar demo is cut on a phone."
+    },
+    "pricing": {
+      "judged": {
+        "purpose": 92,
+        "layout": 90,
+        "consistency": 90,
+        "words": 90,
+        "feedback": 88,
+        "polish": 90
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "industry": {
+      "judged": {
+        "purpose": 90,
+        "layout": 88,
+        "consistency": 88,
+        "words": 88,
+        "feedback": 88,
+        "polish": 88
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "explore": {
+      "judged": {
+        "purpose": 88,
+        "layout": 86,
+        "consistency": 86,
+        "words": 86,
+        "feedback": 86,
+        "polish": 84
+      },
+      "note": "Business descriptions are cut on a phone.",
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "explore-city": {
+      "judged": {
+        "purpose": 88,
+        "layout": 86,
+        "consistency": 86,
+        "words": 86,
+        "feedback": 86,
+        "polish": 84
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "explore-category": {
+      "judged": {
+        "purpose": 88,
+        "layout": 85,
+        "consistency": 86,
+        "words": 86,
+        "feedback": 86,
+        "polish": 84
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "help-ai": {
+      "judged": {
+        "purpose": 90,
+        "layout": 86,
+        "consistency": 88,
+        "words": 88,
+        "feedback": 86,
+        "polish": 87
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "help-agents": {
+      "judged": {
+        "purpose": 90,
+        "layout": 86,
+        "consistency": 88,
+        "words": 88,
+        "feedback": 86,
+        "polish": 87
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "privacy": {
+      "judged": {
+        "purpose": 86,
+        "layout": 88,
+        "consistency": 88,
+        "words": 84,
+        "feedback": 85,
+        "polish": 86
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      },
+      "note": "The text still has parts to be confirmed."
+    },
+    "terms": {
+      "judged": {
+        "purpose": 86,
+        "layout": 88,
+        "consistency": 88,
+        "words": 84,
+        "feedback": 85,
+        "polish": 86
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      },
+      "note": "The text still has parts to be confirmed."
+    },
+    "not-found": {
+      "judged": {
+        "purpose": 90,
+        "layout": 88,
+        "consistency": 90,
+        "words": 90,
+        "feedback": 88,
+        "polish": 86
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "sign-in": {
+      "judged": {
+        "purpose": 90,
+        "layout": 86,
+        "consistency": 90,
+        "words": 88,
+        "feedback": 88,
+        "polish": 86
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "sign-up": {
+      "judged": {
+        "purpose": 90,
+        "layout": 86,
+        "consistency": 90,
+        "words": 88,
+        "feedback": 88,
+        "polish": 86
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "book-service": {
+      "judged": {
+        "purpose": 92,
+        "layout": 90,
+        "consistency": 90,
+        "words": 88,
+        "feedback": 86,
+        "polish": 90
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "book-group": {
+      "judged": {
+        "purpose": 90,
+        "layout": 88,
+        "consistency": 90,
+        "words": 88,
+        "feedback": 86,
+        "polish": 86
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "book-options": {
+      "judged": {
+        "purpose": 90,
+        "layout": 88,
+        "consistency": 88,
+        "words": 88,
+        "feedback": 88,
+        "polish": 88
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "book-time": {
+      "judged": {
+        "purpose": 90,
+        "layout": 88,
+        "consistency": 88,
+        "words": 88,
+        "feedback": 88,
+        "polish": 88
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "book-details": {
+      "judged": {
+        "purpose": 90,
+        "layout": 88,
+        "consistency": 90,
+        "words": 90,
+        "feedback": 88,
+        "polish": 88
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "book-review": {
+      "judged": {
+        "purpose": 92,
+        "layout": 90,
+        "consistency": 90,
+        "words": 90,
+        "feedback": 88,
+        "polish": 90
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "manage": {
+      "judged": {
+        "purpose": 92,
+        "layout": 90,
+        "consistency": 90,
+        "words": 90,
+        "feedback": 88,
+        "polish": 90
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "manage-to-pay": {
+      "judged": {
+        "purpose": 92,
+        "layout": 86,
+        "consistency": 88,
+        "words": 90,
+        "feedback": 90,
+        "polish": 86
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "checkout": {
+      "judged": {
+        "purpose": 88,
+        "layout": 86,
+        "consistency": 86,
+        "words": 88,
+        "feedback": 86,
+        "polish": 84
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "manage-unknown": {
+      "judged": {
+        "purpose": 88,
+        "layout": 88,
+        "consistency": 90,
+        "words": 90,
+        "feedback": 88,
+        "polish": 86
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "business-unknown": {
+      "judged": {
+        "purpose": 86,
+        "layout": 88,
+        "consistency": 90,
+        "words": 86,
+        "feedback": 88,
+        "polish": 86
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "short-link-unknown": {
+      "judged": {
+        "purpose": 86,
+        "layout": 88,
+        "consistency": 90,
+        "words": 90,
+        "feedback": 88,
+        "polish": 84
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "my-bookings": {
+      "judged": {
+        "purpose": 88,
+        "layout": 86,
+        "consistency": 88,
+        "words": 87,
+        "feedback": 86,
+        "polish": 85
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      },
+      "note": "On a phone the actions of the next booking take two rows."
+    },
+    "my-bookings-past": {
+      "judged": {
+        "purpose": 87,
+        "layout": 85,
+        "consistency": 88,
+        "words": 87,
+        "feedback": 85,
+        "polish": 85
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "my-bookings-empty": {
+      "judged": {
+        "purpose": 88,
+        "layout": 86,
+        "consistency": 90,
+        "words": 88,
+        "feedback": 86,
+        "polish": 84
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "my-reschedule": {
+      "judged": {
+        "purpose": 88,
+        "layout": 86,
+        "consistency": 88,
+        "words": 88,
+        "feedback": 86,
+        "polish": 86
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 92
+      }
+    },
+    "my-approvals": {
+      "judged": {
+        "purpose": 87,
+        "layout": 84,
+        "consistency": 88,
+        "words": 87,
+        "feedback": 86,
+        "polish": 86
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "my-approval": {
+      "judged": {
+        "purpose": 89,
+        "layout": 86,
+        "consistency": 88,
+        "words": 87,
+        "feedback": 86,
+        "polish": 86
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "my-notifications": {
+      "judged": {
+        "purpose": 88,
+        "layout": 85,
+        "consistency": 86,
+        "words": 85,
+        "feedback": 86,
+        "polish": 85
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "my-apps": {
+      "judged": {
+        "purpose": 87,
+        "layout": 85,
+        "consistency": 86,
+        "words": 87,
+        "feedback": 86,
+        "polish": 85
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "consent": {
+      "judged": {
+        "purpose": 90,
+        "layout": 86,
+        "consistency": 88,
+        "words": 88,
+        "feedback": 88,
+        "polish": 87
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "consent-business": {
+      "judged": {
+        "purpose": 88,
+        "layout": 83,
+        "consistency": 88,
+        "words": 83,
+        "feedback": 88,
+        "polish": 85
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      },
+      "note": "A long paragraph about what the app may do."
+    },
+    "invitation-invalid": {
+      "judged": {
+        "purpose": 88,
+        "layout": 88,
+        "consistency": 90,
+        "words": 88,
+        "feedback": 88,
+        "polish": 84
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "setup-start": {
+      "judged": {
+        "purpose": 92,
+        "layout": 88,
+        "consistency": 84,
+        "words": 90,
+        "feedback": 88,
+        "polish": 88
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "setup-describe": {
+      "judged": {
+        "purpose": 92,
+        "layout": 88,
+        "consistency": 90,
+        "words": 90,
+        "feedback": 88,
+        "polish": 86
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "setup-review": {
+      "judged": {
+        "purpose": 88,
+        "layout": 84,
+        "consistency": 86,
+        "words": 86,
+        "feedback": 86,
+        "polish": 84
+      },
+      "note": "Text is cut on a phone, where one field is small.",
+      "measured": {
+        "accessibility": 100,
+        "fit": 90
+      }
+    },
+    "today": {
+      "judged": {
+        "purpose": 90,
+        "layout": 86,
+        "consistency": 88,
+        "words": 88,
+        "feedback": 86,
+        "polish": 86
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "today-staff": {
+      "judged": {
+        "purpose": 86,
+        "layout": 84,
+        "consistency": 84,
+        "words": 86,
+        "feedback": 86,
+        "polish": 84
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "calendar-day": {
+      "judged": {
+        "purpose": 88,
+        "layout": 86,
+        "consistency": 88,
+        "words": 88,
+        "feedback": 86,
+        "polish": 88
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "calendar-week": {
+      "judged": {
+        "purpose": 88,
+        "layout": 86,
+        "consistency": 88,
+        "words": 88,
+        "feedback": 86,
+        "polish": 86
+      },
+      "note": "Text is cut in narrow days on a phone.",
+      "measured": {
+        "accessibility": 100,
+        "fit": 91
+      }
+    },
+    "bookings": {
+      "judged": {
+        "purpose": 89,
+        "layout": 87,
+        "consistency": 88,
+        "words": 88,
+        "feedback": 86,
+        "polish": 87
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "bookings-empty": {
+      "judged": {
+        "purpose": 88,
+        "layout": 86,
+        "consistency": 88,
+        "words": 88,
+        "feedback": 86,
+        "polish": 86
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "booking-detail": {
+      "judged": {
+        "purpose": 88,
+        "layout": 85,
+        "consistency": 87,
+        "words": 88,
+        "feedback": 87,
+        "polish": 84
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 91
+      },
+      "note": "Two badges on a row make it taller while the details are open."
+    },
+    "booking-new": {
+      "judged": {
+        "purpose": 90,
+        "layout": 87,
+        "consistency": 88,
+        "words": 88,
+        "feedback": 87,
+        "polish": 87
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "customers": {
+      "judged": {
+        "purpose": 90,
+        "layout": 88,
+        "consistency": 88,
+        "words": 88,
+        "feedback": 86,
+        "polish": 87
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 97
+      }
+    },
+    "customer": {
+      "judged": {
+        "purpose": 88,
+        "layout": 84,
+        "consistency": 86,
+        "words": 86,
+        "feedback": 86,
+        "polish": 82
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "customer-new": {
+      "judged": {
+        "purpose": 92,
+        "layout": 90,
+        "consistency": 90,
+        "words": 90,
+        "feedback": 88,
+        "polish": 88
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 97
+      }
+    },
+    "services": {
+      "judged": {
+        "purpose": 89,
+        "layout": 85,
+        "consistency": 88,
+        "words": 88,
+        "feedback": 85,
+        "polish": 86
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "service-edit": {
+      "judged": {
+        "purpose": 88,
+        "layout": 86,
+        "consistency": 88,
+        "words": 88,
+        "feedback": 88,
+        "polish": 87
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "offers": {
+      "judged": {
+        "purpose": 88,
+        "layout": 86,
+        "consistency": 88,
+        "words": 88,
+        "feedback": 86,
+        "polish": 84
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "offer-new": {
+      "judged": {
+        "purpose": 88,
+        "layout": 84,
+        "consistency": 87,
+        "words": 88,
+        "feedback": 87,
+        "polish": 86
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "staff": {
+      "judged": {
+        "purpose": 88,
+        "layout": 86,
+        "consistency": 88,
+        "words": 87,
+        "feedback": 86,
+        "polish": 85
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 80
+      },
+      "note": "Seven days side by side leave each day 1px short of a comfortable target on a phone."
+    },
+    "staff-new": {
+      "judged": {
+        "purpose": 90,
+        "layout": 88,
+        "consistency": 88,
+        "words": 90,
+        "feedback": 88,
+        "polish": 86
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 80
+      },
+      "note": "The hours behind the dialog are 1px short of a comfortable target on a phone."
+    },
+    "sign-ins": {
+      "judged": {
+        "purpose": 88,
+        "layout": 86,
+        "consistency": 88,
+        "words": 88,
+        "feedback": 86,
+        "polish": 84
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "invite": {
+      "judged": {
+        "purpose": 90,
+        "layout": 88,
+        "consistency": 84,
+        "words": 90,
+        "feedback": 88,
+        "polish": 88
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "reports": {
+      "judged": {
+        "purpose": 88,
+        "layout": 87,
+        "consistency": 88,
+        "words": 86,
+        "feedback": 86,
+        "polish": 87
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "agent-requests": {
+      "judged": {
+        "purpose": 87,
+        "layout": 84,
+        "consistency": 88,
+        "words": 87,
+        "feedback": 86,
+        "polish": 86
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "agent-request": {
+      "judged": {
+        "purpose": 89,
+        "layout": 86,
+        "consistency": 88,
+        "words": 87,
+        "feedback": 86,
+        "polish": 86
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "notifications": {
+      "judged": {
+        "purpose": 88,
+        "layout": 84,
+        "consistency": 88,
+        "words": 86,
+        "feedback": 86,
+        "polish": 84
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "dashboard-not-found": {
+      "judged": {
+        "purpose": 88,
+        "layout": 88,
+        "consistency": 90,
+        "words": 90,
+        "feedback": 88,
+        "polish": 86
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "command-menu": {
+      "judged": {
+        "purpose": 92,
+        "layout": 88,
+        "consistency": 90,
+        "words": 90,
+        "feedback": 88,
+        "polish": 88
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "assistant": {
+      "judged": {
+        "purpose": 88,
+        "layout": 86,
+        "consistency": 88,
+        "words": 88,
+        "feedback": 86,
+        "polish": 88
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "account-menu": {
+      "judged": {
+        "purpose": 90,
+        "layout": 88,
+        "consistency": 90,
+        "words": 88,
+        "feedback": 86,
+        "polish": 88
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "settings-general": {
+      "judged": {
+        "purpose": 90,
+        "layout": 86,
+        "consistency": 88,
+        "words": 89,
+        "feedback": 88,
+        "polish": 86
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "settings-branding": {
+      "judged": {
+        "purpose": 90,
+        "layout": 84,
+        "consistency": 84,
+        "words": 88,
+        "feedback": 90,
+        "polish": 86
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 94
+      }
+    },
+    "settings-policies": {
+      "judged": {
+        "purpose": 90,
+        "layout": 86,
+        "consistency": 88,
+        "words": 89,
+        "feedback": 88,
+        "polish": 86
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "settings-release-schedules": {
+      "judged": {
+        "purpose": 88,
+        "layout": 86,
+        "consistency": 88,
+        "words": 88,
+        "feedback": 86,
+        "polish": 84
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "settings-customer-groups": {
+      "judged": {
+        "purpose": 88,
+        "layout": 86,
+        "consistency": 88,
+        "words": 88,
+        "feedback": 86,
+        "polish": 84
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "settings-questions": {
+      "judged": {
+        "purpose": 88,
+        "layout": 85,
+        "consistency": 87,
+        "words": 87,
+        "feedback": 85,
+        "polish": 85
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "settings-marketplace": {
+      "judged": {
+        "purpose": 88,
+        "layout": 86,
+        "consistency": 86,
+        "words": 88,
+        "feedback": 86,
+        "polish": 84
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "settings-ai-agents": {
+      "judged": {
+        "purpose": 86,
+        "layout": 84,
+        "consistency": 88,
+        "words": 86,
+        "feedback": 86,
+        "polish": 84
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "settings-payments": {
+      "judged": {
+        "purpose": 88,
+        "layout": 86,
+        "consistency": 88,
+        "words": 90,
+        "feedback": 86,
+        "polish": 84
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "settings-billing": {
+      "judged": {
+        "purpose": 88,
+        "layout": 86,
+        "consistency": 88,
+        "words": 87,
+        "feedback": 85,
+        "polish": 86
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    }
+  },
+  "components": {
+    "action-button": {
+      "judged": {
+        "purpose": 90,
+        "layout": 88,
+        "consistency": 90,
+        "words": 88,
+        "feedback": 90,
+        "polish": 88
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "avatar": {
+      "judged": {
+        "purpose": 88,
+        "layout": 86,
+        "consistency": 90,
+        "words": 86,
+        "feedback": 85,
+        "polish": 86
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "badge": {
+      "judged": {
+        "purpose": 90,
+        "layout": 90,
+        "consistency": 92,
+        "words": 88,
+        "feedback": 86,
+        "polish": 90
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "booking-status-badge": {
+      "judged": {
+        "purpose": 90,
+        "layout": 90,
+        "consistency": 90,
+        "words": 90,
+        "feedback": 88,
+        "polish": 90
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "button": {
+      "judged": {
+        "purpose": 92,
+        "layout": 92,
+        "consistency": 94,
+        "words": 90,
+        "feedback": 92,
+        "polish": 92
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "calendar": {
+      "judged": {
+        "purpose": 92,
+        "layout": 90,
+        "consistency": 92,
+        "words": 88,
+        "feedback": 90,
+        "polish": 90
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "card": {
+      "judged": {
+        "purpose": 90,
+        "layout": 90,
+        "consistency": 88,
+        "words": 88,
+        "feedback": 86,
+        "polish": 88
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "checkbox": {
+      "judged": {
+        "purpose": 90,
+        "layout": 88,
+        "consistency": 90,
+        "words": 88,
+        "feedback": 88,
+        "polish": 88
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "color-picker": {
+      "judged": {
+        "purpose": 88,
+        "layout": 86,
+        "consistency": 90,
+        "words": 86,
+        "feedback": 88,
+        "polish": 87
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "combobox": {
+      "judged": {
+        "purpose": 90,
+        "layout": 88,
+        "consistency": 90,
+        "words": 86,
+        "feedback": 88,
+        "polish": 88
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "command": {
+      "judged": {
+        "purpose": 92,
+        "layout": 90,
+        "consistency": 90,
+        "words": 88,
+        "feedback": 90,
+        "polish": 90
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "confirm-dialog": {
+      "judged": {
+        "purpose": 92,
+        "layout": 92,
+        "consistency": 92,
+        "words": 92,
+        "feedback": 90,
+        "polish": 90
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "date-picker": {
+      "judged": {
+        "purpose": 90,
+        "layout": 88,
+        "consistency": 90,
+        "words": 88,
+        "feedback": 88,
+        "polish": 88
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "dialog": {
+      "judged": {
+        "purpose": 92,
+        "layout": 90,
+        "consistency": 92,
+        "words": 90,
+        "feedback": 90,
+        "polish": 90
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "drawer": {
+      "judged": {
+        "purpose": 90,
+        "layout": 90,
+        "consistency": 90,
+        "words": 88,
+        "feedback": 88,
+        "polish": 88
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "dropdown-menu": {
+      "judged": {
+        "purpose": 90,
+        "layout": 90,
+        "consistency": 92,
+        "words": 88,
+        "feedback": 90,
+        "polish": 90
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "empty-state": {
+      "judged": {
+        "purpose": 90,
+        "layout": 90,
+        "consistency": 92,
+        "words": 90,
+        "feedback": 86,
+        "polish": 88
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "error-state": {
+      "judged": {
+        "purpose": 90,
+        "layout": 88,
+        "consistency": 90,
+        "words": 90,
+        "feedback": 90,
+        "polish": 86
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "example-preview": {
+      "judged": {
+        "purpose": 86,
+        "layout": 86,
+        "consistency": 88,
+        "words": 86,
+        "feedback": 84,
+        "polish": 84
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "field": {
+      "judged": {
+        "purpose": 90,
+        "layout": 90,
+        "consistency": 92,
+        "words": 90,
+        "feedback": 90,
+        "polish": 88
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "form": {
+      "judged": {
+        "purpose": 92,
+        "layout": 90,
+        "consistency": 90,
+        "words": 90,
+        "feedback": 90,
+        "polish": 88
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "form-dialog": {
+      "judged": {
+        "purpose": 90,
+        "layout": 90,
+        "consistency": 92,
+        "words": 90,
+        "feedback": 90,
+        "polish": 88
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "icon-button": {
+      "judged": {
+        "purpose": 90,
+        "layout": 90,
+        "consistency": 92,
+        "words": 90,
+        "feedback": 90,
+        "polish": 90
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "infinite-footer": {
+      "judged": {
+        "purpose": 88,
+        "layout": 84,
+        "consistency": 88,
+        "words": 88,
+        "feedback": 88,
+        "polish": 84
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "input": {
+      "judged": {
+        "purpose": 90,
+        "layout": 90,
+        "consistency": 90,
+        "words": 88,
+        "feedback": 88,
+        "polish": 88
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "kbd": {
+      "judged": {
+        "purpose": 87,
+        "layout": 86,
+        "consistency": 90,
+        "words": 86,
+        "feedback": 85,
+        "polish": 86
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "meter": {
+      "judged": {
+        "purpose": 90,
+        "layout": 88,
+        "consistency": 92,
+        "words": 88,
+        "feedback": 90,
+        "polish": 88
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "money-input": {
+      "judged": {
+        "purpose": 90,
+        "layout": 88,
+        "consistency": 90,
+        "words": 88,
+        "feedback": 88,
+        "polish": 88
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "notice": {
+      "judged": {
+        "purpose": 92,
+        "layout": 90,
+        "consistency": 92,
+        "words": 90,
+        "feedback": 90,
+        "polish": 90
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "number-input": {
+      "judged": {
+        "purpose": 90,
+        "layout": 88,
+        "consistency": 90,
+        "words": 88,
+        "feedback": 88,
+        "polish": 88
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "page-header": {
+      "judged": {
+        "purpose": 90,
+        "layout": 88,
+        "consistency": 92,
+        "words": 88,
+        "feedback": 86,
+        "polish": 88
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "payment-status-badge": {
+      "judged": {
+        "purpose": 90,
+        "layout": 90,
+        "consistency": 90,
+        "words": 90,
+        "feedback": 88,
+        "polish": 90
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "popover": {
+      "judged": {
+        "purpose": 88,
+        "layout": 88,
+        "consistency": 90,
+        "words": 86,
+        "feedback": 88,
+        "polish": 88
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "property-list": {
+      "judged": {
+        "purpose": 88,
+        "layout": 88,
+        "consistency": 90,
+        "words": 88,
+        "feedback": 84,
+        "polish": 86
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "radio-cards": {
+      "judged": {
+        "purpose": 92,
+        "layout": 90,
+        "consistency": 90,
+        "words": 90,
+        "feedback": 90,
+        "polish": 90
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "radio-group": {
+      "judged": {
+        "purpose": 90,
+        "layout": 88,
+        "consistency": 90,
+        "words": 90,
+        "feedback": 88,
+        "polish": 88
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "responsive-panel": {
+      "judged": {
+        "purpose": 90,
+        "layout": 90,
+        "consistency": 90,
+        "words": 88,
+        "feedback": 88,
+        "polish": 88
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "scroll-area": {
+      "judged": {
+        "purpose": 86,
+        "layout": 87,
+        "consistency": 88,
+        "words": 86,
+        "feedback": 87,
+        "polish": 87
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "search-input": {
+      "judged": {
+        "purpose": 90,
+        "layout": 88,
+        "consistency": 90,
+        "words": 90,
+        "feedback": 88,
+        "polish": 88
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "segmented-control": {
+      "judged": {
+        "purpose": 90,
+        "layout": 90,
+        "consistency": 90,
+        "words": 88,
+        "feedback": 90,
+        "polish": 92
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "select": {
+      "judged": {
+        "purpose": 90,
+        "layout": 88,
+        "consistency": 90,
+        "words": 88,
+        "feedback": 88,
+        "polish": 88
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "sheet": {
+      "judged": {
+        "purpose": 92,
+        "layout": 90,
+        "consistency": 92,
+        "words": 88,
+        "feedback": 90,
+        "polish": 90
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "skeleton": {
+      "judged": {
+        "purpose": 90,
+        "layout": 90,
+        "consistency": 90,
+        "words": 86,
+        "feedback": 90,
+        "polish": 88
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "stat-card": {
+      "judged": {
+        "purpose": 90,
+        "layout": 88,
+        "consistency": 88,
+        "words": 88,
+        "feedback": 88,
+        "polish": 86
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "swatch-group": {
+      "judged": {
+        "purpose": 86,
+        "layout": 88,
+        "consistency": 90,
+        "words": 86,
+        "feedback": 88,
+        "polish": 87
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "switch": {
+      "judged": {
+        "purpose": 90,
+        "layout": 88,
+        "consistency": 90,
+        "words": 88,
+        "feedback": 90,
+        "polish": 90
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "table": {
+      "judged": {
+        "purpose": 92,
+        "layout": 90,
+        "consistency": 90,
+        "words": 88,
+        "feedback": 88,
+        "polish": 86
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "tabs": {
+      "judged": {
+        "purpose": 90,
+        "layout": 90,
+        "consistency": 90,
+        "words": 88,
+        "feedback": 90,
+        "polish": 90
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "time-input": {
+      "judged": {
+        "purpose": 90,
+        "layout": 88,
+        "consistency": 90,
+        "words": 90,
+        "feedback": 88,
+        "polish": 88
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "toast": {
+      "judged": {
+        "purpose": 90,
+        "layout": 90,
+        "consistency": 90,
+        "words": 90,
+        "feedback": 92,
+        "polish": 88
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    },
+    "tooltip": {
+      "judged": {
+        "purpose": 88,
+        "layout": 88,
+        "consistency": 88,
+        "words": 88,
+        "feedback": 88,
+        "polish": 88
+      },
+      "measured": {
+        "accessibility": 100,
+        "fit": 100
+      }
+    }
+  }
+}

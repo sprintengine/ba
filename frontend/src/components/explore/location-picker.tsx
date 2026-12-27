@@ -1,7 +1,7 @@
 "use client";
 
 import { useId } from "react";
-import { CircleAlert, LocateFixed, MapPin, X } from "lucide-react";
+import { LocateFixed, MapPin, X } from "lucide-react";
 import type { MarketplaceCity } from "@/lib/api/types";
 import { formatListingCount, type ExploreLocation } from "@/lib/explore";
 import { exploreLocation as copy } from "@/lib/copy/explore";
@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Combobox, type ComboboxOption } from "@/components/ui/combobox";
 import { IconButton } from "@/components/ui/icon-button";
 import { Label } from "@/components/ui/label";
+import { Notice } from "@/components/ui/notice";
 import type { GeolocationState } from "./use-geolocation";
 
 const ANYWHERE = "__anywhere";
@@ -68,22 +69,23 @@ export function LocationPicker({
         </Button>
       </div>
       {geolocation.status === "error" && (
-        <div
+        <Notice
           role="alert"
-          className="flex animate-fade-in items-start gap-2 rounded-lg border border-warning-border bg-warning-soft py-2 pr-1.5 pl-3 text-sm text-warning-soft-foreground"
+          className="py-2 pr-1.5"
+          action={
+            <IconButton
+              label={copy.dismiss}
+              tooltip={false}
+              size="xs"
+              className="pointer-coarse:size-11"
+              onClick={onDismissError}
+            >
+              <X />
+            </IconButton>
+          }
         >
-          <CircleAlert aria-hidden className="mt-0.5 size-4 shrink-0" />
-          <p className="flex-1">{geolocation.message}</p>
-          <IconButton
-            label={copy.dismiss}
-            tooltip={false}
-            size="xs"
-            className="pointer-coarse:size-11"
-            onClick={onDismissError}
-          >
-            <X />
-          </IconButton>
-        </div>
+          {geolocation.message}
+        </Notice>
       )}
     </div>
   );

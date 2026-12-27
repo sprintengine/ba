@@ -15,8 +15,9 @@ import { errorMessage } from "@shared/api/client";
 import { useApproveMyAgentRequest, useDeclineMyAgentRequest } from "@shared/api/hooks/use-notifications";
 import { qk } from "@shared/api/query-keys";
 import type { AssistantActionStatus, CustomerAgentRequest } from "@shared/api/types";
+import { untilWhen } from "@shared/assistant/proposal-expiry";
 import { approvals, changeCard as copy } from "@shared/copy/account";
-import { formatDateTime, formatTime } from "@shared/format";
+import { formatDateTime } from "@shared/format";
 import type { Tone } from "@shared/status";
 import { Badge, Button, Card, Icon, Text, useTheme, useToast } from "~/ui";
 import { borderWidth, radius, space } from "~/ui/tokens";
@@ -187,7 +188,7 @@ export function RequestCard({ request }: { request: CustomerAgentRequest }) {
             <View style={styles.until}>
               <Icon icon={Clock} size={12} color="subtleForeground" />
               <Text variant="footnote" tone="subtle" numeric>
-                {copy.until(formatTime(action.expiresAt, request.timezone))}
+                {untilWhen(action.expiresAt, request.timezone)}
               </Text>
             </View>
           </View>

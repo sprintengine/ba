@@ -51,6 +51,8 @@ export function BookingFlow({
   // above the first step and the summary and the action in a bottom bar.
   return (
     <div className="@container">
+      {/* Past the first step the business's heading is off a narrow page, which still needs its one main heading. */}
+      {!first && <h1 className="sr-only @4xl:hidden">{business.name}</h1>}
       <div className="grid gap-6 @4xl:grid-cols-[21rem_minmax(0,1fr)] @4xl:gap-10">
         {/* A ticket in the business's colour: who it's with above the tear, what's being booked below it. */}
         <aside aria-label={business.name} className={cn(TICKET_PANEL, !first && "hidden @4xl:flex")}>

@@ -3,13 +3,14 @@ import { cn } from "@/lib/utils";
 import { helpFrame } from "@/lib/copy/account";
 import { Container, Eyebrow } from "@/components/marketing/section";
 import { LegalToc } from "@/components/marketing/legal/legal-toc";
+import { Notice } from "@/components/ui/notice";
 
 export type HelpSection = { id: string; title: string; body: React.ReactNode };
 
 /** Prose styles for long-form help (mirrors the legal documents' measure and rhythm). */
 const PROSE = cn(
   "max-w-[68ch] text-[0.9375rem] leading-7 text-foreground/90",
-  "[&_a]:text-brand [&_a]:underline-offset-4 [&_a:hover]:underline",
+  "[&_a]:text-brand [&_a]:underline [&_a]:decoration-current/40 [&_a]:underline-offset-4 [&_a:hover]:decoration-current",
   "[&_h3]:mt-8 [&_h3]:text-base [&_h3]:font-semibold [&_h3]:text-foreground",
   "[&_li]:mt-2 [&_li]:pl-1 [&_ol]:mt-4 [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:mt-4",
   "[&_strong]:font-semibold [&_strong]:text-foreground",
@@ -92,7 +93,7 @@ export function MenuPath({ children }: { children: React.ReactNode }) {
   );
 }
 
-/** A soft callout inside help prose. */
+/** A notice inside help prose. */
 export function HelpNote({
   children,
   tone = "info",
@@ -101,16 +102,12 @@ export function HelpNote({
   tone?: "info" | "warning";
 }) {
   return (
-    <div
+    <Notice
       role="note"
-      className={cn(
-        "mt-5 rounded-xl border px-4 py-3 text-sm leading-6 [&_p]:mt-0",
-        tone === "info"
-          ? "border-info-border bg-info-soft text-info-soft-foreground"
-          : "border-warning-border bg-warning-soft text-warning-soft-foreground",
-      )}
+      tone={tone}
+      className="mt-5 leading-6 [&_a]:font-medium [&_a]:text-current! [&_p]:mt-0!"
     >
       {children}
-    </div>
+    </Notice>
   );
 }
