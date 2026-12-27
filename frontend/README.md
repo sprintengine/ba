@@ -522,6 +522,7 @@ export function CustomersList() {
 | `NEXT_PUBLIC_ENABLE_DEV_ROUTES` | build | `true` to expose `/dev/*` in a production build |
 | `NEXT_PUBLIC_ASSISTANT_ENABLED` | build | `true` to present Bo on the public pages (set with the backend's `ASSISTANT_ENABLED`; both off by default). Off, they offer connecting your own AI assistant to the business MCP |
 | `NEXT_PUBLIC_BUSINESS_MCP_ENABLED` | build | On unless `false` (set with the backend's `BUSINESS_MCP_ENABLED` kill switch): indexes and links the business agents guide |
+| `NEXT_PUBLIC_COMPANY_NAME`, `NEXT_PUBLIC_COMPANY_ADDRESS` | build (the train: secrets `COMPANY_NAME`, `COMPANY_ADDRESS`) | Who runs bookanything, on the terms and privacy pages; either unset = they say "To be confirmed" |
 | `WEBMCP_ORIGIN_TRIAL_TOKEN` | build | Chrome's WebMCP origin-trial token for this origin, sent on every page (agents reach the booking flow, `/explore` and `/my` by client-side navigation); unset = only browsers with WebMCP switched on |
 | `WEBMCP_EDGE_ORIGIN_TRIAL_TOKEN` | build | Edge's WebMCP origin-trial token, sent with Chrome's in the same `Origin-Trial` header |
 | `APPLE_APP_IDS` | server (runtime) | iOS app IDs whose universal links and sign-in this domain vouches for, comma-separated `TEAMID.bundle.id` (`V266333BR2.ie.bookanything.app`; staging `V266333BR2.ie.bookanything.app.preview`). Served at `/.well-known/apple-app-site-association`; unset = 404 |

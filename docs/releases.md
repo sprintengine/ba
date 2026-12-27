@@ -108,6 +108,7 @@ GitHub (Settings of the repository):
 |---|---|
 | `CLOUDFLARE_API_TOKEN` | the Workers token (deployment.md 2.1, step 5) |
 | `STAGING_CLERK_SECRET_KEY`, `PRODUCTION_CLERK_SECRET_KEY` | each Clerk instance's secret key, the Workers' only secret |
+| `COMPANY_NAME`, `COMPANY_ADDRESS` | optional: who runs bookanything, for the website's terms and privacy pages. They are not secret, but as secrets they stay out of this public repository and its logs. Either unset: the pages say "To be confirmed". The next release shows a change |
 | `SENTRY_AUTH_TOKEN` | optional: a Sentry organization token with release and source-map upload rights; the website builds upload their source maps under the train's version only when it, `SENTRY_ORG`, `SENTRY_WEB_PROJECT` and the environment's DSN are set |
 | `PUBLICATION_DENYLIST` | the pull request check's list of names that must never be published (engineering.md §14) |
 

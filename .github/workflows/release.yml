@@ -296,6 +296,9 @@ jobs:
         working-directory: frontend
         env:
           WRANGLER_ENV: ${{ matrix.wrangler_env }}
+          # On the legal pages. Secrets only so that this public repository's logs don't show them.
+          NEXT_PUBLIC_COMPANY_NAME: ${{ secrets.COMPANY_NAME }}
+          NEXT_PUBLIC_COMPANY_ADDRESS: ${{ secrets.COMPANY_ADDRESS }}
           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
           SENTRY_ORG: ${{ vars.SENTRY_ORG }}
           SENTRY_PROJECT: ${{ vars.SENTRY_WEB_PROJECT }}
