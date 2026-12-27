@@ -18,6 +18,14 @@ export type LegalCopy = {
   sections: { id: string; title: string; body: LegalBlock[] }[];
 };
 
+/**
+ * Who runs bookanything: "Example Bookings, 1 Example Street, Dublin". It comes from the build's settings because this
+ * repository is public, and what is written here stays in its history. Null until both are set.
+ */
+const name = process.env.NEXT_PUBLIC_COMPANY_NAME?.trim();
+const address = process.env.NEXT_PUBLIC_COMPANY_ADDRESS?.trim();
+const company = name && address ? `${name}, ${address}` : null;
+
 /** The parts that both pages share. */
 export const legalPage = {
   eyebrow: "Legal",
@@ -39,7 +47,7 @@ export const terms: LegalCopy = {
       id: "about",
       title: "About these terms",
       body: [
-        "These terms will govern the use of bookanything, online booking software provided by [[legal entity and registered address]] (“bookanything”, “we”, “us”).",
+        `These terms will govern the use of bookanything, online booking software provided by ${company ?? "[[legal entity and registered address]]"} (“bookanything”, “we”, “us”).`,
         "They apply to businesses that create an account to take bookings (“you”). People who book with a business use bookanything on that business's behalf. The booking itself is an arrangement between them and the business.",
       ],
     },
@@ -190,7 +198,9 @@ export const privacy: LegalCopy = {
       title: "Who we are",
       body: [
         "bookanything (“bookanything”, “we”, “us”) provides online booking software for businesses at bookanything.ie. This policy explains how we handle personal data when you use the service, whether you run a business on bookanything or book with one.",
-        "Legal entity, registered number and registered address: [[To be confirmed]].",
+        company
+          ? `bookanything is run by ${company}. Type of company and registered number: [[To be confirmed]].`
+          : "Legal entity, registered number and registered address: [[To be confirmed]].",
       ],
     },
     {
@@ -381,7 +391,10 @@ export const privacy: LegalCopy = {
       id: "contact",
       title: "Contact",
       body: [
-        "Questions about privacy: [hello@bookanything.ie](mailto:hello@bookanything.ie). Data protection contact and postal address: [[To be confirmed]].",
+        "Questions about privacy: [hello@bookanything.ie](mailto:hello@bookanything.ie).",
+        company
+          ? `Postal address: ${company}. Data protection contact: [[To be confirmed]].`
+          : "Data protection contact and postal address: [[To be confirmed]].",
       ],
     },
   ],
