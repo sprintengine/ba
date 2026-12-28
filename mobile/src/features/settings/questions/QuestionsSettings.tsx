@@ -177,7 +177,7 @@ function Empty({ onAdd }: { onAdd: () => void }) {
           testID="questions-empty"
           icon={MessageSquareText}
           title={copy.empty.title}
-          description="Ask for anything that you need to know first, like a car registration or the reason for a visit."
+          description="Ask for anything that you need to know first, like a car registration or how they heard about you."
           action={{ label: copy.add, icon: Plus, onPress: onAdd }}
         />
       </Card>

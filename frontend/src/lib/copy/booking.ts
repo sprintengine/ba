@@ -181,7 +181,7 @@ export const detailsStep = {
   phoneNeeded: (business: string) => `${business} may call if something changes.`,
   phoneOptional: "For reminders, or if something changes.",
   notes: "Anything we should know?",
-  notesExample: "Allergies, access needs…",
+  notesExample: "Parking, running late…",
   private: "Private",
   privateHelp: "Only you and the business can see your answer",
   onlySharedWith: (business: string) => `We only share this with ${business}.`,
