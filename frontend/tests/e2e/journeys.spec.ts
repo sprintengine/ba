@@ -113,10 +113,7 @@ test("physio: a guest pays for an assessment, signs in later and finds it in My 
   await flow.service(page, /Initial assessment/);
   await flow.anyResourceIfAsked(page);
   await flow.firstTime(page);
-  await flow.details(page, guest, {
-    "What would you like help with?": "Stiff lower back after a long drive.",
-    "Have you had surgery on this area in the last 12 months?": "No",
-  });
+  await flow.details(page, guest);
   await expect(flow.submit(page)).toHaveText(reviewStep.continueToPayment("€70"));
   await flow.submit(page).click();
   await payOnDevCheckout(page);

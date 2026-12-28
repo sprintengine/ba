@@ -83,14 +83,6 @@ object PhysioTemplate {
             ),
             questions = listOf(
                 SetupQuestion(
-                    label = "What would you like help with?", kind = "textarea", required = true, sensitive = true,
-                    helpText = "A short description of your injury or symptoms. Only the clinic's team can see it.",
-                ),
-                SetupQuestion(
-                    label = "Have you had surgery on this area in the last 12 months?", kind = "select",
-                    options = listOf("No", "Yes"), required = true, sensitive = true, serviceName = "Initial assessment",
-                ),
-                SetupQuestion(
                     label = "How did you hear about us?", kind = "select",
                     options = listOf("Search engine", "Friend or family", "GP or consultant referral", "Sports club", "Other"),
                 ),

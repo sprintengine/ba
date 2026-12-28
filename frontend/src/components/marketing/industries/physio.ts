@@ -55,7 +55,7 @@ export const PHYSIO: IndustryContent = {
     { icon: Layers, ...words.features.room },
     { icon: UserRound, ...words.features.choice },
     { icon: CreditCard, ...words.features.paid },
-    { icon: Lock, ...words.features.privateQuestions },
+    { icon: Lock, ...words.features.noHealthQuestions },
     { icon: Timer, ...words.features.gap },
     { icon: Bell, ...words.features.noShows },
   ],
@@ -65,15 +65,7 @@ export const PHYSIO: IndustryContent = {
     resourceLabel: "Therapist",
     resourceChoices: ["Any therapist", "Sam Rivers", "Robin Ashby"],
     slots: ["09:00", "10:30", "11:30", "14:00", "15:30", "16:30"],
-    questions: [
-      {
-        label: "What would you like help with?",
-        kind: "textarea",
-        placeholder: words.preview.questionPlaceholder,
-        help: "Only the clinic's team can see this.",
-        sensitive: true,
-      },
-    ],
+    questions: [],
     paymentNote: words.preview.paymentNote,
   },
 };

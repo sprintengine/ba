@@ -1106,7 +1106,7 @@ A slug is never UUID-shaped (`GET /v1/businesses/{idOrSlug}` reads one as an id)
 - **physio**: resources Therapists (person) + Treatment rooms (space);
   services Initial assessment 60m, Follow-up 45m, Sports massage 30/60m
   options; requirement "Therapist" (selectable) + "Room"; full prepayment;
-  question "What would you like help with?" (sensitive).
+  question "How did you hear about us?" (optional).
 - **car_wash**: resources Bay 1, Bay 2 (space); services Exterior wash,
   Full valet with options Small car / Family car / SUV-Van (duration and
   price vary), add-ons Wax, Interior shampoo; question "Vehicle registration"
@@ -1119,7 +1119,11 @@ A slug is never UUID-shaped (`GET /v1/businesses/{idOrSlug}` reads one as an id)
   Private patient, GMS / medical card holder (`restricted`: only windows that
   list it); services GP consultation 15m, Nurse appointment 15m, Blood test
   10m, Smear test 20m; payment `at_venue` by default (clinics may switch);
-  question "Reason for visit" (sensitive, optional).
+  no questions.
+
+No template asks about health, and the AI draft is told not to: the answers
+are special category data under the GDPR. An owner can still write a question
+of their own and mark it as sensitive.
 
 ## 13. Implementation notes (backend phase B1)
 

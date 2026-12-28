@@ -468,7 +468,7 @@ export const questionSettings = {
     title: "No extra questions",
     body: "We ask your questions after people pick a time. Start with one of these, or write your own.",
   },
-  starters: ["Reason for your visit", "Vehicle registration", "Anything we should know?"],
+  starters: ["How did you hear about us?", "Vehicle registration", "Anything we should know?"],
   filter: {
     label: "Show questions for",
     all: "Every question",
@@ -497,7 +497,7 @@ export const questionSettings = {
     created: "Question added",
     saved: "Question saved",
     question: "Question",
-    questionPlaceholder: "e.g. What would you like help with?",
+    questionPlaceholder: "e.g. How did you hear about us?",
     hint: "Hint",
     kind: "Kind of answer",
     askFor: "Ask for",
