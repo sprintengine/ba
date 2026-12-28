@@ -344,7 +344,7 @@ export const questionsPart = {
   onlyFor: (service: string) => `Only for ${service}`,
   allServices: "All services",
   question: "Question",
-  questionPlaceholder: "What would you like help with?",
+  questionPlaceholder: "How did you hear about us?",
   helpText: "Extra help",
   answerType: "Type of answer",
   askFor: "Ask for",

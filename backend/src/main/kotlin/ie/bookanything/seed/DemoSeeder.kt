@@ -338,7 +338,7 @@ class DemoSeeder(private val ctx: AppContext) {
                         "registration", ignoreCase = true,
                     ) -> "${listOf("231", "202", "191").random(random)}-D-${1000 + random.nextInt(9000)}"
                     q.label.contains("make", ignoreCase = true) -> listOf("Hatchback, blue", "Estate, grey", "SUV, white").random(random)
-                    q.required -> listOf("Lower back pain after gardening", "Knee pain when running", "Routine check").random(random)
+                    q.required -> listOf("First time here", "Same as last time", "Nothing to add").random(random)
                     else -> null
                 }
             } ?: return@mapNotNull null

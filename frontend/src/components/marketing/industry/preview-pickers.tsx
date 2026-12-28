@@ -282,6 +282,7 @@ export function DateTimePicker({
 
 /** The booking form's questions (uncontrolled: the preview never submits them). */
 export function PreviewQuestions({ questions }: { questions: PreviewQuestion[] }) {
+  if (questions.length === 0) return null;
   return (
     <div className="flex flex-col gap-4">
       {questions.map((q) => (

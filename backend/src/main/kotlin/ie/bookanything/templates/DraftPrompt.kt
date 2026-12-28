@@ -36,6 +36,7 @@ object DraftPrompt {
           "phone" or "email". Mark sensitive = true for health, legal, financial or other personal details (they are
           hidden from emails and staff lists). serviceName ties a question to one service ("" = all services).
           Don't ask for name, email or phone: the booking form always collects them.
+          Never ask about health: no symptoms, injuries, conditions, allergies or reason for a visit.
         - vocabulary: the words the business uses, singular and plural, capitalised: resource ("Therapist"), customer
           ("Patient"), booking ("Appointment", "Lesson", "Session").
         - policies: minNoticeMinutes, maxAdvanceDays, cancellationNoticeHours, lateCancellationRefundPercent (0-100),

@@ -84,13 +84,6 @@ object FitnessClassTemplate {
                     ),
                 ),
             ),
-            questions = listOf(
-                SetupQuestion(
-                    label = "Any injuries or health conditions we should know about?", kind = "textarea", required = false,
-                    sensitive = true,
-                    helpText = "Your instructor can suggest easier exercises.",
-                ),
-            ),
         ),
     )
 }

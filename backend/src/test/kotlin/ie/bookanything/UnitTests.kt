@@ -256,6 +256,13 @@ class DraftGeneratorTest {
         assertEquals("template", draft.source)
         assertEquals("Bright Pixel Studio", draft.name)
     }
+
+    @Test
+    fun `no template asks a sensitive question, such as one about health`() {
+        for (template in ie.bookanything.templates.Templates.all) {
+            assertEquals(emptyList(), template.setup.questions.filter { it.sensitive }.map { it.label }, template.key)
+        }
+    }
 }
 
 class MoneyFormattingTest {

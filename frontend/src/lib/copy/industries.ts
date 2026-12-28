@@ -20,11 +20,11 @@ export const physio = {
     eyebrow: "For physiotherapy clinics",
     title: "Book the therapist and the room together",
     description:
-      "Clients choose a treatment and a therapist, or whoever is free. They pay when they book, and tell you what's wrong in a private question. We book a therapist and a treatment room together, so neither is ever booked twice.",
+      "Clients choose a treatment and a therapist, or whoever is free. They pay when they book. We book a therapist and a treatment room together, so neither is ever booked twice.",
     points: [
       "The therapist and the room are booked together",
       "Clients pay in full, straight to your own Stripe account",
-      "Answers about their health stay private",
+      "No health questions on the booking form",
     ],
   },
   features: {
@@ -40,9 +40,9 @@ export const physio = {
       title: "Paid when they book",
       body: "Clients pay in full when they book, unless you change this. The money goes to your own Stripe account. If someone cancels late, the refund follows the rules you set.",
     },
-    privateQuestions: {
-      title: "Private questions",
-      body: "“What would you like help with?” is a private question. Only your team can see the answer. We leave it out of emails and never send it to AI.",
+    noHealthQuestions: {
+      title: "No health questions",
+      body: "Your booking form starts with no questions about health. Clients tell their therapist what's wrong when they meet.",
     },
     gap: {
       title: "Time to write your notes",
@@ -54,7 +54,6 @@ export const physio = {
     },
   },
   preview: {
-    questionPlaceholder: "For example: right knee pain when running",
     paymentNote: "Pay securely by card. You can cancel for free up to 24 hours before.",
   },
 };
@@ -174,11 +173,11 @@ export const gpPractice = {
     eyebrow: "For GP practices",
     title: "Online booking, with separate times for medical card patients",
     description:
-      "Patients book a doctor or the practice nurse online, and pay at the practice. Private and medical card (GMS) patients each see the right times for them. Only your staff can see the reason for a visit.",
+      "Patients book a doctor or the practice nurse online, and pay at the practice. Private and medical card (GMS) patients each see the right times for them.",
     points: [
       "Separate times for private and medical card patients",
       "Patients pay at the practice, or online if you prefer",
-      "Only your staff can see the reason for a visit",
+      "No health questions on the booking form",
     ],
   },
   features: {
@@ -190,9 +189,9 @@ export const gpPractice = {
       title: "Pay at the practice",
       body: "Patients pay at reception, unless you change this. You can ask for a deposit or full payment online for any service.",
     },
-    reason: {
-      title: "The reason for a visit stays private",
-      body: "Patients can choose to say why they are coming. Only practice staff can see it. We never put it in emails or send it to AI.",
+    noHealthQuestions: {
+      title: "No health questions",
+      body: "Your booking form doesn't ask why a patient is coming. They tell the doctor or nurse when they meet.",
     },
     doctorsAndNurse: {
       title: "Doctors and the practice nurse",
@@ -210,7 +209,6 @@ export const gpPractice = {
   preview: {
     privateHint: "Standard consultation fee",
     medicalCardHint: "Times kept for medical card patients",
-    questionPlaceholder: "A short note helps the doctor prepare",
     paymentNote: "Pay at the practice. You can cancel online up to 4 hours before.",
   },
 };

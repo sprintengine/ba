@@ -57,7 +57,7 @@ export const GP_PRACTICE: IndustryContent = {
   features: [
     { icon: Users, ...words.features.groups },
     { icon: Banknote, ...words.features.pay },
-    { icon: Lock, ...words.features.reason },
+    { icon: Lock, ...words.features.noHealthQuestions },
     { icon: Stethoscope, ...words.features.doctorsAndNurse },
     { icon: Clock, ...words.features.short },
     { icon: ShieldCheck, ...words.features.staff },
@@ -72,16 +72,7 @@ export const GP_PRACTICE: IndustryContent = {
     resourceLabel: "Doctor",
     resourceChoices: ["Any doctor", "Dr Alex Morgan", "Dr Casey Lane"],
     slots: ["09:15", "09:45", "10:30", "11:00", "14:15", "16:45"],
-    questions: [
-      {
-        label: "Reason for visit",
-        kind: "textarea",
-        placeholder: words.preview.questionPlaceholder,
-        help: "Only practice staff can see this.",
-        sensitive: true,
-        optional: true,
-      },
-    ],
+    questions: [],
     paymentNote: words.preview.paymentNote,
   },
 };

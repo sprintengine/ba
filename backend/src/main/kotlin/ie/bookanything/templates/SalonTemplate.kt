@@ -91,12 +91,6 @@ object SalonTemplate {
                     requirements = listOf(SetupRequirement(STYLIST, 1, customerSelectable = true, resourceKeys = STYLISTS)),
                 ),
             ),
-            questions = listOf(
-                SetupQuestion(
-                    label = "Any allergies or sensitivities to hair products?", kind = "textarea", required = false, sensitive = true,
-                    helpText = "Tell us if dyes, perfumes or other products have ever caused a reaction.",
-                ),
-            ),
         ),
     )
 }

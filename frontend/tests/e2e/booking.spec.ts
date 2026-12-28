@@ -79,7 +79,6 @@ async function fillDetails(page: Page, name: string) {
   await page.getByLabel(detailsStep.name).fill(name);
   await page.getByLabel(starts(detailsStep.email)).fill(`e2e+${Date.now()}@example.com`);
   await page.getByLabel(starts(detailsStep.phone)).fill("+353 87 555 0100");
-  await page.getByLabel(/What would you like help with/).fill("Follow-up for a sore shoulder.");
   await visible(page, starts(bookingSteps.review)).click();
   await expect(page.getByRole("heading", { name: reviewStep.title })).toBeVisible();
 }

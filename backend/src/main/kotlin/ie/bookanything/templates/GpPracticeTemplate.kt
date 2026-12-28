@@ -89,12 +89,6 @@ object GpPracticeTemplate {
                     requirements = listOf(SetupRequirement(NURSE, 1, resourceKeys = listOf("nurse-1"))),
                 ),
             ),
-            questions = listOf(
-                SetupQuestion(
-                    label = "Reason for visit", kind = "textarea", required = false, sensitive = true,
-                    helpText = "You don't have to answer. A short note helps us prepare. Only practice staff can see it.",
-                ),
-            ),
         ),
     )
 }
